@@ -1,0 +1,23 @@
+# Slepý test · pět minut na osobu
+
+Cíl: zjistit, zda samotný rozdíl v dopadu vybízí k novému pokusu. Pozvi osm lidí, kteří hru neviděli. Každý hraje samostatně od prvního spuštění, bez předchozích ukázek, README a vysvětlení stolu, spár či cílů. Hodiny spusť až ve chvíli, kdy je scéna připravená.
+
+1. **0:00–0:15** Řekni jen: „Zkus si to. Hraj, jak dlouho budeš chtít, nejvýš pět minut.“ Neupozorňuj na rozdílné dráhy.
+2. **0:15–3:30** Pozoruj potichu. Zaznamenej první polohu, počet pádů, první úmyslnou změnu polohy, zda hráč zopakoval tentýž pád a zda chtěl pokračovat sám. Za změnu nepočítej drobný posun při kliknutí. Pokud chce skončit dřív, nech ho.
+3. **3:30–4:30** Po ukončení volné hry ukaž na střed a místo nad boční spárou. Před dalším pádem se zeptej: „Co čekáš tady a co tady? Proč?“ Zapiš předpověď, teprve poté nech hráče ověřit obě polohy. Neprozrazuj řešení.
+4. **4:30–5:00** Zeptej se: „Co tě přimělo zkusit to znovu, nebo přestat? Co nebylo jasné?“ Nech odpovídat vlastními slovy.
+
+**Podmínka pro další krok:** alespoň 6 z 8 samostatně zvolí jinou polohu a alespoň 5 z 8 předem očekává hlubší pád na boku než ve středu. Pokud některá podmínka nevyjde, uprav nejprve čitelnost průrazu, záběr nebo návrat k pokusu. Nepřidávej odměny.
+
+| Kód | Polohy a pokusy | Změna bez pobídky? | Předpověď před ověřením | Co pomohlo / překáželo |
+| --- | --- | --- | --- | --- |
+| A | | | | |
+| B | | | | |
+| C | | | | |
+| D | | | | |
+| E | | | | |
+| F | | | | |
+| G | | | | |
+| H | | | | |
+
+Toto je prázdný protokol, nikoli výsledek běhu s lidmi. Vyplněné záznamy neukládej do veřejného repozitáře.

@@ -1,0 +1,7 @@
+.DS_Store
+*.blend1
+__pycache__/
+# Private preproduction on the development Mac, not part of Wave 0.
+/DROP-IT/
+/DROP-IT-Navrh.md
+/DROP-IT-Preprodukce.zip

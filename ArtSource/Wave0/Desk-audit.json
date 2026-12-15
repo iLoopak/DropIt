@@ -1,0 +1,185 @@
+[
+  {
+    "name": "Desk_Left",
+    "pivot": [
+      -1.022,
+      1.005,
+      0.0
+    ],
+    "slots": [
+      "Toffee",
+      "Caramel",
+      "Honey"
+    ],
+    "min": [
+      -1.25,
+      0.797,
+      -0.6405
+    ],
+    "max": [
+      0.0,
+      1.15,
+      0.636
+    ],
+    "tris": 972,
+    "vertices": 496
+  },
+  {
+    "name": "Desk_LegLeft",
+    "pivot": [
+      -1.022,
+      1.005,
+      0.0
+    ],
+    "slots": [
+      "Toffee",
+      "Walnut",
+      "Honey",
+      "Caramel"
+    ],
+    "min": [
+      -1.179125,
+      0.0,
+      -0.582633
+    ],
+    "max": [
+      -0.915838,
+      1.063,
+      0.582633
+    ],
+    "tris": 2184,
+    "vertices": 1120
+  },
+  {
+    "name": "Desk_Right",
+    "pivot": [
+      1.022,
+      1.005,
+      0.0
+    ],
+    "slots": [
+      "Toffee",
+      "Caramel",
+      "Honey",
+      "Walnut"
+    ],
+    "min": [
+      0.0,
+      0.768,
+      -0.7125
+    ],
+    "max": [
+      1.25,
+      1.15,
+      0.636
+    ],
+    "tris": 1724,
+    "vertices": 880
+  },
+  {
+    "name": "Desk_LegRight",
+    "pivot": [
+      1.022,
+      1.005,
+      0.0
+    ],
+    "slots": [
+      "Toffee",
+      "Walnut",
+      "Honey",
+      "Caramel"
+    ],
+    "min": [
+      0.915838,
+      0.0,
+      -0.582633
+    ],
+    "max": [
+      1.179125,
+      1.063,
+      0.582633
+    ],
+    "tris": 2184,
+    "vertices": 1120
+  },
+  {
+    "name": "Desk_Lamp",
+    "pivot": [
+      -0.923,
+      1.15,
+      0.088
+    ],
+    "slots": [
+      "PineDeep",
+      "Pine",
+      "Honey",
+      "Teal",
+      "PineLight",
+      "Ivory",
+      "Oat"
+    ],
+    "min": [
+      -1.264,
+      1.15,
+      -0.210811
+    ],
+    "max": [
+      -0.50726,
+      2.211663,
+      0.296
+    ],
+    "tris": 4416,
+    "vertices": 2242
+  },
+  {
+    "name": "Desk_Mug",
+    "pivot": [
+      0.854,
+      1.15,
+      -0.308
+    ],
+    "slots": [
+      "Ivory",
+      "Soil",
+      "Teal"
+    ],
+    "min": [
+      0.708,
+      1.15,
+      -0.454
+    ],
+    "max": [
+      1.132,
+      1.457,
+      -0.162
+    ],
+    "tris": 1528,
+    "vertices": 770
+  },
+  {
+    "name": "Desk_Papers",
+    "pivot": [
+      0.088,
+      1.15,
+      -0.142
+    ],
+    "slots": [
+      "Caramel",
+      "Paper",
+      "Sand",
+      "Teal"
+    ],
+    "min": [
+      -0.359516,
+      1.15,
+      -0.541235
+    ],
+    "max": [
+      0.467516,
+      1.278,
+      0.377235
+    ],
+    "tris": 716,
+    "vertices": 376
+  }
+]

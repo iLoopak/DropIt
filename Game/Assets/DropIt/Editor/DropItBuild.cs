@@ -1,0 +1,308 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using DropIt;
+using UnityEditor;
+using UnityEditor.Build.Reporting;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
+using Object=UnityEngine.Object;
+
+// Use the FBX as a nested prefab. Material overrides and scene bindings therefore
+// retain their GUIDs through a Blender re-export; no scene mesh is baked by hand.
+public static class DropItBuild
+{
+    const string Root="Assets/DropIt/";
+    const string Art=Root+"Art/Wave0/";
+    const string Out=Root+"Generated/";
+    const string ScenePath=Root+"Scenes/Wave0.unity";
+    [Serializable] sealed class Swatch { public string name="",hex=""; public float smoothness=0,metallic=0; }
+    [Serializable] sealed class Palette { public Swatch[] materials=Array.Empty<Swatch>(); }
+
+    static void Check(bool ok,string message)
+    {
+        if(!ok)throw new InvalidOperationException("DROPIT: "+message);
+    }
+
+    static void Pipeline()
+    {
+        Directory.CreateDirectory(Out);
+        Directory.CreateDirectory(Out+"Paint");
+        Directory.CreateDirectory(Root+"Scenes");
+        AssetDatabase.Refresh();
+        var renderer=AssetDatabase.LoadAssetAtPath<UniversalRendererData>(Out+"Cutaway.asset");
+        if(!renderer)
+        {
+            renderer=ScriptableObject.CreateInstance<UniversalRendererData>();
+            AssetDatabase.CreateAsset(renderer,Out+"Cutaway.asset");
+        }
+        var urp=AssetDatabase.LoadAssetAtPath<UniversalRenderPipelineAsset>(Out+"DropItURP.asset");
+        if(!urp)
+        {
+            urp=UniversalRenderPipelineAsset.Create(renderer);
+            AssetDatabase.CreateAsset(urp,Out+"DropItURP.asset");
+        }
+        urp.msaaSampleCount=4;
+        urp.shadowCascadeCount=1;
+        urp.shadowDistance=45;
+        urp.mainLightShadowmapResolution=4096;
+        urp.shadowDepthBias=.35f;
+        urp.shadowNormalBias=.32f;
+        urp.supportsHDR=false;
+        var props=new SerializedObject(urp);
+        props.FindProperty("m_SoftShadowsSupported").boolValue=true;
+        props.ApplyModifiedPropertiesWithoutUndo();
+        EditorUtility.SetDirty(urp);
+        GraphicsSettings.defaultRenderPipeline=urp;
+        QualitySettings.renderPipeline=urp;
+        PlayerSettings.colorSpace=ColorSpace.Linear;
+        PlayerSettings.companyName="Drop It";
+        PlayerSettings.productName="DropIt";
+        PlayerSettings.SetApplicationIdentifier(UnityEditor.Build.NamedBuildTarget.Standalone,"cz.dropit.wavezero");
+        PlayerSettings.defaultScreenWidth=1440;
+        PlayerSettings.defaultScreenHeight=900;
+        PlayerSettings.fullScreenMode=FullScreenMode.Windowed;
+        PlayerSettings.resizableWindow=true;
+        PlayerSettings.runInBackground=false;
+        PlayerSettings.usePlayerLog=true;
+    }
+    static Material Paint(string label,string hex,float smoothness=0,float metallic=0,bool lit=true)
+    {
+        var path=Out+"Paint/"+label+".mat";
+        var shader=Shader.Find("Universal Render Pipeline/"+(lit?"Lit":"Unlit"));
+        Check(shader!=null,"missing URP shader: "+label);
+        Material mat=AssetDatabase.LoadAssetAtPath<Material>(path);
+        if(!mat)
+        {
+            mat=new Material(shader);
+            AssetDatabase.CreateAsset(mat,path);
+        }
+        mat.shader=shader;
+        mat.name=label;
+        Check(ColorUtility.TryParseHtmlString(hex,out var color),"invalid hex: "+hex);
+        mat.SetColor("_BaseColor",color);
+        if(lit)
+        {
+            mat.SetFloat("_Smoothness",smoothness);
+            mat.SetFloat("_Metallic",metallic);
+        }
+        EditorUtility.SetDirty(mat);
+        return mat;
+    }
+    static GameObject Bind(string name,Dictionary<string,Material> palette)
+    {
+        var model=AssetDatabase.LoadAssetAtPath<GameObject>(Art+name+".fbx");
+        Check(model!=null,"missing Blender FBX: "+name);
+        var wrapper=new GameObject(name+" Rig");
+        try
+        {
+            var instance=(GameObject)PrefabUtility.InstantiatePrefab(model,wrapper.transform);
+            // The FBX +Z/Y-up exporter is rotated by Unity's right-to-left-handed
+            // conversion. Correct all four nested rigs alike, never mirror meshes.
+            instance.transform.localRotation=Quaternion.Euler(0,180,0)*instance.transform.localRotation;
+            PrefabUtility.RecordPrefabInstancePropertyModifications(instance.transform);
+            foreach(var r in instance.GetComponentsInChildren<MeshRenderer>(true))
+            {
+                var slots=r.sharedMaterials;
+                for(int i=0;i<slots.Length;i++)
+                {
+                    Check(slots[i]!=null && palette.ContainsKey(slots[i].name),
+                        name+"/"+r.name+" unexpected material: "+(slots[i]?slots[i].name:"<empty>"));
+                    slots[i]=palette[slots[i].name];
+                }
+                r.sharedMaterials=slots;
+                PrefabUtility.RecordPrefabInstancePropertyModifications(r);
+            }
+            return PrefabUtility.SaveAsPrefabAsset(wrapper,Out+name+".prefab");
+        }
+        finally { Object.DestroyImmediate(wrapper); }
+    }
+
+    static void Inventory(GameObject src)
+    {
+        var obj=Object.Instantiate(src);
+        try
+        {
+            foreach(var r in obj.GetComponentsInChildren<MeshRenderer>(true))
+            {
+                Check(r.sharedMaterials.All(m=>m&&m.shader.name=="Universal Render Pipeline/Lit" &&
+                    AssetDatabase.GetAssetPath(m).StartsWith(Out+"Paint/")),r.name+" lost a URP material");
+                var f=r.GetComponent<MeshFilter>();
+                Check(f && f.sharedMesh && f.sharedMesh.vertexCount>0, r.name+" lost mesh");
+                var mesh=f.sharedMesh;
+                Check(mesh.HasVertexAttribute(VertexAttribute.Normal),r.name+" missing normals");
+                var tr=r.transform;
+                Debug.Log($"DROPIT MESH {r.name} pivot={tr.position:F4} bounds={r.bounds.min:F4}..{r.bounds.max:F4} slots={r.sharedMaterials.Length}");
+                // Read-only mesh data works with Read/Write disabled in Player.
+                using(var data=UnityEditor.MeshUtility.AcquireReadOnlyMeshData(mesh))
+                using(var normals=new Unity.Collections.NativeArray<Vector3>(mesh.vertexCount,Unity.Collections.Allocator.Temp))
+                {
+                    data[0].GetNormals(normals);
+                    for(int i=0;i<normals.Length;i++)
+                        Check(Mathf.Abs(normals[i].sqrMagnitude-1)<.01f,"invalid normals: "+r.name);
+                }
+            }
+            Transform Part(string n)=>obj.GetComponentsInChildren<Transform>(true).Single(t=>t.name==n);
+            Bounds B(string n)=>Part(n).GetComponent<MeshRenderer>().bounds;
+            void Near(Vector3 a,Vector3 b,float tol,string reason)
+                =>Check((a-b).magnitude<tol,reason+" got "+a.ToString("F4")+" vs "+b.ToString("F4"));
+            if(src.name.StartsWith("Washer"))
+            {
+                var b=B("Washer_Body");
+                Check(Math.Abs(b.size.x-2)<.01f && Math.Abs(b.size.y-2.1f)<.01f,"wrong washer units");
+                Near(Part("Washer_Door").position,new Vector3(-.676f,-.127f,-.844f),.03f,"hatch hinge");
+                Near(Part("Sock").position,new Vector3(-.267f,-.636f,-.943f),.03f,"sock anchor");
+                Check(B("Washer_Door").center.z<-.75f,"hatch not facing camera");
+            }
+            if(src.name.StartsWith("Slab"))
+            {
+                var intact=B("Slab_Intact");
+                Near(intact.size,new Vector3(2.4f,.65f,4.2f),.011f,"slab dimensions");
+                var shards=B("Slab_Shard_00");
+                for(int i=0;i<7;i++)
+                {
+                    var p=Part("Slab_Shard_"+i.ToString("00"));
+                    var bounds=p.GetComponent<MeshRenderer>().bounds;
+                    Check(bounds.Contains(p.position),"shard pivot outside: "+p.name);
+                    shards.Encapsulate(bounds);
+                }
+                Near(shards.min,intact.min,.025f,"fracture min");
+                Near(shards.max,intact.max,.025f,"fracture max");
+                Check(B("Slab_Seam").min.z< -1.35f && B("Slab_Seam").max.y>=0f,"seam must face camera");
+            }
+            if(src.name.StartsWith("Desk"))
+            {
+                foreach(string side in new[]{"Left","Right"})
+                {
+                    var hinge=Part("Desk_"+side);
+                    var leg=Part("Desk_Leg"+side);
+                    Check(Mathf.Abs(B(hinge.name).max.y-1.15f)<.03f,"tabletop height");
+                    Check(leg.position.y>.8f && hinge.position.y>.95f,"missing desk pivots");
+                }
+            }
+        }
+        finally { Object.DestroyImmediate(obj); }
+    }
+    static Dictionary<string,Material> PaletteFromArt()
+    {
+        var palette=JsonUtility.FromJson<Palette>(File.ReadAllText(Art+"palette.json"));
+        return palette.materials.ToDictionary(p=>p.name,p=>Paint(p.name,p.hex,p.smoothness,p.metallic));
+    }
+    public static void Warm()
+    {
+        Pipeline();
+        var paint=PaletteFromArt();
+        foreach(string name in new[]{"Washer","Office","Slab","Desk"})
+            if(File.Exists(Art+name+".fbx"))Inventory(Bind(name,paint));
+        AssetDatabase.SaveAssets();
+        Debug.Log("DROPIT WARM PASS");
+    }
+    public static void Prepare()
+    {
+        Pipeline();
+        var scene=EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,NewSceneMode.Single);
+        var paint=PaletteFromArt();
+        var game=new GameObject("DROP IT!").AddComponent<DropGame>();
+        game.washer=Bind("Washer",paint);
+        game.slab=Bind("Slab",paint);
+        game.office=Bind("Office",paint);
+        game.desk=Bind("Desk",paint);
+        foreach(var prefab in new[]{game.washer,game.slab,game.office,game.desk})Inventory(prefab);
+        game.cream=Paint("RibbonCream","#FFF4DC",lit:false);
+        game.orange=Paint("RibbonOrange","#FF6008",lit:false);
+
+        var camera=new GameObject("Miniature").AddComponent<Camera>();
+        camera.tag="MainCamera";
+        camera.gameObject.AddComponent<AudioListener>();
+        camera.orthographic=true;
+        camera.orthographicSize=8.76f;
+        camera.nearClipPlane=.1f;
+        camera.farClipPlane=65;
+        camera.clearFlags=CameraClearFlags.SolidColor;
+        camera.backgroundColor=new Color32(9,36,239,255);
+        camera.allowHDR=false;
+        camera.allowMSAA=true;
+        camera.transform.rotation=Quaternion.Euler(4,-9,0);
+        camera.transform.position=Vector3.up*1.63f-camera.transform.forward*34;
+        game.lens=camera;
+        var key=new GameObject("Key • warm window").AddComponent<Light>();
+        key.type=LightType.Directional;
+        key.transform.rotation=Quaternion.Euler(43,31,0);
+        key.color=new Color(1f,.945f,.865f);
+        key.intensity=1.14f;
+        key.shadows=LightShadows.Soft;
+        key.shadowStrength=.66f;
+        var fill=new GameObject("Fill • neutral").AddComponent<Light>();
+        fill.type=LightType.Directional;
+        fill.transform.rotation=Quaternion.Euler(26,-56,0);
+        fill.intensity=.39f;
+        fill.color=Color.white;
+        RenderSettings.skybox=null;
+        RenderSettings.sun=key;
+        RenderSettings.ambientMode=AmbientMode.Trilight;
+        RenderSettings.ambientSkyColor=new Color(.65f,.7f,.79f);
+        RenderSettings.ambientEquatorColor=new Color(.54f,.56f,.6f);
+        RenderSettings.ambientGroundColor=new Color(.40f,.35f,.31f);
+        EditorSceneManager.MarkSceneDirty(scene);
+        Check(EditorSceneManager.SaveScene(scene,ScenePath),"save scene");
+        EditorBuildSettings.scenes=new[]{new EditorBuildSettingsScene(ScenePath,true)};
+        AssetDatabase.SaveAssets();
+        Debug.Log("DROPIT PREPARE PASS");
+    }
+    // The smoke test runs without Bind/Prepare between import and comparison:
+    // generated references cannot be silently fixed up by the authoring step.
+    static string Snapshot()
+    {
+        EditorSceneManager.OpenScene(ScenePath);
+        var game=GameObject.Find("DROP IT!").GetComponent<DropGame>();
+        Check(game && game.washer && game.slab && game.desk && game.office,"scene binding");
+        Inventory(game.washer);
+        string ID(Object a)
+        {
+            Check(AssetDatabase.TryGetGUIDAndLocalFileIdentifier(a,out string guid,out long id),"not persistent: "+a.name);
+            return guid+":"+id;
+        }
+        var result=new List<string>{ID(game.washer),ID(game.slab),ID(game.office),ID(game.desk)};
+        foreach(var renderer in game.washer.GetComponentsInChildren<MeshRenderer>(true))
+        {
+            result.Add(renderer.name+" "+ID(renderer.GetComponent<MeshFilter>().sharedMesh));
+            result.AddRange(renderer.sharedMaterials.Select(ID));
+        }
+        foreach(double x in new[]{0,2.4,-2.4})
+        {
+            var sim=new Fall();
+            sim.Aim(x); sim.Release(); sim.Tick(12);
+            Check(sim.State==Fall.Phase.Stopped && sim.Count==3 &&
+                  sim.OpenMask==(x==0?1:3) && sim.StopFloor==(x==0?1:2),"post-import route "+x);
+            result.Add(sim.StopFloor+":"+sim.OpenMask+":"+sim.Events[2].Energy.ToString("F4"));
+        }
+        return string.Join(";",result);
+    }
+    public static void Reimport()
+    {
+        string src=Path.GetFullPath("../Proof/Reexport/Washer.fbx");
+        Check(File.Exists(src),"export Washer.fbx to ../Proof/Reexport first");
+        string before=Snapshot();
+        var fbx=Art+"Washer.fbx";
+        File.Copy(src,fbx,true);
+        AssetDatabase.ImportAsset(fbx,ImportAssetOptions.ForceUpdate|ImportAssetOptions.ForceSynchronousImport);
+        Check(before==Snapshot(),"reimport changed material, mesh, prefab, or route");
+        Debug.Log("DROPIT REIMPORT PASS original prefab and mesh IDs, slots and 3 trajectories preserved");
+        BuildCurrent();
+    }
+    public static void Build() { Prepare(); BuildCurrent(); }
+    static void BuildCurrent()
+    {
+        var result=BuildPipeline.BuildPlayer(new BuildPlayerOptions{
+            scenes=new[]{ScenePath},
+            target=BuildTarget.StandaloneOSX,
+            locationPathName="Build/DropIt.app",
+            options=BuildOptions.None
+        });
+        Check(result.summary.result==BuildResult.Succeeded,"player build failed");
+        Debug.Log($"DROPIT BUILD PASS Unity={Application.unityVersion} size={result.summary.totalSize}");
+    }
+}

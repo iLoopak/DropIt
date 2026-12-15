@@ -1,0 +1,146 @@
+{
+  "blender": "4.5.17 LTS",
+  "Washer": {
+    "meshes": {
+      "Sock": {
+        "tris": 752,
+        "closedOrientedComponents": 2,
+        "meshDigest": "bdcde6d9eee8c8d279cb0be165f40bfc2a5ca6e789fe9a772f901c871e322691"
+      },
+      "Washer_Body": {
+        "tris": 14588,
+        "closedOrientedComponents": 63,
+        "meshDigest": "dbe2ea134af2e3863072a6fd692af9ff271654ac15ecbff3529c0fe424d891a4"
+      },
+      "Washer_Door": {
+        "tris": 7436,
+        "closedOrientedComponents": 8,
+        "meshDigest": "08e88ca4d3d0d948193a0b9bd53d41c6cd31bc057baa100ac101af4984d805f9"
+      }
+    },
+    "width": 2.0,
+    "height": 2.1,
+    "doorFacesNegativeZ": true
+  },
+  "Desk": {
+    "meshes": {
+      "Desk_Lamp": {
+        "tris": 4416,
+        "closedOrientedComponents": 18,
+        "meshDigest": "c62500f62ba41c5f56b8ddb788b2ffaa9a64409ae9d43cfac467515024c50fb5"
+      },
+      "Desk_Left": {
+        "tris": 972,
+        "closedOrientedComponents": 5,
+        "meshDigest": "e88840630670ef0229f33eb204c9ed3390b6964761fb26da0fbd702508aa46cb"
+      },
+      "Desk_LegLeft": {
+        "tris": 2184,
+        "closedOrientedComponents": 14,
+        "meshDigest": "5a8da70c0c6e516e5c1d773ccaa08c924a3ce689d4351fbb6cbe7ec24856c0cf"
+      },
+      "Desk_LegRight": {
+        "tris": 2184,
+        "closedOrientedComponents": 14,
+        "meshDigest": "abe89e0d0b8a864b7eff2ce2b59d48ac9c703ed3282584b4c8011551cf5b6b6c"
+      },
+      "Desk_Mug": {
+        "tris": 1528,
+        "closedOrientedComponents": 4,
+        "meshDigest": "d09ed6a04bb7f539af7b45032446b55d769542ea8a25ee8b5ecf2edd8d852a9c"
+      },
+      "Desk_Papers": {
+        "tris": 716,
+        "closedOrientedComponents": 9,
+        "meshDigest": "8d94a78415f4b05a185b55a67174bde9f526ac223a6538cad11f8921038fe7d7"
+      },
+      "Desk_Right": {
+        "tris": 1724,
+        "closedOrientedComponents": 9,
+        "meshDigest": "9727be3e2d11f07c46b02cafd6d701c59b84b711dd2681d3e9a950139b0651cd"
+      }
+    }
+  },
+  "Office": {
+    "meshes": {
+      "Office_Back": {
+        "tris": 14572,
+        "closedOrientedComponents": 97,
+        "meshDigest": "63bb9bc5dc6251e16d478d00c9be2deda4a52df13feda74c1f6b5ed7cf501d52"
+      },
+      "Office_Cabinet": {
+        "tris": 7452,
+        "closedOrientedComponents": 49,
+        "meshDigest": "73405b3d232484054d7c68a09e469c5170037a7249fc0f1beb1378cc5b814be3"
+      },
+      "Office_Chair": {
+        "tris": 7852,
+        "closedOrientedComponents": 49,
+        "meshDigest": "fb284a6535dc2361c3d39d82bfc3777da15d2b416a48f8586593adb0a4de59eb"
+      },
+      "Office_Plant": {
+        "tris": 3936,
+        "closedOrientedComponents": 26,
+        "meshDigest": "7bb8cdab298f4a77c96d627c7921f4b6323f4a6ae222860d3763c174f04b617f"
+      }
+    }
+  },
+  "Slab": {
+    "meshes": {
+      "Slab_Intact": {
+        "tris": 120,
+        "closedOrientedComponents": 1,
+        "meshDigest": "439782f18e1ad0e3d6975b5561d50329b625c65573e3c0913f62f9fffaf3850f"
+      },
+      "Slab_Seam": {
+        "tris": 168,
+        "closedOrientedComponents": 5,
+        "meshDigest": "66676d2c7a3fd71fa9efcb5a66b924f3909b2ea5a38b5271033a609605b07f22"
+      },
+      "Slab_Shard_00": {
+        "tris": 96,
+        "closedOrientedComponents": 1,
+        "meshDigest": "17f227a9eeadd1d0cd065169f7003d4c19e9c097c45b41053866a345bd0b9ef1"
+      },
+      "Slab_Shard_01": {
+        "tris": 76,
+        "closedOrientedComponents": 1,
+        "meshDigest": "ba5625d770a310cfc4e953ee4fe61729d4f671546ced9bf330e7efa206cadfb9"
+      },
+      "Slab_Shard_02": {
+        "tris": 76,
+        "closedOrientedComponents": 1,
+        "meshDigest": "c0604cc6f5ff7377c05b0662676aa86da7a638a8b18d4254a380d93e4e94ad46"
+      },
+      "Slab_Shard_03": {
+        "tris": 76,
+        "closedOrientedComponents": 1,
+        "meshDigest": "3e2da2f2f704f5a24e23720f7b90492da23d9baaa5c649d4003e18813e2374b9"
+      },
+      "Slab_Shard_04": {
+        "tris": 56,
+        "closedOrientedComponents": 1,
+        "meshDigest": "3567f9e3283dcd329bf41736bb92b37510858b73aa323b3d7acd8e0f8cabc554"
+      },
+      "Slab_Shard_05": {
+        "tris": 76,
+        "closedOrientedComponents": 1,
+        "meshDigest": "c3576ec1136ee7bfcac86e495410147382f7ebeec4f477c52c6a949301e806ed"
+      },
+      "Slab_Shard_06": {
+        "tris": 76,
+        "closedOrientedComponents": 1,
+        "meshDigest": "61b946623b3dd9e8b5cb9e2c2d3ae6e082ac9b15b38993d6d91f3b712d8aff78"
+      }
+    },
+    "fracturePairs": 198,
+    "matchingOuterTriangles": 108,
+    "capAreas": [
+      9.8832,
+      9.864001
+    ],
+    "intactVolume": 6.54661432,
+    "sumOfShardVolumes": 6.54661428
+  },
+  "freshWasherReexportMatches": true
+}

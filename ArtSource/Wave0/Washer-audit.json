@@ -1,0 +1,89 @@
+[
+  {
+    "name": "Washer_Body",
+    "pivot": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "slots": [
+      "Enamel",
+      "HotTrim",
+      "DeepLip",
+      "Ivory",
+      "Tin",
+      "Alu",
+      "Midnight",
+      "Gasket",
+      "LED",
+      "Pine"
+    ],
+    "min": [
+      -1.0,
+      -1.05,
+      -0.949
+    ],
+    "max": [
+      1.0,
+      1.05,
+      0.79
+    ],
+    "tris": 14588,
+    "vertices": 7418
+  },
+  {
+    "name": "Washer_Door",
+    "pivot": [
+      -0.676,
+      -0.127,
+      -0.844
+    ],
+    "slots": [
+      "Gasket",
+      "Tin",
+      "Ivory",
+      "Alu",
+      "Midnight",
+      "GlassEdge",
+      "Glint",
+      "Ice"
+    ],
+    "min": [
+      -0.68,
+      -0.807,
+      -1.037
+    ],
+    "max": [
+      0.68,
+      0.553,
+      -0.788
+    ],
+    "tris": 7436,
+    "vertices": 3728
+  },
+  {
+    "name": "Sock",
+    "pivot": [
+      -0.267,
+      -0.636,
+      -0.943
+    ],
+    "slots": [
+      "SockRed",
+      "SockTrim",
+      "SockToe"
+    ],
+    "min": [
+      -0.579092,
+      -1.030336,
+      -1.055829
+    ],
+    "max": [
+      -0.175908,
+      -0.524334,
+      -0.877533
+    ],
+    "tris": 752,
+    "vertices": 380
+  }
+]

@@ -1,0 +1,274 @@
+{
+  "materials": [
+    {
+      "name": "Enamel",
+      "hex": "#FF6008",
+      "smoothness": 0.72,
+      "metallic": 0.06
+    },
+    {
+      "name": "HotTrim",
+      "hex": "#F97713",
+      "smoothness": 0.59,
+      "metallic": 0.05
+    },
+    {
+      "name": "DeepLip",
+      "hex": "#AD370F",
+      "smoothness": 0.38,
+      "metallic": 0.05
+    },
+    {
+      "name": "Ivory",
+      "hex": "#FFF4DC",
+      "smoothness": 0.47,
+      "metallic": 0.05
+    },
+    {
+      "name": "Alu",
+      "hex": "#B5C9CB",
+      "smoothness": 0.61,
+      "metallic": 0.42
+    },
+    {
+      "name": "Tin",
+      "hex": "#6F8586",
+      "smoothness": 0.53,
+      "metallic": 0.39
+    },
+    {
+      "name": "Gasket",
+      "hex": "#192735",
+      "smoothness": 0.24,
+      "metallic": 0.03
+    },
+    {
+      "name": "Midnight",
+      "hex": "#102347",
+      "smoothness": 0.74,
+      "metallic": 0.06
+    },
+    {
+      "name": "GlassEdge",
+      "hex": "#234166",
+      "smoothness": 0.72,
+      "metallic": 0.05
+    },
+    {
+      "name": "Glint",
+      "hex": "#99D9E7",
+      "smoothness": 0.47,
+      "metallic": 0
+    },
+    {
+      "name": "Ice",
+      "hex": "#DDF9F3",
+      "smoothness": 0.52,
+      "metallic": 0
+    },
+    {
+      "name": "LED",
+      "hex": "#B6F9AE",
+      "smoothness": 0.55,
+      "metallic": 0
+    },
+    {
+      "name": "SockRed",
+      "hex": "#D72832",
+      "smoothness": 0.2,
+      "metallic": 0
+    },
+    {
+      "name": "SockToe",
+      "hex": "#B2132D",
+      "smoothness": 0.23,
+      "metallic": 0
+    },
+    {
+      "name": "SockTrim",
+      "hex": "#FFDDC0",
+      "smoothness": 0.26,
+      "metallic": 0
+    },
+    {
+      "name": "Sage",
+      "hex": "#94AD83",
+      "smoothness": 0.16,
+      "metallic": 0
+    },
+    {
+      "name": "SageBase",
+      "hex": "#789578",
+      "smoothness": 0.21,
+      "metallic": 0
+    },
+    {
+      "name": "SageEdge",
+      "hex": "#BBD0A2",
+      "smoothness": 0.24,
+      "metallic": 0
+    },
+    {
+      "name": "Pine",
+      "hex": "#164F42",
+      "smoothness": 0.22,
+      "metallic": 0.02
+    },
+    {
+      "name": "PineLight",
+      "hex": "#2D7162",
+      "smoothness": 0.25,
+      "metallic": 0
+    },
+    {
+      "name": "PineDeep",
+      "hex": "#113B35",
+      "smoothness": 0.19,
+      "metallic": 0.06
+    },
+    {
+      "name": "Custard",
+      "hex": "#EDD0A3",
+      "smoothness": 0.25,
+      "metallic": 0
+    },
+    {
+      "name": "Break",
+      "hex": "#C69B70",
+      "smoothness": 0.14,
+      "metallic": 0
+    },
+    {
+      "name": "Oat",
+      "hex": "#F6E2BD",
+      "smoothness": 0.28,
+      "metallic": 0
+    },
+    {
+      "name": "Toffee",
+      "hex": "#D99B22",
+      "smoothness": 0.31,
+      "metallic": 0
+    },
+    {
+      "name": "Caramel",
+      "hex": "#A36625",
+      "smoothness": 0.27,
+      "metallic": 0
+    },
+    {
+      "name": "Honey",
+      "hex": "#E7B347",
+      "smoothness": 0.36,
+      "metallic": 0
+    },
+    {
+      "name": "Walnut",
+      "hex": "#80462C",
+      "smoothness": 0.24,
+      "metallic": 0
+    },
+    {
+      "name": "Pot",
+      "hex": "#B5593E",
+      "smoothness": 0.28,
+      "metallic": 0
+    },
+    {
+      "name": "Soil",
+      "hex": "#4A352A",
+      "smoothness": 0.15,
+      "metallic": 0
+    },
+    {
+      "name": "Leaf",
+      "hex": "#448253",
+      "smoothness": 0.17,
+      "metallic": 0
+    },
+    {
+      "name": "LeafTip",
+      "hex": "#779F42",
+      "smoothness": 0.25,
+      "metallic": 0
+    },
+    {
+      "name": "LeafDark",
+      "hex": "#1A6250",
+      "smoothness": 0.17,
+      "metallic": 0
+    },
+    {
+      "name": "BackGlass",
+      "hex": "#5C8F8B",
+      "smoothness": 0.39,
+      "metallic": 0
+    },
+    {
+      "name": "LightGlass",
+      "hex": "#A9CCC0",
+      "smoothness": 0.32,
+      "metallic": 0
+    },
+    {
+      "name": "Paper",
+      "hex": "#F3EFCD",
+      "smoothness": 0.2,
+      "metallic": 0
+    },
+    {
+      "name": "Bolt",
+      "hex": "#364944",
+      "smoothness": 0.29,
+      "metallic": 0.35
+    },
+    {
+      "name": "SeamDark",
+      "hex": "#795944",
+      "smoothness": 0.15,
+      "metallic": 0
+    },
+    {
+      "name": "SeamLight",
+      "hex": "#FCECB6",
+      "smoothness": 0.19,
+      "metallic": 0
+    },
+    {
+      "name": "Teal",
+      "hex": "#346660",
+      "smoothness": 0.28,
+      "metallic": 0.04
+    },
+    {
+      "name": "Sand",
+      "hex": "#D4C198",
+      "smoothness": 0.21,
+      "metallic": 0
+    },
+    {
+      "name": "Rubber",
+      "hex": "#233631",
+      "smoothness": 0.14,
+      "metallic": 0
+    },
+    {
+      "name": "Copper",
+      "hex": "#A75630",
+      "smoothness": 0.39,
+      "metallic": 0.14
+    },
+    {
+      "name": "Tangerine",
+      "hex": "#FF8344",
+      "smoothness": 0.39,
+      "metallic": 0
+    },
+    {
+      "name": "Turq",
+      "hex": "#80B9A6",
+      "smoothness": 0.22,
+      "metallic": 0.03
+    }
+  ]
+}
