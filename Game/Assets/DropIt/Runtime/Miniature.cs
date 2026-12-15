@@ -442,7 +442,7 @@ namespace DropIt
                 if(art.CampaignPilot&&sim.Stack?.Campaign!=null)
                 {
                     var phase=sim.Stack.Campaign;
-                    var shade=CampaignBackdropMotion.Read(phase,sim.Bottom,sim.X,landingReducedMotion,phasePop!=null);
+                    var shade=CampaignBackdropMotion.Read(phase,sim.Bottom,sim.X,landingReducedMotion,phasePop!=null,sim.Time);
                     art.Skyline?.DrawCampaign(shade);
                     // The detached chamber sign is not the core contact. It can
                     // only fire while falling after visibly breaking its ceiling.

@@ -110,7 +110,7 @@ internal static class CheckCampaignBackdrop
             pooled.Sync(s);
             Check(pooled.Active<=7,"hot room window exceeded seven");
             if(!effects)continue;
-            var a=CampaignBackdropMotion.Read(plan,s.Bottom,s.X,false,true);
+            var a=CampaignBackdropMotion.Read(plan,s.Bottom,s.X,false,true,s.Time);
             bool on=timeline.Observe(plan,s.State,s.Bottom,s.Time,!plan.DetachedCore||s.IsOpen(plan.CoreCeiling),
                 out var cue,out float age);
             if(on&&cue!=visible)
@@ -118,7 +118,7 @@ internal static class CheckCampaignBackdrop
                 double entry=CampaignBackdropMotion.CueEntry(plan,cue);
                 Check(age==0&&oldBottom>=entry&&s.Bottom<entry,"fake pop before downward entry");
                 Check(CampaignBackdropMotion.Stamp(cue).EndsWith("!")&&CampaignBackdropMotion.Stamp(cue).Split(' ').Length<=3,"verbose stamp");
-                phases.Add(cue);phaseChecks.Add($"{a.Active}/{a.Next}:{a.Blend:R}:{a.SlideA:R}:{a.SlideB:R}:{a.Lateral:R}");
+                phases.Add(cue);phaseChecks.Add($"{a.Active}/{a.Next}:{a.Blend:R}:{a.SlideA:R}:{a.SlideB:R}:{a.Lateral:R}:{a.FlowPhase:R}");
             }
             visible=on?cue:CampaignPhase.Tower;
             oldBottom=s.Bottom;
@@ -132,11 +132,13 @@ internal static class CheckCampaignBackdrop
         }
         if(effects)
         {
-            var held=CampaignBackdropMotion.Read(tower.Campaign,s.Bottom,s.X,false,true);
+            var held=CampaignBackdropMotion.Read(tower.Campaign,s.Bottom,s.X,false,true,s.Time);
+            double timeAtStop=s.Time;
             for(int j=0;j<66;j++)
             {
-                var now=CampaignBackdropMotion.Read(tower.Campaign,s.Bottom,s.X,false,true);
-                Check(now.Equals(held),"post-stop moved the skyline");
+                s.Tick(1d/60);
+                var now=CampaignBackdropMotion.Read(tower.Campaign,s.Bottom,s.X,false,true,s.Time);
+                Check(now.Equals(held)&&s.Time==timeAtStop,"post-stop moved the skyline or lava");
                 Check(!timeline.Observe(plan,s.State,s.Bottom,s.Time+j,true,out _,out _),"covered ending after contact");
             }
             Check(phases.SequenceEqual(Everyone.Where(CampaignBackdropMotion.Major)),"not exactly one stamp per true gate in order");
@@ -205,6 +207,17 @@ internal static class CheckCampaignBackdrop
         Bounds(full.Campaign);Bounds(micro.Campaign);
         Check(maxGroundMotion<10,"single storey dragged art too fast");
         Notice(full.Campaign);SafetyRects();
+        double hot=CampaignBackdropMotion.Entry(full.Campaign,CampaignPhase.Mantle)-4;
+        var lavaA=CampaignBackdropMotion.Read(full.Campaign,hot,0,false,true,1);
+        var lavaB=CampaignBackdropMotion.Read(full.Campaign,hot,0,false,true,3);
+        var lap=CampaignBackdropMotion.Read(full.Campaign,hot,0,false,true,1+CampaignBackdropMotion.LavaLoopSeconds);
+        var calm=CampaignBackdropMotion.Read(full.Campaign,hot,0,true,true,3);
+        Check(lavaA.FlowPhase>0&&lavaB.FlowPhase>lavaA.FlowPhase&&lavaA.Equals(lap),"flow stalled or popped on wrap");
+        Check(calm.FlowPhase==0&&calm.SlideA==0&&calm.SlideB==0&&calm.Lateral==0,"reduced lava or drift still moves");
+        Check(CampaignBackdropMotion.LavaClock(double.PositiveInfinity,false)==0&&
+            CampaignBackdropMotion.LavaClock(-8,false)==0,"invalid lava time");
+        foreach(double sec in new[]{0d,1d,17d,19_840d})
+            Check(CampaignBackdropMotion.Read(null,hot,0,false,true,sec).FlowPhase==0,"legacy 24 sampled animated lava");
         foreach(var tower in new[]{full,micro})
         foreach(int hz in new[]{30,60})
         {

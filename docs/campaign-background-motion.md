@@ -10,6 +10,30 @@ The palette begins to dissolve only **after** crossing a real physical band boun
 
     dotnet run --project Tests/CampaignBackdropDriftAudit.csproj -c Release -p:NuGetAudit=false
 
-This checks physical runs at 30 and 60 Hz, fixed seven-bay streaming, no pre-cross fade, phase boundaries, Retry, reduced motion and four envelope coordinates at 640×480, 1440×900 and 1440×600. Unity and GPU surfaces are not part of this test.
+This checks physical runs at 30 and 60 Hz, fixed seven-bay streaming, no pre-cross fade, phase boundaries, Retry, reduced motion and view envelopes at 640×480, 1440×900 and 1440×600. Unity and GPU surfaces are not part of this test.
 
 In the real app, use **-campaignSlice -campaignPhasePop** (or **-campaignProof -campaignPhasePop** in an isolated QA directory) and repeat with **-reducedMotion**. Inspect first visible approach/stop, a real Ground-to-Garage crossing, an entrance to the cavern, and the cap-to-core gap. On both the normal and compact aspect, the right title must stay away from the moving washer and its next bracing decision. At the old Mixed24 catch you must still see the high skyline.
+
+## Fossil plates and flowing seams
+
+Cavern and Deep have original recessed ribs and ammonite casts on the distant
+rock plane. They do not spawn room props, contacts or collectables. Mantle and
+Core alone have a bounded 384×252 linear fluid map. Two narrow patterns move
+along the authored channels under the near rock without changing the map's
+alpha. No new render object or light, no broad bloom overlay.
+
+Lava reads the same physical attempt snapshot as parallax, not wall time.
+A stopped drop, receipt, landing pan or pause cannot move the pattern. Retry
+seeds no new clock; it starts at zero as the washer goes back to the roof.
+Reduced motion pins both layers and lava in place. Optional/malformed fluid
+maps keep the ordinary phase art.
+
+    python3 -B Tests/check_campaign_backdrop_assets.py
+
+The checker opens the shipped texture files, checks the importer settings and
+GUID map, regenerates each flow mask byte-for-byte, and tests outside-mask
+identity and wrap. The lava preview and fossil images are offline illustrations,
+not Unity/GPU or native player proof. The actual player should show a moving
+highlight at Mantle/Core while falling, the same fixed pattern when the drop
+stops, and a fresh start to the flow clock after Retry. Never present the Core stamp
+as having won; that remains tied to actual contact and campaign gating.

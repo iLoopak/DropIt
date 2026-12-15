@@ -14,9 +14,9 @@ namespace DropIt
         internal readonly struct View
         {
             public readonly CampaignPhase Active,Next;
-            public readonly float Blend,SlideA,SlideB,Lateral;
-            public View(CampaignPhase active,CampaignPhase next,float blend,float slideA,float slideB,float lateral)
-            { Active=active;Next=next;Blend=blend;SlideA=slideA;SlideB=slideB;Lateral=lateral; }
+            public readonly float Blend,SlideA,SlideB,Lateral,FlowPhase;
+            public View(CampaignPhase active,CampaignPhase next,float blend,float slideA,float slideB,float lateral,float flowPhase=0)
+            { Active=active;Next=next;Blend=blend;SlideA=slideA;SlideB=slideB;Lateral=lateral;FlowPhase=flowPhase; }
         }
 
         public static double Entry(CampaignPlan plan,CampaignPhase phase)=>
@@ -31,7 +31,7 @@ namespace DropIt
             return (float)(distance/(DriftDistance+distance));
         }
 
-        public static View Read(CampaignPlan plan,double bottom,double x,bool reduced,bool dramatic)
+        public static View Read(CampaignPlan plan,double bottom,double x,bool reduced,bool dramatic,double attemptSeconds=0)
         {
             if(plan==null||!double.IsFinite(bottom))return new(CampaignPhase.Tower,CampaignPhase.Tower,0,0,0,0);
             var shot=SampleAfterEntry(plan,bottom);
@@ -41,8 +41,15 @@ namespace DropIt
             float lateral=reduced||!double.IsFinite(x)?0:(float)Math.Clamp(x*(.40/Fall.AimLimit),-.40,.40);
             float a=reduced?0:Slide(plan,shot.Active,bottom);
             float b=reduced?0:Slide(plan,shot.Next,bottom);
-            return new(shot.Active,shot.Next,blend,a,b,lateral);
+            // The one visual clock is the advancing physical attempt. A hit,
+            // landing camera or Workshop cannot keep lava moving after a stop.
+            return new(shot.Active,shot.Next,blend,a,b,lateral,LavaClock(attemptSeconds,reduced));
         }
+
+        public const double LavaLoopSeconds=14;
+        public static float LavaClock(double attemptSeconds,bool reduced)=>
+            reduced||!double.IsFinite(attemptSeconds)||attemptSeconds<=0?0:
+                (float)((attemptSeconds%LavaLoopSeconds)/LavaLoopSeconds);
 
         static CampaignPlan.Backdrop SampleAfterEntry(CampaignPlan plan,double bottom)
         {

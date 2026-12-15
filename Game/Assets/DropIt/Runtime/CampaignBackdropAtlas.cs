@@ -20,15 +20,19 @@ namespace DropIt
         static readonly int PanB=Shader.PropertyToID("_NextPan");
         static readonly int Mix=Shader.PropertyToID("_JourneyBlend");
         static readonly int InkStages=Shader.PropertyToID("_InkStages");
+        static readonly int FlowA=Shader.PropertyToID("_FluidA");
+        static readonly int FlowB=Shader.PropertyToID("_FluidB");
+        static readonly int FlowParams=Shader.PropertyToID("_FlowMotion");
 
         sealed class Band
         {
             public readonly Texture2D[] Art;
+            public readonly Texture2D Flow;
             readonly float far0,far1,near0,near1,fx,nx;
             public readonly bool LaunchTint;
-            public Band(Texture2D[] art,float far0,float far1,float near0,float near1,float fx,float nx,bool launchTint)
+            public Band(Texture2D[] art,Texture2D flow,float far0,float far1,float near0,float near1,float fx,float nx,bool launchTint)
             {
-                Art=art;this.far0=far0;this.far1=far1;this.near0=near0;this.near1=near1;
+                Art=art;Flow=flow;this.far0=far0;this.far1=far1;this.near0=near0;this.near1=near1;
                 this.fx=fx;this.nx=nx;LaunchTint=launchTint;
             }
             public Vector4 Shifts(float t,float x)
@@ -89,13 +93,23 @@ namespace DropIt
                 Debug.LogWarning($"DROPIT JOURNEY SKY missing/invalid {phase}; using the ordinary high skyline.");
                 return false;
             }
-            bands.Add(phase,new Band(art,y0,y1,z0,z1,x,nearX,pack==null));
+            // Optional data maps in the two hot stages only; no missing map can
+            // turn an otherwise valid campaign back into the ordinary skyline.
+            Texture2D flow=null;
+            if(phase==CampaignPhase.Mantle||phase==CampaignPhase.Core)
+            {
+                var optional=Resources.Load<Texture2D>(Journey+pack+"-Flow");
+                if(optional&&optional.width==384&&optional.height==252)flow=optional;
+                else if(optional)Resources.UnloadAsset(optional);
+            }
+            bands.Add(phase,new Band(art,flow,y0,y1,z0,z1,x,nearX,pack==null));
             return true;
         }
 
-        static void SetArt(Material paint,int[] ids,Band band)
+        static void SetArt(Material paint,int[] ids,int flowId,Band band)
         {
             for(int i=0;i<ids.Length;i++)paint.SetTexture(ids[i],band.Art[i]);
+            paint.SetTexture(flowId,band.Flow?band.Flow:Texture2D.blackTexture);
         }
 
         public void Draw(Material paint,in CampaignBackdropMotion.View motion)
@@ -106,11 +120,12 @@ namespace DropIt
             float slideA=motion.SlideA,slideB=motion.SlideB;
             if(t>=1){ a=b;slideA=slideB;t=0; }
             if(t<=0||b==a){ b=a;slideB=slideA;t=0; }
-            if(a!=paintedA){ SetArt(paint,TexturesA,a);paintedA=a; }
-            if(b!=paintedB){ SetArt(paint,TexturesB,b);paintedB=b; }
+            if(a!=paintedA){ SetArt(paint,TexturesA,FlowA,a);paintedA=a; }
+            if(b!=paintedB){ SetArt(paint,TexturesB,FlowB,b);paintedB=b; }
             paint.SetVector(PanA,a.Shifts(slideA,motion.Lateral));
             paint.SetVector(PanB,b.Shifts(slideB,motion.Lateral));
             paint.SetFloat(Mix,t);
+            paint.SetVector(FlowParams,new Vector4(motion.FlowPhase,a.Flow?1:0,b.Flow?1:0,0));
             paint.SetVector(InkStages,new Vector4(ink&&a.LaunchTint?1:0,ink&&b.LaunchTint?1:0,0,0));
         }
 
@@ -120,7 +135,10 @@ namespace DropIt
             // No frame outside the campaign should read or retain its atlas.
             foreach(var pair in bands)
                 if(!pair.Value.LaunchTint)
+                {
                     foreach(var t in pair.Value.Art)if(t)Resources.UnloadAsset(t);
+                    if(pair.Value.Flow)Resources.UnloadAsset(pair.Value.Flow);
+                }
             bands.Clear();
         }
     }
