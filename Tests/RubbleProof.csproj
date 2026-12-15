@@ -6,6 +6,7 @@
     <Compile Include="../Game/Assets/DropIt/Runtime/TowerStack.cs"/>
     <Compile Include="../Game/Assets/DropIt/Runtime/MassPickup.cs"/>
     <Compile Include="../Game/Assets/DropIt/Runtime/UpperTower.cs"/>
+    <Compile Include="../Game/Assets/DropIt/Runtime/ApartmentSockets.cs"/>
     <Compile Include="../Game/Assets/DropIt/Runtime/ImpactChoreography.cs"/>
     <Compile Include="../Game/Assets/DropIt/Runtime/RubbleCourse.cs"/>
     <Compile Include="RubbleProof.cs"/>

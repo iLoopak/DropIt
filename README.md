@@ -1,6 +1,6 @@
-# DROP IT! · Wave 0.9
+# DROP IT!
 
-Pusť pračku do dvanáctipatrové nadzemní věže. Podle seedu se střídají celé kancelářské, hotelové a provozní bloky. Dvě první desky pustí každý pád; níž stejnou svislici postupně zavírají pevnější desky. V jednom rozložení najdeš pět různých hloubek, včetně spojité cesty až na pevný záchyt.
+Pusť pračku do 24patrové nadzemní věže. Podle seedu se střídají celé kancelářské, hotelové, obytné, restaurační a provozní bloky. Dvě první desky pustí každý pád; níž stejnou svislici postupně zavírají pevnější desky. V jednom rozložení najdeš pět různých hloubek, včetně spojité cesty až na pevný záchyt.
 
 ## Jak hrát
 
@@ -26,10 +26,11 @@ Jestli je hra už sestavená, stačí druhý příkaz. Pro jinou instalaci nasta
 ```sh
 open -n Game/Build/DropIt.app --args -layoutSeed 41
 open -n Game/Build/DropIt.app --args -devInfiniteMass
+open -n Game/Build/DropIt.app --args -shortTower -layoutSeed 41
 open -n Game/Build/DropIt.app --args -sixFloorTower -layoutSeed 0
 ```
 
-DEV je označený štítkem. Nepřidává rychlost nad strop a zastaví na poslední hotové desce. Nečte ani neukládá osobák a závaží se v něm nezobrazuje. V běžné hře odrazová deska není; `-devBoard` je izolovaná historická zkouška, také bez osobáku. Rozložení lze reprodukovat pomocí `-layoutSeed <číslo>`, i to je zkouška bez uložení osobáku. `-sixFloorTower` otevře starší šestipatrovou variantu pro srovnání; její osobák se neukládá.
+DEV je označený štítkem. Nepřidává rychlost nad strop a zastaví na poslední hotové desce. Nečte ani neukládá osobák a závaží se v něm nezobrazuje. V běžné hře odrazová deska není; `-devBoard` je izolovaná historická zkouška, také bez osobáku. Rozložení lze reprodukovat pomocí `-layoutSeed <číslo>`, i to je zkouška bez uložení osobáku. `-shortTower` otevře dřívější dvanáctipatrovou věž a zachová význam jejích seedů. `-sixFloorTower` otevře variantu se šesti patry. Ani jedna z těchto srovnávacích variant neukládá osobák.
 
 ## Co se skládá a co zatím ne
 
@@ -37,11 +38,17 @@ DEV je označený štítkem. Nepřidává rychlost nad strop a zastaví na posle
 
 Závaží nemění gravitaci ani strop rychlosti. Po aktivaci jednou sníží účinný odpor příští nefinální desky na její nominální hodnotu dělenou 1,30. Nábytek, poslední dno a pád bez aktivace zůstávají stejné. Znovu vrátí původní polohu závaží i výchozí stav.
 
-Dvanáct hotových podlaží se načte při vytvoření rozložení. Za letu je aktivních nejvýš sedm okolních místností, deník průrazů má stále absolutní čísla. Test 108 pater ověřuje data a solver bez Unity grafiky. Tento build neobsahuje streaming velké věže, byty, přeskoky mezi věžemi, garáž, podzemí ani ekonomiku. Originální Blender zdroje jsou v `ArtSource/`.
+Smíšená věž používá sedm opakovaně použitelných úseků, kterým za letu přiděluje další modely a nábytek. Tři bytové sestavy vznikají přestavením sedmi sdílených modelů; neblokují pračku. Přehled je zkrácený na důležité vrstvy a za letu ukazuje skutečné číslo podlaží. Nejnižší hotový záchyt je v 144 m, nikoliv přízemí kampaně. Ekonomický pilot zůstává na dvanáctipatrové variantě; viz [ECONOMY-PILOT](ECONOMY-PILOT.md).
+
+Test 108 pater ověřuje data a solver bez Unity grafiky. Přeskoky mezi věžemi, garáž a podzemí zatím nejsou v této části hry. Originální Blender zdroje jsou v `ArtSource/`. Pravidla a rozpočet generátoru jsou v [Tests/MixedTower.md](Tests/MixedTower.md).
 
 ## Ověření
 
 ```sh
+./Game/verify-mac.command -mixedProof
+./Game/verify-mac.command -mixedProof -compactProof
+./Game/verify-mac.command -mixedProof -devInfiniteMass
+./Game/verify-mac.command -mixedProof -noShake -noFreeze
 ./Game/verify-mac.command
 ./Game/verify-mac.command -compactProof
 ./Game/verify-mac.command -noShake -noFreeze
@@ -52,6 +59,6 @@ Dvanáct hotových podlaží se načte při vytvoření rozložení. Za letu je 
 ./Game/verify-mac.command -legacyProof
 ```
 
-Každý příkaz používá skutečný přehrávač a simulované vstupy stejným ovladačem jako běžná hra. Výsledky: `Game/Logs/proof.log` a snímky v `Game/Logs/Proof` (další příkaz výstup přepíše). Běžný test ověří delší věž, skutečné spáry a různé hloubky, ráz i usazené úlomky. `-compactProof` spustí hru v 640×480. Starší sestava s `-sixFloorTower -pickupProof` porovnává i minutí, slabou a vyztuženou desku. Test nezapisuje osobák v uživatelském profilu. Pro audity determinismu, dlouhého pádu bez grafiky a starších mechanik viz [Tests](Tests/README.md).
+Každý příkaz používá skutečný přehrávač a simulované vstupy stejným ovladačem jako běžná hra. Výsledky: `Game/Logs/proof.log` a snímky v `Game/Logs/Proof` (další příkaz výstup přepíše). `-mixedProof` ověří 24 pater, recyklaci úseků, skutečné spáry, různou hloubku dopadu a ráz v normálním režimu. Původní test bez této volby ověřuje dvanáctipatrovou variantu. `-compactProof` spustí hru v 640×480. Starší sestava s `-sixFloorTower -pickupProof` porovnává i minutí, slabou a vyztuženou desku. Test nezapisuje osobák v uživatelském profilu. Pro audity determinismu, dlouhého pádu bez grafiky a starších mechanik viz [Tests](Tests/README.md).
 
 [Plán krátkého slepého testu](PLAYTEST.md) je oddělený od technických kontrol.
