@@ -8,7 +8,7 @@ using System.Text.Json;
 using DropIt;
 using S=DropIt.CampaignDecor;
 
-internal static class CampaignDecorAudit
+internal static partial class CampaignDecorAudit
 {
     const ulong Rooms=3839;
     static int checks,casts,contacts,receipts,moves,validatedCore,mostBays,mostSwaps,hotTris,hotSlots;
@@ -83,6 +83,8 @@ internal static class CampaignDecorAudit
         Check(a.SetStack(tower,developerMass:developer,allowPickup:shipped,allowSideLoan:side!=0)&&
             b.SetStack(trial,developerMass:developer,allowPickup:shipped,allowSideLoan:side!=0)&&
             a.Stack.RouteKey==b.Stack.RouteKey,"invalid compiled tower");
+        var offices=CampaignOffice.Plan(trial);
+        if(shipped)Check(offices.Length==0,"ordinary profile inherited the media offices");
         a.Aim(x);b.Aim(x);w.Begin(trial);
         for(int attempt=0;attempt<(side==0?1:2);attempt++)
         {
@@ -99,6 +101,9 @@ internal static class CampaignDecorAudit
                 for(int p=w.First;p<=w.Last;p++)
                 {
                     var from=S.Choose(tower,p,false);var to=S.Choose(trial,p,true);
+                    if(p<offices.Length&&offices[p]!=CampaignOffice.Kind.None&&
+                        (to.Active||trial[p].Fixture!=FloorFixture.None))
+                        throw new InvalidOperationException("office visual conflicts with another replacement or table");
                     if(from.Active||shipped&&to.Active)throw new InvalidOperationException("disabled art/fallback is not inert");
                 }
                 b.Tick(1d/hz);pathB.Observe(b);w.Sync(b);
@@ -226,7 +231,7 @@ internal static class CampaignDecorAudit
             "visual pilot altered explicit wallet / diagnosis policy");
         foreach(var shortView in new[]{TowerStack.ComposeRazShortPractice(),ForkLessonProfile.ThreeFloors(
             UpperTower.Compose(41,UpperProfile.Mixed24,Rooms,true,true,true,true))})
-            Check(shortView.Campaign==null&&shortView.FloorCount==3&&
+            Check(shortView.Campaign==null&&shortView.FloorCount==3&&CampaignOffice.Plan(shortView).Length==0&&
                 Enumerable.Range(0,shortView.FloorCount).All(i=>!S.Choose(shortView,i,true).Active),
                 "practice was not isolated from campaign art");
         Console.WriteLine("PASS both three-storey practice layouts, wallet and Core51 pilot opt-in boundaries");
@@ -234,8 +239,9 @@ internal static class CampaignDecorAudit
     static void Main(string[] args)
     {
         if(args.Length==2&&args[0]=="--poses"){EmitPoses(args[1]);return;}
+        if(args.Length==2&&args[0]=="--media-poses"){EmitOfficePoses(args[1]);return;}
         CultureInfo.CurrentCulture=CultureInfo.InvariantCulture;
-        ReadArt(args[0]);IsolatedProfiles();
+        ReadArt(args[0]);CheckOfficeKit(args[0]);IsolatedProfiles();GradeOffices();
         GradePlans(false);GradePlans(true);
         for(int i=0;i<64;i++)
         {

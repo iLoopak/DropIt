@@ -77,6 +77,24 @@ public static partial class DropItBuild
     }
 
     const string DominantsArt=Root+"Art/JourneyDominants/";
+    const string MediaArt=Root+"Art/MediaOffice/";
+    static void MediaRooms(bool enabled)
+    {
+        var palette=enabled?PaletteFromArt(MediaArt):null;
+        foreach(var name in new[]{CampaignResourceKeys.Board,CampaignResourceKeys.Editing})
+        {
+            var path=JourneyBindings+name+".prefab";
+            if(!enabled)
+            {
+                if(AssetDatabase.LoadAssetAtPath<GameObject>(path))AssetDatabase.DeleteAsset(path);
+                continue;
+            }
+            var room=Bind(name,palette,MediaArt,output:JourneyBindings);
+            Check(CampaignResourceKeys.ValidMediaOffice(room,name),"invalid media office: "+name);
+            Inventory(room);
+            Debug.Log($"DROPIT CAMPAIGN MEDIA IMPORT {name}");
+        }
+    }
     static bool includeCampaignDecor;
     // Same scene, existing recipes and output path; call only in a scratch
     // project. A normal Build after this deletes the review-only prefab.
@@ -118,6 +136,7 @@ public static partial class DropItBuild
     }
     static void CampaignArtwork()
     {
+        MediaRooms(includeCampaignDecor);
         // Separate resources only shared with the explicitly requested
         // gameplay mode. Missing source never gets a substitute prefab.
         if(!File.Exists(JourneyArt+"DeepJourney.fbx"))

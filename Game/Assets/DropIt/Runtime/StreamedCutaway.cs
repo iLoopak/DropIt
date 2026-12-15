@@ -85,7 +85,7 @@ namespace DropIt
             for(int i=0;i<neededShells.Length;i++)
                 while(warmShells[i]<neededShells[i])
                 {
-                    rooms[i,warmShells[i]++]=new StreamedRoom(art,(RoomShell)i,reserve,campaignModels?.HasDecor==true);
+                    rooms[i,warmShells[i]++]=new StreamedRoom(art,(RoomShell)i,reserve,campaignModels);
                     NumShells++;
                 }
             for(int i=1;i<neededFixtures.Length;i++)
@@ -130,24 +130,27 @@ namespace DropIt
                 }
                 else
                 {
+                    var media=frame.Campaign!=null&&window.Plan.Campaign!=null?campaignModels.OfficeAt(row.Storey):null;
                     int shell=(int)floor.Shell;
                     for(int i=0;i<warmShells[shell];i++)
                     {
                         var candidate=rooms[shell,i];
                         if(candidate.Anchor.parent!=reserve)continue;
                         frame.Room=candidate;
-                        candidate.Bind(frame.Bay.Anchor,floor,window.Plan.Dressing(row.Storey));
+                        candidate.Bind(frame.Bay.Anchor,floor,window.Plan.Dressing(row.Storey),media!=null);
                         break;
                     }
                     if(frame.Room==null)throw new InvalidOperationException("No pooled shell for visible storey.");
                     // The single existing render slot is repurposed; the real
                     // impact fixture and stock shell stay as they were.
                     var original=frame.Campaign!=null&&window.Plan.Campaign!=null?campaignModels.UpperOriginal(row.Storey):null;
-                    if(original!=null&&frame.Room.TryReplaceRearProp(original))
+                    if(media!=null&&frame.Room.MediaLive)frame.Campaign.Bind(media.Stills);
+                    else if(original!=null&&frame.Room.TryReplaceRearProp(original))
                     {
                         frame.Campaign.Bind(campaignModels.At(row.Storey));
                         campaignModels.ReportDecorBind(row.Storey,frame.Campaign);
                     }
+                    if(window.Plan.Campaign!=null)campaignModels?.ReportOffice(row.Storey,frame.Room,frame.Campaign);
                 }
                 int kind=(int)floor.Fixture;
                 if(kind!=0)
@@ -239,6 +242,9 @@ namespace DropIt
         readonly ApartmentDressing apartment;
         readonly Part[] guest;
         readonly MeshRenderer rearProp;
+        readonly MediaOfficeSkin.Binding media;
+        internal bool MediaLive=>media?.Active==true;
+        internal bool CorrectOffice(bool enabled)=>media!=null&&media.Matches(enabled);
         readonly string rearName;
         bool hiddenRear;
 
@@ -248,7 +254,7 @@ namespace DropIt
         float shove;
         public bool Clean=>hitTime<0;
         public int ActiveStyle {get; private set;}
-        public StreamedRoom(DropGame art,RoomShell shell,Transform reserve,bool allowDecor)
+        public StreamedRoom(DropGame art,RoomShell shell,Transform reserve,CampaignArt campaign)
         {
             var prefab=art.Room(shell);
             if(!prefab)throw new InvalidOperationException("Missing streamed room "+shell);
@@ -271,7 +277,8 @@ namespace DropIt
                 guest=new Part[HotelGuestSockets.Count];
                 for(int i=0;i<guest.Length;i++)guest[i]=new Part(Anchor,HotelGuestSockets.PartName(i));
             }
-            if(!allowDecor)return;
+            if(campaign?.HasDecor!=true)return;
+            media=MediaOfficeSkin.Binding.Warm(campaign.ForOffice(shell),Anchor);
             // Resolve once during pool warm-up; no hierarchy searches in flight.
             var rear=shell switch
             {
@@ -284,6 +291,11 @@ namespace DropIt
         }
         public void Park(Transform reserve)
         {
+            if(MediaLive)
+            {
+                media.Show(false);
+                cabinet.Pose(Vector3.zero,Vector3.zero);
+            }
             if(hiddenRear)
             {
                 cabinetShadow?.Show();
@@ -300,7 +312,7 @@ namespace DropIt
             cabinetShadow?.Hide();
             return true;
         }
-        public void Bind(Transform target,FloorModule floor,FloorDressing dress)
+        public void Bind(Transform target,FloorModule floor,FloorDressing dress,bool useMedia)
         {
             Anchor.SetParent(target,false);
             Anchor.localPosition=Vector3.zero;
@@ -319,8 +331,12 @@ namespace DropIt
             else ActiveStyle=0;
             chair.Pose(Vector3.zero,Vector3.zero);
             plant.Pose(Vector3.zero,Vector3.zero);
-            seated=chairHome+Vector3.right*Bay.SafeNudge(chair,chairHome,(float)dress.OffsetA);
-            potted=plantHome+Vector3.right*Bay.SafeNudge(plant,plantHome,(float)dress.OffsetB);
+            media?.Show(useMedia);
+            if(MediaLive)cabinet.Pose(media.Cabinet,Vector3.zero);
+            var seat=MediaLive?media.Seat:chairHome;
+            var pot=MediaLive?media.Pot:plantHome;
+            seated=seat+Vector3.right*Bay.SafeNudge(chair,seat,(float)dress.OffsetA);
+            potted=pot+Vector3.right*Bay.SafeNudge(plant,pot,(float)dress.OffsetB);
             chair.Pose(seated,Vector3.zero);plant.Pose(potted,Vector3.zero);
             if(chair.t)seatShadow.Contact(chair.t.position,1.35f,1.35f);
             if(plant.t)plantShadow.Contact(plant.t.position,1.35f,1.35f);

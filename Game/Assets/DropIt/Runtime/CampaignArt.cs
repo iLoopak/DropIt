@@ -8,7 +8,10 @@ namespace DropIt
     public static class CampaignResourceKeys
     {
         public const string RoomDirectory="DropItJourneyRooms/";
-        public const string DecorPack="JourneyDominants";
+        public const string DecorPack="JourneyDominants",Board="BoardLink",Editing="MediaEdit";
+        public static bool ValidMediaOffice(GameObject prefab,string name)=>
+            (name==Board||name==Editing)&&MediaOfficeSkin.From(prefab,name==Board?
+                CampaignOffice.Kind.BoardLink:CampaignOffice.Kind.MediaEdit)!=null;
         public static int DecorModelCount=>CampaignDecor.Count;
         public static bool IsDecorModel(string name)=>CampaignDecor.IsKnown(name);
     }
@@ -24,7 +27,16 @@ namespace DropIt
         bool infernalOffice,verifyMounts;
         internal bool HasDecor {get; private set;}
         CampaignDecor.Swap[] substitutions;
-        int observedDecor;
+        int observedDecor,observedRooms;
+        MediaOfficeSkin board,editing;
+        CampaignOffice.Kind[] offices;
+        bool[] checkedOffice;
+        internal bool HasMedia=>board!=null&&editing!=null;
+        internal bool VerifiedOffice(int rank)=>checkedOffice!=null&&(uint)rank<checkedOffice.Length&&checkedOffice[rank];
+        internal MediaOfficeSkin ForOffice(RoomShell shell)=>shell switch
+        {RoomShell.Meeting=>board,RoomShell.Workbench=>editing,_=>null};
+        internal MediaOfficeSkin OfficeAt(int rank)=>offices!=null&&(uint)rank<offices.Length&&offices[rank]!=CampaignOffice.Kind.None?
+            ForOffice(displayed[rank].Shell):null;
         bool[] checkedIn;
         internal bool VerifiedMount(int rank)=>checkedIn!=null&&checkedIn[rank];
         internal readonly struct Mount
@@ -105,6 +117,15 @@ namespace DropIt
                     foreach(var p in kit.models)a.models.Add(p.Key,p.Value);
                     a.HasDecor=true;
                     a.verifyMounts=verifyDecor;
+                    if(requireCurvedCore)
+                    {
+                        var meeting=MediaOfficeSkin.From(Resources.Load<GameObject>(
+                            CampaignResourceKeys.RoomDirectory+CampaignResourceKeys.Board),CampaignOffice.Kind.BoardLink);
+                        var edit=MediaOfficeSkin.From(Resources.Load<GameObject>(
+                            CampaignResourceKeys.RoomDirectory+CampaignResourceKeys.Editing),CampaignOffice.Kind.MediaEdit);
+                        if(meeting!=null&&edit!=null){a.board=meeting;a.editing=edit;}
+                        else Debug.LogWarning("DROPIT CAMPAIGN MEDIA unavailable: original offices retained.");
+                    }
                 }
                 if(!a.HasDecor)Debug.LogWarning("DROPIT CAMPAIGN DECOR unavailable: base artwork retained unchanged.");
             }
@@ -226,6 +247,27 @@ namespace DropIt
             }
             planned=list;displayed=tower;substitutions=chosen;observedDecor=0;
             checkedIn=verifyMounts?new bool[layout.Count]:null;
+            offices=HasMedia?CampaignOffice.Plan(tower):null;
+            checkedOffice=verifyMounts&&HasMedia?new bool[offices.Length]:null;
+            observedRooms=0;
+        }
+
+        internal void ReportOffice(int rank,StreamedRoom room,CampaignRoomFrame frame)
+        {
+            if(checkedOffice==null||rank>=checkedOffice.Length||ForOffice(displayed[rank].Shell)==null)return;
+            var target=OfficeAt(rank);
+            if(!room.CorrectOffice(target!=null)||frame.ActiveParts!=(target==null?0:2))
+                throw new InvalidOperationException("Office skin not mounted or stock geometry not restored.");
+            if(target==null)return;
+            for(int i=0;i<2;i++)
+                if(!frame.TrySample(i,out var mesh,out var min,out var max)||
+                   mesh!=target.Stills[i].Source.Geometry||!Rear(min)||!Rear(max))
+                    throw new InvalidOperationException("Office visual escaped certified rear socket.");
+            checkedOffice[rank]=true;
+            int bit=1<<(int)target.Kind;
+            if((observedRooms&bit)!=0)return;
+            observedRooms|=bit;
+            Debug.Log($"DROPIT CAMPAIGN MEDIA MOUNT seed={displayed.Seed} storey={rank+1} {target.Kind} fixture=None");
         }
 
         public Mounted[] At(int rank)=>planned[rank];

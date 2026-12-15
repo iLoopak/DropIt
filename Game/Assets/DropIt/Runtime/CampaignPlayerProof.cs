@@ -90,7 +90,8 @@ namespace DropIt
             game.Place(game.DeveloperMass?0:trace.CertifiedX);
             game.InputStep(Vector2.zero,space:true);
             bool sampleDecor=Array.IndexOf(Environment.GetCommandLineArgs(),"-campaignDecorSamples")>=0;
-            int decorWitnessed=0;
+            var offices=sampleDecor?CampaignOffice.Plan(trace):Array.Empty<CampaignOffice.Kind>();
+            int decorWitnessed=0,officeSeen=0,officeAfter=0;
             int steps=0;
             // Keep each 120 Hz physics subdivision; the automation issues
             // six at a time for the several minute physical long route.
@@ -136,6 +137,16 @@ namespace DropIt
                             Capture(game,$"Decor-{variant.Mesh}-{next+1:000}",1440,900);
                         }
                     }
+                    if(sampleDecor&&(phase==CampaignPhase.Archive||phase==CampaignPhase.Plant)&&
+                       (captured&bit)==0&&f.Depth>Fall.DepthAt(Fall.SlabY(next))-3.2)
+                        Capture(game,$"JourneyPhase-{(int)phase:00}-{phase}-compact",640,480);
+                    if(sampleDecor&&next<=offices.Length)
+                    {
+                        if(next<offices.Length&&f.Depth>Fall.DepthAt(Fall.SlabY(next))-3.2)
+                            OfficeSample(next,"Before",ref officeSeen);
+                        if(next>0&&f.Depth>Fall.DepthAt(Fall.SlabY(next-1))+1.35)
+                            OfficeSample(next-1,"After",ref officeAfter);
+                    }
                     if((captured&bit)==0&&f.Depth>Fall.DepthAt(Fall.SlabY(next))-3.2)
                     {
                         captured|=bit;
@@ -174,7 +185,22 @@ namespace DropIt
                     Assert(game.CampaignModels.VerifiedMount(rank)==
                         CampaignDecor.Choose(trace,rank,game.CampaignModels.HasDecor).Active,
                         "decor plan does not match verified mounts on the complete physical path");
+                for(int rank=0;rank<offices.Length;rank++)
+                    Assert(game.CampaignModels.VerifiedOffice(rank)==
+                        (game.CampaignModels.HasMedia&&offices[rank]!=CampaignOffice.Kind.None),
+                        "media room plan disagrees with verified live meshes");
+                Debug.Log($"DROPIT CAMPAIGN MEDIA samples={officeSeen:x} after={officeAfter:x}");
                 Debug.Log($"DROPIT CAMPAIGN DECOR CONTACTS {CampaignDecor.Signature(f):x16} samples={decorWitnessed:x}");
+            }
+            void OfficeSample(int rank,string beat,ref int mask)
+            {
+                var kind=offices[rank];
+                int bit=1<<(int)kind;
+                if(kind==CampaignOffice.Kind.None||(mask&bit)!=0)return;
+                Assert(game.CampaignModels.VerifiedOffice(rank)==game.CampaignModels.HasMedia,
+                    "planned media sample disagrees with live mount");
+                mask|=bit;
+                Capture(game,$"Office{beat}-{kind}-{rank+1:000}",1440,900);
             }
             var terminal=Snapshot(f);
             double t=f.Time,d=f.Depth;
