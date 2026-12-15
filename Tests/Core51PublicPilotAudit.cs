@@ -69,6 +69,10 @@ internal static class Core51PublicPilotAudit
                 "invalid price never opens storage, quotes, or legacy alternate path");
         }
         Check(Core51PublicEntry.ReadPrice(Quote,out var quoted)&&quoted==48,"actual tracked versioned provisional playtest data");
+        foreach(string meta in new[]{Contract+".meta",Path.GetDirectoryName(Contract)+".meta",
+            "Game/Assets/DropIt/Runtime/CampaignCore51Public.cs.meta"})
+            Check(File.ReadAllLines(meta).Any(l=>System.Text.RegularExpressions.Regex.IsMatch(l,"^guid: [0-9a-f]{32}$")),
+                "Unity metadata must contain the actual 128-bit GUID of the public resource path: "+meta);
         var none=Open(dir,f);
         Check(none.Status==Core51PublicStatus.NeedsCopy&&!none.Pilot.Available&&none.Pilot.Quote==0&&!Directory.Exists(dir),
             "initial public flag alone never even creates app directory");
