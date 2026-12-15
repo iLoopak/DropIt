@@ -58,6 +58,14 @@ namespace DropIt
         void Awake()
         {
             string[] args=Environment.GetCommandLineArgs();
+            // Do not open the normal deck, PB, wallet, audio or input loop in
+            // the explicitly requested art review. All normal flags stay as before.
+            if(BelowDeckShowroom.Requested(args))
+            {
+                enabled=false;
+                BelowDeckShowroom.Open(this,args);
+                return;
+            }
             bool Has(string flag)=>Array.IndexOf(args,flag)>=0;
             reducedMotion=Has("-reducedMotion");
             SpinVisualProof=Has("-spinVisualProof");
