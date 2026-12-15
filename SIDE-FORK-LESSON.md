@@ -1,55 +1,53 @@
-# Dvě dráhy · zkouška půjčeného impulsu
+# Boční impuls · tři skutečná patra na zkoušku
 
 ```sh
 open -n Game/Build/DropIt.app --args -sideForkLesson
-# Zopakovat stejnou skladbu:
-open -n Game/Build/DropIt.app --args -sideForkLesson -layoutSeed 41
+# Stejná skladba znovu, s alternativním komiksovým HUDem:
+open -n Game/Build/DropIt.app --args -sideForkLesson -inkHudPilot -layoutSeed 41
 ```
 
-**1 · Spára:** Proletíš přímo, bez další klávesy.
-**2 · Impuls:** Průlet označeným kroužkem nabije jeden boční posun. Šipku
-se slovem **TEĎ** stiskni, než doletíš na ocelovou výztuhu. Můžeš také kliknout na zvýrazněné tlačítko. Pokud nic nezmáčkneš, zvolíš
-opačnou stranu nebo to zkusíš až těsně u desky, pád skončí výš než na
-první dráze. Včasný posun do skutečné spáry dovolí překonat i překážku,
-která zastavila první dráhu. Kroužek ani výběr v panelu sám vrtat nedokáže.
+**1 · Spára:** pusť pračku a dál nic nemačkej.
+**2 · Impuls:** pusť pračku do kroužku. Až se na kartičce ukáže **← TEĎ**
+nebo **→ TEĎ**, stiskni právě tu šipku nebo klikni na zvýrazněnou kartu.
+Držená šipka z doby před kroužkem se nespustí sama. Další náboj nezískáš.
+**R** zopakuje stejnou dráhu, **1 / 2** změní výběr, **Nový pokus** změní
+rozložení. Tahle krátká zkouška zatím nemá tlačítko v Dílně.
 
-Před pádem se volí klikem nebo **1 / 2**, pouští se mezerníkem nebo
-kliknutím do scény, **R** opakuje stejnou věž a stejný výběr. Hraní
-bez přesného míření myší je záměrné. Nové rozložení může přehodit
-směr impulsu i patro s kroužkem. Průlet kroužkem potvrdí slovní
-nápověda i krátký zvuk. Kroužek se krátce stáhne k pračce; v režimu
-omezeného pohybu zůstává okamžitý statický pokyn a zvuk. Po sebrání
-proběhne krátké zpomalené okno jen v této lekci; pád stále používá stejné
-fyzikální kroky. Šipku nemačkej předem: podržení ji nezařadí do fronty.
-Na výsledku se dozvíš, jestli stisk předběhl nabití, minul spáru nebo
-už nestihl výztuhu. Při nepoužité půjčce přijde prostá rada pro další pokus.
-V panelu není předem vypsaná hloubka ani spočtená výherní trajektorie.
+Po skutečném nabití se kroužek krátce přitáhne k pračce. Slovní cue,
+směr i zvuk fungují i bez animace; režim omezeného pohybu efekt vypne.
+Od vykresleného cue se jen v téhle zkoušce na chvíli zpomalí příděl
+času stávající 120Hz fyzice. Rozmezí je volnější pro pomalejší překreslení
+a ovládání přes vzdálenou plochu, ne záruka reakce konkrétního hráče.
+Po dopadu výsledek odliší doložený předčasný, špatný nebo pozdní stisk
+a vysvětlí další pokus.
 
-V tomhle samostatném testu nejsou Cr, koupě, odemykání nebo normální
-uložený osobák. Závaží na **E** ani Rychlý rozjezd na **G**
-v lekci nejsou dostupné, a to ani při kombinaci přepínačů. Kroužek je
-skutečný výpůjční bod v modelu pádu, ne připravovaná dobíjecí baterie.
-Běžná 24patrová věž, V3 i původní volný `-sideImpulsePilot` zůstávají
-samostatně a neuměle si nemění konstrukci.
+## Co se opravdu pohybuje
 
-## Proč výsledky opravdu vycházejí jinak
+1. **Lehká první deska** se skutečně prorazí ze startu v klidu.
+2. **Výztuha a měřený průletový kroužek.** Při nesprávné akci pračka
+   fyzicky stojí na 12 m. Ocelový obklad na hraně má výřezy v reálných
+   pruzích s nižším odporem; nejsou to nové kolidery ani díry dřív, než
+   se příslušná deska doopravdy otevře. Viditelný kroužek je přibližně
+   1,9× širší než samotné sběrné okno.
+3. **Záchyt.** Bezpečná dráha dojede na skutečnou pevnou zkušební překážku
+   ve výšce 16,85 m, včasná projede mimo překážku až na skutečnou desku
+   v 18 m. Neexistuje čtvrtá podlaha, náskok ani teleport. Rozdíl mezi
+   dvěma úspěšnými drahami je skutečné místo kontaktu, ne čísla jen v UI.
 
-Tři skutečné výztuhy využívají stávající místnosti, modely nábytku a
-konstrukční materiály; nad úvodními dvěma průrazy a pod touto zónou
-se nic nepřestavuje. Bezpečná a riziková polohy se volí ze seedu.
-Vnější sousední pruh u kroužku je záměrně pevný, aby špatný stisk
-náhodou nevyužil spáru spolehlivé dráhy. Otvor rozhoduje podle X
-v okamžiku skutečného kontaktu.
+Zkouška se nepíše do osobáku, účtu, ceny ani výplaty. Původní běžná
+24patrová věž, V3, Ráz na **E**, rychlý rozjezd na **G** a referenční
+`-sideImpulsePilot` zůstávají od zkoušky oddělené.
 
-Vzor pro kontrolu fyziky, nikoli návod s výsledky před pádem:
-seed 41 nebo 42 dává **18 < 30 < 42 m**, seed 79 **24 < 36 < 48 m**
-(nevhodná akce / spolehlivá dráha / včasný impuls). Ověřené reakční časy
-a různé obnovovací frekvence jsou v testech níže; nejde o lidské měření
-ani o potvrzení ceny vylepšení.
+## Ověření
+
+V dávkové zkoušce skutečné fyziky obě strany (seedy 41/42), 384 nezávislých
+skladeb, 14 624 pádů, 15/20/60/144Hz včetně 183ms záseků. V měření bylo
+1,30 s od pokynu stále použitelné u 1 536/1 536 párovaných případů;
+1,50 s už nebylo. Stejný okamžik vstupu v solveru má shodné kontakty,
+rychlost i energii. Je to výsledek naprogramovaného vstupu, ne měření lidí.
 
 ```sh
-dotnet run --project Tests/ForkLessonAudit.csproj -c Release -p:NuGetAudit=false
-dotnet run --project Tests/ForkPracticeAudit.csproj -c Release -p:NuGetAudit=false
+dotnet run --project Tests/ShortForkAudit.csproj -c Release -p:NuGetAudit=false
 out=$(mktemp -d)
 Game/Build/DropIt.app/Contents/MacOS/DropIt -batchmode \
   -screen-width 640 -screen-height 480 -sideForkProof \

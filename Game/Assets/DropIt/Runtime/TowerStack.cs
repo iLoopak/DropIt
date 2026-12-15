@@ -62,12 +62,23 @@ namespace DropIt
     {
         public readonly int Gate,SafeStop,TimedStop,Direction;
         public readonly double SafeX,RiskyX;
-        public bool Enabled=>Gate>=2;
+        public readonly bool IsShort;
+        public bool Enabled=>IsShort||Gate>=2;
+        public int WarmupSlabs=>IsShort?1:2;
         public double WorldY=>Fall.SlabY(Gate)+5;
         public double SweepY=>WorldY-Fall.BodyHalfHeight;
         public const double Reach=.15;
         internal ForkLessonPlan(int gate,int direction,double safe,double risky)
-        {Gate=gate;SafeStop=gate+2;TimedStop=gate+4;Direction=direction;SafeX=safe;RiskyX=risky;}
+        {
+            Gate=gate;SafeStop=gate+2;TimedStop=gate+4;
+            Direction=direction;SafeX=safe;RiskyX=risky;IsShort=false;
+        }
+        ForkLessonPlan(int direction,double safe,double risky)
+        {
+            Gate=1;SafeStop=TimedStop=2;
+            Direction=direction;SafeX=safe;RiskyX=risky;IsShort=true;
+        }
+        internal static ForkLessonPlan ThreeFloors(int direction,double safe,double risky)=>new(direction,safe,risky);
         public double Pick(double x)=>Math.Abs(SafeX-x)<=Math.Abs(RiskyX-x)?SafeX:RiskyX;
         public bool InSocket(double x)=>Enabled&&Math.Abs(x-RiskyX)<=Reach;
     }
@@ -217,6 +228,24 @@ namespace DropIt
             var tower=new TowerStack(seed,recipe,(FloorModule[])floors.Clone(),certifiedX,fork);
             tower.Validate();
             return tower;
+        }
+        // A sandbox-only interstitial with its own narrow invariant, not
+        // a relaxed normal recipe or a truncated campaign save.
+        internal static TowerStack ComposePractice(uint seed,FloorModule[] floors,double certifiedX,ForkLessonPlan fork)
+        {
+            if(floors.Length!=3||!fork.IsShort||floors[0].Material!=FloorMaterial.Plaster||
+                floors[0].Fixture!=FloorFixture.None||floors[1].Material!=FloorMaterial.Braced||
+                floors[1].Fixture!=FloorFixture.None||floors[2].Material!=FloorMaterial.Terminal||
+                floors[2].Strong<=.5*Fall.Limit*Fall.Limit||floors[2].WeakMask!=0||
+                floors[2].FixtureResistance<=.5*Fall.Limit*Fall.Limit||!floors[2].TouchesFixture(fork.SafeX)||
+                floors[2].TouchesFixture(fork.RiskyX+fork.Direction*Fall.SideTravel))
+                throw new InvalidOperationException("Bad isolated three-floor practice.");
+            var t=new TowerStack(seed,TowerRecipe.MixedResidential,(FloorModule[])floors.Clone(),certifiedX,fork);
+            if(t.PredictStopFloor(certifiedX-.14)!=2||t.PredictStopFloor(certifiedX+.14)!=2||
+                t.PredictStopFloor(fork.SafeX)!=2||t.PredictStopFloor(fork.RiskyX)!=1||
+                t.PredictStopFloor(fork.RiskyX+fork.Direction*Fall.SideTravel)!=2)
+                throw new InvalidOperationException("No distinct physical paths in the practice.");
+            return t;
         }
         TowerStack(uint seed,TowerRecipe recipe,FloorModule[] floors,double certifiedX,ForkLessonPlan fork=default)
         {

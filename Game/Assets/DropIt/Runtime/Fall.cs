@@ -66,7 +66,7 @@ namespace DropIt
         internal bool ForkRisk=>Stack?.Fork.Enabled==true&&Stack.Fork.Pick(AimX)==Stack.Fork.RiskyX;
         internal SideLoanPhase SideLoan=>!sideLoan||(!ForkRisk&&Stack?.Fork.Enabled==true)?SideLoanPhase.Off:sideMoved?
             (State==Phase.Falling&&Time<sideStart+SideDuration?SideLoanPhase.Moving:SideLoanPhase.Spent):
-            (State==Phase.Falling&&OpenedCount>=2&&stackFloor<LowestAuthoredFloor&&
+            (State==Phase.Falling&&OpenedCount>=(Stack?.Fork.WarmupSlabs??2)&&stackFloor<LowestAuthoredFloor&&
                 (Stack?.Fork.Enabled!=true||ForkStock)?SideLoanPhase.Ready:SideLoanPhase.Ahead);
         internal double SideDestination(int direction)=>Math.Max(-AimLimit,Math.Min(AimLimit,X+direction*SideTravel));
         internal bool CanPushSide(int direction)=>(direction==-1||direction==1)&&SideLoan==SideLoanPhase.Ready&&
@@ -151,7 +151,8 @@ namespace DropIt
             if(stack==null||State==Phase.Falling)return false;
             Stack=stack;Layout=default;DeveloperMass=developerMass;
             ExtendedSupport=allowExtendedSupport&&stack.Recipe==TowerRecipe.MixedResidential;
-            sideLoan=allowSideLoan&&!developerMass&&stack.Recipe==TowerRecipe.MixedResidential&&stack.FloorCount==24;
+            sideLoan=allowSideLoan&&!developerMass&&stack.Recipe==TowerRecipe.MixedResidential&&
+                (stack.FloorCount==24||stack.FloorCount==3&&stack.Fork.IsShort);
             sockets=!developerMass&&allowPickup&&!stack.Fork.Enabled?(ExtendedSupport?stack.Support:stack.LegacySupport):default;
             Board=BoardPlacement.Off;
             if(Events.Length<stack.FloorCount*2)Events=new Impact[stack.FloorCount*2];

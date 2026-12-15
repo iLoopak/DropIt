@@ -17,6 +17,7 @@ namespace DropIt
         internal bool PickupAnimating {get; private set;}
         internal float DrawnRadius {get; private set;}
         internal Vector3 Centre {get; private set;}
+        internal Vector3 DrawnCentre {get; private set;}
 
         internal ForkTokenView(Material cream,Material amber,bool reducedMotion)
         {
@@ -75,6 +76,7 @@ namespace DropIt
         void Draw(Vector3 centre,float radius,float arc,float angle,int direction)
         {
             DrawnRadius=radius;
+            DrawnCentre=centre;
             for(int i=0;i<33;i++)
             {
                 float a=angle+i*Mathf.PI/16*arc;

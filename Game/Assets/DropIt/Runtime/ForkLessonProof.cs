@@ -25,17 +25,19 @@ namespace DropIt
             var token=game.LessonToken;
             bool reduced=Array.IndexOf(Environment.GetCommandLineArgs(),"-reducedMotion")>=0;
             Assert(game.UsesMixed&&view!=null&&token!=null,"missing lesson view in the real tower");
-            foreach(uint seed in new[]{41u,79u})
+            foreach(uint seed in new[]{41u,42u})
             {
                 Assert(game.SeedForProof(seed),"starter seed missing");
                 var fork=f.Stack.Fork;
-                Assert(f.AimX==fork.SafeX&&fork.Enabled&&f.SideLoan==Fall.SideLoanPhase.Off,"spawns in the wrong lesson lane");
+                Assert(f.AimX==fork.SafeX&&fork.IsShort&&f.Stack.FloorCount==3&&f.MaxDepth==18&&game.Scene.VisibleRange.last==2&&
+                    f.Depth==0&&f.Velocity==0&&f.OpenedCount==0&&f.SideLoan==Fall.SideLoanPhase.Off,
+                    "three real floors must load from rest, without a hidden shaft or already broken floors");
                 yield return null;
                 Canvas.ForceUpdateCanvases();
                 Fits("start");
                 Assert(view.Visible&&view.ClickFork(view.Centre(-1))==1&&view.ClickFork(view.Centre(1))==2,
                     "two selectable paths missing or outside the view");
-                Assert(game.Controls.GuideRows>=3&&game.Controls.GuideRows<=fork.Gate+1,
+                Assert(game.Controls.GuideRows==2&&fork.Gate==1,
                     "the lesson preview lists hidden downstream choices");
                 if(game.Controls.InkPilot)
                     Assert(game.Controls.InkAimHint=="Dráha 1 / 2 nebo klik"&&!game.Controls.InkGuideMaxVisible&&
@@ -68,7 +70,8 @@ namespace DropIt
                 game.InputStep(Vector2.zero,space:true);
                 End("safe lane never stopped");
                 double safe=f.Depth;
-                Assert(f.StopFloor==fork.SafeStop&&!f.ForkStock&&view.LessonResult=="Bezpečná dráha hotová.",
+                Assert(f.StopFloor==fork.SafeStop&&!f.ForkStock&&Math.Abs(safe-16.85)<1e-8&&
+                    f.Events[f.Count-1].IsFixture&&view.LessonResult=="Bezpečná dráha hotová.",
                     "straight lane isn't moderate or it's diagnosed as missed");
 
                 if(seed==41)game.InputStep(view.Centre(1),press:true);
@@ -99,14 +102,19 @@ namespace DropIt
                 if(seed==41)
                 {
                     Capture(game,"Fork03-live-arrow-compact",Screen.width,Screen.height);
-                    game.Step(.085);
+                    game.Step(.065);
+                    game.Step(.035);
+                    Assert(reduced
+                        ?!token.PickupAnimating&&token.DrawnRadius==0
+                        :token.PickupAnimating&&(token.DrawnCentre-token.Centre).sqrMagnitude>.015f,
+                        "the charge ring didn't visibly move, or reduced motion still animated");
                     Capture(game,"Fork04-pulling-ring-wide",1440,900);
                 }
                 End("risk with no input never stopped");
                 double missed=f.Depth;
                 var m=Snapshot(f);
                 var missT=f.Time;
-                Assert(f.StopFloor==fork.Gate&&missed<safe&&
+                Assert(f.StopFloor==fork.Gate&&missed==12&&missed<safe&&!f.Events[f.Count-1].IsFixture&&
                     view.LessonResult==(seed==41?"Šipka přišla před nabitím.":"Impuls zůstal nevyužitý."),
                     "early held arrow was spent or no-input got a fabricated diagnosis");
                 game.InputStep(Vector2.zero,impulse:fork.Direction);
@@ -142,7 +150,8 @@ namespace DropIt
                     if(game.Scene.Cord.Visible&&f.SideLoan==Fall.SideLoanPhase.Moving)cable++;
                 }
                 double timed=f.Depth;
-                Assert(f.State==Fall.Phase.Stopped&&f.StopFloor==fork.TimedStop&&timed>safe&&cable>10&&f.Charge==Fall.ChargePhase.Off&&
+                Assert(f.State==Fall.Phase.Stopped&&f.StopFloor==fork.TimedStop&&timed==18&&timed>safe&&cable>10&&
+                    !f.Events[f.Count-1].IsFixture&&f.Charge==Fall.ChargePhase.Off&&
                     view.LessonResult=="Spára projetá.","timed lane has no true upside, wrong result, bad cord or multiple charges");
 
                 game.InputStep(Vector2.zero,retry:true);
@@ -153,7 +162,7 @@ namespace DropIt
             var last=f.Stack;
             Assert(game.NewLayout()&&!ReferenceEquals(last,f.Stack)&&f.Stack.Fork.Enabled&&f.AimX==f.Stack.Fork.SafeX,
                 "new layout lost the seeded lesson");
-            Debug.Log($"DROPIT PROOF PASS mode=fork-lesson physical-order=strict arm=one profile=isolated ink={game.Controls.InkPilot} fast=off {Screen.width}x{Screen.height}");
+            Debug.Log($"DROPIT PROOF PASS mode=fork-lesson floors=3 physical-order=strict arm=one profile=isolated ink={game.Controls.InkPilot} fast=off {Screen.width}x{Screen.height}");
 
             void Fits(string point)
             {

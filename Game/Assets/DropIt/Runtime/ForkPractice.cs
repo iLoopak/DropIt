@@ -6,7 +6,7 @@ namespace DropIt
     // Use real swept collection, draw that frame, then feed the existing 120 Hz clock more slowly.
     internal sealed class ForkPracticeClock
     {
-        internal const double Rate=.255, MaxWindow=1.5;
+        internal const double Rate=.255, MaxWindow=1.5, ShortWindow=1.26;
         double used;
         internal void Reset()=>used=0;
         internal void Tick(Fall sim,double wall)
@@ -23,9 +23,10 @@ namespace DropIt
                 wall-=spend;
                 if(sim.ForkStock)return;
             }
-            if(sim.SideLoan==Fall.SideLoanPhase.Ready&&used<MaxWindow)
+            double budget=sim.Stack.Fork.IsShort?ShortWindow:MaxWindow;
+            if(sim.SideLoan==Fall.SideLoanPhase.Ready&&used<budget)
             {
-                double slowWall=Math.Min(wall,MaxWindow-used);
+                double slowWall=Math.Min(wall,budget-used);
                 used+=slowWall;
                 sim.Tick(slowWall*Rate);
                 wall-=slowWall;

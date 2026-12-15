@@ -10,8 +10,11 @@ namespace DropIt
         public const int ShellBudget=23, FixtureBudget=10;
         public static void Read(TowerStack tower,int[] shells,int[] fixtures)
         {
-            if(!UpperTower.IsMixed(tower)||shells.Length!=Kinds||fixtures.Length!=Fixtures)
-                throw new ArgumentException("Only a mixed recipe can prewarm this cutaway.");
+            // The short practice is explicitly constructed and validated by
+            // ComposePractice (three real storeys), never a loose rank cutoff.
+            bool practice=tower?.Fork.IsShort==true&&tower.FloorCount==3&&tower.Recipe==TowerRecipe.MixedResidential;
+            if((!UpperTower.IsMixed(tower)&&!practice)||shells.Length!=Kinds||fixtures.Length!=Fixtures)
+                throw new ArgumentException("Only an authored mixed recipe or isolated practice can prewarm this cutaway.");
             Array.Clear(shells,0,shells.Length);
             Array.Clear(fixtures,0,fixtures.Length);
             var activeShells=new int[Kinds];

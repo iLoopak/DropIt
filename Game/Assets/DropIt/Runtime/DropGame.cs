@@ -196,7 +196,7 @@ namespace DropIt
         }
         void InstallStack(TowerStack initial)
         {
-            if(ForkLessonPilot)initial=ForkLessonProfile.Apply(initial);
+            if(ForkLessonPilot)initial=ForkLessonProfile.ThreeFloors(initial);
             Sim.SetStack(initial,DeveloperMass,allowPickup:true,allowSideLoan:SideImpulsePilot||ForkLessonPilot);
             if(ForkLessonPilot)Sim.Aim(initial.Fork.SafeX);
         }

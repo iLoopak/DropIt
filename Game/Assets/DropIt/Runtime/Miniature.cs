@@ -158,7 +158,7 @@ namespace DropIt
         }
         void Refit(TowerStack tower)
         {
-            if(UpperTower.IsMixed(tower))
+            if(UpperTower.IsMixed(tower)||tower.Fork.IsShort)
             {
                 if(streamed==null)
                 {
@@ -331,7 +331,7 @@ namespace DropIt
                 // Start on a broader cutaway; the full stack is also visible
                 // as a schematic, so low choices are not blind.
                 size=10.72f;
-                centre=-.62f;
+                centre=sim.Stack.Fork.IsShort?-2.02f:-.62f;
             }
             float sh=Shake?Mathf.Sin(age*88)*Mathf.Exp(-age*18):0;
             if(stopped)sh*=.65f;

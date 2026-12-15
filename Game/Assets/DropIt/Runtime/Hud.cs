@@ -278,7 +278,9 @@ namespace DropIt
                     int at=guideStoreys[i];
                     var f=tower[at];
                     bool catchFloor=f.Material==FloorMaterial.Terminal;
-                    towerLabels[i].text=at<2?(InkPilot?"Volný":"Volný průraz"):mixed&&f.Section!=tower[at-1].Section&&
+                    bool warmup=at<(lesson.Enabled?lesson.Gate:2);
+                    towerLabels[i].text=warmup?(InkPilot?"Volný":"Volný průraz"):
+                        lesson.Enabled&&at==lesson.Gate?"Výztuha":mixed&&f.Section!=tower[at-1].Section&&
                         !catchFloor?ZoneLabel(f.Section):f.Role switch
                     {
                         FloorRole.Workplace=>"Kancelář",FloorRole.Meeting=>"Jednání",FloorRole.Guest=>"Pokoj",
@@ -382,7 +384,7 @@ namespace DropIt
         };
         void FlightGuide(Fall sim)
         {
-            bool visible=sim.State==Fall.Phase.Falling&&UpperTower.IsMixed(sim.Stack);
+            bool visible=sim.State==Fall.Phase.Falling&&(UpperTower.IsMixed(sim.Stack)||sim.Stack?.Fork.Enabled==true);
             flightPlace.gameObject.SetActive(visible);
             flightZone.gameObject.SetActive(visible);
             if(!visible){flightStorey=-1;return;}

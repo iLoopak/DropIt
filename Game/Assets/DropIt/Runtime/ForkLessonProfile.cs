@@ -7,6 +7,34 @@ namespace DropIt
     // swept slabs. Everything from the next bay down is the original plan.
     internal static class ForkLessonProfile
     {
+        // The small playable practice starts from rest on its own three
+        // bays, never from an arbitrary depth in the campaign's Fall.
+        internal static TowerStack ThreeFloors(TowerStack source)
+        {
+            if(!UpperTower.IsMixed(source)||source.Fork.Enabled)
+                throw new ArgumentException("Only a real authored Mixed24 catalog can host the practice.");
+            uint h=SupportSockets.Salt(source.Seed^0x5bc190f9u);
+            int direction=(h&1)==0?-1:1;
+            int side=(h&2)==0?-1:1;
+            int inside=2-side, safe=2+2*side;
+            double dock=TowerStack.LaneX(safe), opening=TowerStack.LaneX(inside);
+            var practice=ForkLessonPlan.ThreeFloors(direction,dock,opening-direction*.50);
+            var first=source[0];
+            var middle=source[1];
+            var floors=new[]{
+                new FloorModule(first.Shell,first.Role,FloorMaterial.Plaster,FloorFixture.None,0,0,9,7,0,-1,
+                    first.Section,first.Style),
+                new FloorModule(middle.Shell,middle.Role,FloorMaterial.Braced,FloorFixture.None,0,0,43,8,
+                    (1<<inside)|(1<<safe),-1,middle.Section,middle.Style),
+                // The straight path meets a real reinforced training counter
+                // above the lowest slab. The timed path clears that fixture
+                // horizontally and lands on the same lowest protected slab.
+                new FloorModule(RoomShell.Meeting,FloorRole.Arrival,FloorMaterial.Terminal,FloorFixture.Conference,
+                    dock,43,48,48,0,-1,FloorSection.Catch)
+            };
+            return TowerStack.ComposePractice(source.Seed,floors,opening,practice);
+        }
+        // Historical deterministic reference remains available to offline tests.
         internal static TowerStack Apply(TowerStack source)
         {
             if(!UpperTower.IsMixed(source)||source.Fork.Enabled)
