@@ -44,6 +44,7 @@ namespace DropIt
         {
             public readonly Style Shape;
             readonly uint seed;
+            public uint DebrisSeed=>seed;
             readonly float aim, force;
             internal Pattern(uint seed, Style style, float aim,float force)
             { this.seed=seed; Shape=style; this.aim=aim; this.force=force; }

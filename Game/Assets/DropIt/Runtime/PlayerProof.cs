@@ -9,7 +9,7 @@ namespace DropIt
 {
     // Explicit, offline test mode in the actual player. Same scene, prefabs, input
     // action handlers and fall solver as play. The human blind trial stays separate.
-    internal static class PlayerProof
+    internal static partial class PlayerProof
     {
         public static bool Capturing {get; private set;}
         static string directory;
@@ -43,8 +43,11 @@ namespace DropIt
             Directory.CreateDirectory(directory);
             for(int i=0;i<5;i++)yield return null;
             Debug.Log($"DROPIT PLAYER {Application.unityVersion} GPU={SystemInfo.graphicsDeviceName} {Screen.width}x{Screen.height}");
-            var work=game.BoardFixture?VerifyLegacy(game):
-                game.ShortFixture?(game.DeveloperMass?VerifyDeveloper(game):VerifyLayouts(game)):VerifyStack(game);
+            var work=game.EconomyProof?VerifyEconomy(game):game.BoardFixture?VerifyLegacy(game):
+                game.ShortFixture?(game.DeveloperMass?VerifyDeveloper(game):VerifyLayouts(game)):
+                game.MixedProof?VerifyMixed(game):
+                game.UsesUpper?(game.CompactProof?VerifyCompact(game):VerifyUpper(game)):
+                game.PickupProof?VerifyCharge(game):VerifyStack(game);
             while(work.MoveNext())yield return work.Current;
         }
         static IEnumerator VerifyLegacy(DropGame game)
@@ -467,6 +470,8 @@ namespace DropIt
             var f=game.Sim;
             Assert(TowerStack.HasHotel(game.Availability),"expected real hotel room and dining assets");
             Assert(game.Controls.DeveloperBadge==game.DeveloperMass&&game.Scene.Board==null,"wrong stack mode");
+            if(game.DeveloperMass)Assert(!f.Pickup.Enabled&&f.Charge==Fall.ChargePhase.Off&&
+                game.Scene.MassView==null&&!game.Controls.ChargeVisible,"DEV is not a pickup mode");
             var seeds=new[]{0u,1u,12u,13u};
             int total=0;
             foreach(uint seed in seeds)
@@ -636,9 +641,188 @@ namespace DropIt
             }
             Debug.Log($"DROPIT PROOF PASS mode={(game.DeveloperMass?"stack-dev":"authored-stack")} runs={total}");
         }
-        static void Capture(DropGame game,string name)
+        static void StepToOwnedCharge(DropGame game,int armAt,int rate)
         {
-            const int w=1440,h=900;
+            var f=game.Sim;
+            int guard=0;
+            while(f.State==Fall.Phase.Falling&&(f.Charge!=Fall.ChargePhase.Ready||f.OpenedCount<armAt)&&guard++<3000)
+                game.Step(1d/rate);
+            Assert(f.State==Fall.Phase.Falling&&f.Charge==Fall.ChargePhase.Ready&&f.OpenedCount>=armAt&&
+                f.Bottom<=MassPickup.BottomPlane,"did not physically reach the indicated pickup in time");
+        }
+        static void AssertSameChargePrefix(Fall.Impact[] prior,Fall f,int through)
+        {
+            for(int i=0;i<through;i++)
+            {
+                var a=prior[i];var b=f.Events[i];
+                Assert(a.Time==b.Time&&a.Speed==b.Speed&&a.Energy==b.Energy&&a.Resistance==b.Resistance&&
+                    a.Storey==b.Storey&&a.IsFixture==b.IsFixture&&a.Open==b.Open&&a.X==b.X,
+                    "charge changed a previous contact");
+            }
+        }
+        static Fall.Impact[] StackTrace(Fall f)
+        {
+            var list=new Fall.Impact[f.Count];
+            Array.Copy(f.Events,list,f.Count);
+            return list;
+        }
+        static int BoostedIndex(Fall f)
+        {
+            int index=-1;
+            for(int i=0;i<f.Count;i++)if(f.Events[i].Boosted)
+            {
+                var hit=f.Events[i];
+                Assert(index<0&&!hit.IsFixture&&hit.Storey>=MassPickup.WarmupSlabs&&hit.Storey<f.LowestAuthoredFloor&&
+                    hit.Resistance==MassPickup.EffectiveResistance(hit.NominalResistance),"invalid/double boosted contact");
+                index=i;
+            }
+            return index;
+        }
+        static IEnumerator VerifyCharge(DropGame game)
+        {
+            var f=game.Sim;
+            Capturing=true;
+            Assert(game.PickupProof&&f.Pickup.Enabled&&f.Charge==Fall.ChargePhase.Ahead&&game.Scene.MassView.AvailableVisible&&
+                game.Controls.PreviewVisible&&!game.DeveloperMass,"default teaching seed has no usable weight");
+            Capture(game,"C01-pickup-plan");
+            int paired=0, missRuns=0, keyboard=0, click=0;
+            foreach(uint seed in new[]{0u,1u})
+            foreach(int rate in new[]{30,60,144})
+            {
+                Assert(game.SeedForProof(seed),"cannot load pickup witness");
+                var layout=f.Stack;
+                var p=f.Pickup;
+                Assert(p.Enabled&&p.UsefulSlab>=2,"fixed witness missing a robust pickup");
+                game.Place(p.X);
+                Assert(game.Scene.MassView.AvailableVisible&&Math.Abs(game.Scene.MassView.Position.x-p.X)<.001,
+                    "indicated pickup out of physical position");
+                if(seed==0&&rate==60)
+                {
+                    yield return null;
+                    Capture(game,"C02-aligned-pickup");
+                }
+
+                game.InputStep(Vector2.zero,charge:true);
+                Assert(f.State==Fall.Phase.Aiming&&f.Charge==Fall.ChargePhase.Ahead,"E armed or launched before drop");
+                game.InputStep(Vector2.zero,space:true);
+                game.InputStep(Vector2.zero,charge:true);
+                Assert(f.Charge==Fall.ChargePhase.Ahead,"E buffered from warmup");
+                RunStack(game,rate);
+                var noCharge=StackTrace(f);
+                int normal=f.StopFloor;
+                Assert(f.Charge==Fall.ChargePhase.Ready&&BoostedIndex(f)<0&&normal==layout.PredictStopFloor(p.X),
+                    "simply collecting altered the baseline");
+                if(seed==0&&rate==60){game.Step(.74);Capture(game,"C03-weight-unused-stop");}
+                // Retry from the exact start with the pickup reset.
+                game.InputStep(Vector2.zero,retry:true);
+                ReadyStack(game,layout);
+                Assert(f.Pickup.X==p.X&&f.Charge==Fall.ChargePhase.Ahead&&
+                    f.AimX==p.X&&game.Scene.MassView.AvailableVisible,"Retry retained charge or layout changed");
+                StepToOwnedCharge(game,p.UsefulSlab,rate);
+                Assert(game.Controls.ChargeVisible&&!game.Scene.MassView.AvailableVisible,"ready HUD/pickup mismatch");
+                if(seed==0&&rate==60)
+                    Capture(game,"C04-weight-ready");
+                if(rate==60)
+                {
+                    yield return null;
+                    Canvas.ForceUpdateCanvases();
+                    var pixel=game.Controls.Centre(Hud.Action.Charge);
+                    Assert(game.Controls.Click(pixel)==Hud.Action.Charge,"clickable charge control not where drawn");
+                    game.InputStep(pixel,press:true,dx:-1);
+                    game.InputStep(pixel,up:true);
+                    click++;
+                }
+                else
+                {
+                    game.InputStep(Vector2.zero,dx:1,charge:true);
+                    keyboard++;
+                }
+                Assert(f.Charge==Fall.ChargePhase.Armed&&f.AimX==p.X&&f.X==p.X,"manual arm failed or steered");
+                game.InputStep(Vector2.zero,charge:true);
+                if(seed==0&&rate==60)
+                {
+                    game.Step(0); // Refresh the actual HUD without moving the washer.
+                    Canvas.ForceUpdateCanvases();
+                    Assert(game.Controls.ChargeVisible&&
+                        game.Controls.Click(game.Controls.Centre(Hud.Action.Charge))==Hud.Action.None,
+                        "the armed button still accepts activation");
+                    Capture(game,"C05-weight-armed");
+                }
+                int guard=0;
+                while(f.State==Fall.Phase.Falling&&f.Charge==Fall.ChargePhase.Armed&&guard++<3000)game.Step(1d/120);
+                Assert(f.Charge==Fall.ChargePhase.Spent,"the next slab did not spend the charge");
+                if(seed==0&&rate==60)
+                {
+                    for(int i=0;i<13&&f.State==Fall.Phase.Falling;i++)game.Step(1d/120);
+                    Capture(game,"C06-one-boosted-break");
+                }
+                game.InputStep(Vector2.zero,charge:true);
+                RunStack(game,rate);
+                int applied=BoostedIndex(f);
+                Assert(applied>=0&&f.StopFloor>normal&&
+                    f.Events[applied].Storey==p.UsefulSlab&&p.UsefulSlab<layout.LowestAuthoredFloor,
+                    "same seeded replay did not gain depth from the charge");
+                AssertSameChargePrefix(noCharge,f,applied);
+                var h=f.Events[applied];
+                Debug.Log($"DROPIT ROUTE charge seed={seed} x={p.X:F2} hz={rate} spent={h.Storey} raw={h.NominalResistance:F2} effective={h.Resistance:F4} energy={h.Energy:F2} stop={normal}->{f.StopFloor}");
+                paired++;
+                if(seed==0&&rate==60){game.Step(.74);Capture(game,"C07-weight-used-stop");}
+
+                var miss=p.X>0?-3d:3d;
+                game.Place(miss);
+                game.InputStep(Vector2.zero,space:true);
+                for(int j=0;j<800&&f.State==Fall.Phase.Falling;j++)
+                {
+                    game.InputStep(Vector2.zero,charge:true);
+                    game.Step(1d/rate);
+                }
+                Assert(f.State==Fall.Phase.Stopped&&f.Charge==Fall.ChargePhase.Missed&&BoostedIndex(f)<0&&
+                    f.StopFloor==layout.PredictStopFloor(miss),"missed pickup accepted input or changed path");
+                missRuns++;
+            }
+
+            // QA-only controlled position lets both surfaces be tested without
+            // weakening the production filter that avoids useless placements.
+            int controls=0;
+            foreach(bool support in new[]{false,true})
+            {
+                game.SeedForProof(0);
+                var layout=f.Stack;
+                double x=support?layout[2].SupportX:layout.CertifiedX;
+                game.Place(x);
+                Assert(f.ForcePickupForProof(x),"failed to place an isolated QA weight");
+                game.Step(0);
+                game.InputStep(Vector2.zero,space:true);
+                StepToOwnedCharge(game,2,60);
+                game.InputStep(Vector2.zero,charge:true);
+                RunStack(game,60);
+                int used=BoostedIndex(f);
+                Assert(used>=0&&f.Events[used].Storey==2&&f.Charge==Fall.ChargePhase.Spent,
+                    "weight not spent on weak/reinforced surface");
+                if(support)
+                {
+                    Assert(layout[2].AtSupport(x)&&!layout[2].AtSeam(x)&&f.StopFloor==2&&
+                        !f.Events[used].Open&&f.Events[used].Resistance>32,"reinforced bearing wrongly broke");
+                    game.Step(.2);Capture(game,"C08-weight-spent-on-bearing");
+                }
+                else
+                    Assert(layout[2].AtSeam(x)&&f.Events[used].Open,"weak seam should still spend the weight");
+                controls++;
+            }
+            game.SeedForProof(0);
+            game.Place(f.Stack.CertifiedX);
+            Assert(f.ForcePickupForProof(f.AimX),"terminal exclusion fixture");
+            game.InputStep(Vector2.zero,space:true);
+            StepToOwnedCharge(game,f.LowestAuthoredFloor,60);
+            Assert(!f.CanArm,"terminal accepted activation");
+            game.InputStep(Vector2.zero,charge:true);
+            RunStack(game,60);
+            Assert(f.StopFloor==f.LowestAuthoredFloor&&BoostedIndex(f)<0&&f.Charge==Fall.ChargePhase.Ready,
+                "terminal used or broke from the charge");
+            Debug.Log($"DROPIT PROOF PASS mode=mass-charge paired={paired} misses={missRuns} keyboard={keyboard} click={click} surfaceControls={controls} terminal=protected");
+        }
+        static void Capture(DropGame game,string name,int w=1440,int h=900)
+        {
             var camera=game.lens;
             var prior=camera.targetTexture;
             var active=RenderTexture.active;
