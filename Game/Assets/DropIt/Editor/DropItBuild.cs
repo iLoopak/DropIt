@@ -13,7 +13,7 @@ using Object=UnityEngine.Object;
 
 // Use the FBX as a nested prefab. Material overrides and scene bindings therefore
 // retain their GUIDs through a Blender re-export; no scene mesh is baked by hand.
-public static class DropItBuild
+public static partial class DropItBuild
 {
     const string Root="Assets/DropIt/";
     const string Art=Root+"Art/Wave0/";
