@@ -1,0 +1,297 @@
+{
+  "blender": "4.5.17 LTS",
+  "contracts": "metres, Y-up, -Z camera; drop corridor clear at X \u00b14.15, Z <1.17",
+  "ConferenceFixture": {
+    "meshes": {
+      "Fixture_Base": {
+        "orderedSlots": [
+          "Bay07Ocean",
+          "Bay07Ink",
+          "Bay07Steel"
+        ],
+        "triangles": 3016,
+        "closedOrientedComponents": 22,
+        "meshDigest": "6bb7be2e0438184c415039e53332cb9c6348be1fa777a5445c2644735d3928db"
+      },
+      "Fixture_Top": {
+        "orderedSlots": [
+          "Bay07Ash",
+          "Bay07Kraft",
+          "Bay07Oat",
+          "Bay07Ocean",
+          "Bay07Ink",
+          "Bay07Honey"
+        ],
+        "triangles": 1344,
+        "closedOrientedComponents": 8,
+        "meshDigest": "ee90a4394cd25af18a705af03d5905dbc365f7d0aad43e2fa58bacae43122606"
+      }
+    },
+    "sha256": "6c80bf2c5229a7c8dff31e62088f88801fd84022e84dd319ccf4aaaa71818d0e",
+    "stableFreshReexport": true
+  },
+  "Workbench": {
+    "meshes": {
+      "Office_Back": {
+        "orderedSlots": [
+          "Bay07Mint",
+          "Bay07Teal",
+          "Bay07Pine",
+          "Bay07Oat",
+          "Bay07Milk",
+          "Bay07Ash",
+          "Bay07Blue",
+          "Bay07Wash",
+          "Bay07Mist",
+          "Bay07Ocean",
+          "Bay07Steel",
+          "Bay07Ink",
+          "Bay07Honey",
+          "Bay07Clay"
+        ],
+        "triangles": 13156,
+        "closedOrientedComponents": 127,
+        "meshDigest": "84de9e19bbaa148c19fdc26826dafeb1898ecd67a5a1927ec9652b001e9cc5e5"
+      },
+      "Office_Cabinet": {
+        "orderedSlots": [
+          "Bay07Ink",
+          "Bay07Ocean",
+          "Bay07Teal",
+          "Bay07Milk",
+          "Bay07Steel",
+          "Bay07Ash",
+          "Bay07Pine",
+          "Bay07Blue",
+          "Bay07Clay"
+        ],
+        "triangles": 2196,
+        "closedOrientedComponents": 27,
+        "meshDigest": "a80ce4c5b93ebc9db1ba2d1ccc18a0da7cf0de991ad9377f0dfbb4b6c95df5c4"
+      },
+      "Office_Chair": {
+        "orderedSlots": [
+          "Bay07Ink",
+          "Bay07Steel",
+          "Bay07Honey",
+          "Bay07Ocean",
+          "Bay07Blue"
+        ],
+        "triangles": 2704,
+        "closedOrientedComponents": 28,
+        "meshDigest": "76b4b5f418df7dba6c54d7d33c34bfafab82f2d8d3d2f487e5207a13d7543713"
+      },
+      "Office_Plant": {
+        "orderedSlots": [
+          "Bay07Clay",
+          "Bay07Ink",
+          "Bay07Ash",
+          "Bay07Pine",
+          "Bay07Leaf",
+          "Bay07Teal"
+        ],
+        "triangles": 1172,
+        "closedOrientedComponents": 13,
+        "meshDigest": "d2d67c15b6d950c105d6a01bd8808d43b473aec0e32e63ede46318878f9be09f"
+      }
+    },
+    "sha256": "49aaa3b34f2b63452059931b0465ae7a50a38632482d965d785e29b9549aa552",
+    "stableFreshReexport": true
+  },
+  "Dispatch": {
+    "meshes": {
+      "Office_Back": {
+        "orderedSlots": [
+          "Bay07Oat",
+          "Bay07Blue",
+          "Bay07Ocean",
+          "Bay07Milk",
+          "Bay07Ash",
+          "Bay07Ink",
+          "Bay07Kraft",
+          "Bay07Steel",
+          "Bay07Wash",
+          "Bay07Mist",
+          "Bay07Clay",
+          "Bay07Teal",
+          "Bay07Pine",
+          "Bay07Honey"
+        ],
+        "triangles": 11576,
+        "closedOrientedComponents": 146,
+        "meshDigest": "5af825b1c785856cce72941574813c73c1eb9a326d711e9b1e7129f94b6be65d"
+      },
+      "Office_Cabinet": {
+        "orderedSlots": [
+          "Bay07Ink",
+          "Bay07Steel",
+          "Bay07Ocean",
+          "Bay07Kraft",
+          "Bay07Oat",
+          "Bay07Milk",
+          "Bay07Ash"
+        ],
+        "triangles": 1368,
+        "closedOrientedComponents": 20,
+        "meshDigest": "10e0cd916a147677babbc0bf4a7f2c54129a0420d75e99d2c227bdd0214a4ea2"
+      },
+      "Office_Chair": {
+        "orderedSlots": [
+          "Bay07Ink",
+          "Bay07Steel",
+          "Bay07Honey",
+          "Bay07Pine",
+          "Bay07Teal"
+        ],
+        "triangles": 2704,
+        "closedOrientedComponents": 28,
+        "meshDigest": "f7654523e58e3141cba9bda2d01fe66b729f34b1a840fcee9faa6853ccb5997a"
+      },
+      "Office_Plant": {
+        "orderedSlots": [
+          "Bay07Pine",
+          "Bay07Ink",
+          "Bay07Ash",
+          "Bay07Leaf",
+          "Bay07Teal"
+        ],
+        "triangles": 1172,
+        "closedOrientedComponents": 13,
+        "meshDigest": "72c1802ac3e592ec5160f7a34d20651cdd647610d779986a985fc88d3c62b4a2"
+      }
+    },
+    "sha256": "30ea3feab6e10958a42e84fe1434884f617298fb86d33dade8d9debadb826a32",
+    "stableFreshReexport": true
+  },
+  "Meeting": {
+    "meshes": {
+      "Office_Back": {
+        "orderedSlots": [
+          "Bay07Blue",
+          "Bay07Ocean",
+          "Bay07Ink",
+          "Bay07Oat",
+          "Bay07Milk",
+          "Bay07Ash",
+          "Bay07Wash",
+          "Bay07Steel",
+          "Bay07Teal",
+          "Bay07Honey",
+          "Bay07Clay"
+        ],
+        "triangles": 10152,
+        "closedOrientedComponents": 92,
+        "meshDigest": "823137d29ca2d83077387e9a0336bd76e36d6feabfe76555d190c45cdd0ced54"
+      },
+      "Office_Cabinet": {
+        "orderedSlots": [
+          "Bay07Ink",
+          "Bay07Ocean",
+          "Bay07Teal",
+          "Bay07Milk",
+          "Bay07Steel",
+          "Bay07Ash",
+          "Bay07Mist",
+          "Bay07Blue"
+        ],
+        "triangles": 2000,
+        "closedOrientedComponents": 20,
+        "meshDigest": "7bb89f2cbcce2438c6b1a846b1f24f55b7ae6b116f64503c2d225522ba7316ed"
+      },
+      "Office_Chair": {
+        "orderedSlots": [
+          "Bay07Ink",
+          "Bay07Ocean",
+          "Bay07Blue"
+        ],
+        "triangles": 1376,
+        "closedOrientedComponents": 12,
+        "meshDigest": "cc5b03483333ffd020278c515f94456a37524a4609ae589599042ecee9454df4"
+      },
+      "Office_Plant": {
+        "orderedSlots": [
+          "Bay07Clay",
+          "Bay07Ink",
+          "Bay07Ash",
+          "Bay07Pine",
+          "Bay07Leaf",
+          "Bay07Teal"
+        ],
+        "triangles": 1172,
+        "closedOrientedComponents": 13,
+        "meshDigest": "6844e0a9b5857b7bd3c5db5d7b33c916267e1da7104f04d442bac64302009bb3"
+      }
+    },
+    "sha256": "c628336953eb27d865a5e470ff938cb2bb280af480287af52afb57956fff36f5",
+    "stableFreshReexport": true
+  },
+  "CopyRoom": {
+    "meshes": {
+      "Office_Back": {
+        "orderedSlots": [
+          "Bay07Mist",
+          "Bay07Teal",
+          "Bay07Pine",
+          "Bay07Oat",
+          "Bay07Milk",
+          "Bay07Ash",
+          "Bay07Blue",
+          "Bay07Mint",
+          "Bay07Steel",
+          "Bay07Ink",
+          "Bay07Wash",
+          "Bay07Ocean",
+          "Bay07Honey",
+          "Bay07Clay"
+        ],
+        "triangles": 11792,
+        "closedOrientedComponents": 116,
+        "meshDigest": "45e99543d3ce2413373ad1a0f90447b06f142b9855153fa2b51f5c55e9797730"
+      },
+      "Office_Cabinet": {
+        "orderedSlots": [
+          "Bay07Ink",
+          "Bay07Pine",
+          "Bay07Teal",
+          "Bay07Milk",
+          "Bay07Steel",
+          "Bay07Ash",
+          "Bay07Ocean",
+          "Bay07Honey"
+        ],
+        "triangles": 1876,
+        "closedOrientedComponents": 19,
+        "meshDigest": "e494dda54a260d9f2f2ae9389ce8b803291cdcbf721412882ad3d09311bd69a5"
+      },
+      "Office_Chair": {
+        "orderedSlots": [
+          "Bay07Ink",
+          "Bay07Steel",
+          "Bay07Honey",
+          "Bay07Pine",
+          "Bay07Teal"
+        ],
+        "triangles": 2704,
+        "closedOrientedComponents": 28,
+        "meshDigest": "976b3e8db45360403a82596b3df8846352178c9b9a8f2aeb539ac154c488a240"
+      },
+      "Office_Plant": {
+        "orderedSlots": [
+          "Bay07Ocean",
+          "Bay07Ink",
+          "Bay07Ash",
+          "Bay07Pine",
+          "Bay07Leaf",
+          "Bay07Teal"
+        ],
+        "triangles": 1172,
+        "closedOrientedComponents": 13,
+        "meshDigest": "80bc64eb0d391952e5d8d1bf08dc493b42ce7a703f0d3c96dd870081e0c3ce03"
+      }
+    },
+    "sha256": "440139293ebffe15cd90d34cd81e7b6c67803168459c1256634e171536c9a282",
+    "stableFreshReexport": true
+  },
+  "sourceSha256": "2c9d70a57d52ffc7bd96b97579e41b4f878915878fe5250dd0a179a01b3a51c0",
+  "paletteSha256": "75bbb42fce511f65a88581dd9ee5d28c1ccea8928ab6938eaca4fa4efa21850e"
+}

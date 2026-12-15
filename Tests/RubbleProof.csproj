@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><TargetFramework>net8.0</TargetFramework><OutputType>Exe</OutputType><EnableDefaultCompileItems>false</EnableDefaultCompileItems></PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../Game/Assets/DropIt/Runtime/Fall.cs"/>
+    <Compile Include="../Game/Assets/DropIt/Runtime/TowerLayout.cs"/>
+    <Compile Include="../Game/Assets/DropIt/Runtime/TowerStack.cs"/>
+    <Compile Include="../Game/Assets/DropIt/Runtime/MassPickup.cs"/>
+    <Compile Include="../Game/Assets/DropIt/Runtime/UpperTower.cs"/>
+    <Compile Include="../Game/Assets/DropIt/Runtime/ApartmentSockets.cs"/>
+    <Compile Include="../Game/Assets/DropIt/Runtime/ImpactChoreography.cs"/>
+    <Compile Include="../Game/Assets/DropIt/Runtime/RubbleCourse.cs"/>
+    <Compile Include="RubbleProof.cs"/>
+  </ItemGroup>
+</Project>

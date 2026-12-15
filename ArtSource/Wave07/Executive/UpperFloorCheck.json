@@ -1,0 +1,193 @@
+{
+  "blender": "4.5.17 LTS",
+  "contracts": "metres, Y-up, -Z camera, separate named pivots",
+  "ExecutiveKit": {
+    "meshes": {
+      "Office_Accent": {
+        "orderedSlots": [
+          "ExecBlack",
+          "ExecBrass",
+          "ExecOakDark",
+          "ExecGlint",
+          "ExecOak",
+          "ExecLoungeAmber",
+          "ExecCrema",
+          "ExecForest",
+          "ExecPaper"
+        ],
+        "triangles": 2968,
+        "closedOrientedComponents": 8,
+        "meshDigest": "5fba0de304487b9f77f4f6f562f2e61a96872286f05330b0117a607eda81f529"
+      },
+      "Office_Back": {
+        "orderedSlots": [
+          "ExecOakDark",
+          "ExecWalnut",
+          "ExecOak",
+          "ExecGlint",
+          "ExecFelt",
+          "ExecCutClay",
+          "ExecCutEdge",
+          "ExecBrass",
+          "ExecBlack",
+          "ExecPorcelain",
+          "ExecLoungeSky",
+          "ExecLoungeCloud",
+          "ExecDistant",
+          "ExecMidrise",
+          "ExecCity",
+          "ExecWindow",
+          "ExecSun",
+          "ExecCrema",
+          "ExecSlate",
+          "ExecLoungeBooks",
+          "ExecPaper",
+          "ExecForest",
+          "ExecRoof",
+          "ExecOakLight"
+        ],
+        "triangles": 34242,
+        "closedOrientedComponents": 260,
+        "meshDigest": "f3dd41acf7298f12cf6eb65ea3c02e96c2f517b8cd35b63a7cd0adeb1a94b9b3"
+      },
+      "Office_Cabinet": {
+        "orderedSlots": [
+          "ExecBlack",
+          "ExecWalnut",
+          "ExecOakLight",
+          "ExecOakDark",
+          "ExecSlate",
+          "ExecBrass",
+          "ExecLeatherEdge"
+        ],
+        "triangles": 6728,
+        "closedOrientedComponents": 30,
+        "meshDigest": "af8c90c23a66c950bdc4e235896ee28f461e541af7b276bea405cb527ab28fba"
+      },
+      "Office_Chair": {
+        "orderedSlots": [
+          "ExecBrass",
+          "ExecWalnut",
+          "ExecBlack",
+          "ExecLoungeHide",
+          "ExecLeather",
+          "ExecLoungeStitch"
+        ],
+        "triangles": 2864,
+        "closedOrientedComponents": 10,
+        "meshDigest": "38fe115db3fd13fbbfdac4d05c5e918d8a866087b8ca1a61d0ea52027eb675b9"
+      },
+      "Office_Lounge": {
+        "orderedSlots": [
+          "ExecWalnut",
+          "ExecBrass",
+          "ExecBlack",
+          "ExecForest",
+          "ExecLoungeHide",
+          "ExecLoungeStitch",
+          "ExecLeather",
+          "ExecLoungeCushion",
+          "ExecCrema"
+        ],
+        "triangles": 11090,
+        "closedOrientedComponents": 29,
+        "meshDigest": "bea2b37b465f2b0b7cb2624be632aaf271fc395f3b9c8744f70045d900ae8435"
+      },
+      "Office_Plant": {
+        "orderedSlots": [
+          "ExecLoungeAmber",
+          "ExecBrass",
+          "ExecSoil",
+          "ExecLeafLight",
+          "ExecLeaf",
+          "ExecLeafDark"
+        ],
+        "triangles": 3264,
+        "closedOrientedComponents": 13,
+        "meshDigest": "d6d0c17e50159f3e458598695c5e32fb34a3be9ea3fc60fddf2fd141ab5e02ac"
+      }
+    },
+    "sha256": "5fc41564b10f02bdb0e89f39fa92802801779be723b7dffdc6bf88638c7b252f",
+    "stableFreshReexport": true
+  },
+  "HotelRoom": {
+    "meshes": {
+      "Hotel_Back": {
+        "orderedSlots": [
+          "HotelWood",
+          "HotelPlaster",
+          "HotelGold",
+          "HotelPeach",
+          "HotelCream",
+          "HotelRose",
+          "HotelGlint",
+          "HotelSky",
+          "HotelHills",
+          "HotelRust",
+          "HotelGarnet"
+        ],
+        "triangles": 16404,
+        "closedOrientedComponents": 57,
+        "meshDigest": "4a809dbb0213683b2679a220eae9ed63121783e532bad0f6fa545f0135f533e6"
+      },
+      "Hotel_Bed": {
+        "orderedSlots": [
+          "HotelWood",
+          "HotelGold",
+          "HotelGarnet",
+          "HotelLinen",
+          "HotelBedWhite",
+          "HotelRust",
+          "HotelRose",
+          "HotelCream",
+          "HotelSand"
+        ],
+        "triangles": 15560,
+        "closedOrientedComponents": 54,
+        "meshDigest": "8a6fee5febb1b6af99d358202ab555ca516cea501298bd66c413796eade09ac3"
+      },
+      "Hotel_Console": {
+        "orderedSlots": [
+          "HotelWood",
+          "HotelCream",
+          "HotelGold",
+          "HotelGarnet",
+          "HotelDark",
+          "HotelCarry",
+          "HotelGlint"
+        ],
+        "triangles": 5904,
+        "closedOrientedComponents": 21,
+        "meshDigest": "fcfe713920a02f34d2dd7e0f43421f0f9b33d7b00c23608df55303e9bf86991e"
+      },
+      "Hotel_Lamp": {
+        "orderedSlots": [
+          "HotelWood",
+          "HotelGold",
+          "HotelCream",
+          "HotelBedWhite",
+          "HotelLinen"
+        ],
+        "triangles": 3068,
+        "closedOrientedComponents": 34,
+        "meshDigest": "be949251624523589ec8ee84306b9bb887960a6439f309207b6e2652748d7896"
+      },
+      "Hotel_Luggage": {
+        "orderedSlots": [
+          "HotelDark",
+          "HotelCarry",
+          "HotelHills",
+          "HotelGold",
+          "HotelWood",
+          "HotelRust",
+          "HotelCream"
+        ],
+        "triangles": 4320,
+        "closedOrientedComponents": 21,
+        "meshDigest": "03d3d8e1341759202622a25e3532577eaffaf3c98505f77a33281c413f7e7a46"
+      }
+    },
+    "sha256": "acad814dee30389796f0d1ac6a5ea1b8e0eb0d90c66edd33b7e21df17687a10a",
+    "stableFreshReexport": true
+  }
+}

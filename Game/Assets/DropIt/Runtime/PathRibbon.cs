@@ -7,7 +7,7 @@ namespace DropIt
     // and differ in depth by 6 mm along the viewing axis to avoid z fighting.
     internal sealed class PathRibbon
     {
-        struct Point { public double time, bottom; }
+        struct Point { public double time, bottom, x; }
         readonly Point[] points=new Point[192];
         readonly LineRenderer edge, stripe;
         readonly Fall sim;
@@ -42,7 +42,7 @@ namespace DropIt
         void Append(double time,double bottom)
         {
             if(end-start>=points.Length) start++;
-            points[end++%points.Length]=new Point{time=time,bottom=bottom};
+            points[end++%points.Length]=new Point{time=time,bottom=bottom,x=sim.X};
         }
         public bool Clear => edge.positionCount==0 && stripe.positionCount==0;
         public void Draw(double rest)
@@ -59,7 +59,7 @@ namespace DropIt
             for(int i=0;i<n;i++)
             {
                 var sample=points[(start+i)%points.Length];
-                var v=new Vector3((float)sim.X,(float)sample.bottom+Fall.BodyHalfHeight,0)+forward*.38f;
+                var v=new Vector3((float)sample.x,(float)sample.bottom+Fall.BodyHalfHeight,0)+forward*.38f;
                 edge.SetPosition(i,v);
                 stripe.SetPosition(i,v-forward*.006f);
             }

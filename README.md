@@ -1,48 +1,64 @@
-# DROP IT! · Wave 0
+# DROP IT!
 
-Dokáže samotný pád pračky přimět hráče, aby příště změnil místo vypuštění? Jediná hratelná scéna, tři podlaží, polohovatelný závěs, žádné skóre ani odměny. Hra funguje bez připojení k síti a bez Blenderu.
+Pusť pračku do 24patrové nadzemní věže. Podle seedu se střídají celé kancelářské, hotelové, obytné, restaurační a provozní bloky. Dvě první desky pustí každý pád; níž stejnou svislici postupně zavírají pevnější desky. V jednom rozložení najdeš pět různých hloubek, včetně spojité cesty až na pevný záchyt.
 
 ## Jak hrát
 
-- Podrž levé tlačítko myši, táhni do strany a pusť. Nebo použij **A / D** a **mezerník**.
-- Za letu už nesměruješ. Po zastavení **R** nebo **Znovu** ihned opakuje stejný pád. **Zamířit** nebo **mezerník** vrací závěs. Můžeš také rovnou začít táhnout myší.
-- **F1** přepíná otřesy kamery a **F2** krátkou pauzu při průrazu. Obě volby fungují i kliknutím vpravo nahoře. **Esc** ukončí hru.
+- Podrž levé tlačítko myši, táhni do strany a pusť. Nebo použij **A / D** a **mezerník**. Za letu už nesměruješ.
+- První dvě desky prorazíš v celé šířce závěsu. Až níž rozhodují spáry a výztuhy. V řezu vedle závěsu jsou slabé pásy žluté a výztuhy tmavé; oranžová svislá ryska ukazuje místo vypuštění. Nábytek může pádu ubrat energii.
+- Pokud je v řezu označené **závaží**, srovnej s ním střed pračky. Mineš-li ho, pád se nezmění. Po sebrání zvol **E** nebo klikni na nabídku. Další deska pak překonává o 30 % větší hmotnost; závaží se spotřebuje i na slabé desce nebo při neúspěšném průrazu. Neukládá se a během jednoho pádu ho sebereš nejvýš jednou.
+- Závaží se objeví až po dvou úvodních průrazech a jen v rozloženích, kde může pomoct otevřít hlubší trasu. První spuštění ukáže jeden ze dvou ověřených příkladů; **Nové rozložení** dál vybírá různé věže.
+- **R** nebo **Znovu** ihned opakuje stejnou výchozí pozici i rozložení. **Zamířit** nebo **mezerník** vrací stejný závěs, můžeš pak mířit jinam.
+- **Nové rozložení** vybere jinou herní trasu a přeskupí skutečné spáry, výztuhy, nábytek i pokoje v rámci koherentního typu domu. Na stejném rozložení nemění suť výsledek pádu. Některé úlomky propadnou další otevřenou dírou; zbytek se zachytí níž a zůstane do dalšího pokusu.
+- Přehled pater i ryska osobáku měří od závěsu pračky. Záchyt je nejnižší hotová deska v tomto testu, ne přízemí kampaně. Ryska osobáku ukazuje nejhlubší dokončený pád. Při překročení staré rysky se zapíše až dopadem. **F1** přepíná otřesy, **F2** krátkou pauzu při průrazu a **Esc** ukončí hru.
 
-## Spuštění a sestavení
+## Mac a Unity
 
-Unity **6000.3.29f1**, URP **17.3.0**, C#. V Unity Hub přidej adresář `Game`, otevři scénu `Assets/DropIt/Scenes/Wave0.unity` a stiskni Play. Modely se do scény vloží při startu. Po prvním otevření může chvíli trvat načtení balíčků.
-
-Na Macu s nainstalovaným editorem a podporou Mac Standalone spusť z kořene projektu:
+Unity **6000.3.29f1**, URP **17.3.0**, C#. V Unity Hub přidej adresář `Game`, otevři scénu `Assets/DropIt/Scenes/Wave0.unity` a stiskni Play. Modely i rozložení se do scény vloží při startu.
 
 ```sh
 ./Game/build-mac.command
 open Game/Build/DropIt.app
 ```
 
-Jestli už máš sestavenou aplikaci, stačí druhý příkaz. Pro jinou instalaci nastav proměnnou `UNITY_EDITOR` na cestu ke spustitelnému souboru v Unity.app. Jde o místní ad hoc sestavení, ne distribuční balíček pro App Store. Před sestavením i automatickým testem zavři editor a běžící hru.
-
-## Jak ověřit změnu
+Jestli je hra už sestavená, stačí druhý příkaz. Pro jinou instalaci nastav proměnnou `UNITY_EDITOR`. Jde o místní ad hoc sestavení, ne distribuční balíček pro App Store. Před sestavením i dávkovým testem zavři editor a běžící hru.
 
 ```sh
-./Game/verify-mac.command
+open -n Game/Build/DropIt.app --args -layoutSeed 41
+open -n Game/Build/DropIt.app --args -devInfiniteMass
+open -n Game/Build/DropIt.app --args -shortTower -layoutSeed 41
+open -n Game/Build/DropIt.app --args -sixFloorTower -layoutSeed 0
 ```
 
-Test používá tentýž přehrávač jako hra. V režimu bez okna předává simulované vstupy společnému ovladači, včetně myši, tlačítka Znovu a klávesy R. Testuje střed a oba okraje vždy 20× při simulačním kroku 1/30, 1/60 a 1/144 s. Kontroluje kontakty, chybějící části podlahy, čistý restart, polohu i energii. Měří čas mezi zpracováním vstupu a stavem uvolněného tělesa, ne fyzickou odezvu myši nebo displeje. Výsledky: `Game/Logs/proof.log` a šest snímků v `Game/Logs/Proof`. Pro kontrolu bez obou efektů použij `./Game/verify-mac.command -noShake -noFreeze`. Samostatný test fyziky bez Unity je v [Tests](Tests/README.md).
+DEV je označený štítkem. Nepřidává rychlost nad strop a zastaví na poslední hotové desce. Nečte ani neukládá osobák a závaží se v něm nezobrazuje. V běžné hře odrazová deska není; `-devBoard` je izolovaná historická zkouška, také bez osobáku. Rozložení lze reprodukovat pomocí `-layoutSeed <číslo>`, i to je zkouška bez uložení osobáku. `-shortTower` otevře dřívější dvanáctipatrovou věž a zachová význam jejích seedů. `-sixFloorTower` otevře variantu se šesti patry. Ani jedna z těchto srovnávacích variant neukládá osobák.
 
-Modely a přesný export popisuje [ArtSource/Wave0](ArtSource/Wave0/README.md). Po vyexportování testovací pračky do `Proof/Reexport/Washer.fbx` spusť ve **zkušební kopii**:
+## Co se skládá a co zatím ne
+
+`TowerStack.cs` odděluje účel místnosti, společnou konstrukci, materiál desky, švy, výztuhy a skutečné nárazové prvky. `UpperTower.cs` skládá celou věž z bloků a přitom samostatně mění odolnost desek, spáry, výztuhy i nábytek. Menší šestipatrová varianta zůstává k dispozici pro srovnání. Rozložení židle a rostliny v kancelářích a vedení bere skutečné mesh skupiny ze sdílených kompatibilních assetů. U hotelu používá samostatné skupiny kufru/lampy, u bistra sklopný kus nábytku. Některé větší vestavby jsou stále pevnou částí svého shellu. Osazení nepřebírá ani nemění hodnoty fyzikálního rozložení.
+
+Závaží nemění gravitaci ani strop rychlosti. Po aktivaci jednou sníží účinný odpor příští nefinální desky na její nominální hodnotu dělenou 1,30. Nábytek, poslední dno a pád bez aktivace zůstávají stejné. Znovu vrátí původní polohu závaží i výchozí stav.
+
+Smíšená věž používá sedm opakovaně použitelných úseků, kterým za letu přiděluje další modely a nábytek. Tři bytové sestavy vznikají přestavením sedmi sdílených modelů; neblokují pračku. Přehled je zkrácený na důležité vrstvy a za letu ukazuje skutečné číslo podlaží. Nejnižší hotový záchyt je v 144 m, nikoliv přízemí kampaně. Ekonomický pilot zůstává na dvanáctipatrové variantě; viz [ECONOMY-PILOT](ECONOMY-PILOT.md).
+
+Test 108 pater ověřuje data a solver bez Unity grafiky. Přeskoky mezi věžemi, garáž a podzemí zatím nejsou v této části hry. Originální Blender zdroje jsou v `ArtSource/`. Pravidla a rozpočet generátoru jsou v [Tests/MixedTower.md](Tests/MixedTower.md).
+
+## Ověření
 
 ```sh
-./Game/build-mac.command Reimport
+./Game/verify-mac.command -mixedProof
+./Game/verify-mac.command -mixedProof -compactProof
+./Game/verify-mac.command -mixedProof -devInfiniteMass
+./Game/verify-mac.command -mixedProof -noShake -noFreeze
 ./Game/verify-mac.command
+./Game/verify-mac.command -compactProof
+./Game/verify-mac.command -noShake -noFreeze
+./Game/verify-mac.command -devInfiniteMass
+./Game/verify-mac.command -sixFloorTower
+./Game/verify-mac.command -sixFloorTower -pickupProof
+./Game/verify-mac.command -wave06Proof
+./Game/verify-mac.command -legacyProof
 ```
 
-Reimport přepíše cílový FBX pračky, ale ne jeho `.meta`. Bez nové tvorby prefabů porovná odkazy scény, identifikátory sítí a materiálů i výsledek tras. Následně sestaví hru. Běžný build naproti tomu obnoví vygenerovanou scénu i prefaby. Ruční úpravy ukládej do zdrojů, nikoli do výstupů generátoru.
-
-## Co rozhoduje o pádu
-
-`Fall.cs` počítá jedno těleso s pevným krokem 1/120 s. Kontakty uvnitř kroku řeší v okamžiku skutečného průchodu, se zrychlením 3 m/s², stropem 8 m/s a energií v²/2. Po průrazu znovu vypočte rychlost ze zbylé energie. Animace nábytku ani klíny výsledek nemění.
-
-- Střed sklopí stůl za 2, prorazí první desku za 12 a zastaví na druhé s energií 22 proti 24.
-- Okraj mine stůl, prorazí první desku i oslabené místo na druhé za 18 a zastaví se na třetí s energií 24 proti 34.
+Každý příkaz používá skutečný přehrávač a simulované vstupy stejným ovladačem jako běžná hra. Výsledky: `Game/Logs/proof.log` a snímky v `Game/Logs/Proof` (další příkaz výstup přepíše). `-mixedProof` ověří 24 pater, recyklaci úseků, skutečné spáry, různou hloubku dopadu a ráz v normálním režimu. Původní test bez této volby ověřuje dvanáctipatrovou variantu. `-compactProof` spustí hru v 640×480. Starší sestava s `-sixFloorTower -pickupProof` porovnává i minutí, slabou a vyztuženou desku. Test nezapisuje osobák v uživatelském profilu. Pro audity determinismu, dlouhého pádu bez grafiky a starších mechanik viz [Tests](Tests/README.md).
 
 [Plán krátkého slepého testu](PLAYTEST.md) je oddělený od technických kontrol.

@@ -1,0 +1,208 @@
+{
+  "materials": [
+    {
+      "name": "ExecOak",
+      "hex": "#B37B4A",
+      "smoothness": 0.28,
+      "metallic": 0
+    },
+    {
+      "name": "ExecOakLight",
+      "hex": "#C9985E",
+      "smoothness": 0.3,
+      "metallic": 0
+    },
+    {
+      "name": "ExecOakDark",
+      "hex": "#825036",
+      "smoothness": 0.26,
+      "metallic": 0
+    },
+    {
+      "name": "ExecWalnut",
+      "hex": "#51352A",
+      "smoothness": 0.22,
+      "metallic": 0
+    },
+    {
+      "name": "ExecBrass",
+      "hex": "#C89355",
+      "smoothness": 0.42,
+      "metallic": 0.48
+    },
+    {
+      "name": "ExecGlint",
+      "hex": "#E0B786",
+      "smoothness": 0.53,
+      "metallic": 0.38
+    },
+    {
+      "name": "ExecBlack",
+      "hex": "#202C2D",
+      "smoothness": 0.26,
+      "metallic": 0.08
+    },
+    {
+      "name": "ExecSlate",
+      "hex": "#314746",
+      "smoothness": 0.27,
+      "metallic": 0
+    },
+    {
+      "name": "ExecForest",
+      "hex": "#214D42",
+      "smoothness": 0.22,
+      "metallic": 0.02
+    },
+    {
+      "name": "ExecLeather",
+      "hex": "#194039",
+      "smoothness": 0.26,
+      "metallic": 0.02
+    },
+    {
+      "name": "ExecLeatherEdge",
+      "hex": "#356C56",
+      "smoothness": 0.31,
+      "metallic": 0
+    },
+    {
+      "name": "ExecSuede",
+      "hex": "#233735",
+      "smoothness": 0.2,
+      "metallic": 0
+    },
+    {
+      "name": "ExecPorcelain",
+      "hex": "#F4DFB4",
+      "smoothness": 0.43,
+      "metallic": 0
+    },
+    {
+      "name": "ExecCrema",
+      "hex": "#D7BE92",
+      "smoothness": 0.3,
+      "metallic": 0
+    },
+    {
+      "name": "ExecPaper",
+      "hex": "#F0E0C0",
+      "smoothness": 0.18,
+      "metallic": 0
+    },
+    {
+      "name": "ExecEspresso",
+      "hex": "#513022",
+      "smoothness": 0.46,
+      "metallic": 0
+    },
+    {
+      "name": "ExecPlaster",
+      "hex": "#BFAD87",
+      "smoothness": 0.19,
+      "metallic": 0
+    },
+    {
+      "name": "ExecFelt",
+      "hex": "#5A6252",
+      "smoothness": 0.18,
+      "metallic": 0
+    },
+    {
+      "name": "ExecCutClay",
+      "hex": "#E7C599",
+      "smoothness": 0.26,
+      "metallic": 0
+    },
+    {
+      "name": "ExecCutEdge",
+      "hex": "#F2D8A5",
+      "smoothness": 0.34,
+      "metallic": 0
+    },
+    {
+      "name": "ExecSky",
+      "hex": "#93AEBB",
+      "smoothness": 0.17,
+      "metallic": 0
+    },
+    {
+      "name": "ExecHaze",
+      "hex": "#BAC1B8",
+      "smoothness": 0.13,
+      "metallic": 0
+    },
+    {
+      "name": "ExecSun",
+      "hex": "#EBCB8A",
+      "smoothness": 0.36,
+      "metallic": 0
+    },
+    {
+      "name": "ExecDistant",
+      "hex": "#7B96A6",
+      "smoothness": 0.19,
+      "metallic": 0
+    },
+    {
+      "name": "ExecMidrise",
+      "hex": "#577F8D",
+      "smoothness": 0.22,
+      "metallic": 0
+    },
+    {
+      "name": "ExecCity",
+      "hex": "#415F70",
+      "smoothness": 0.19,
+      "metallic": 0
+    },
+    {
+      "name": "ExecRoof",
+      "hex": "#668C97",
+      "smoothness": 0.23,
+      "metallic": 0.03
+    },
+    {
+      "name": "ExecWindow",
+      "hex": "#98A8A2",
+      "smoothness": 0.32,
+      "metallic": 0
+    },
+    {
+      "name": "ExecRib",
+      "hex": "#6F4A38",
+      "smoothness": 0.25,
+      "metallic": 0
+    },
+    {
+      "name": "ExecVein",
+      "hex": "#DFAC73",
+      "smoothness": 0.25,
+      "metallic": 0
+    },
+    {
+      "name": "ExecLeaf",
+      "hex": "#4A7653",
+      "smoothness": 0.24,
+      "metallic": 0
+    },
+    {
+      "name": "ExecLeafLight",
+      "hex": "#7B9C64",
+      "smoothness": 0.24,
+      "metallic": 0
+    },
+    {
+      "name": "ExecLeafDark",
+      "hex": "#27483B",
+      "smoothness": 0.22,
+      "metallic": 0
+    },
+    {
+      "name": "ExecSoil",
+      "hex": "#44382B",
+      "smoothness": 0.13,
+      "metallic": 0
+    }
+  ]
+}

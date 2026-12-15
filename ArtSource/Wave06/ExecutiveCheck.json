@@ -1,0 +1,179 @@
+{
+  "blender": "4.5.17 LTS",
+  "contracts": "metres, Y-up, -Z camera, separate named pivots",
+  "Executive": {
+    "meshes": {
+      "Office_Back": {
+        "orderedSlots": [
+          "ExecOakDark",
+          "ExecWalnut",
+          "ExecBlack",
+          "ExecGlint",
+          "ExecOak",
+          "ExecFelt",
+          "ExecCutClay",
+          "ExecCutEdge",
+          "ExecSlate",
+          "ExecPorcelain",
+          "ExecBrass",
+          "ExecRib",
+          "ExecSky",
+          "ExecHaze",
+          "ExecSun",
+          "ExecDistant",
+          "ExecMidrise",
+          "ExecRoof",
+          "ExecCity",
+          "ExecWindow"
+        ],
+        "triangles": 27860,
+        "closedOrientedComponents": 190,
+        "meshDigest": "ab44b0cb3ec986350430f0e6320c6610e73570c711171247783265d0b94989aa"
+      },
+      "Office_Cabinet": {
+        "orderedSlots": [
+          "ExecBlack",
+          "ExecWalnut",
+          "ExecOak",
+          "ExecBrass",
+          "ExecOakDark",
+          "ExecRib",
+          "ExecGlint",
+          "ExecCrema",
+          "ExecSlate",
+          "ExecPaper",
+          "ExecForest"
+        ],
+        "triangles": 10872,
+        "closedOrientedComponents": 46,
+        "meshDigest": "da7b8db6a05cc62b63ad5a570d755e3d4b5f6b524cc025bf8395404fdcfdf718"
+      },
+      "Office_Chair": {
+        "orderedSlots": [
+          "ExecBlack",
+          "ExecBrass",
+          "ExecSlate",
+          "ExecLeather",
+          "ExecLeatherEdge",
+          "ExecForest"
+        ],
+        "triangles": 9986,
+        "closedOrientedComponents": 47,
+        "meshDigest": "caca8ec3db6f5297488dc9f3616851a01266a410d05e4ebea57a4380b6ccadee"
+      },
+      "Office_Plant": {
+        "orderedSlots": [
+          "ExecSlate",
+          "ExecBrass",
+          "ExecSoil",
+          "ExecLeatherEdge",
+          "ExecOakDark",
+          "ExecLeafDark",
+          "ExecLeafLight",
+          "ExecLeaf"
+        ],
+        "triangles": 7392,
+        "closedOrientedComponents": 53,
+        "meshDigest": "bdded0f1258c4837c7b534caaf94056ba5f2c54653525bd205b13f76d550e686"
+      }
+    },
+    "sha256": "bd95697b56d661cf4f9e9640725e5c2c0da55e639793d9ec0f76e2bfa517a81c",
+    "stableFreshReexport": true
+  },
+  "ExecutiveDesk": {
+    "meshes": {
+      "Desk_Lamp": {
+        "orderedSlots": [
+          "ExecBlack",
+          "ExecBrass",
+          "ExecGlint",
+          "ExecSlate",
+          "ExecForest",
+          "ExecLeather",
+          "ExecPorcelain"
+        ],
+        "triangles": 2936,
+        "closedOrientedComponents": 12,
+        "meshDigest": "c1a620e15089fc9922a3244035a22ca4599f0dd8aa29a57e473c144c98655fce"
+      },
+      "Desk_Left": {
+        "orderedSlots": [
+          "ExecWalnut",
+          "ExecOakDark",
+          "ExecOak",
+          "ExecOakLight",
+          "ExecGlint",
+          "ExecLeather",
+          "ExecForest"
+        ],
+        "triangles": 1048,
+        "closedOrientedComponents": 6,
+        "meshDigest": "0ce263a76448c0f7b9635ba1c008453be60bda904d2691158a5d8b0413101fa3"
+      },
+      "Desk_LegLeft": {
+        "orderedSlots": [
+          "ExecBrass",
+          "ExecGlint",
+          "ExecWalnut",
+          "ExecBlack"
+        ],
+        "triangles": 2276,
+        "closedOrientedComponents": 9,
+        "meshDigest": "db610c17967b8b76d797773b0a0c88288c8174afefbf6b6875835dc6bed7589a"
+      },
+      "Desk_LegRight": {
+        "orderedSlots": [
+          "ExecBrass",
+          "ExecGlint",
+          "ExecWalnut",
+          "ExecBlack"
+        ],
+        "triangles": 2276,
+        "closedOrientedComponents": 9,
+        "meshDigest": "44a8982f88b844e30e62bb55d401520dae9f1328f8f4bbacec9a4352def6bad9"
+      },
+      "Desk_Mug": {
+        "orderedSlots": [
+          "ExecPorcelain",
+          "ExecBrass",
+          "ExecCrema",
+          "ExecForest",
+          "ExecEspresso"
+        ],
+        "triangles": 2352,
+        "closedOrientedComponents": 5,
+        "meshDigest": "700a813463bbdff91a6519fcf65a551f7062415e2114d9dfc4aca6ccb96be626"
+      },
+      "Desk_Papers": {
+        "orderedSlots": [
+          "ExecWalnut",
+          "ExecPaper",
+          "ExecForest",
+          "ExecCrema",
+          "ExecBrass"
+        ],
+        "triangles": 1226,
+        "closedOrientedComponents": 8,
+        "meshDigest": "d62aec12b9f4dfcd6fb8ae9afb71f989e9a3a85d3dad04bc530f2569c632169b"
+      },
+      "Desk_Right": {
+        "orderedSlots": [
+          "ExecWalnut",
+          "ExecOakDark",
+          "ExecOak",
+          "ExecOakLight",
+          "ExecGlint",
+          "ExecLeather",
+          "ExecForest",
+          "ExecBlack",
+          "ExecBrass"
+        ],
+        "triangles": 2560,
+        "closedOrientedComponents": 12,
+        "meshDigest": "6c1dae96e24a443a197bed70632b3b1eb22900eff145754f482cce9384a88f51"
+      }
+    },
+    "sha256": "6a690cc3a38f9424e607ce952ed2258d3348e8a83312f1af11306a506a9e67a5",
+    "stableFreshReexport": true
+  }
+}

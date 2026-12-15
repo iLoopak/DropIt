@@ -7,7 +7,7 @@ namespace DropIt
     internal sealed class Foley
     {
         readonly AudioSource source;
-        readonly AudioClip wood, china, felt, release;
+        readonly AudioClip wood, china, felt, release, spring;
         readonly System.Random random=new System.Random(1982);
         public Foley(GameObject parent)
         {
@@ -19,9 +19,13 @@ namespace DropIt
             china=Make("Stoneware",.55f,1);
             felt=Make("Heavy stop",.42f,2);
             release=Make("Latch",.11f,3);
+            spring=Make("Spring kick",.29f,4);
         }
         public void Clear() => source.Stop();
+        public void ChargeFound() => source.PlayOneShot(release,.5f);
+        public void ChargeArmed() => source.PlayOneShot(release,.31f);
         public void Drop() => source.PlayOneShot(release,.36f);
+        public void Rebound() => source.PlayOneShot(spring,.73f);
         public void Hit(Fall.Impact i) => source.PlayOneShot(i.Floor<0?wood:i.Open?china:felt);
 
         static double Pulse(double t,double f,double decay)
@@ -60,6 +64,9 @@ namespace DropIt
                     v=.86*Pulse(t,80-42*t,14)+.35*Pulse(t,136,18)+1.2*slow*Math.Exp(-18*t)
                       +.2*Pulse(t-.105,96,27);
                 }
+                else if(kind==4)
+                    v=.46*Pulse(t,98,19)+.32*Pulse(t,770,34)+.18*last*Math.Exp(-43*t)
+                      +.37*Math.Sin(2*Math.PI*(232*t-258*t*t))*Math.Exp(-14.2*t);
                 else v=.35*Pulse(t,461,68)+.66*Pulse(t-.033,315,79)+.27*last*Math.Exp(-40*t);
                 wave[i]=(float)(Math.Tanh(v)*Math.Min(1,t*2800)*Math.Min(1,(length-t)*170));
             }

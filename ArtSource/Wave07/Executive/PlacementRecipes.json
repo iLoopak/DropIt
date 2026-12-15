@@ -1,0 +1,42 @@
+{
+  "units": "m; Unity X,Y,Z",
+  "viewport": { "azimuthDegrees": 9, "elevationDegrees": 4 },
+  "releaseClearance": { "staticPropMinimumZ": 1.18, "floorTopY": 0 },
+  "ExecutiveReadingRoom": {
+    "asset": "ExecutiveKit.fbx",
+    "sharedMovingDesk": "ExecutiveDesk.fbx (Wave 0.6)",
+    "supportsCurrentDescendingContacts": true,
+    "sockets": [
+      { "mesh": "Office_Back", "position": [0, 0, 0] },
+      { "mesh": "Office_Chair", "position": [-0.17, 0, 1.98] },
+      { "mesh": "Office_Plant", "position": [4.86, 0, 1.71] },
+      { "mesh": "Office_Cabinet", "position": [2.94, 0, 2.24] },
+      { "mesh": "Office_Lounge", "position": [-4.33, 0, 1.90] },
+      { "mesh": "Office_Accent", "position": [-2.87, 0, 2.13] }
+    ]
+  },
+  "hotel": {
+    "asset": "HotelRoom.fbx",
+    "sharedShell": "Hotel_Back",
+    "collision": "None of these props changes the fall solver",
+    "rotatePropsDuringPlacement": false,
+    "layouts": [
+      { "label": "A / king right", "isDefault": true, "positions": {
+          "Hotel_Back": [0,0,0],
+          "Hotel_Bed": [2.59,0,2.035],
+          "Hotel_Console": [-3.72,0,2.08],
+          "Hotel_Luggage": [-2.03,0,1.78],
+          "Hotel_Lamp": [4.38,0,2.17]
+        }
+      },
+      { "label": "B / king left (alternate sockets, not a second hotel model)", "isDefault": false, "positions": {
+          "Hotel_Back": [0,0,0],
+          "Hotel_Bed": [-2.59,0,2.035],
+          "Hotel_Console": [3.72,0,2.08],
+          "Hotel_Luggage": [2.03,0,1.78],
+          "Hotel_Lamp": [-4.38,0,2.17]
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,195 @@
+[
+  {
+    "name": "Office_Back",
+    "pivot": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "slots": [
+      "ExecOakDark",
+      "ExecWalnut",
+      "ExecOak",
+      "ExecGlint",
+      "ExecFelt",
+      "ExecCutClay",
+      "ExecCutEdge",
+      "ExecBrass",
+      "ExecBlack",
+      "ExecPorcelain",
+      "ExecLoungeSky",
+      "ExecLoungeCloud",
+      "ExecDistant",
+      "ExecMidrise",
+      "ExecCity",
+      "ExecWindow",
+      "ExecSun",
+      "ExecCrema",
+      "ExecSlate",
+      "ExecLoungeBooks",
+      "ExecPaper",
+      "ExecForest",
+      "ExecRoof",
+      "ExecOakLight"
+    ],
+    "min": [
+      -5.9985,
+      0.0,
+      -1.3505
+    ],
+    "max": [
+      5.9985,
+      5.35,
+      2.8495
+    ],
+    "tris": 34242,
+    "vertices": 17637
+  },
+  {
+    "name": "Office_Chair",
+    "pivot": [
+      -0.17,
+      0.0,
+      1.98
+    ],
+    "slots": [
+      "ExecBrass",
+      "ExecWalnut",
+      "ExecBlack",
+      "ExecLoungeHide",
+      "ExecLeather",
+      "ExecLoungeStitch"
+    ],
+    "min": [
+      -0.710629,
+      0.0,
+      1.468648
+    ],
+    "max": [
+      0.406924,
+      1.41,
+      2.479256
+    ],
+    "tris": 2864,
+    "vertices": 1452
+  },
+  {
+    "name": "Office_Plant",
+    "pivot": [
+      4.86,
+      0.0,
+      1.71
+    ],
+    "slots": [
+      "ExecLoungeAmber",
+      "ExecBrass",
+      "ExecSoil",
+      "ExecLeafLight",
+      "ExecLeaf",
+      "ExecLeafDark"
+    ],
+    "min": [
+      4.458287,
+      0.0,
+      1.337
+    ],
+    "max": [
+      5.300852,
+      2.562,
+      2.083
+    ],
+    "tris": 3264,
+    "vertices": 1656
+  },
+  {
+    "name": "Office_Cabinet",
+    "pivot": [
+      2.94,
+      0.0,
+      2.24
+    ],
+    "slots": [
+      "ExecBlack",
+      "ExecWalnut",
+      "ExecOakLight",
+      "ExecOakDark",
+      "ExecSlate",
+      "ExecBrass",
+      "ExecLeatherEdge"
+    ],
+    "min": [
+      2.0365,
+      0.0,
+      1.7325
+    ],
+    "max": [
+      3.8435,
+      1.244,
+      2.5695
+    ],
+    "tris": 6728,
+    "vertices": 3424
+  },
+  {
+    "name": "Office_Lounge",
+    "pivot": [
+      -4.33,
+      0.0,
+      1.9
+    ],
+    "slots": [
+      "ExecWalnut",
+      "ExecBrass",
+      "ExecBlack",
+      "ExecForest",
+      "ExecLoungeHide",
+      "ExecLoungeStitch",
+      "ExecLeather",
+      "ExecLoungeCushion",
+      "ExecCrema"
+    ],
+    "min": [
+      -5.446,
+      0.0015,
+      1.3845
+    ],
+    "max": [
+      -3.214,
+      1.422,
+      2.469
+    ],
+    "tris": 11090,
+    "vertices": 5603
+  },
+  {
+    "name": "Office_Accent",
+    "pivot": [
+      -2.87,
+      0.0,
+      2.13
+    ],
+    "slots": [
+      "ExecBlack",
+      "ExecBrass",
+      "ExecOakDark",
+      "ExecGlint",
+      "ExecOak",
+      "ExecLoungeAmber",
+      "ExecCrema",
+      "ExecForest",
+      "ExecPaper"
+    ],
+    "min": [
+      -3.228,
+      0.0,
+      1.772
+    ],
+    "max": [
+      -2.512,
+      1.288864,
+      2.488
+    ],
+    "tris": 2968,
+    "vertices": 1500
+  }
+]
