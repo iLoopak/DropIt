@@ -104,9 +104,25 @@ public static partial class DropItBuild
         try {Prepare();BuildCurrent();}
         finally {includeCampaignDecor=false;}
     }
+    static void DeepContactArtwork(bool enabled)
+    {
+        const string folder=Root+"Art/DeepContactPair/";
+        const string name=CampaignResourceKeys.DeepContactPack;
+        var path=JourneyBindings+name+".prefab";
+        if(!enabled)
+        {
+            if(AssetDatabase.LoadAssetAtPath<GameObject>(path))AssetDatabase.DeleteAsset(path);
+            return;
+        }
+        var kit=Bind(name,PaletteFromArt(folder),folder,output:JourneyBindings);
+        Check(CampaignResourceKeys.ValidDeepContact(kit),"invalid deep contact solids or fragment set");
+        Inventory(kit);
+        Debug.Log("DROPIT SMASH IMPORT two solids, seven authored pieces.");
+    }
     static void CampaignDecorArtwork()
     {
         ArchiveRareArtwork(includeCampaignDecor);
+        DeepContactArtwork(includeCampaignDecor);
         var name=CampaignResourceKeys.DecorPack;
         var path=JourneyBindings+name+".prefab";
         if(!includeCampaignDecor)
@@ -142,6 +158,7 @@ public static partial class DropItBuild
         if(!File.Exists(JourneyArt+"DeepJourney.fbx"))
         {
             ArchiveRareArtwork(false);
+            DeepContactArtwork(false);
             Check(!includeCampaignDecor,"campaign decor requires the existing campaign art");
             MediaRooms(false);
             foreach(var name in new[]{"PlantRooms","DeepJourney","InfernalOffice","CoreTarget",CampaignResourceKeys.DecorPack})

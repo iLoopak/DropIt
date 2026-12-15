@@ -8,6 +8,8 @@ namespace DropIt
     public static class CampaignResourceKeys
     {
         public const string RoomDirectory="DropItJourneyRooms/";
+        public const string DeepContactPack="DeepContactPair";
+        public static bool ValidDeepContact(GameObject prefab)=>CampaignArt.DeepContact(prefab)!=null;
         public const string DecorPack="JourneyDominants",Board="BoardLink",Editing="MediaEdit";
         public static bool ValidMediaOffice(GameObject prefab,string name)=>
             (name==Board||name==Editing)&&MediaOfficeSkin.From(prefab,name==Board?
@@ -154,9 +156,9 @@ namespace DropIt
             return true;
         }
 
-        bool Index(string resource,string prefix)
+        bool Index(string resource,string prefix)=>Index(Resources.Load<GameObject>(resource),prefix);
+        bool Index(GameObject prefab,string prefix)
         {
-            var prefab=Resources.Load<GameObject>(resource);
             if(!prefab||prefab.GetComponentsInChildren<Collider>(true).Length!=0||
                prefab.GetComponentsInChildren<Rigidbody>(true).Length!=0)return false;
             var root=prefab.transform;
@@ -293,7 +295,7 @@ namespace DropIt
         }
     }
 
-    internal sealed class CampaignRoomFrame
+    internal sealed partial class CampaignRoomFrame
     {
         readonly Transform root;
         readonly MeshFilter[] geometry=new MeshFilter[CampaignArt.PiecesPerLiveBay];

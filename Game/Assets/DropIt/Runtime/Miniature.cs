@@ -52,6 +52,9 @@ namespace DropIt
         readonly UpperWindow upperWindow;
         public (int shell,int fixture,int binds) StreamStock=>(streamed?.NumShells??0,streamed?.NumFixtures??0,streamed?.Bindings??0);
         public int CampaignParts=>streamed?.CampaignParts??0;
+        internal CampaignSmash Smash=>streamed?.Smash;
+        internal bool CheckSmash(out int pieces)
+        {pieces=0;return streamed!=null&&streamed.CheckSmash(out pieces);}
         internal bool HasStructuralSlab(int storey)=>LiveBay(storey)?.StructuralTilesVisible??false;
         internal bool HasFracturedSlab(int storey)=>LiveBay(storey)?.Broken??false;
         Bay LiveBay(int storey)=>streamed!=null&&storey>=streamed.First&&storey<=streamed.Last?

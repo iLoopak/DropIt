@@ -56,10 +56,25 @@ namespace DropIt
         // The rehearsal is allowed to borrow prefabs but never the mutable
         // live campaign art plan or its phase placement bindings.
         readonly CampaignArt campaignModels;
+        readonly CampaignArt.Piece[][] breakables;
+        internal CampaignSmash Smash {get; private set;}
+        internal bool CheckSmash(out int pieces)
+        {
+            pieces=0;
+            return Smash!=null&&window.SlotFor(Smash.Layout.Rank)>=0&&
+                At(Smash.Layout.Rank).Campaign.VerifySmash(breakables,Smash,out pieces);
+        }
         public StreamedCutaway(DropGame art,Transform parent,bool isolatedPractice=false)
         {
             this.art=art;
             campaignModels=isolatedPractice?null:art.CampaignModels;
+            if(campaignModels!=null&&art.CampaignPilot&&!art.CampaignMicro&&
+                Array.IndexOf(Environment.GetCommandLineArgs(),CampaignSmash.Flag)>=0)
+            {
+                breakables=CampaignArt.DeepContact(Resources.Load<GameObject>(
+                    CampaignResourceKeys.RoomDirectory+CampaignResourceKeys.DeepContactPack));
+                if(breakables==null)Debug.LogWarning("DROPIT SMASH no valid contact pack; no targets armed.");
+            }
             reserve=new GameObject("Hidden shell and fixture stock").transform;
             reserve.SetParent(parent,false);reserve.gameObject.SetActive(false);
             for(int i=0;i<frames.Length;i++)frames[i]=new Frame(new Bay(art,i,parent),campaignModels!=null);
@@ -67,6 +82,11 @@ namespace DropIt
         public void Begin(Fall simulation)
         {
             foreach(var frame in frames)Unbind(frame);
+            if(breakables!=null)
+            {
+                if(Smash==null)Smash=new CampaignSmash(simulation);
+                else Smash.Begin();
+            }
             if(!ReferenceEquals(window.Plan,simulation.Stack))
             {
                 if(simulation.Stack?.Campaign!=null)campaignModels?.Plan(simulation.Stack);
@@ -166,6 +186,8 @@ namespace DropIt
                     }
                     if(frame.Fixture==null)throw new InvalidOperationException("No pooled fixture for visible storey.");
                 }
+                if(Smash?.Layout.Rank==row.Storey)
+                    frame.Campaign.BindSmash(breakables,Smash.Layout);
                 Bindings++;
             }
         }
@@ -191,6 +213,8 @@ namespace DropIt
                 frame.Fixture?.Draw(now,bottom,window.Plan[storey].TouchesFixture(x),rubble);
                 frame.Bay.Update(now,rubble);
                 frame.Room?.Update(now);
+                if(Smash?.Layout.Rank==storey&&Smash.Count>0)
+                    frame.Campaign.DrawSmash(breakables,Smash,now,rubble);
             }
         }
         Frame At(int floor)

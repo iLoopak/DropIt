@@ -19,7 +19,7 @@ runproof() {
   grep -F 'DROPIT PROOF PASS' "$dest/proof.log"
 }
 case "${1:-}" in
-  --build)
+  --build|--smash-build)
     guard
     ./build-mac.command BuildCampaignDecor
     grep -F 'DROPIT CAMPAIGN ARCHIVE RARE IMPORT: one inert evidence case.' Logs/mac-BuildCampaignDecor.log
@@ -27,13 +27,52 @@ case "${1:-}" in
     for model in BoardLink MediaEdit; do
       grep -F "DROPIT CAMPAIGN MEDIA IMPORT $model" Logs/mac-BuildCampaignDecor.log
     done ;;
-  '') ;;
-  *) echo 'Usage: Audit/native-decor-pilot.sh [--build]' >&2; exit 2 ;;
+  ''|--smash) ;;
+  *) echo 'Usage: Audit/native-decor-pilot.sh [--build|--smash-build|--smash]' >&2; exit 2 ;;
 esac
 codesign --verify --deep --strict Build/DropIt.app
 mkdir -p Logs/CampaignDecor
 results=$(mktemp -d "$PWD/Logs/CampaignDecor/run.XXXXXX")
 echo "Proof directory $results"
+if [[ "${1:-}" == --smash* ]]; then
+  grep -F 'DROPIT SMASH IMPORT two solids, seven authored pieces.' Logs/mac-BuildCampaignDecor.log
+  runproof Control -campaignProof -campaignArtPilot -layoutSeed 41 -smashSample left
+  grep -F 'pilot=False breaks=0 parts=0' "$results/Control/proof.log"
+  for seed in 41 73104581; do
+    for sample in left right miss; do
+      if [[ $seed != 41 && $sample == miss ]]; then continue; fi
+      folder="$seed-$sample"
+      runproof "$folder" -campaignProof -campaignArtPilot -campaignSmashPilot -layoutSeed "$seed" -smashSample "$sample"
+      case "$sample" in
+        left) expected='breaks=1 parts=5' ;;
+        right) expected='breaks=1 parts=4' ;;
+        miss) expected='breaks=0 parts=2' ;;
+      esac
+      grep -F "sample=$sample pilot=True $expected active=7/7" "$results/$folder/proof.log"
+      for shot in {Intact,Impact,After}{,-compact}.png; do
+        [[ -s "$results/$folder/Smash-$seed-$sample-$shot" ]]
+      done
+    done
+  done
+  signature() { sed -nE 's/^DROPIT PROOF PASS mode=smash .*contacts=([a-f0-9]{16}).*/\1/p' "$results/$1/proof.log"; }
+  [[ -n "$(signature Control)" && "$(signature Control)" == "$(signature 41-left)" ]]
+  for shot in {Intact,Impact,After}.png; do
+    if cmp -s "$results/Control/Smash-41-left-$shot" "$results/41-left/Smash-41-left-$shot"; then
+      echo "unchanged A/B smash image $shot" >&2; exit 1
+    fi
+  done
+  runproof Full -campaignProof -campaignDecorSamples -campaignPhasePop -campaignArtPilot -campaignSmashPilot
+  grep -F 'DROPIT CAMPAIGN DECOR CONTACTS b51500d8dadcce0f samples=3fe' "$results/Full/proof.log"
+  grep -E '^DROPIT CAMPAIGN metrics mode=organic .*hotBayPeak=7/7' "$results/Full/proof.log"
+  grep -E '^DROPIT PROOF PASS mode=campaign .*rooms=382 .*persisted=no' "$results/Full/proof.log"
+  runproof Ordinary -mixedProof -campaignSmashPilot
+  grep -E '^DROPIT PROOF PASS mode=mixed .*floors=24 maxActive=7' "$results/Ordinary/proof.log"
+  if grep -Eq 'DROPIT (CAMPAIGN|SMASH) ' "$results/Ordinary/proof.log"; then
+    echo 'Ordinary profile activated campaign or smash art' >&2; exit 1
+  fi
+  echo 'PASS signed smash: two independent contacts on each of two seeds, clean bypass, A/B contact hash, full and 24 regressions.'
+  exit 0
+fi
 runproof Old -campaignProof -campaignDecorSamples -campaignPhasePop
 runproof Pilot -campaignProof -campaignDecorSamples -campaignArtPilot -campaignPhasePop
 old="$results/Old/proof.log"

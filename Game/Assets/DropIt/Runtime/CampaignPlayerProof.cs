@@ -75,6 +75,15 @@ namespace DropIt
                 game.Controls.GuideStorey(game.Controls.GuideRows-1)==core&&game.Controls.GuideFits(),
                 "campaign pre-drop schematic hides a genuine phase or core");
             Capture(game,"Journey00-roof-and-choices",640,480);
+            var smashArgs=Environment.GetCommandLineArgs();
+            int smashArg=Array.IndexOf(smashArgs,"-smashSample");
+            if(smashArg>=0)
+            {
+                Assert(smashArg+1<smashArgs.Length,"expected left, right or miss");
+                var check=VerifySmash(game,smashArgs[smashArg+1]);
+                while(check.MoveNext())yield return check.Current;
+                yield break;
+            }
             ProfileFreeWorkshop();
 
             if(!game.DeveloperMass)
