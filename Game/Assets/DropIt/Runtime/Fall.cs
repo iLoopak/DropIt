@@ -6,6 +6,7 @@ namespace DropIt
     public sealed class Fall
     {
         public enum Phase { Aiming, Falling, Stopped }
+        public enum ChargePhase { Off, Ahead, Missed, Ready, Armed, Spent }
         public enum BoardPlacement { Left = -1, Off = 0, Right = 1 }
         public readonly struct Bounce
         {
@@ -18,19 +19,28 @@ namespace DropIt
         }
         public readonly struct Impact
         {
-            public readonly int Floor; // -1 is the folding tabletop, 0..2 are slabs
-            public readonly double X, Time, Speed, Energy, Resistance;
-            public readonly bool Open, Bypassed;
+            public readonly int Floor, Storey; // Floor=-1 for a fixture; Storey always identifies its bay.
+            public bool IsFixture=>Floor<0;
+            public readonly double X, Time, Speed, Energy, Resistance, NominalResistance;
+            public readonly bool Open, Bypassed, Boosted;
             public double Left => Open ? Bypassed?Energy:Math.Max(0,Energy-Resistance) : 0;
-            public Impact(int floor,double x,double time,double speed,double resistance,bool bypass=false)
+            public Impact(int floor,double x,double time,double speed,double resistance,bool bypass=false,int storey=-1,bool boost=false)
             {
-                Floor=floor; X=x; Time=time; Speed=speed; Energy=.5*speed*speed;
-                Resistance=resistance; Bypassed=bypass; Open=bypass||Energy+1e-8>=resistance;
+                Floor=floor; Storey=storey>=0?storey:Math.Max(0,floor); X=x; Time=time; Speed=speed; Energy=.5*speed*speed;
+                NominalResistance=resistance;
+                Boosted=boost;
+                Resistance=boost?MassPickup.EffectiveResistance(resistance):resistance;
+                Bypassed=bypass; Open=bypass||Energy+1e-8>=Resistance;
             }
         }
 
         public const int LowestFloor=2;
         public const double G=3, Limit=8, Step=1d/120, Start=6, Spacing=6, Desk=1.15;
+        public static double SlabY(int storey)=>-Spacing*storey;
+        public static double DepthAt(double bottom)=>Start-bottom;
+        public static double BottomAt(double depth)=>Start-depth;
+        public double Depth=>DepthAt(Bottom);
+        public double MaxDepth=>DepthAt(SlabY(LowestAuthoredFloor));
         public const float AimLimit=3.0f, Edge=2.25f, Side=2.4f, BodyHalfHeight=1.05f;
         public const double BoardPlane=-3.42, BoardKick=1.57, BoardTravel=3.60;
         public const double BoardReach=.80, OuterSeamHalf=.34, OuterSeamResistance=8.30;
@@ -42,7 +52,19 @@ namespace DropIt
         public static bool IsOuterSeam(double x)=>Math.Abs(Math.Abs(x)-BoardTravel)<=OuterSeamHalf;
 
         public TowerLayout Layout { get; private set; }
+        public TowerStack Stack { get; private set; }
+        public int LowestAuthoredFloor=>Stack?.LowestAuthoredFloor??LowestFloor;
+        public double NextSurface=>State==Phase.Stopped?Bottom:SlabY(stackFloor)+(stackFixture?Desk:0);
         public bool DeveloperMass { get; private set; }
+        public MassPickup Pickup { get; private set; }
+        public ChargePhase Charge { get; private set; }
+        public bool CanArm=>State==Phase.Falling&&Charge==ChargePhase.Ready&&stackFloor<LowestAuthoredFloor;
+        public bool ArmCharge()
+        {
+            if(!CanArm)return false;
+            Charge=ChargePhase.Armed;
+            return true;
+        }
         public Phase State { get; private set; }
         public BoardPlacement Board { get; private set; }
         public bool Bounced { get; private set; }
@@ -53,26 +75,58 @@ namespace DropIt
         public double Time { get; private set; }
         public double Held { get; private set; }
         public int Count { get; private set; }
-        public int OpenMask { get; private set; }
+        // Old three-floor proof API, not the storage format of the tower.
+        public int OpenMask
+        {
+            get
+            {
+                int bits=0;
+                for(int i=0;i<Math.Min(31,LowestAuthoredFloor+1);i++)if(opened[i])bits|=1<<i;
+                return bits;
+            }
+        }
+        public bool IsOpen(int floor)=>floor>=0&&floor<=LowestAuthoredFloor&&opened[floor];
+        public int OpenedCount {get; private set;}
+        bool[] opened=new bool[LowestFloor+1];
         public int StopFloor { get; private set; }
-        public bool TouchesDesk => Layout.TouchesDesk(X);
+        public bool TouchesDesk => Stack!=null?Stack[0].TouchesFixture(X):Layout.TouchesDesk(X);
         public bool HitPause=true;
-        public readonly Impact[] Events=new Impact[4];
+        public Impact[] Events {get; private set;}=new Impact[4];
         public event Action<Impact> Contact;
         public event Action<Bounce> Rebounded;
         public event Action<double,double> Position; // time, bottom; spacing <= 8 / 120 m
-        int next;
+        int next, stackFloor;
+        bool stackFixture;
         double remainder, lateral;
 
         public Fall() { Aim(0); }
         public bool SetLayout(TowerLayout layout, bool developerMass=false)
         {
             if(State==Phase.Falling)return false;
-            Layout=layout;DeveloperMass=developerMass;
+            Layout=layout;Stack=null;DeveloperMass=developerMass;Pickup=default;
             Board=BoardPlacement.Off;
             Aim(0);
             return true;
         }
+        public bool SetStack(TowerStack stack,bool developerMass=false,bool allowPickup=false)
+        {
+            if(stack==null||State==Phase.Falling)return false;
+            Stack=stack;Layout=default;DeveloperMass=developerMass;
+            Pickup=!developerMass&&allowPickup?stack.Pickup:default;
+            Board=BoardPlacement.Off;
+            if(Events.Length<stack.FloorCount*2)Events=new Impact[stack.FloorCount*2];
+            if(opened.Length<stack.FloorCount)opened=new bool[stack.FloorCount];
+            Aim(0);
+            return true;
+        }
+        internal bool ForcePickupForProof(double x)
+        {
+            if(State!=Phase.Aiming||DeveloperMass||Stack==null||!double.IsFinite(x)||Math.Abs(x)>AimLimit)return false;
+            Pickup=MassPickup.AtProofSocket(x);
+            Charge=ChargePhase.Ahead;
+            return true;
+        }
+
         public void Aim(double x)
         {
             if (State==Phase.Falling) return; // no steering and no in-air reset
@@ -80,12 +134,14 @@ namespace DropIt
             X=AimX=Math.Max(-AimLimit,Math.Min(AimLimit,x));
             Time=Velocity=remainder=Held=lateral=0; Bottom=Start;
             Bounced=false;
+            Charge=Pickup.Enabled?ChargePhase.Ahead:ChargePhase.Off;
             StopFloor=-1; next=TouchesDesk ? -1 : 0;
-            Count=OpenMask=0;
+            stackFloor=0; stackFixture=Stack!=null&&Stack[0].TouchesFixture(X);
+            Count=OpenedCount=0;Array.Clear(opened,0,opened.Length);
         }
         public bool PlaceBoard(BoardPlacement board)
         {
-            if(State!=Phase.Aiming||Layout.Procedural||DeveloperMass||(int)board < -1||(int)board > 1)return false;
+            if(State!=Phase.Aiming||Stack!=null||Layout.Procedural||DeveloperMass||(int)board < -1||(int)board > 1)return false;
             Board=board;
             return true;
         }
@@ -134,27 +190,74 @@ namespace DropIt
             return offset>=Edge&&offset<=AimLimit?18:24;
         }
 
+        // A single continuous sweep is shared with the three-floor fixture.
+        bool AdvanceTo(double target,ref double t)
+        {
+            double before=Velocity;
+            double toCap=Math.Max(0,(Limit-before)/G);
+            double until=TimeToFall(Math.Max(0,Bottom-target),before);
+            double used=Math.Min(until,t);
+            double accel=Math.Min(toCap,used);
+            Bottom-=before*accel+.5*G*accel*accel+Limit*(used-accel);
+            if(lateral!=0)X+=lateral*used;
+            Velocity=Math.Min(Limit,before+G*accel);
+            Time+=used; t-=used;
+            bool reached=until<=used+1e-12;
+            if(reached)Bottom=target;
+            Position?.Invoke(Time,Bottom);
+            return reached;
+        }
+
+        void AdvanceStack(double t)
+        {
+            while(t>1e-12&&State==Phase.Falling)
+            {
+                int bay=stackFloor;
+                bool fixture=stackFixture;
+                var module=Stack[bay];
+                double before=Bottom;
+                bool reached=AdvanceTo(SlabY(bay)+(fixture?Desk:0),ref t);
+                // Observe the actual swept segment. No extra physics step, no
+                // rounding change, and no contact inserted for passing the pickup.
+                if(Charge==ChargePhase.Ahead&&OpenedCount>=MassPickup.WarmupSlabs&&
+                    before>=MassPickup.BottomPlane&&Bottom<=MassPickup.BottomPlane)
+                    Charge=Pickup.LinesUp(X)?ChargePhase.Ready:ChargePhase.Missed;
+                if(!reached)continue;
+                bool charge=!fixture&&bay<LowestAuthoredFloor&&Charge==ChargePhase.Armed;
+                if(charge)Charge=ChargePhase.Spent;
+                double resistance=fixture?module.FixtureResistance:module.Resistance(X);
+                var contact=new Impact(fixture?-1:bay,X,Time,Velocity,resistance,
+                    DeveloperMass&&bay<Stack.LowestAuthoredFloor,bay,charge);
+                Events[Count++]=contact;
+                if(contact.Open&&bay<Stack.LowestAuthoredFloor)
+                {
+                    Velocity=Math.Sqrt(2*contact.Left);
+                    if(fixture)stackFixture=false;
+                    else
+                    {
+                        opened[bay]=true;OpenedCount++;
+                        stackFloor++;
+                        stackFixture=Stack[stackFloor].TouchesFixture(X);
+                        if(HitPause)Held=.022;
+                    }
+                }
+                else
+                {
+                    StopFloor=bay; State=Phase.Stopped; Velocity=0;
+                }
+                Contact?.Invoke(contact);
+            }
+        }
+
         void Advance(double t)
         {
+            if(Stack!=null){AdvanceStack(t);return;}
             while (t>1e-12 && State==Phase.Falling)
             {
-                // The board is a swept contact only if the vertical path crosses it.
                 // A miss never even subdivides the fixed step, so Wave 0 is unchanged.
                 bool paddle=next==1&&!Bounced&&WouldRebound(Board,X);
                 double target=paddle?BoardPlane:next<0?Desk:-Spacing*next;
-                double before=Velocity;
-                double toCap=Math.Max(0,(Limit-before)/G);
-                double until=TimeToFall(Math.Max(0,Bottom-target),before);
-                double used=Math.Min(until,t);
-                double accel=Math.Min(toCap,used);
-                Bottom-=before*accel+.5*G*accel*accel+Limit*(used-accel);
-                if(lateral!=0)X+=lateral*used;
-                Velocity=Math.Min(Limit,before+G*accel);
-                Time+=used; t-=used;
-                bool reached=until<=used+1e-12;
-                if(reached)Bottom=target;
-                Position?.Invoke(Time,Bottom);
-                if(!reached) continue;
+                if(!AdvanceTo(target,ref t))continue;
                 if(paddle)
                 {
                     Bounced=true;
@@ -174,7 +277,7 @@ namespace DropIt
                 if(hit.Open)
                 {
                     Velocity=Math.Sqrt(2*hit.Left);
-                    if(next>=0) OpenMask|=1<<next;
+                    if(next>=0){opened[next]=true;OpenedCount++;}
                     if(next>=0&&HitPause)Held=.022;
                     next++;
                 }

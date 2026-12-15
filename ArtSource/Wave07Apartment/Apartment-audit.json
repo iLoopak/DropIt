@@ -1,0 +1,211 @@
+[
+  {
+    "name": "Apartment_Back",
+    "pivot": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "slots": [
+      "HomePeach",
+      "HomeMint",
+      "HomeSpruce",
+      "HomeCream",
+      "HomeBirch",
+      "HomeOak"
+    ],
+    "min": [
+      -6.0,
+      0.0,
+      -1.35
+    ],
+    "max": [
+      6.0,
+      5.35,
+      2.85
+    ],
+    "tris": 3784,
+    "vertices": 1984
+  },
+  {
+    "name": "Apartment_Settee",
+    "pivot": [
+      -1.4,
+      0.0,
+      1.9
+    ],
+    "slots": [
+      "HomeWalnut",
+      "HomeOak",
+      "HomeSpruce",
+      "HomeLake",
+      "HomeClay",
+      "HomeCream",
+      "HomeHoney",
+      "HomeBerry",
+      "HomeInk"
+    ],
+    "min": [
+      -3.5235,
+      0.0,
+      1.258165
+    ],
+    "max": [
+      0.7235,
+      1.684876,
+      2.4375
+    ],
+    "tris": 8122,
+    "vertices": 4151
+  },
+  {
+    "name": "Apartment_Bookcase",
+    "pivot": [
+      -4.59,
+      0.0,
+      1.98
+    ],
+    "slots": [
+      "HomeOak",
+      "HomeWalnut",
+      "HomeBirch",
+      "HomeCream",
+      "HomeLake",
+      "HomeHoney",
+      "HomeClay",
+      "HomeBerry",
+      "HomeSage",
+      "HomeSpruce"
+    ],
+    "min": [
+      -5.435,
+      0.0,
+      1.521
+    ],
+    "max": [
+      -3.745,
+      4.57392,
+      2.405
+    ],
+    "tris": 5064,
+    "vertices": 2660
+  },
+  {
+    "name": "Apartment_Tea",
+    "pivot": [
+      1.82,
+      0.0,
+      1.83
+    ],
+    "slots": [
+      "HomeWalnut",
+      "HomeOak",
+      "HomeBirch",
+      "HomeLake",
+      "HomeCream",
+      "HomeBerry",
+      "HomeClay"
+    ],
+    "min": [
+      1.014,
+      0.0,
+      1.31
+    ],
+    "max": [
+      2.626,
+      0.981,
+      2.35
+    ],
+    "tris": 1340,
+    "vertices": 692
+  },
+  {
+    "name": "Apartment_Lamp",
+    "pivot": [
+      4.09,
+      0.0,
+      1.79
+    ],
+    "slots": [
+      "HomeWalnut",
+      "HomeBirch",
+      "HomeOak",
+      "HomeCream"
+    ],
+    "min": [
+      3.58299,
+      0.0,
+      1.280748
+    ],
+    "max": [
+      4.6,
+      3.228,
+      2.299252
+    ],
+    "tris": 1776,
+    "vertices": 948
+  },
+  {
+    "name": "Apartment_Window",
+    "pivot": [
+      2.83,
+      1.76,
+      2.7
+    ],
+    "slots": [
+      "HomeSky",
+      "HomeCream",
+      "HomeHill",
+      "HomeClay",
+      "HomeMint",
+      "HomeBirch",
+      "HomeWalnut",
+      "HomeOak",
+      "HomeSage",
+      "HomeHoney"
+    ],
+    "min": [
+      0.707,
+      1.761,
+      2.3205
+    ],
+    "max": [
+      4.953,
+      4.804,
+      2.7245
+    ],
+    "tris": 4120,
+    "vertices": 2158
+  },
+  {
+    "name": "Apartment_Gallery",
+    "pivot": [
+      -1.91,
+      2.37,
+      2.7
+    ],
+    "slots": [
+      "HomeWalnut",
+      "HomeCream",
+      "HomeMint",
+      "HomeHoney",
+      "HomeHill",
+      "HomeSpruce",
+      "HomeBerry",
+      "HomePeach",
+      "HomeClay"
+    ],
+    "min": [
+      -3.48,
+      2.37,
+      2.5435
+    ],
+    "max": [
+      -0.286,
+      4.3795,
+      2.7325
+    ],
+    "tris": 1180,
+    "vertices": 628
+  }
+]

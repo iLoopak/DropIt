@@ -1,0 +1,100 @@
+{
+  "materials": [
+    {
+      "name": "Bay07Ink",
+      "hex": "#213940",
+      "smoothness": 0.22,
+      "metallic": 0.04
+    },
+    {
+      "name": "Bay07Ocean",
+      "hex": "#315A73",
+      "smoothness": 0.24,
+      "metallic": 0.03
+    },
+    {
+      "name": "Bay07Blue",
+      "hex": "#668CA3",
+      "smoothness": 0.26,
+      "metallic": 0.0
+    },
+    {
+      "name": "Bay07Steel",
+      "hex": "#9AB8BD",
+      "smoothness": 0.45,
+      "metallic": 0.26
+    },
+    {
+      "name": "Bay07Mint",
+      "hex": "#9FC5B8",
+      "smoothness": 0.18,
+      "metallic": 0.0
+    },
+    {
+      "name": "Bay07Wash",
+      "hex": "#D2E0C8",
+      "smoothness": 0.23,
+      "metallic": 0.0
+    },
+    {
+      "name": "Bay07Pine",
+      "hex": "#24605A",
+      "smoothness": 0.26,
+      "metallic": 0.01
+    },
+    {
+      "name": "Bay07Teal",
+      "hex": "#548C80",
+      "smoothness": 0.21,
+      "metallic": 0.0
+    },
+    {
+      "name": "Bay07Leaf",
+      "hex": "#83A94E",
+      "smoothness": 0.21,
+      "metallic": 0.0
+    },
+    {
+      "name": "Bay07Clay",
+      "hex": "#AF5746",
+      "smoothness": 0.26,
+      "metallic": 0.0
+    },
+    {
+      "name": "Bay07Honey",
+      "hex": "#E4B448",
+      "smoothness": 0.31,
+      "metallic": 0.06
+    },
+    {
+      "name": "Bay07Ash",
+      "hex": "#D5AD7D",
+      "smoothness": 0.25,
+      "metallic": 0.0
+    },
+    {
+      "name": "Bay07Kraft",
+      "hex": "#A27450",
+      "smoothness": 0.21,
+      "metallic": 0.0
+    },
+    {
+      "name": "Bay07Oat",
+      "hex": "#EFD0A0",
+      "smoothness": 0.24,
+      "metallic": 0.0
+    },
+    {
+      "name": "Bay07Milk",
+      "hex": "#F5EDD1",
+      "smoothness": 0.32,
+      "metallic": 0.03
+    },
+    {
+      "name": "Bay07Mist",
+      "hex": "#A5C4D0",
+      "smoothness": 0.22,
+      "metallic": 0.0
+    }
+  ]
+}

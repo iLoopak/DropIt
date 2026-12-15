@@ -1,0 +1,118 @@
+{
+  "frame": "Unity metres, absolute pivot XYZ from room centre at slab top, Y up, camera from -Z",
+  "default": "reader",
+  "cosmeticOnly": true,
+  "layouts": {
+    "reader": {
+      "Apartment_Back": [
+        0,
+        0,
+        0
+      ],
+      "Apartment_Settee": [
+        -1.4,
+        0,
+        1.9
+      ],
+      "Apartment_Bookcase": [
+        -4.59,
+        0,
+        1.98
+      ],
+      "Apartment_Tea": [
+        1.82,
+        0,
+        1.83
+      ],
+      "Apartment_Lamp": [
+        4.09,
+        0,
+        1.79
+      ],
+      "Apartment_Window": [
+        2.83,
+        1.76,
+        2.7
+      ],
+      "Apartment_Gallery": [
+        -1.91,
+        2.37,
+        2.7
+      ]
+    },
+    "lookout": {
+      "Apartment_Back": [
+        0,
+        0,
+        0
+      ],
+      "Apartment_Settee": [
+        -3.16,
+        0,
+        1.9
+      ],
+      "Apartment_Bookcase": [
+        4.12,
+        0,
+        1.98
+      ],
+      "Apartment_Tea": [
+        0.72,
+        0,
+        1.83
+      ],
+      "Apartment_Lamp": [
+        2.66,
+        0,
+        1.79
+      ],
+      "Apartment_Window": [
+        -3.12,
+        1.76,
+        2.7
+      ],
+      "Apartment_Gallery": [
+        0.64,
+        2.7,
+        2.7
+      ]
+    },
+    "quiet": {
+      "Apartment_Back": [
+        0,
+        0,
+        0
+      ],
+      "Apartment_Settee": [
+        2.65,
+        0,
+        1.9
+      ],
+      "Apartment_Bookcase": [
+        -4.61,
+        0,
+        1.98
+      ],
+      "Apartment_Tea": [
+        -1.08,
+        0,
+        1.83
+      ],
+      "Apartment_Lamp": [
+        -2.87,
+        0,
+        1.79
+      ],
+      "Apartment_Window": [
+        -1.46,
+        1.76,
+        2.7
+      ],
+      "Apartment_Gallery": [
+        2.55,
+        2.37,
+        2.7
+      ]
+    }
+  }
+}

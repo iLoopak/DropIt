@@ -1,0 +1,123 @@
+[
+  {
+    "name": "Office_Back",
+    "pivot": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "slots": [
+      "Bay07Mist",
+      "Bay07Teal",
+      "Bay07Pine",
+      "Bay07Oat",
+      "Bay07Milk",
+      "Bay07Ash",
+      "Bay07Blue",
+      "Bay07Mint",
+      "Bay07Steel",
+      "Bay07Ink",
+      "Bay07Wash",
+      "Bay07Ocean",
+      "Bay07Honey",
+      "Bay07Clay"
+    ],
+    "min": [
+      -6.0,
+      0.0,
+      -1.35
+    ],
+    "max": [
+      6.0,
+      5.35,
+      2.85
+    ],
+    "tris": 11792,
+    "vertices": 6128
+  },
+  {
+    "name": "Office_Chair",
+    "pivot": [
+      0.338,
+      0.0,
+      1.897
+    ],
+    "slots": [
+      "Bay07Ink",
+      "Bay07Steel",
+      "Bay07Honey",
+      "Bay07Pine",
+      "Bay07Teal"
+    ],
+    "min": [
+      -0.24097,
+      5.1e-05,
+      1.383808
+    ],
+    "max": [
+      0.97049,
+      1.465318,
+      2.523597
+    ],
+    "tris": 2704,
+    "vertices": 1408
+  },
+  {
+    "name": "Office_Plant",
+    "pivot": [
+      -4.966,
+      0.0,
+      0.288
+    ],
+    "slots": [
+      "Bay07Ocean",
+      "Bay07Ink",
+      "Bay07Ash",
+      "Bay07Pine",
+      "Bay07Leaf",
+      "Bay07Teal"
+    ],
+    "min": [
+      -5.593571,
+      0.0,
+      -0.289623
+    ],
+    "max": [
+      -4.290571,
+      2.312553,
+      0.733949
+    ],
+    "tris": 1172,
+    "vertices": 612
+  },
+  {
+    "name": "Office_Cabinet",
+    "pivot": [
+      4.886,
+      0.0,
+      0.449
+    ],
+    "slots": [
+      "Bay07Ink",
+      "Bay07Pine",
+      "Bay07Teal",
+      "Bay07Milk",
+      "Bay07Steel",
+      "Bay07Ash",
+      "Bay07Ocean",
+      "Bay07Honey"
+    ],
+    "min": [
+      4.2355,
+      0.0,
+      -0.1585
+    ],
+    "max": [
+      5.5365,
+      1.9375,
+      0.9215
+    ],
+    "tris": 1876,
+    "vertices": 976
+  }
+]

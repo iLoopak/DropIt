@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <TargetFramework>net8.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="ApartmentAudit.cs"/>
+    <Compile Include="ApartmentDressingStub.cs"/>
+    <Compile Include="../Game/Assets/DropIt/Runtime/ApartmentDressing.cs"/>
+    <Compile Include="../Game/Assets/DropIt/Runtime/ApartmentSockets.cs"/>
+  </ItemGroup>
+</Project>

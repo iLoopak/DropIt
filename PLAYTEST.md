@@ -42,3 +42,40 @@ stejného rozložení od nového.
 Při prvním hlubším dopadu sleduj, jestli si všiml značky osobáku a
 nechápe ji jako body nebo odměnu. DEV a historickou desku v tomto
 slepém testu nespouštěj.
+
+## Doplněk Wave 0.7
+
+Nech hráče najít delší trasu v kancelářské věži a hotelu. Zeptej se, zda první
+dva snadné průrazy pochopil bez vysvětlení, jestli použil nízké spáry v řezu
+před vypuštěním a na které desce se rozhodl mířit jinam. Poznamenej si rozdíl
+mezi opakováním stejného rozložení a skutečně novým vyskládáním místností.
+Nevydávej automatický test za lidský dojem z tempa.
+
+
+## Doplněk Wave 0.8
+
+Nech hráče najít závaží podle značky v řezu. Sleduj, jestli chápe, že
+musí srovnat **střed** pračky a že po sebrání má sám rozhodnout, kdy
+stiskne E. Dva stejné starty porovnej bez použití a s použitím.
+Zapiš, jestli hráč nečekal automatický průraz výztuhy nebo jiný
+výsledek po minutí závaží. Ani jedna zkouška nic neukládá jako odměnu.
+
+
+## Doplněk Wave 0.9
+
+U seedu 41 nech člověka zkusit střed, pak si vybrat jinou svislici podle
+dvanácti řádků v řezu. Sleduj, jestli si všimne rozdílu mezi už otevřenou
+dírou, slabou spárou a novou překážkou. Po dalším pokusu se zeptej, zda rozlišil
+usazené úlomky od nového nárazového prvku a našel poslední záchytnou desku.
+Zkus i menší okno; technický snímek 640×480 nezaručuje stejný lidský dojem.
+
+
+## Smíšená věž, 24 pater
+
+Ve standardní hře se seedem 41 zkus se stejnou svislicí **Znovu**, potom
+změň cíl podle mapy na jiný pruh. Zapiš, jestli je čitelné, že řez ukazuje jen
+důležité vrstvy. Je při rychlém průletu poznat přechod z hotelu do rezidence
+a z bydlení do restaurace i bez čtení popisku? Je na 144 m jasně vidět pevný
+záchyt? Sleduj úlomky přenášené mezi podlažími a porovnej se starším
+`-shortTower -layoutSeed 41`. Bez pilotu ekonomiky; nejde o měření času do
+odemčení vylepšení.

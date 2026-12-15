@@ -114,14 +114,14 @@ namespace DropIt
                 Cancel();
                 return;
             }
-            double depth=Fall.Start-sim.Bottom;
+            double depth=sim.Depth;
             record.Sample(depth,stopped,dt);
             message.alpha=(float)record.ToastAlpha;
-            line.alpha=(float)record.LineAlpha*Mathf.Clamp01((float)(depth-PreviousMetres+9));
+            line.alpha=PreviousMetres>sim.MaxDepth+1e-6?0:(float)record.LineAlpha*Mathf.Clamp01((float)(depth-PreviousMetres+9));
             if(!MarkerVisible&&!ToastVisible)return;
 
             var size=root.rect.size;
-            float y=(float)(Fall.Start-PreviousMetres);
+            float y=(float)Fall.BottomAt(PreviousMetres);
             var a=lens.WorldToViewportPoint(new Vector3(-6.10f,y,-1.45f));
             var b=lens.WorldToViewportPoint(new Vector3(6.10f,y,2.95f));
             float lx=a.x*size.x-8,rx=b.x*size.x+8,ry=b.y*size.y;

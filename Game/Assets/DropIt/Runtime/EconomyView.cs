@@ -1,0 +1,183 @@
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace DropIt
+{
+    // Wallet is a compact HUD. A paid, completed fall gets one non-modal
+    // printout. Opening Dílna never purchases an upgrade from this surface.
+    internal sealed class EconomyView
+    {
+        const float Width=348, Right=-36, Top=-121, BarHeight=53;
+        static readonly Color32 Ink=new(22,25,53,255), Panel=new(26,29,69,250),
+            Cream=new(255,244,220,255), Muted=new(211,217,243,255),
+            Brass=new(255,198,103,255), Hover=new(255,223,157,255);
+        readonly Canvas canvas;
+        readonly RectTransform root,bar,workshop,context;
+        readonly Image workshopPaint;
+        readonly Text purse,purseLabel,workshopLabel,hotkey,headline,noteA,noteB;
+        readonly DamageReceiptView receipt;
+        readonly Text[] labels;
+
+        // Read-only UI signals used by the native playtest proof.
+        public string BalanceText=>purse.text;
+        public string Headline=>receipt.Visible?receipt.Total:headline.text;
+        public string FirstGate=>noteA.text;
+        public string SecondGate=>noteB.text;
+        public bool ReceiptVisible=>receipt.Visible;
+        public Vector2 WorkshopCentre=>ScreenBox(workshop).center;
+
+        TowerStack diagrammed;
+        InsightGates gates;
+        EconomyProfile shown;
+        EconomyFinish last;
+        bool available;
+        Fall.Phase phase=(Fall.Phase)(-1);
+        int match=-1;
+
+        public EconomyView(Camera lens)
+        {
+            var regular=ReceiptTypography.Regular();
+            var bold=ReceiptTypography.Bold();
+            var legacy=Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            var surface=new GameObject("Dílna HUD",typeof(RectTransform),typeof(Canvas),typeof(CanvasScaler));
+            root=(RectTransform)surface.transform;
+            canvas=surface.GetComponent<Canvas>();
+            canvas.renderMode=RenderMode.ScreenSpaceCamera;
+            canvas.worldCamera=lens;
+            canvas.planeDistance=2;
+            canvas.sortingOrder=2;
+            canvas.pixelPerfect=true;
+            var scale=surface.GetComponent<CanvasScaler>();
+            scale.uiScaleMode=CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scale.referenceResolution=new Vector2(1440,900);
+            scale.matchWidthOrHeight=.4f;
+
+            // Both states share an upper-right rail. At 640×480 this uses less
+            // than 27% of the width and stays well above both bottom controls.
+            receipt=new DamageReceiptView(root,Right,Top-BarHeight-12,Width,regular,bold);
+            bar=ReceiptUi.Box(root,ReceiptUi.TopRight,Right,Top,Width,BarHeight,"Zůstatek a dílna");
+            ReceiptUi.Paint(bar,Panel);
+            ReceiptUi.Paint(ReceiptUi.Box(bar,ReceiptUi.TopLeft,0,0,3,BarHeight,"Dílenská linka"),Brass);
+            purseLabel=ReceiptUi.Text(bar,12,2,172,21,regular,16,"ZŮSTATEK",Muted);
+            purse=ReceiptUi.Text(bar,12,21,186,29,bold,22,"",Cream);
+            workshop=ReceiptUi.Box(bar,ReceiptUi.TopRight,-5,-5,130,43,"Otevřít dílnu");
+            workshopPaint=ReceiptUi.Paint(workshop,Brass);
+            workshopLabel=ReceiptUi.Text(workshop,12,0,77,43,bold,21,"Dílna",Ink);
+            ReceiptUi.Paint(ReceiptUi.Box(workshop,ReceiptUi.TopLeft,92,-8,1,27,"Oddělení klávesy"),Ink);
+            hotkey=ReceiptUi.Text(workshop,95,0,31,43,bold,19,"P",Ink,TextAnchor.MiddleCenter);
+            context=ReceiptUi.Box(root,ReceiptUi.TopRight,Right,Top-BarHeight-9,Width,78,"Průsvit / stav účtu");
+            ReceiptUi.Paint(context,Panel);
+            headline=ReceiptUi.Text(context,12,3,Width-24,28,bold,20,"",Cream);
+            noteA=ReceiptUi.Text(context,12,33,Width-24,24,legacy,21,"",Muted);
+            noteB=ReceiptUi.Text(context,12,58,Width-24,24,legacy,21,"",Muted);
+            labels=new[]{purseLabel,purse,workshopLabel,hotkey,headline,noteA,noteB};
+            Hide();
+        }
+
+        public void Hide()
+        {
+            phase=(Fall.Phase)(-1);
+            ReceiptUi.Visible(bar,false);
+            ReceiptUi.Visible(context,false);
+            receipt.Hide();
+        }
+
+        // Rects used for input are unrotated and anchored to this camera canvas.
+        // Screen proof can render offscreen; do not hit test through lens projection.
+        Rect ScreenBox(RectTransform rect)
+        {
+            var parent=rect.parent==root?canvas.pixelRect:ScreenBox((RectTransform)rect.parent);
+            float scale=canvas.scaleFactor;
+            var size=rect.sizeDelta*scale;
+            var origin=parent.min+Vector2.Scale(parent.size,rect.anchorMin)+rect.anchoredPosition*scale;
+            return new Rect(origin-Vector2.Scale(size,rect.pivot),size);
+        }
+        bool Over(RectTransform t,Vector2 p)=>t.gameObject.activeInHierarchy&&ScreenBox(t).Contains(p);
+        public bool Consume(Vector2 p,out bool openWorkshop)
+        {
+            openWorkshop=Over(workshop,p);
+            // Clicking paper (without a button) should not accidentally start
+            // another drop. Normal Retry, Aim and different layout are elsewhere.
+            return Over(bar,p)||Over(context,p)||Over(receipt.Rect,p);
+        }
+
+        public void Dispose()
+        {
+            if(canvas)Object.Destroy(canvas.gameObject);
+        }
+
+        public bool Fits(out string detail)
+        {
+            string error="";
+            bool Fit(Text label)
+            {
+                if(!label.gameObject.activeInHierarchy)return true;
+                var r=ScreenBox(label.rectTransform);
+                var bounds=canvas.pixelRect;
+                float preferred=label.preferredWidth, room=label.rectTransform.rect.width;
+                if(preferred>room+.5f)
+                {error=$"width of '{label.text}': {preferred:0.0}>{room:0.0}";return false;}
+                if(r.xMin<bounds.xMin||r.yMin<bounds.yMin||r.xMax>bounds.xMax||r.yMax>bounds.yMax)
+                {error=$"'{label.text}' at {r}, scale {canvas.scaleFactor} / {bounds}";return false;}
+                return true;
+            }
+            foreach(var label in labels)
+                if(!Fit(label)){detail=error;return false;}
+            bool ok=receipt.Fits(Fit);
+            detail=error;
+            return ok;
+        }
+
+        public void Show(Fall sim,EconomyFlow flow)
+        {
+            if(sim.State==Fall.Phase.Falling){Hide();return;}
+            ReceiptUi.Visible(bar,true);
+            var paint=Over(workshop,Input.mousePosition)?Hover:Brass;
+            if(workshopPaint.color!=(Color)paint)workshopPaint.color=paint;
+
+            var profile=flow.Profile;
+            bool guidance=flow.Available&&profile.Insight&&sim.State==Fall.Phase.Aiming&&sim.Stack!=null;
+            bool remodel=guidance&&!ReferenceEquals(diagrammed,sim.Stack);
+            if(remodel){diagrammed=sim.Stack;gates=InsightGates.Read(sim.Stack);}
+            int alignment=guidance?gates.Alignment(sim.Stack,sim.AimX):-1;
+            if(phase==sim.State&&available==flow.Available&&shown.Revision==profile.Revision&&
+                last==flow.LastFinish&&match==alignment&&!remodel)
+            {
+                receipt.Tick(!sim.HitPause);
+                return;
+            }
+            phase=sim.State;available=flow.Available;shown=profile;last=flow.LastFinish;match=alignment;
+            ReceiptUi.Set(purse,ReceiptTypography.Credits(profile.Balance));
+
+            bool paid=flow.Available&&sim.State==Fall.Phase.Stopped&&last==EconomyFinish.Paid;
+            if(paid)
+                receipt.Present(profile.Receipt,sim.Depth,profile.Warmup,!sim.HitPause);
+            else
+                receipt.Hide();
+
+            string heading="",a="",b="";
+            Color colourA=Muted,colourB=Muted;
+            if(!flow.Available)
+            {
+                heading="Účet není dostupný";
+                a="Změny se neuložily.";
+            }
+            else if(guidance)
+            {
+                heading="Průsvit";
+                string Gate(int rank,int bit)=>rank<0?"":ReceiptTypography.Depth(InsightGates.DepthAt(rank))+"  ·  "+
+                    ((alignment&bit)!=0?"Ve spáře":"Mimo spáru");
+                a=Gate(gates.First,1);b=Gate(gates.Second,2);
+                if((alignment&1)!=0)colourA=Brass;
+                if((alignment&2)!=0)colourB=Brass;
+            }
+            ReceiptUi.Visible(context,heading.Length!=0);
+            context.sizeDelta=new Vector2(Width,b.Length>0?89:65);
+            ReceiptUi.Set(headline,heading);
+            ReceiptUi.Set(noteA,a);noteA.color=colourA;
+            ReceiptUi.Set(noteB,b);noteB.color=colourB;
+            ReceiptUi.Visible(noteA.rectTransform,a.Length!=0);
+            ReceiptUi.Visible(noteB.rectTransform,b.Length!=0);
+        }
+    }
+}

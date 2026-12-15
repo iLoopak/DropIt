@@ -1,0 +1,63 @@
+[
+  {
+    "name": "Office_Back",
+    "pivot": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "slots": [
+      "BistroOat",
+      "BistroTile",
+      "BistroInk",
+      "BistroWood",
+      "BistroBrass",
+      "BistroMilk",
+      "BistroOak",
+      "BistroGlass",
+      "BistroMist",
+      "BistroCrust",
+      "BistroLagoon",
+      "BistroJam",
+      "BistroTin"
+    ],
+    "min": [
+      -6.0,
+      0.0,
+      -1.35
+    ],
+    "max": [
+      6.0,
+      5.35,
+      2.85
+    ],
+    "tris": 19376,
+    "vertices": 10082
+  },
+  {
+    "name": "Bistro_Pendants",
+    "pivot": [
+      -3.2,
+      5.35,
+      1.788
+    ],
+    "slots": [
+      "BistroBrass",
+      "BistroInk",
+      "BistroMilk",
+      "BistroOat"
+    ],
+    "min": [
+      -4.784756,
+      3.886848,
+      1.398507
+    ],
+    "max": [
+      -1.615244,
+      5.35,
+      2.177493
+    ],
+    "tris": 1552,
+    "vertices": 816
+  }
+]
