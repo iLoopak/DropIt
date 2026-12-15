@@ -74,8 +74,8 @@
     },
     {
       "id": "strike",
-      "label": "Ráz",
-      "description": "Jednou přeměnit náboj na cílenější fyzický zásah.",
+      "label": "Průraz",
+      "description": "Stálá hmotnost pro celý pád, nebo jednotlivé načasované zásahy.",
       "entry": "strike.coupler",
       "subbranches": [
         {
@@ -88,12 +88,12 @@
           ]
         },
         {
-          "id": "fixture",
-          "label": "Překážky v patře",
+          "id": "mass",
+          "label": "Stálá hmotnost",
           "nodes": [
-            "strike.ram",
-            "strike.hinge",
-            "strike.debris"
+            "strike.mass_sock",
+            "strike.mass_frame",
+            "strike.mass_ballast"
           ]
         },
         {
@@ -243,12 +243,10 @@
       "zone": "basement",
       "preview": "Ukáže souvislost mezi vybavením místnosti a nosníkem pod ním.",
       "allOf": [
-        "read.target"
+        "read.target",
+        "read.overlap"
       ],
-      "anyOf": [
-        "read.overlap",
-        "strike.ram"
-      ]
+      "anyOf": []
     },
     {
       "id": "read.geo",
@@ -417,32 +415,30 @@
       "anyOf": []
     },
     {
-      "id": "strike.ram",
-      "title": "Beranidlo",
+      "id": "strike.mass_sock",
+      "title": "Ponožkový náklad",
+      "zone": "bench",
+      "preview": "Naloží pračku na celý pád. Ponožky zůstávají v bubnu, náboj se nesbírá.",
+      "allOf": [],
+      "anyOf": []
+    },
+    {
+      "id": "strike.mass_frame",
+      "title": "Litinový rám",
+      "zone": "upper",
+      "preview": "Těžší rám a horní zátěž místo ponožek. Sadu vybíráš před pádem.",
+      "allOf": [
+        "strike.mass_sock"
+      ],
+      "anyOf": []
+    },
+    {
+      "id": "strike.mass_ballast",
+      "title": "Těžký korpus",
       "zone": "ground",
-      "preview": "Obětuje náboj na jednu pevnou překážku místo příští podlahy.",
+      "preview": "Nejtěžší sada s bočními bloky. Lehká pračka pořád zůstane volbou.",
       "allOf": [
-        "strike.coupler"
-      ],
-      "anyOf": []
-    },
-    {
-      "id": "strike.hinge",
-      "title": "Na pant",
-      "zone": "basement",
-      "preview": "Jeden náraz vyrazí pant skutečné branky. Její pevný rám zůstane.",
-      "allOf": [
-        "strike.ram"
-      ],
-      "anyOf": []
-    },
-    {
-      "id": "strike.debris",
-      "title": "Zasunutá suť",
-      "zone": "basement",
-      "preview": "Vlastní nesený kus suti uvolní označený kryt, nikoli pevnou desku.",
-      "allOf": [
-        "strike.hinge"
+        "strike.mass_frame"
       ],
       "anyOf": []
     },
@@ -684,5 +680,10 @@
         "strike.shell"
       ]
     }
-  ]
+  ],
+  "designDelta": {
+    "id": "dropit.workshop.mass-branch.v1",
+    "parentProjectionSha256": "2ef04d88d6e4720b7ed861c336d2ccb06e41d0739710f6bd3f56f27668d1bbbe",
+    "manifest": "Design/WorkshopMass.scenario.json"
+  }
 }

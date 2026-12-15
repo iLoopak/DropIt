@@ -45,6 +45,8 @@ body = [
     '// Validated canonical DAG source SHA256: ' + doc['designSourceSha256'],
     'using System;','', 'namespace DropIt', '{', '    internal static partial class WorkshopSkillCatalog',
     '    {', '        static readonly WorkshopSkill[] nodes={']
+if doc.get('designDelta'):
+    body.insert(2, '// UI-only amendment: ' + doc['designDelta']['id'] + ' (' + doc['designDelta']['manifest'] + ')')
 for n in nodes:
     body.append('            new(' + ','.join(q(n[k]) for k in ('id','title','zone','preview')) + ',' + arr(n['allOf']) + ',' + arr(n['anyOf']) + '),')
 body.extend(['        };','        static readonly WorkshopSkillBranch[] branches={'])

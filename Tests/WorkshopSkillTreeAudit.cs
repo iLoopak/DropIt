@@ -108,9 +108,41 @@ internal static class WorkshopSkillTreeAudit
         var empty=new WorkshopTreeContext(default,true,true,false,WorkshopReached.Core);
         Check(empty.For("read.prusvit")==WorkshopIntent.None,"core badge fabricated earlier cash/account receipt");
     }
+    static void MassCards()
+    {
+        var b=WorkshopSkillCatalog.Branch(2);
+        var g=b.Groups[1];
+        Check(b.Id=="strike"&&b.Label=="Průraz"&&b.Entry=="strike.coupler"&&g.Id=="mass"&&
+            g.Label=="Stálá hmotnost"&&g.Skills.Length==3,"permanent equipment indistinguishable from temporary Ráz");
+        var expected=new[]{("strike.mass_sock","Ponožkový náklad","bench"),
+            ("strike.mass_frame","Litinový rám","upper"),("strike.mass_ballast","Těžký korpus","ground")};
+        foreach(bool available in new[]{false,true})
+        foreach(var horizon in new[]{WorkshopReached.None,(WorkshopReached)255})
+        {
+            var p=new EconomyProfile(1,8,true,false,false,false,new EconomyReceipt(1,0,0,8,0,0,8));
+            var ctx=new WorkshopTreeContext(p,available,true,true,horizon);
+            Check(!ctx.CanTry,"public readonly tree enabled a deferred trial");
+            var nav=new WorkshopSkillNavigator();
+            Check(Press(nav,ctx,WorkshopCommand.Confirm,WorkshopTreeHit.Branch,2)==WorkshopIntent.None&&
+                  Press(nav,ctx,WorkshopCommand.Confirm,WorkshopTreeHit.Tab,2)==WorkshopIntent.None,
+                "opening the new branch or subgroup bought something");
+            for(int i=0;i<expected.Length;i++)
+            {
+                var (id,title,zone)=expected[i];
+                var n=WorkshopSkillCatalog.Skill(id);
+                Check(g.Skills[i]==id&&n.Title==title&&n.Zone==zone&&n.Any.Length==0,"bill or stage out of order");
+                Check(n.All.Length==(i==0?0:1)&&(i==0||n.All[0]==expected[i-1].Item1),
+                    "weight tiers were chained to an active charge or another branch");
+                Check(Press(nav,ctx,WorkshopCommand.Confirm,WorkshopTreeHit.Part,i)==WorkshopIntent.None&&nav.ItemId==id&&
+                    Press(nav,ctx,WorkshopCommand.Confirm)==WorkshopIntent.None,"read-only weight impersonated an upgrade");
+            }
+        }
+        Check(WorkshopSkillCatalog.Skill("strike.coupler").Id=="strike.coupler"&&
+            WorkshopSkillCatalog.Skill("launch.weight").Id=="launch.weight", "previous temporary/throw identities lost");
+    }
     static void Main()
     {
-        IdentityAndDag();Navigate(mouse:false);Navigate(mouse:true);ActualActionGuard();
+        IdentityAndDag();Navigate(mouse:false);Navigate(mouse:true);ActualActionGuard();MassCards();
         Console.WriteLine($"PASS {checks} checks; exact fifty places through mouse and keyboard, all prerequisites and optional phase status, only actual pilot Průsvit; read-only campaign.");
     }
 }
