@@ -227,7 +227,8 @@ namespace DropIt
                 f.Stack.FloorCount==12&&!f.Events[f.Count-1].Open,
                 "bottom record/label was not measured at the visible physical stop");
             Capture(game,"U06-authored-catch");
-            yield return VerifyUpperDebrisIfPresent(game);
+            var debris=VerifyUpperDebris(game);
+            while(debris.MoveNext())yield return debris.Current;
 
             game.InputStep(Vector2.zero,retry:true);
             ValidateUpperView(game);ReadyStack(game,replay);
@@ -252,6 +253,41 @@ namespace DropIt
             }
             Debug.Log($"DROPIT PROOF PASS mode=upper-authored runs={normalDrops} distinctStops={distinctStops.Count} chargedPairs={chargePairs} keys={keys} click={mouse} maxActive={UpperWindow.Slots} depth=18..72");
         }
-        static IEnumerator VerifyUpperDebrisIfPresent(DropGame game){yield break;}
+        static IEnumerator VerifyUpperDebris(DropGame game)
+        {
+            var f=game.Sim;
+            var tower=f.Stack;
+            int followed=0;
+            for(int i=0;i<8;i++)
+            {
+                game.Step(2.5);
+                var a=game.Scene.RubbleSnapshot();
+                Assert(a.total>0&&a.total<=f.OpenedCount*3&&a.visible>0&&a.error<.022f,
+                    "landed native fragments are missing, over budget, or float");
+                game.Step(.22);
+                var b=game.Scene.RubbleSnapshot();
+                Assert(a==b,"resting native debris creeps after settling");
+                followed+=a.followed;
+                if(i==0)
+                {
+                    Capture(game,"U07-rubble-resting");
+                    Debug.Log($"DROPIT ROUTE rubble depth={f.Depth:0}m parked={a.total} visible={a.visible} yError={a.error:F5}m");
+                }
+                if(followed>0)break;
+                game.InputStep(Vector2.zero,retry:true);
+                ReadyStack(game,tower);
+                Assert(game.Scene.RubbleSnapshot().total==0,"Retry left old rubble in the new run");
+                FinishUpper(game,60,i%2==0);
+                yield return null;
+            }
+            Assert(followed>0,"no native piece passed a second genuinely open hole");
+            game.InputStep(Vector2.zero,space:true);
+            Assert(f.State==Fall.Phase.Aiming&&game.Scene.Clean&&game.Scene.RubbleSnapshot().total==0,
+                "re-aim left stale rubble or an opened slab");
+            Capture(game,"U09-rubble-reset");
+            game.InputStep(Vector2.zero,space:true);
+            FinishUpper(game,60,true);
+            Debug.Log($"DROPIT PROOF PASS mode=upper-rubble through={followed} reset=clean");
+        }
     }
 }

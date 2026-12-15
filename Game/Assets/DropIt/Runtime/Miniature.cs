@@ -49,10 +49,28 @@ namespace DropIt
         TowerStack displayed;
         readonly UpperWindow upperWindow;
         int visibleFirst,visibleLast=-1;
-        public int ActiveRooms=>visibleLast-visibleFirst+1;
+        public int ActiveRooms
+        {
+            get
+            {
+                int count=0;
+                foreach(var room in rooms)if(room.Anchor.gameObject.activeSelf)count++;
+                return count;
+            }
+        }
+        internal (int total,int visible,int followed,ulong pose,float error) RubbleSnapshot()
+        {
+            // Queried by the standalone proof only, not a per-frame HUD/stat.
+            int total=0,visible=0,followed=0;
+            ulong pose=14695981039346656037UL;
+            float error=0;
+            foreach(var room in rooms)room.RubbleSnapshot(ref total,ref visible,ref followed,ref pose,ref error);
+            return (total,visible,followed,pose,error);
+        }
         public (int first,int last) VisibleRange=>(visibleFirst,visibleLast);
         readonly Table table;
         readonly PathRibbon trail;
+        readonly RubbleCourse.Surfaces rubble=new RubbleCourse.Surfaces();
         public MassChargeView MassView {get;}
         public BounceBoardView Board {get;}
         public bool HasExecutive {get;}
@@ -87,7 +105,7 @@ namespace DropIt
         {
             get
             {
-                if(!trail.Clear||impacted||(table!=null&&!table.Clean)||(Board!=null&&!Board.Clean))return false;
+                if(!trail.Clear||!rubble.Clean||impacted||(table!=null&&!table.Clean)||(Board!=null&&!Board.Clean))return false;
                 foreach(var room in rooms)if(!room.Clean)return false;
                 foreach(var fixture in fixtures)if(fixture!=null&&!fixture.Clean)return false;
                 return true;
@@ -157,7 +175,7 @@ namespace DropIt
                 if(i<visibleFirst||i>visibleLast)rooms[i].Anchor.gameObject.SetActive(true);
             visibleFirst=first;visibleLast=last;
         }
-        public void BeginAttempt() { unchecked { attempt++; } }
+        public void BeginAttempt() { unchecked { attempt++; } rubble.Start(attempt); }
         void Hit(Fall.Impact impact)
         {
             SyncWindow();
@@ -166,7 +184,12 @@ namespace DropIt
             {
                 uint take=unchecked(attempt+(uint)(impact.Storey*23));
                 if(impact.IsFixture)fixtures[impact.Storey].Strike(impact,take);
-                else rooms[impact.Storey].Strike(impact,ImpactChoreography.Make(take,impact));
+                else
+                {
+                    if(sim.IsOpen(impact.Storey))
+                        rubble.Open(impact.Storey,(float)impact.X,impact.Time+ImpactChoreography.OpenAt);
+                    rooms[impact.Storey].Strike(impact,ImpactChoreography.Make(take,impact));
+                }
                 return;
             }
             if(impact.Floor<0)
@@ -193,6 +216,7 @@ namespace DropIt
                 Board?.Reset();
                 foreach(var room in rooms)room.Reset(sim.Layout);
             }
+            rubble.Reset(sim.Stack==null?0:rooms.Length);
             trail.Reset();
             Draw(0);
         }
@@ -221,8 +245,8 @@ namespace DropIt
             table?.Update(now,b,sim.TouchesDesk);
             for(int i=visibleFirst;i<=visibleLast;i++)
             {
-                if(i<fixtures.Length)fixtures[i]?.Draw(now,b,sim.Stack[i].TouchesFixture(sim.X));
-                rooms[i].Update(now);
+                if(i<fixtures.Length)fixtures[i]?.Draw(now,b,sim.Stack[i].TouchesFixture(sim.X),rubble);
+                rooms[i].Update(now,sim.Stack==null?null:rubble);
             }
             trail.Draw(rest);
             Board?.Draw(now);
@@ -552,11 +576,15 @@ namespace DropIt
             target=2;
             ArrangeGap(x,false);
         }
-        public void Update(double now)
+        internal void RubbleSnapshot(ref int total,ref int visible,ref int followed,ref ulong pose,ref float error)
+        {
+            foreach(var tile in tiles)tile.RubbleSnapshot(ref total,ref visible,ref followed,ref pose,ref error);
+        }
+        public void Update(double now,RubbleCourse.Surfaces rubble)
         {
             if(target<0)return;
             float t=(float)(now-hitTime);
-            tiles[target].React(t,Broken,motion);
+            tiles[target].React(t,Broken,motion,rubble,floor,hitTime,now);
             if(!chair.t)return;
             var seat=motion.Furnishing(shove,t);
             float origin=chair.p.x+seated.x;
@@ -571,6 +599,12 @@ namespace DropIt
             readonly Part intact, seam;
             readonly Part[] pieces=new Part[7];
             readonly Renderer[] skins=new Renderer[7];
+            // Two heavy positional scraps and an optional smaller follower.
+            // Reuse the original tiles rather than spending new instances every run.
+            readonly RubbleCourse.Mark[] starts=new RubbleCourse.Mark[3];
+            readonly int[] parkedOn=new int[3];
+            int started, parked, followed;
+
             public bool Marked => seam.t.gameObject.activeSelf;
             public float X => frame.localPosition.x;
             public bool Covers(float x)=>Mathf.Abs(X-x)<=1.2f*frame.localScale.x+1e-5f;
@@ -617,6 +651,7 @@ namespace DropIt
             }
             public void Reset(float x,float width,bool mark)
             {
+                started=parked=followed=0;
                 frame.localPosition=Vector3.right*x;
                 frame.localScale=new Vector3(width/2.4f,1,1);
                 intact.Show(true);
@@ -628,7 +663,8 @@ namespace DropIt
                     piece.Pose(Vector3.zero,Vector3.zero);
                 }
             }
-            public void React(float t,bool broke,ImpactChoreography.Pattern pattern)
+            public void React(float t,bool broke,ImpactChoreography.Pattern pattern,
+                RubbleCourse.Surfaces rubble,int floor,double hit,double now)
             {
                 var shift=frame.localPosition;
                 shift.y=-.058f*Miniature.Bend(t);
@@ -638,19 +674,69 @@ namespace DropIt
                 for(int i=0;i<pieces.Length;i++)
                 {
                     var p=pieces[i];
-                    var pose=pattern.Shard(i,p.p.x,t);
-                    p.Show(pose.Scale>0);
-                    if(pose.Scale<=0)continue;
-                    p.t.localScale=p.scale*pose.Scale;
-                    p.Pose(pose);
-                    // Bound the *rotated mesh*, not only its pivot. The adjacent wall and
-                    // lower storey are visual constraints, never physical participants.
-                    Bounds b=skins[i].bounds;
-                    float landing=frame.parent.position.y;
-                    var guard=ImpactChoreography.ContainShard(b.min.x,b.max.x,b.min.y-landing,b.max.z,
-                        b.max.y-landing,frame.position.x);
-                    p.t.position+=new Vector3(guard.X,guard.Y,guard.Z);
+                    if(i<starts.Length&&rubble!=null&&floor+1<rubble.Count&&t>=RubbleCourse.Handoff)
+                    {
+                        var track=RubbleCourse.Choose(pattern.DebrisSeed,floor,i,rubble.Parity);
+                        if(track.Active)
+                        {
+                            if((parked&(1<<i))!=0)continue;
+                            if((started&(1<<i))==0)
+                            {
+                                // Sample the exact same handoff even if this rendered frame
+                                // missed it, e.g. after a pause or an unusually long frame.
+                                var at=pattern.Shard(i,p.p.x,RubbleCourse.Handoff);
+                                var current=frame.localPosition;
+                                frame.localPosition=new Vector3(current.x,-.058f*Miniature.Bend(RubbleCourse.Handoff),current.z);
+                                ViewBurst(i,at);
+                                starts[i]=RubbleView.Mark(skins[i],at);
+                                frame.localPosition=current;
+                                started|=1<<i;
+                            }
+                            var pose=RubbleCourse.Sample(rubble,track,starts[i],floor,frame.position.x,
+                                hit+RubbleCourse.Handoff,now);
+                            RubbleView.Place(p,skins[i],pose,frame.parent.position.y,frame.position.x);
+                            if(pose.Resting)
+                            {
+                                parked|=1<<i;
+                                parkedOn[i]=pose.Floor;
+                                if(pose.Passed>0)followed|=1<<i;
+                            }
+                            continue;
+                        }
+                    }
+                    ViewBurst(i,pattern.Shard(i,p.p.x,t));
                 }
+            }
+            internal void RubbleSnapshot(ref int total,ref int visible,ref int through,ref ulong pose,ref float error)
+            {
+                for(int i=0;i<parkedOn.Length;i++)
+                {
+                    if((parked&(1<<i))==0)continue;
+                    total++;
+                    if((followed&(1<<i))!=0)through++;
+                    if(!pieces[i].t.gameObject.activeInHierarchy)continue;
+                    visible++;
+                    Vector3 p=pieces[i].t.position;
+                    float expected=RubbleCourse.FloorY(parkedOn[i])+RubbleCourse.Clearance;
+                    error=Mathf.Max(error,Mathf.Abs(skins[i].bounds.min.y-expected));
+                    pose=unchecked((pose^(uint)Mathf.RoundToInt(p.x*1000))*1099511628211UL);
+                    pose=unchecked((pose^(uint)Mathf.RoundToInt(p.y*1000))*1099511628211UL);
+                    pose=unchecked((pose^(uint)Mathf.RoundToInt(p.z*1000))*1099511628211UL);
+                }
+            }
+            void ViewBurst(int i,ImpactChoreography.Pose pose)
+            {
+                var p=pieces[i];
+                p.Show(pose.Scale>0);
+                if(pose.Scale<=0)return;
+                p.t.localScale=p.scale*pose.Scale;
+                p.Pose(pose);
+                // Bound the *rotated mesh*, not only its pivot.
+                Bounds b=skins[i].bounds;
+                float landing=frame.parent.position.y;
+                var guard=ImpactChoreography.ContainShard(b.min.x,b.max.x,b.min.y-landing,b.max.z,
+                    b.max.y-landing,frame.position.x);
+                p.t.position+=new Vector3(guard.X,guard.Y,guard.Z);
             }
         }
     }
