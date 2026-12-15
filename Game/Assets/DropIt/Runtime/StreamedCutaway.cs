@@ -56,13 +56,15 @@ namespace DropIt
         // The rehearsal is allowed to borrow prefabs but never the mutable
         // live campaign art plan or its phase placement bindings.
         readonly CampaignArt campaignModels;
-        readonly CampaignArt.Piece[][] breakables;
+        readonly CampaignArt.Piece[][] breakables,domestic;
         internal CampaignSmash Smash {get; private set;}
-        internal bool CheckSmash(out int pieces)
+        internal CampaignSmash Kitchen {get; private set;}
+        internal bool CheckSmash(out int pieces,bool home=false)
         {
             pieces=0;
-            return Smash!=null&&window.SlotFor(Smash.Layout.Rank)>=0&&
-                At(Smash.Layout.Rank).Campaign.VerifySmash(breakables,Smash,out pieces);
+            var sweep=home?Kitchen:Smash;
+            return sweep!=null&&sweep.Layout.Rank>=0&&window.SlotFor(sweep.Layout.Rank)>=0&&
+                At(sweep.Layout.Rank).Campaign.VerifySmash(home?domestic:breakables,sweep,out pieces);
         }
         public StreamedCutaway(DropGame art,Transform parent,bool isolatedPractice=false)
         {
@@ -73,7 +75,11 @@ namespace DropIt
             {
                 breakables=CampaignArt.DeepContact(Resources.Load<GameObject>(
                     CampaignResourceKeys.RoomDirectory+CampaignResourceKeys.DeepContactPack));
-                if(breakables==null)Debug.LogWarning("DROPIT SMASH no valid contact pack; no targets armed.");
+                if(breakables==null)Debug.LogWarning("DROPIT SMASH no valid fossil pack; no deep targets armed.");
+                domestic=CampaignArt.HomeContact(
+                    Resources.Load<GameObject>(CampaignResourceKeys.RoomDirectory+CampaignResourceKeys.HomeLaundry),
+                    Resources.Load<GameObject>(CampaignResourceKeys.RoomDirectory+CampaignResourceKeys.HomeDishes));
+                if(domestic==null)Debug.LogWarning("DROPIT SMASH no valid domestic pair; apartments unchanged.");
             }
             reserve=new GameObject("Hidden shell and fixture stock").transform;
             reserve.SetParent(parent,false);reserve.gameObject.SetActive(false);
@@ -86,6 +92,11 @@ namespace DropIt
             {
                 if(Smash==null)Smash=new CampaignSmash(simulation);
                 else Smash.Begin();
+            }
+            if(domestic!=null)
+            {
+                if(Kitchen==null)Kitchen=new CampaignSmash(simulation,home:true);
+                else Kitchen.Begin();
             }
             if(!ReferenceEquals(window.Plan,simulation.Stack))
             {
@@ -188,6 +199,14 @@ namespace DropIt
                 }
                 if(Smash?.Layout.Rank==row.Storey)
                     frame.Campaign.BindSmash(breakables,Smash.Layout);
+                if(Kitchen?.Layout.Rank==row.Storey)
+                {
+                    // A plain upper shell does not activate the campaign
+                    // extras frame. Reset reused slots before binding either.
+                    if(frame.Campaign.ActiveParts!=0)throw new InvalidOperationException("Occupied domestic bay.");
+                    frame.Campaign.Bind(Array.Empty<CampaignArt.Mounted>());
+                    frame.Campaign.BindSmash(domestic,Kitchen.Layout);
+                }
                 Bindings++;
             }
         }
@@ -215,6 +234,8 @@ namespace DropIt
                 frame.Room?.Update(now);
                 if(Smash?.Layout.Rank==storey&&Smash.Count>0)
                     frame.Campaign.DrawSmash(breakables,Smash,now,rubble);
+                if(Kitchen?.Layout.Rank==storey&&Kitchen.Count>0)
+                    frame.Campaign.DrawSmash(domestic,Kitchen,now,rubble);
             }
         }
         Frame At(int floor)

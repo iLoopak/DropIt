@@ -2,7 +2,7 @@
   "baseline": "254390a",
   "unit": "m",
   "axisConvention": "game XYZ; Blender XZY; stock +180Y prefab wrapper",
-  "stage": "source only, not loaded by game",
+  "stage": "opt-in -campaignSmashPilot on a full campaign art build only",
   "activate": "hide intact and show existing preallocated pieces only after a real contact",
   "optionalReviewNativeStillRequired": true,
   "noGameplayChanges": true,
@@ -11,7 +11,8 @@
       "file": "BB_Bistro.fbx",
       "compatibleRoomTypes": [
         "Bistro",
-        "Breakfast"
+        "Breakfast",
+        "Apartment"
       ],
       "localPose": {
         "pivot": [

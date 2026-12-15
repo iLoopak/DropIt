@@ -13,18 +13,22 @@ namespace DropIt
         {
             var f=game.Sim;var t=f.Stack;
             bool enabled=Array.IndexOf(Environment.GetCommandLineArgs(),CampaignSmash.Flag)>=0;
-            Assert(!game.CampaignMicro&&!game.DeveloperMass&&(t.Seed==41||t.Seed==73104581)&&
-                (sample=="left"||sample=="right"||sample=="miss"&&t.Seed==41),"unrecognized smash witness");
-            int rank=t.Seed==41?306:299;
-            var pair=CampaignSmash.Choose(t);
+            bool home=sample.StartsWith("home-",StringComparison.Ordinal);
+            string lane=home?sample.Substring(5):sample;
+            bool seed=home?t.Seed==41||t.Seed==9:t.Seed==41||t.Seed==73104581;
+            Assert(!game.CampaignMicro&&!game.DeveloperMass&&seed&&
+                (lane=="left"||lane=="right"||lane=="miss"&&(home||t.Seed==41)),"unrecognized smash witness");
+            int rank=home?(t.Seed==9?1:7):(t.Seed==41?306:299);
+            var pair=home?CampaignSmash.ChooseHome(t):CampaignSmash.Choose(t);
             Assert(pair.Rank==rank,"authored-shell or seed drift");
-            double x=t.Seed==41?(sample=="left"?.98:sample=="right"?2.62:2.18):(sample=="left"?-2.4:2.4);
-            bool hit=enabled&&sample!="miss";
-            var target=sample=="left"?Prop.HollowStone:Prop.FossilJaw;
-            int expected=hit?(sample=="left"?5:4):2;
+            double x=home?(lane=="left"?(t.Seed==41?-1.2:-2.4):lane=="right"?2.4:0)
+                :t.Seed==41?(lane=="left"?.98:lane=="right"?2.62:2.18):(lane=="left"?-2.4:2.4);
+            bool hit=enabled&&lane!="miss";
+            var target=home?(lane=="left"?Prop.Hamper:Prop.DishRack):(lane=="left"?Prop.HollowStone:Prop.FossilJaw);
+            int expected=hit?(home||lane=="left"?5:4):2;
             game.Place(x);
             game.InputStep(Vector2.zero,space:true);
-            var events=game.Scene.Smash;
+            var events=home?game.Scene.Kitchen:game.Scene.Smash;
             Assert(f.State==Fall.Phase.Falling&&f.X==x&&((events!=null)==enabled)&&
                 (!enabled||events.Layout.Equals(pair)&&events.Count==0),"optional sensor not mounted cleanly");
             int ticks=0,frames=0,bays=0,parts=0;
@@ -42,7 +46,7 @@ namespace DropIt
                     if(enabled)
                     {
                         Assert(events.Count==(broken?1:0)&&(!broken||hit),"double, opposite or unsolicited trigger");
-                        Assert(game.Scene.CheckSmash(out int count)&&count==(broken?expected:2),
+                        Assert(game.Scene.CheckSmash(out int count,home)&&count==(broken?expected:2),
                             $"real prop or fragment mesh mismatch: {sample}, y={y:F3}, count={count}");
                     }
                     if(!before)
@@ -50,7 +54,7 @@ namespace DropIt
                         Assert(!broken&&y>2.65,"no intact frame before crossing");
                         Picture("Intact");before=true;
                     }
-                    if(!burst&&(hit?broken&&f.Time-events.At(target).Time>=.126:y<.2))
+                    if(!burst&&(hit?broken&&f.Time-events.At(target).Time>=(home?.25:.126):y<.2))
                     {Picture("Impact");burst=true;}
                     if(!settled&&y< -3.72)
                     {
@@ -64,7 +68,7 @@ namespace DropIt
                 f.StopFloor>rank&&before&&burst&&settled&&frames==6,"did not exercise the entire real witness");
             if(enabled)
             {
-                Assert(events.Count==(hit?1:0)&&!game.Scene.CheckSmash(out _),"prop leaked into recycled room");
+                Assert(events.Count==(hit?1:0)&&!game.Scene.CheckSmash(out _,home),"prop leaked into recycled room");
                 if(hit)
                 {
                     var strike=events.At(target);double slab=0;

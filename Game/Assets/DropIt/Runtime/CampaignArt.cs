@@ -9,6 +9,9 @@ namespace DropIt
     {
         public const string RoomDirectory="DropItJourneyRooms/";
         public const string DeepContactPack="DeepContactPair";
+        public const string HomeLaundry="BB_Apartment",HomeDishes="BB_Bistro";
+        public static bool ValidHomeContact(GameObject laundry,GameObject dishes)=>
+            CampaignArt.HomeContact(laundry,dishes)!=null;
         public static bool ValidDeepContact(GameObject prefab)=>CampaignArt.DeepContact(prefab)!=null;
         public const string DecorPack="JourneyDominants",Board="BoardLink",Editing="MediaEdit";
         public static bool ValidMediaOffice(GameObject prefab,string name)=>

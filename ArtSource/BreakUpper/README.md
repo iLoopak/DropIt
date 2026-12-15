@@ -1,11 +1,34 @@
-# Two inert upper-floor breakaway candidates
+# Two upper-floor breakaway props
 
 One bistro wash rack with green-trim porcelain and a separate wooden stand;
 one wicker laundry hamper with a folded teal towel. Both use the stock
 Bistro/Home paint IDs. The bistro stand is intentionally different from the
 stock breakaway drinks trolley; do **not** disable or rescore that trolley.
 This kit does not contain a collectible and does not touch the rare archive
-case. It is not wired to the game.
+case. The original source-only dossier below describes each individual
+kit. A separate **opt-in kitchen pilot** uses both together: the plate rack
+at the right side of a furnished apartment, laundry hamper on the left.
+
+On a full campaign art build use `-campaignSlice -campaignArtPilot
+-campaignSmashPilot -layoutSeed 9`. The second storey is a sampled
+apartment: aim left at −2.4 m to break the hamper, right at +2.4 m for
+the dishes, or straight down to leave both alone. No upgrades or extra
+credits. Seed 41 offers a later example at storey 8, using −1.2 m,
++2.4 m and centre. This is not a two-props-per-floor rollout.
+
+The planner chooses at most one suitable upper apartment among storeys
+2–24 and skips existing fixtures, dressings, supports or blocked lanes.
+The indivisible pair is armed only if both complete kits are present.
+The original slab still resolves independently. No meshes, particles or
+extra bays are created during a fall; the fragments occupy the same live
+campaign render pool. No paid fixture, receipt or persistence hook.
+Run `python3 ArtSource/BreakUpper/check_home.py` from the root to verify
+the solids, clipped geometry profiles and all three existing furnished
+layouts. `Tests/CampaignSmashAudit.csproj` compares complete falls,
+including failed approaches and repeated receipts; the guarded native
+`Audit/native-decor-pilot.sh --smash-build` checks actual mesh visibility,
+settlement and pool retirement at two resolutions.
+
 
 | FBX | Ordered moving pieces (_Piece01–04) | Intact / sum of pieces |
 | --- | --- | ---: |

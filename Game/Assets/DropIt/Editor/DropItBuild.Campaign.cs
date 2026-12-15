@@ -119,10 +119,31 @@ public static partial class DropItBuild
         Inventory(kit);
         Debug.Log("DROPIT SMASH IMPORT two solids, seven authored pieces.");
     }
+    static void HomeContactArtwork(bool enabled)
+    {
+        const string folder=Root+"Art/BreakUpper/";
+        const string laundry=CampaignResourceKeys.HomeLaundry,dishes=CampaignResourceKeys.HomeDishes;
+        if(!enabled)
+        {
+            foreach(var name in new[]{laundry,dishes})
+            {
+                var path=JourneyBindings+name+".prefab";
+                if(AssetDatabase.LoadAssetAtPath<GameObject>(path))AssetDatabase.DeleteAsset(path);
+            }
+            return;
+        }
+        // Use the canonical Wave07 swatches. No new or overridden paints.
+        var basket=Bind(laundry,PaletteFromArt(ArtApartment),folder,output:JourneyBindings);
+        var rack=Bind(dishes,PaletteFromArt(ArtBistro),folder,output:JourneyBindings);
+        Check(CampaignResourceKeys.ValidHomeContact(basket,rack),"invalid domestic solids or fragment set");
+        Inventory(basket);Inventory(rack);
+        Debug.Log("DROPIT HOME IMPORT two solids, eight authored pieces.");
+    }
     static void CampaignDecorArtwork()
     {
         ArchiveRareArtwork(includeCampaignDecor);
         DeepContactArtwork(includeCampaignDecor);
+        HomeContactArtwork(includeCampaignDecor);
         var name=CampaignResourceKeys.DecorPack;
         var path=JourneyBindings+name+".prefab";
         if(!includeCampaignDecor)
@@ -159,6 +180,7 @@ public static partial class DropItBuild
         {
             ArchiveRareArtwork(false);
             DeepContactArtwork(false);
+            HomeContactArtwork(false);
             Check(!includeCampaignDecor,"campaign decor requires the existing campaign art");
             MediaRooms(false);
             foreach(var name in new[]{"PlantRooms","DeepJourney","InfernalOffice","CoreTarget",CampaignResourceKeys.DecorPack})

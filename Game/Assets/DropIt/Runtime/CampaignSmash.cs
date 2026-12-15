@@ -8,7 +8,7 @@ namespace DropIt
     internal sealed partial class CampaignSmash
     {
         internal const string Flag="-campaignSmashPilot";
-        internal enum Prop { HollowStone, FossilJaw }
+        internal enum Prop { HollowStone, FossilJaw, Hamper, DishRack }
         internal readonly struct Pair
         {
             readonly int storey;
@@ -16,7 +16,7 @@ namespace DropIt
             public readonly double Left,Right;
             public Pair(int rank,double left,double right)
             {storey=rank+1;Left=left;Right=right;}
-            public double X(Prop id)=>id==Prop.HollowStone?Left:Right;
+            public double X(int side)=>side==0?Left:Right;
         }
         internal readonly struct Strike
         {
@@ -53,25 +53,58 @@ namespace DropIt
             return default;
         }
 
+        // The first suitable furnished apartment of the first 24 storeys.
+        // Leave protected braces and occupied rooms entirely alone. A route
+        // through open air and two separate real approaches must all exist.
+        public static Pair ChooseHome(TowerStack tower)
+        {
+            if(tower?.Campaign?.DetachedCore!=true)return default;
+            for(int i=1;i<Math.Min(24,tower.Campaign.Ground);i++)
+            {
+                var row=tower[i];
+                if(row.Shell!=RoomShell.Apartment||row.Fixture!=FloorFixture.None||
+                   row.Material!=FloorMaterial.Plaster||row.Supported||CampaignDecor.Choose(tower,i,true).Active)
+                    continue;
+                // Aim is capped at +/-3.0. The near lane is 1.20 off the
+                // normal socket and 1.24 off the outer one: either clears
+                // the 5 cm envelope's uncertain edges by > 25 cm.
+                bool Reach(double x)=>tower.PredictStopFloor(x)>=i;
+                if(Reach(0)&&(Reach(-2.4)||Reach(-1.2))&&(Reach(2.4)||Reach(1.2)))
+                    return new Pair(i,-2.4,2.4);
+                if(Reach(-2.4)&&Reach(2.4)&&(Reach(-1.2)||Reach(1.2)))
+                    return new Pair(i,-3.64,3.64);
+            }
+            return default;
+        }
+
         readonly Fall body;
+        public readonly bool Home;
+        readonly Outline[] profile;
         TowerStack loaded;
         double priorTime,priorX,priorY;
         readonly Strike[] hits=new Strike[2];
         public Pair Layout {get; private set;}
         public int Count {get; private set;}
-        public Strike At(Prop id)=>hits[(int)id];
+        public Strike At(Prop id)
+        {
+            int side=(int)id-(Home?(int)Prop.Hamper:0);
+            return (uint)side<2?hits[side]:default;
+        }
+        internal Strike Side(int side)=>hits[side];
 
         // Lifetime exactly matches one simulation; a retry resets the two
         // one-shot bits, never adds a second Position subscriber.
-        public CampaignSmash(Fall simulation)
+        public CampaignSmash(Fall simulation,bool home=false)
         {
+            Home=home;
+            profile=home?HomeShapes:Shapes;
             body=simulation;
             body.Position+=Observe;
             Begin();
         }
         public void Begin()
         {
-            if(!ReferenceEquals(loaded,body.Stack)){loaded=body.Stack; Layout=Choose(loaded);}
+            if(!ReferenceEquals(loaded,body.Stack)){loaded=body.Stack; Layout=Home?ChooseHome(loaded):Choose(loaded);}
             hits[0]=hits[1]=default;Count=0;
             priorTime=body.Time;priorX=body.X;priorY=body.Bottom;
         }
@@ -83,8 +116,8 @@ namespace DropIt
                 for(int k=0;k<hits.Length;k++)
                 {
                     if(hits[k].Broken)continue;
-                    double x=Layout.X((Prop)k);
-                    if(!Shapes[k].Cross(priorX-x,priorY-bed,body.X-x,bottom-bed,out double u))continue;
+                    double x=Layout.X(k);
+                    if(!profile[k].Cross(priorX-x,priorY-bed,body.X-x,bottom-bed,out double u))continue;
                     hits[k]=new Strike(priorTime+u*(time-priorTime),priorX+u*(body.X-priorX),priorY-bed+u*(bottom-priorY));
                     Count++;
                 }

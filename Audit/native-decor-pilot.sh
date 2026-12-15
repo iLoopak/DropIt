@@ -36,6 +36,24 @@ results=$(mktemp -d "$PWD/Logs/CampaignDecor/run.XXXXXX")
 echo "Proof directory $results"
 if [[ "${1:-}" == --smash* ]]; then
   grep -F 'DROPIT SMASH IMPORT two solids, seven authored pieces.' Logs/mac-BuildCampaignDecor.log
+  grep -F 'DROPIT HOME IMPORT two solids, eight authored pieces.' Logs/mac-BuildCampaignDecor.log
+  runproof HomeControl -campaignProof -campaignArtPilot -layoutSeed 9 -smashSample home-left
+  grep -F 'pilot=False breaks=0 parts=0' "$results/HomeControl/proof.log"
+  for seed in 9 41; do
+    for sample in left right miss; do
+      folder="$seed-home-$sample"
+      runproof "$folder" -campaignProof -campaignArtPilot -campaignSmashPilot -layoutSeed "$seed" -smashSample "home-$sample"
+      case "$sample" in
+        left)  expected='breaks=1 parts=5'; grep -F 'DROPIT SMASH HIT Hamper ' "$results/$folder/proof.log" ;;
+        right) expected='breaks=1 parts=5'; grep -F 'DROPIT SMASH HIT DishRack ' "$results/$folder/proof.log" ;;
+        miss)  expected='breaks=0 parts=2' ;;
+      esac
+      grep -F "sample=home-$sample pilot=True $expected active=7/7" "$results/$folder/proof.log"
+      for shot in {Intact,Impact,After}{,-compact}.png; do
+        [[ -s "$results/$folder/Smash-$seed-home-$sample-$shot" ]]
+      done
+    done
+  done
   runproof Control -campaignProof -campaignArtPilot -layoutSeed 41 -smashSample left
   grep -F 'pilot=False breaks=0 parts=0' "$results/Control/proof.log"
   for seed in 41 73104581; do
@@ -55,6 +73,12 @@ if [[ "${1:-}" == --smash* ]]; then
     done
   done
   signature() { sed -nE 's/^DROPIT PROOF PASS mode=smash .*contacts=([a-f0-9]{16}).*/\1/p' "$results/$1/proof.log"; }
+  [[ -n "$(signature HomeControl)" && "$(signature HomeControl)" == "$(signature 9-home-left)" ]]
+  for shot in {Intact,Impact,After}.png; do
+    if cmp -s "$results/HomeControl/Smash-9-home-left-$shot" "$results/9-home-left/Smash-9-home-left-$shot"; then
+      echo "unchanged A/B home image $shot" >&2; exit 1
+    fi
+  done
   [[ -n "$(signature Control)" && "$(signature Control)" == "$(signature 41-left)" ]]
   for shot in {Intact,Impact,After}.png; do
     if cmp -s "$results/Control/Smash-41-left-$shot" "$results/41-left/Smash-41-left-$shot"; then
@@ -70,7 +94,7 @@ if [[ "${1:-}" == --smash* ]]; then
   if grep -Eq 'DROPIT (CAMPAIGN|SMASH) ' "$results/Ordinary/proof.log"; then
     echo 'Ordinary profile activated campaign or smash art' >&2; exit 1
   fi
-  echo 'PASS signed smash: two independent contacts on each of two seeds, clean bypass, A/B contact hash, full and 24 regressions.'
+  echo 'PASS signed smash: two household and two fossil contacts, clean bypasses, A/B contact hash, full and 24 regressions.'
   exit 0
 fi
 runproof Old -campaignProof -campaignDecorSamples -campaignPhasePop

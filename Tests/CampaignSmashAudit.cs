@@ -37,20 +37,23 @@ internal static class CampaignSmashAudit
         Check(!s.Cross(-.1,1.1,.1,1.05,out _)&&!s.Cross(-1.16,.5,-1.16,0,out _)&&
             !s.Cross(.12,-.1,-.12,-.2,out _)&&!s.Cross(0,.3,0,.4,out _),"false positive");
     }
-    static void Flight(TowerStack tower,double x,int expected,int hz=20,bool retry=false,bool witness=false)
+    static void Flight(TowerStack tower,double x,int expected,int hz=20,bool retry=false,bool witness=false,bool home=false)
     {
         var a=new Fall();var b=new Fall();
         var routeA=new CampaignRun();var routeB=new CampaignRun();
         Check(a.SetStack(tower)&&b.SetStack(Forge(tower.Seed))&&a.Stack.RouteKey==b.Stack.RouteKey,"same physical build");
         a.Aim(x);b.Aim(x);
-        var swept=new S(b);
+        var deep=new S(b);var kitchen=new S(b,home:true);
+        var swept=home?kitchen:deep;
+        var left=home?S.Prop.Hamper:S.Prop.HollowStone;
+        var right=home?S.Prop.DishRack:S.Prop.FossilJaw;
         var layout=swept.Layout;
         int rank=layout.Rank;
         double firstTime=0;
         for(int attempt=0;attempt<(retry?2:1);attempt++)
         {
             Check(attempt==0?a.Release()&&b.Release():a.Retry()&&b.Retry(),"launch");
-            routeA.Begin(a,false);routeB.Begin(b,false);swept.Begin();
+            routeA.Begin(a,false);routeB.Begin(b,false);deep.Begin();kitchen.Begin();
             Check(swept.Count==0&&swept.Layout.Equals(layout),"retarget or stale state after retry");
             int ticks=0,seen=0;
             while(a.State==Fall.Phase.Falling&&ticks++<2000*hz)
@@ -64,7 +67,7 @@ internal static class CampaignSmashAudit
                 seen=swept.Count;
             }
             Check(a.State==Fall.Phase.Stopped&&b.State==Fall.Phase.Stopped,"simulation timed out");
-            int mask=(swept.At(S.Prop.HollowStone).Broken?1:0)|(swept.At(S.Prop.FossilJaw).Broken?2:0);
+            int mask=(swept.At(left).Broken?1:0)|(swept.At(right).Broken?2:0);
             Check(mask==expected&&seen==(expected==0?0:1),$"seed={tower.Seed}, x={x}, storey={rank+1}, got {mask} not {expected}");
             Check((rank<0||expected==0||a.StopFloor>=rank)&&swept.Layout.Equals(layout),"moved or unreachable target");
             double slabTime=0;
@@ -78,7 +81,7 @@ internal static class CampaignSmashAudit
             Check(a.StopFloor==tower.PredictStopFloor(x),"not the fixed-lane prediction");
             if(mask!=0)
             {
-                var id=mask==1?S.Prop.HollowStone:S.Prop.FossilJaw;
+                var id=mask==1?left:right;
                 var hit=swept.At(id);
                 Check(hit.X==a.X&&hit.Time<slabTime&&hit.Time>0&&hit.Y>0&&hit.Y<1.66,"not an actual pre-slab contact");
                 Check(attempt==0||hit.Time==firstTime,"retry changed strike time");
@@ -101,6 +104,52 @@ internal static class CampaignSmashAudit
             receipts+=2;flights++;
             if(witness&&attempt==0)Console.WriteLine($"PASS seed={tower.Seed} storey={rank+1} x={x} stop={a.StopFloor+1} mask={mask} t={firstTime:F4}/slab={slabTime:F4} contacts={CampaignDecor.Signature(a):x16}");
         }
+    }
+    static void Domestic()
+    {
+        int start=flights,hits=strikes,passed=plannedMiss,rows=0,second=0,edge=0;
+        Check(S.ChooseHome(null).Rank<0,"null home");
+        for(uint i=0;i<1024;i++)
+        {
+            var tower=Forge(i);var pair=S.ChooseHome(tower);
+            var micro=CampaignComposer.Build(i,Rooms,true,true,true,true);
+            Check(S.ChooseHome(micro).Rank<0&&S.Choose(micro).Rank<0,"micro exposure");
+            int rank=pair.Rank;
+            if(rank<0)continue;
+            rows++;if(rank==1)second++;
+            if(pair.Left< -3)edge++;
+            var floor=tower[rank];
+            Check(rank>0&&rank<24&&floor.Shell==RoomShell.Apartment&&floor.Fixture==FloorFixture.None&&
+                floor.Material==FloorMaterial.Plaster&&!floor.Supported&&!CampaignDecor.Choose(tower,rank,true).Active,
+                "displaced original content");
+            Check(pair.Left==-pair.Right&&(pair.Left==-2.4||pair.Left==-3.64),"unsupported placement");
+            // Do not fill holes between the surviving apertures. Drive the
+            // actual trajectories even at both sides of the aiming window.
+            bool Reach(double x)=>tower.PredictStopFloor(x)>=rank;
+            double left=Reach(-2.4)?-2.4:-1.2,right=Reach(2.4)?2.4:1.2;
+            double bypass=Reach(0)?0:Reach(-1.2)?-1.2:1.2;
+            foreach(double drift in new[]{0.0,-.145,.145})
+            {
+                Check(Reach(left+drift)&&Reach(right+drift)&&Reach(bypass+drift),"blocked aperture");
+                Flight(tower,left+drift,1,i%3==0?5:20,home:true);
+                Flight(tower,right+drift,2,i%5==0?60:20,home:true);
+                Flight(tower,bypass+drift,0,home:true);
+            }
+        }
+        Check(rows>620&&second>80&&edge>0,"opening coverage regression");
+        Console.WriteLine($"PASS opening: eligible {rows}/1024, second storey {second}, wide anchors {edge}; "+
+            $"{flights-start} matched trials, {strikes-hits} strikes, {plannedMiss-passed} real bypasses.");
+        var quick=Forge(9);var starter=Forge(41);
+        Check(S.ChooseHome(quick).Rank==1&&S.ChooseHome(starter).Rank==7,"starter changed");
+        foreach(var tower in new[]{quick,starter})
+        {
+            Flight(tower,tower.Seed==9?-2.4:-1.2,1,20,true,true,true);
+            Flight(tower,2.4,2,20,true,true,true);
+            Flight(tower,0,0,20,true,true,true);
+        }
+        Flight(starter,-2.4,0,20,true,true,true); // stopped before the room
+        Console.WriteLine($"PASS combined: {flights} matched trials, {strikes} contacts, {contacts} identical legacy events, "+
+            $"{receipts} identical receipts, {checks} checks.");
     }
     static void Main()
     {
@@ -140,5 +189,6 @@ internal static class CampaignSmashAudit
         Check(plannedMiss>=2,"clean bypass missing");
         Check(covered==size&&masks.Count==10,"pilot seed or anchor coverage regressed");
         Console.WriteLine($"PASS deep smash: eligible {covered}/{size} seeds; max one room per campaign, distinct rail sets {masks.Count}; {flights} matched trials, {strikes} contacts, {contacts} identical legacy events, {receipts} identical receipts, {checks} checks.");
+        Domestic();
     }
 }
