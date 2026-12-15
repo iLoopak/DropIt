@@ -9,8 +9,7 @@ namespace DropIt
     internal sealed class PowerCordView
     {
         const int Sides=8;
-        static readonly Vector3 LocalPort=new Vector3(1.026f,.32f,.11f);
-        readonly Transform machine,socket,plug;
+        readonly Transform casing,socket,plug;
         readonly Camera lens;
         readonly Mesh tube;
         readonly MeshRenderer rubber;
@@ -31,23 +30,26 @@ namespace DropIt
         public int BlockedBy {get; private set;}
         public Vector3 Socket=>socket.position;
         public Vector3 Plug=>plug.position;
-        public Vector3 Port=>machine.TransformPoint(LocalPort);
+        public Vector3 Port=>casing.TransformPoint(To(PowerCordShape.Rear.PortLocal));
+        PowerCordShape.Rear Case=>new PowerCordShape.Rear(From(casing.position),From(casing.right),From(casing.up),From(casing.forward));
+        public float TerminalRearGap=>Case.Local(From(Port)).Z-PowerCordShape.Rear.BoxBack-PowerCordShape.TubeRadius;
         public float Length {get; private set;}
         public float Payout {get; private set;}
         public bool AllClear
         {
             get
             {
+                var body=Case;
                 for(int i=1;i<live;i++)
-                    if(!PowerCordShape.Clear(route[i-1],route[i],bands,bandCount,.075f))return false;
+                    if(!PowerCordShape.Clear(route[i-1],route[i],bands,bandCount,.075f)||!body.Clears(route[i-1],route[i]))return false;
                 return true;
             }
         }
 
-        public PowerCordView(Transform washer,Camera camera)
+        public PowerCordView(Transform washerArtFrame,Camera camera)
         {
-            machine=washer;lens=camera;
-            var shell=Part.Find(machine,"Washer_Body").GetComponent<Renderer>().sharedMaterial;
+            casing=washerArtFrame;lens=camera;
+            var shell=Part.Find(casing,"Washer_Body").GetComponent<Renderer>().sharedMaterial;
             var black=Paint(shell,"Matte black cable",new Color32(24,25,27,255),.17f);
             var grip=Paint(shell,"Moulded strain relief",new Color32(43,47,51,255),.14f);
             var ceramic=Paint(shell,"Launcher socket face",new Color32(235,220,192,255),.29f);
@@ -55,8 +57,9 @@ namespace DropIt
             var brass=Paint(shell,"Toy plug contacts",new Color32(193,162,100,255),.32f);
             var block=ChamferedBox();
 
-            Piece(machine,block,"Cord grommet",new Vector3(.999f,.32f,.11f),new Vector3(.117f,.164f,.161f),black);
-            Piece(machine,block,"Cord entry collar",new Vector3(1.052f,.32f,.11f),new Vector3(.090f,.114f,.111f),grip);
+            var port=To(PowerCordShape.Rear.PortLocal);
+            Piece(casing,block,"Rear casing grommet",new Vector3(port.x,port.y,.813f),new Vector3(.159f,.166f,.094f),black);
+            Piece(casing,block,"Rear strain relief",new Vector3(port.x,port.y,.886f),new Vector3(.109f,.112f,.146f),grip);
 
             socket=new GameObject("Carriage outlet (art only)").transform;
             Piece(socket,block,"Carriage mounting shoe",new Vector3(-.06f,-.163f,.12f),new Vector3(.33f,.238f,.19f),metal);
@@ -121,8 +124,9 @@ namespace DropIt
             float centre=(lens.transform.position+lens.transform.forward*34).y;
             float range=lens.orthographicSize+3.0f;
             FindBands(sim,now);
-            var plan=PowerCordShape.Build(From(home),From(Port),From(machine.right),(float)now,aiming||still||quietCord,
-                bands,bandCount,centre-range,centre+range,route);
+            var rear=Case;
+            var plan=PowerCordShape.Build(From(home),rear.Terminal,From(casing.forward),(float)now,aiming||still||quietCord,
+                bands,bandCount,centre-range,centre+range,route,rear);
             live=plan.Rings;Length=plan.Metres;Attached=plan.Attached;OpenPasses=plan.OpenPasses;BlockedBy=plan.BlockedBy;
             Payout=aiming?Length:Math.Max(Payout,Length);
             rubber.enabled=Visible;

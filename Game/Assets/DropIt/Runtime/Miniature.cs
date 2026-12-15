@@ -146,7 +146,7 @@ namespace DropIt
                 table=new Table(HasExecutive?assets.boardDesk:assets.desk);
             }
             else Refit(sim.Stack);
-            cord=new PowerCordView(machine,cam);
+            cord=new PowerCordView(artFrame,cam);
             rail=PathRibbon.Create("Overhead rail",assets.cream,.052f);
             clamp=PathRibbon.Create("Travelling clip",assets.orange,.135f);
             contact=new SoftFootprint();

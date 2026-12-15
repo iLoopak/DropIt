@@ -8,6 +8,6 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="PowerCordAudit.cs"/>
-    <Compile Include="$(Runtime)PowerCordShape.cs;$(Runtime)Fall.cs;$(Runtime)TowerLayout.cs;$(Runtime)TowerStack.cs;$(Runtime)MassPickup.cs;$(Runtime)ImpactChoreography.cs;$(Runtime)UpperTower.cs;$(Runtime)ApartmentSockets.cs"/>
+    <Compile Include="$(Runtime)PowerCordShape.cs;$(Runtime)Fall.cs;$(Runtime)TowerLayout.cs;$(Runtime)TowerStack.cs;$(Runtime)MassPickup.cs;$(Runtime)ImpactChoreography.cs;$(Runtime)UpperTower.cs;$(Runtime)ApartmentSockets.cs;$(Runtime)WasherSpinTiming.cs"/>
   </ItemGroup>
 </Project>

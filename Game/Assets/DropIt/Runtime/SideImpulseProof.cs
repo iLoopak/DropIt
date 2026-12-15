@@ -86,12 +86,13 @@ namespace DropIt
                         if(capture&&!pictured&&Math.Abs(f.X-x)>.14)
                         {
                             Capture(game,"SL03-in-transit-with-cable",Screen.width,Screen.height);
+                            CaptureCordFront(game,"SL03-front-rear-lead",1440,900);
                             pictured=true;
                         }
                     }
                     var wire=game.Scene.Cord;
                     if(wire.Visible&&wire.Attached)covered++;else absent++;
-                    Assert(wire.AllClear&&wire.Seated&&wire.Rings<64&&
+                    Assert(wire.AllClear&&wire.Seated&&wire.TerminalRearGap>.115f&&wire.Rings<64&&
                         (wire.Plug-fixedPlug).sqrMagnitude<1e-6f&&(wire.Socket-outlet).sqrMagnitude<1e-6f,"moved washer pulled the outlet or cable through a solid slab");
                     if(f.Charge==Fall.ChargePhase.Ready&&collectible<0)collectible=f.Time;
                     if(charge&&collectible>=0&&f.Time-collectible>=.22&&f.CanArm)

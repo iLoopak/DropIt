@@ -6,7 +6,8 @@ using Path=DropIt.PowerCordShape;
 
 internal static class PowerCordAudit
 {
-    static int checks, shown, stoppedSafe, clipped, stacked, legacy, moved, peak;
+    static int checks, shown, stoppedSafe, clipped, stacked, legacy, moved, peak, clippedDeepOld, movedOld, nearAngle, hiddenWhole;
+    static float minRearGap=float.PositiveInfinity;
     static readonly Slab[] bands=new Slab[123];
     static readonly V[] rope=new V[Path.RouteCapacity], complete=new V[2048], partial=new V[Path.RouteCapacity];
     static string context;
@@ -108,7 +109,7 @@ internal static class PowerCordAudit
             }
         }
     }
-    static Path.Path Sample(Fall f,float rest,bool still,bool strict=false)
+    static Path.Path Sample(Fall f,float rest,bool still,bool strict=false,WasherSpinTiming spin=null)
     {
         bool aiming=f.State==Fall.Phase.Aiming,landed=f.State==Fall.Phase.Stopped;
         var last=f.Count>0?f.Events[f.Count-1]:default;
@@ -118,19 +119,50 @@ internal static class PowerCordAudit
         float bounce=landed?.16f*MathF.Abs(MathF.Sin(age*23))*MathF.Exp(-age*9):0;
         float tilt=(aiming?0:MathF.Sin(((float)f.Time+rest)*3.1f)*(float)f.Velocity*1.25f)+
             jolt*9*MathF.Sin(age*30);
-        V port=new V((float)f.X,(float)f.Bottom+Fall.BodyHalfHeight+bounce-flex,0)+Rot(new V(1.026f,.32f,.11f),tilt);
-        V top=Path.SocketTail((float)f.AimX);
-        var normal=Rot(new V(1,0,0),tilt);
+        var spinPose=spin?.Read(f.Time,still,landed,f.Bottom-f.NextSurface)??default;
+        V WorldDirection(V v)
+        {
+            float roll=spinPose.Roll*MathF.PI/180,pitch=spinPose.Pitch*MathF.PI/180;
+            float c=MathF.Cos(roll),s=MathF.Sin(roll);
+            float y=s*v.X+c*v.Y;
+            return Rot(new V(c*v.X-s*v.Y,MathF.Cos(pitch)*y-MathF.Sin(pitch)*v.Z,
+                MathF.Sin(pitch)*y+MathF.Cos(pitch)*v.Z),tilt);
+        }
+        V centre=new V((float)f.X,(float)f.Bottom+Fall.BodyHalfHeight+bounce-flex,0);
+        var rear=new Path.Rear(centre,WorldDirection(new V(1,0,0)),WorldDirection(new V(0,1,0)),WorldDirection(new V(0,0,1)));
+        V port=rear.Terminal,top=Path.SocketTail((float)f.AimX),back=WorldDirection(new V(0,0,1));
         int n=Bands(f,f.Time+rest);
         float lo=port.Y-13.72f,hi=port.Y+13.72f;
-        var p=Path.Build(top,port,normal,(float)f.Time+rest,aiming||still,bands,n,lo,hi,rope);
+        var p=Path.Build(top,port,back,(float)f.Time+rest,aiming||still,bands,n,lo,hi,rope,rear);
         if(strict||aiming)Check(p.Rings>1&&p.Attached&&Near(p.Tip,port),"normal pose lacks seated continuous cord");
+        for(int i=1;i<p.Rings;i++)Check(rear.Clears(rope[i-1],rope[i]),"tube envelope hit live-art casing");
+        if(p.Attached)
+        {
+            Check(rear.Clears(rear.Guide,rear.Elbow)&&rear.Clears(rear.Elbow,rear.Tuck)&&rear.Clears(rear.Tuck,port),
+                "guide/connector segment crossed rotated casing");
+            float clear=rear.Local(port).Z-Path.Rear.BoxBack-Path.TubeRadius;
+            minRearGap=MathF.Min(minRearGap,clear);
+            Check(clear>.115f,"terminal too close to rear shell, except the dedicated seating collar");
+        }
+        if(Math.Abs(spinPose.Roll)>1f||Math.Abs(spinPose.Pitch)>1f)nearAngle++;
+        if((f.Depth>=84&&f.Depth<89)||f.SideLoan==Fall.SideLoanPhase.Moving)
+        {
+            // A: exact bbbee56 endpoint and route; B above uses same simulator,
+            // per-frame casing transform, position/camera/surface contacts.
+            var oldPort=centre+Rot(new V(1.026f,.32f,.11f),tilt);
+            var former=Path.Build(top,oldPort,Rot(new V(1,0,0),tilt),(float)f.Time+rest,
+                aiming||still,bands,n,lo,hi,partial);
+            bool beforeClip=false;
+            for(int i=1;i<former.Rings;i++)beforeClip|=!rear.Clears(partial[i-1],partial[i]);
+            if(beforeClip&&f.Depth>=84&&f.Depth<89)clippedDeepOld++;
+            if(beforeClip&&f.SideLoan==Fall.SideLoanPhase.Moving)movedOld++;
+        }
         Validate(p,rope,bands,n,lo,hi);
-        if(p.Rings>1&&p.Attached)shown++;else clipped++;
+        if(p.Rings>1&&p.Attached)shown++;else {clipped++;if(p.Rings<2)hiddenWhole++;}
         peak=Math.Max(p.Rings,peak);
         return p;
     }
-    static void Run(TowerStack tower,double aim,bool still,bool board=false,int impulse=0)
+    static void Run(TowerStack tower,double aim,bool still,bool board=false,int impulse=0,bool motor=false)
     {
         var f=new Fall();
         if(tower!=null)f.SetStack(tower,allowPickup:false,allowSideLoan:impulse!=0);
@@ -140,7 +172,9 @@ internal static class PowerCordAudit
         f.HitPause=!still;
         f.Aim(aim);var initial=Sample(f,0,still);
         double initialAim=f.AimX;
-        f.Release();Sample(f,0,still,true);
+        WasherSpinTiming spin=null;
+        if(motor){spin=new WasherSpinTiming();spin.Start(tower.Seed);spin.AdvanceAim(.39);spin.Release(0);}
+        f.Release();Sample(f,0,still,true,spin);
         int i=0;
         bool pushed=false;
         double ready=-1;
@@ -149,7 +183,7 @@ internal static class PowerCordAudit
             if(impulse!=0&&f.SideLoan==Fall.SideLoanPhase.Ready&&ready<0)ready=f.Time;
             if(impulse!=0&&!pushed&&ready>=0&&f.Time>=ready+.33&&f.TryPushSide(impulse))pushed=true;
             f.Tick(impulse!=0?Fall.Step:i%41==2?.101:1d/60);
-            Sample(f,0,still);
+            Sample(f,0,still,false,spin);
         }
         Check(f.State==Fall.Phase.Stopped&&(tower==null||impulse!=0||f.StopFloor==tower.PredictStopFloor(initialAim)),
             "unchanged solver did not reach same stop after viewing cord");
@@ -178,12 +212,14 @@ internal static class PowerCordAudit
         }
         var witness=UpperTower.Compose(42,UpperProfile.Mixed24,3839,true,true,true,true);
         for(int dir=-1;dir<=1;dir+=2)for(int mode=0;mode<2;mode++)Run(witness,-2,mode!=0,impulse:dir);
+        for(int j=0;j<8;j++)Run(witness,witness.CertifiedX,j%2==1,motor:true);
         for(int j=0;j<20;j++)
         {
             Run(null,-.6+j*.065,j%2==1,board:true);
             Run(null,-3+j*6.0/19,j%2==1);
         }
-        Check(peak<64&&clipped/(double)(shown+clipped)<.02,"bounded visible mesh or safe-prefix frequency is unreasonable");
-        Console.WriteLine($"PASS seated cord: {stacked} true Mixed24 drops ({moved} real +/- loan), {legacy} legacy/board; 121 offset synthetic decks; {shown} visible+attached, {clipped} safe prefixes, {stoppedSafe} attached rests, peak {peak} rings; checks={checks}");
+        Check(clippedDeepOld>100&&movedOld>10&&nearAngle>20,"expected baseline interference or real drum visual rotations were not sampled");
+        Check(peak<64&&hiddenWhole==0&&clipped/(double)(shown+clipped)<.02,"bounded visible mesh or safe-prefix frequency is unreasonable");
+        Console.WriteLine($"PASS seated cord: {stacked} true Mixed24 drops ({moved} real +/- loan), {legacy} legacy/board; 121 offset synthetic decks; {shown} visible+attached, {clipped} safe visible prefixes, {hiddenWhole} hidden whole, {stoppedSafe} attached rests, peak {peak} rings; rear clearance >= {minRearGap:F3}m; checks={checks}; old padded-shell intersections floor15={clippedDeepOld} side-moving={movedOld}; actual rotating frames={nearAngle}");
     }
 }

@@ -43,9 +43,9 @@ namespace DropIt
                     game.InputStep(Vector2.zero,space:true);
                     Assert(sim.State==Fall.Phase.Falling&&sim.Time==0&&
                         view.Displayed.Drive==(armed?WasherSpinTiming.Mode.Coasting:WasherSpinTiming.Mode.Off),
-                        "Space did not disconnect the armed spin");
+                        "Space did not move the armed motor to its cosmetic coast");
                     game.Step(.246);
-                    // Attempts to power F again while disconnected are ignored,
+                    // Attempts to power F again while falling are ignored,
                     // unlike the separately-authored E charge in later storeys.
                     game.InputStep(Vector2.zero,spinPreview:true);
                     if(!armed)
@@ -63,6 +63,9 @@ namespace DropIt
                         Assert(!view.Powered&&view.NoticeDrawn&&view.InlayDrawn&&
                             (view.Reduced?view.Displayed.Roll==0&&view.Displayed.Drum==0:Math.Abs(view.Displayed.Roll)>10),
                             "coast tilt or quiet visual state missing");
+                        var cable=game.Scene.Cord;
+                        Assert(cable.Seated&&cable.Attached&&cable.AllClear&&cable.TerminalRearGap>.115f,
+                            "independent visual spin rolled the rear wire through the panel");
                         if(n==1)Capture(game,"W03-coasting-still-plugged",w,h);
                     }
                     game.Step(.359);
