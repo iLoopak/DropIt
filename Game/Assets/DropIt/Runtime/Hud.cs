@@ -115,8 +115,7 @@ namespace DropIt
             layoutRoot=Panel(parent,BR,-36,43,264,83);
             newLayout=Panel(layoutRoot,BL,0,29,264,48);
             newLayout.gameObject.AddComponent<Image>().color=paper;
-            Label(newLayout,"Nové rozložení",14,0,236,48,20,ink);
-            Label(layoutRoot,"Jiné spáry a rozmístění pater.",1,0,260,23,15,dim);
+            Label(newLayout,"Nový pokus",14,0,236,48,20,ink);
             towerStrip=Panel(parent,TL,40,-153,upperGuide?248:204,stripHeight);
             towerTitle=Label(towerStrip,"",0,stripHeight-36,204,28,upperGuide?19:17,paper);
             for(int i=0;i<towerLabels.Length;i++)
