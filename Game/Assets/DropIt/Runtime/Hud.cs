@@ -10,6 +10,7 @@ namespace DropIt
         readonly Camera cam;
         readonly Canvas canvas;
         readonly Font font;
+        readonly TowerSkyBackdrop skyline;
         readonly RectTransform aiming, stopped, title, shake, freeze, retry, aim, boardRoot, newLayout, layoutRoot;
         readonly bool boardTools,upperGuide;
         readonly RectTransform towerStrip;
@@ -51,9 +52,10 @@ namespace DropIt
         readonly Color brassInk=new Color32(43,27,19,255);
         static readonly Vector2 TL=new Vector2(0,1),TR=Vector2.one,BL=Vector2.zero,BR=new Vector2(1,0);
 
-        public Hud(Camera lens,bool showBoardTools,bool developerMass,bool showUpperGuide)
+        public Hud(Camera lens,bool showBoardTools,bool developerMass,bool showUpperGuide,TowerSkyBackdrop skyline=null)
         {
             cam=lens;
+            this.skyline=skyline;
             upperGuide=showUpperGuide;
             stripHeight=upperGuide?64+VisibleRows*RowStep:238;
             boardTools=showBoardTools;
@@ -77,7 +79,9 @@ namespace DropIt
             var logo=Label(title,"DROP IT!",0,0,234,64,43,paper);
             logo.fontStyle=FontStyle.BoldAndItalic;
             var bar=Panel(title,BL,2,-1,174,4);
-            bar.gameObject.AddComponent<Image>().color=paper;
+            var barInk=bar.gameObject.AddComponent<Image>();
+            barInk.color=paper;
+            skyline?.Protect(barInk,thin:true);
             aiming=Panel(parent,BL,40,44,295,99);
             Label(aiming,"Podrž, táhni, pusť.",0,44,292,47,26,paper);
             Label(aiming,"A / D    posun",1,20,255,31,17,dim);
@@ -115,6 +119,7 @@ namespace DropIt
                 towerBars[i]=Panel(towerStrip,TL,93,y,102,18);
                 towerDecks[i]=Panel(towerBars[i],BL,0,7,102,3).gameObject.AddComponent<Image>();
                 towerDecks[i].color=dim;
+                skyline?.Protect(towerDecks[i],thin:true);
                 towerLabels[i]=Label(towerStrip,"",0,stripHeight+y-18,91,18,upperGuide?15:14,paper);
                 metres[i]=Label(towerStrip,"",199,stripHeight+y-18,49,18,14,dim,TextAnchor.MiddleRight);
                 metres[i].gameObject.SetActive(upperGuide);
@@ -125,6 +130,7 @@ namespace DropIt
                     float x=51+(float)TowerStack.LaneX(lane)*16;
                     var mark=Panel(towerBars[i],BL,x-6,5,12,7).gameObject.AddComponent<Image>();
                     mark.color=new Color32(255,195,102,255);
+                    skyline?.Protect(mark,thin:true);
                     towerSeams[i,lane]=mark;
                 }
             }
@@ -136,10 +142,12 @@ namespace DropIt
             pickupDot.pivot=new Vector2(.5f,.5f);
             pickupDot.localRotation=Quaternion.Euler(0,0,45);
             pickupDotPaint=pickupDot.gameObject.AddComponent<Image>();
+            skyline?.Protect(pickupDotPaint,thin:true);
             deepPickupDot=Panel(towerStrip,TL,144,-84,8,8);
             deepPickupDot.pivot=pickupDot.pivot;
             deepPickupDot.localRotation=pickupDot.localRotation;
             deepPickupPaint=deepPickupDot.gameObject.AddComponent<Image>();
+            skyline?.Protect(deepPickupPaint,thin:true);
             pickupPreview=Panel(parent,BR,-36,139,264,57);
             pickupPreviewTitle=Label(pickupPreview,"Závaží +30 %",0,28,264,26,17,gold);
             pickupPreviewNote=Label(pickupPreview,"",0,-2,264,27,14,dim);
@@ -178,6 +186,7 @@ namespace DropIt
             text.horizontalOverflow=HorizontalWrapMode.Overflow;
             text.verticalOverflow=VerticalWrapMode.Overflow;
             text.raycastTarget=false;
+            if(color==paper||color==dim||color==gold)skyline?.Protect(text);
             return text;
         }
         RectTransform Button(RectTransform parent,string label,string key,float y)

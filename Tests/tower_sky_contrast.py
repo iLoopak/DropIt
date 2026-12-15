@@ -1,4 +1,4 @@
-"""Estimate contrast under the existing HUD using the actual sRGB skyline PNG pixels."""
+"""Compare bare HUD with an opaque-core local stroke over the actual sRGB skyline PNG pixels."""
 import hashlib
 import itertools
 import json
@@ -82,9 +82,12 @@ def contrast(a,b):
 manifest=json.loads((SRC/'Backdrop.json').read_text())
 proof=json.loads((SRC/'BackdropCheck.json').read_text())
 motion=(RUNTIME/'TowerSkyMotion.cs').read_text()
-shade=float(re.search(r'HudCeiling=(\d*\.\d+)f',motion)[1])
-edge=float(re.search(r'HudEdge=(\d*\.\d+)f',motion)[1])
-assert .01<shade<.13 and .2<edge<.35
+stroke=tuple(int(re.search(r'Stroke'+key+r'=(\d+)',motion)[1]) for key in ('R','G','B','A'))
+assert all(0<=ch<=255 for ch in stroke)
+ink=luma([TABLE[ch] for ch in stroke[:3]])
+opacity=stroke[3]/255
+shader=(ART/'TowerSky.shader').read_text()
+assert '_HudShade' not in shader, 'full-screen HUD darkening is still wired'
 images={}
 for label in manifest['passOrder']:
     f=ART/(label+'.png')
@@ -112,15 +115,15 @@ for aspect,t,pan,x,y in itertools.product((4/3,1.6,2.4),(0,.22,.52,.78,1),(-.4,0
         sampled=colour(img,.5+(s*aspect-pan*manifest['cameraDragX'][label])/w,
                        .5+(v*1.002-(low+(high-low)*t))/h)
         rgb=sampled[:3] if rgb is None else blend(rgb,sampled[:3],sampled[3])
-    assert min(x,1-x)<edge,'sample no longer under the luminance guard'
+    # Other/background pixels are not sampled by the UI mesh effect at all.
     without=luma(rgb)
-    with_shade=min(shade,without)
+    with_shade=ink*opacity+without*(1-opacity)
     for k,i in inks.items():
         before[k]=min(before[k],contrast(i,without))
         after[k]=min(after[k],contrast(i,with_shade))
     n+=1
 assert min(before.values())<4.5,'no proof that contrast treatment is necessary'
 assert min(after.values())>=4.5,after
-print(f'PASS TowerSky HUD: {n} actual-pixel samples; worst ratios with/without margin treatment')
+print(f'PASS TowerSky HUD: {n} actual-pixel samples; worst ratios against stroke core/bare bright sky')
 for k in inks:
     print(f'  {k}: {after[k]:.2f}:1 / {before[k]:.2f}:1')

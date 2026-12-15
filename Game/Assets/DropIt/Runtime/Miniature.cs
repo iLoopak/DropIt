@@ -42,6 +42,7 @@ namespace DropIt
         readonly Fall sim;
         readonly Transform machine;
         readonly Part sock, hatch;
+        readonly WasherSpinVisual spinVisual;
         readonly DropGame art;
         Bay[] rooms=Array.Empty<Bay>();
         StackFixture[] fixtures=Array.Empty<StackFixture>();
@@ -76,7 +77,8 @@ namespace DropIt
         }
         public (int first,int last) VisibleRange=>(visibleFirst,visibleLast);
         readonly Table table;
-        readonly PathRibbon trail;
+        readonly PowerCordView cord;
+        internal PowerCordView Cord=>cord;
         readonly RubbleCourse.Surfaces rubble=new RubbleCourse.Surfaces();
         public MassChargeView MassView {get;}
         public BounceBoardView Board {get;}
@@ -113,7 +115,7 @@ namespace DropIt
         {
             get
             {
-                if(!trail.Clear||!rubble.Clean||impacted||(table!=null&&!table.Clean)||(Board!=null&&!Board.Clean))return false;
+                if(!rubble.Clean||impacted||(table!=null&&!table.Clean)||(Board!=null&&!Board.Clean))return false;
                 if(streamed!=null)return streamed.Clean;
                 foreach(var room in rooms)if(!room.Clean)return false;
                 foreach(var fixture in fixtures)if(fixture!=null&&!fixture.Clean)return false;
@@ -121,7 +123,7 @@ namespace DropIt
             }
         }
         public int Holes => streamed!=null?sim.OpenMask&7:(rooms[0].Broken?1:0)|(rooms[1].Broken?2:0)|(rooms[2].Broken?4:0);
-        public Miniature(Fall fall, DropGame assets,bool boardFixture)
+        public Miniature(Fall fall, DropGame assets,bool boardFixture,bool spinPreview=false,bool reducedMotion=false)
         {
             sim=fall;
             art=assets;
@@ -129,8 +131,10 @@ namespace DropIt
             cam=assets.lens;
             cam.transform.rotation=Quaternion.Euler(4,-9,0);
             machine=Object.Instantiate(assets.washer).transform;
-            sock=new Part(machine,"Sock");
-            hatch=new Part(machine,"Washer_Door");
+            if(spinPreview)spinVisual=WasherSpinVisual.Open(machine,cam,reducedMotion);
+            var artFrame=spinVisual?.RenderPivot??machine;
+            sock=new Part(artFrame,"Sock");
+            hatch=new Part(artFrame,"Washer_Door");
             HasExecutive=!boardFixture;
             if(HasExecutive&&(!assets.penthouse||!assets.boardDesk))
                 throw new InvalidOperationException("Executive rooms are not bound. Run the standard Unity build once.");
@@ -142,7 +146,7 @@ namespace DropIt
                 table=new Table(HasExecutive?assets.boardDesk:assets.desk);
             }
             else Refit(sim.Stack);
-            trail=new PathRibbon(sim,cam,assets.cream,assets.orange);
+            cord=new PowerCordView(machine);
             rail=PathRibbon.Create("Overhead rail",assets.cream,.052f);
             clamp=PathRibbon.Create("Travelling clip",assets.orange,.135f);
             contact=new SoftFootprint();
@@ -223,8 +227,9 @@ namespace DropIt
             }
             else rooms[impact.Floor].Strike(impact,ImpactChoreography.Make(attempt,impact));
         }
-        public void Reset()
+        public void Reset(bool preserveSpin=false)
         {
+            if(!preserveSpin)spinVisual?.Reset();
             impacted=false;
             age=0;
             if(sim.Stack!=null)
@@ -245,7 +250,7 @@ namespace DropIt
                 foreach(var room in rooms)room.Reset(sim.Layout);
             }
             rubble.Reset(sim.Stack?.FloorCount??0);
-            trail.Reset();
+            cord.Reset();
             Draw(0);
         }
         internal Vector3 WasherWorkshopFocus=>machine.TransformPoint(new Vector3(-.10f,-.08f,-.68f));
@@ -263,7 +268,16 @@ namespace DropIt
             var ray=cam.ScreenPointToRay(pos);
             return Mathf.Clamp(ray.GetPoint(-ray.origin.z/ray.direction.z).x,-Fall.AimLimit,Fall.AimLimit);
         }
-        public void Draw(double rest)
+        internal WasherSpinVisual SpinView=>spinVisual;
+        internal Vector3 WasherMountedPosition=>machine.position;
+        internal void ToggleSpinPreview()
+        {
+            if(sim.State==Fall.Phase.Aiming)spinVisual?.Toggle(sim.Stack?.Seed??sim.Layout.Seed);
+        }
+        internal void SpinRelease()=>spinVisual?.Release(sim.Time);
+        internal void HideSpinNotice()=>spinVisual?.HideNotice();
+        internal void DisposeSpinVisual()=>spinVisual?.Dispose();
+        public void Draw(double rest,double visualDt=0)
         {
             SyncWindow();
             double now=sim.Time+rest;
@@ -278,8 +292,11 @@ namespace DropIt
             tilt+=jolt*9*Mathf.Sin(age*30);
             machine.SetPositionAndRotation(new Vector3(x,b+Fall.BodyHalfHeight+bounce-flex,0),
                 Quaternion.Euler(1,17,tilt));
+            if(spinVisual!=null)
+                spinVisual.PoseFrame(aiming,landed,sim.Time,visualDt,sim.Bottom-sim.NextSurface);
             sock.Pose(Vector3.zero,new Vector3(-v*5,0,Mathf.Sin((float)now*11)*v*3-29*jolt*Mathf.Sin(age*32)));
             hatch.Pose(Vector3.zero,new Vector3(0,jolt*8*Mathf.Sin(21*age),0));
+            spinVisual?.FrameInlay();
             table?.Update(now,b,sim.TouchesDesk);
             if(streamed!=null)streamed.Draw(now,b,sim.X,rubble);
             else for(int i=visibleFirst;i<=visibleLast;i++)
@@ -287,7 +304,7 @@ namespace DropIt
                 if(i<fixtures.Length)fixtures[i]?.Draw(now,b,sim.Stack[i].TouchesFixture(sim.X),rubble);
                 rooms[i].Update(now,sim.Stack==null?null:rubble);
             }
-            trail.Draw(rest);
+            cord.Draw(sim,rest,!Shake,impacted?(float)last.Speed:0);
             Board?.Draw(now);
             MassView?.Draw(now);
             DrawRail(aiming,x);
@@ -324,12 +341,17 @@ namespace DropIt
         }
         void DrawRail(bool aiming,float x)
         {
-            rail.positionCount=clamp.positionCount=aiming?2:0;
-            if(!aiming)return;
+            bool near=aiming||sim.Depth<17;
+            rail.positionCount=clamp.positionCount=near?2:0;
+            if(!near)return;
+            // The hoist carries the appliance, not the cable. The dangling
+            // cable unplugs while this clamp retracts locally at the roof.
+            float position=aiming?x:(float)sim.AimX;
+            float release=aiming?0:Mathf.SmoothStep(0,1,(float)(sim.Time/.22));
             rail.SetPosition(0,new Vector3(-3.1f,8.52f,.04f));
-            rail.SetPosition(1,new Vector3(3.1f,8.52f,.04f));
-            clamp.SetPosition(0,new Vector3(x,8.7f,.04f));
-            clamp.SetPosition(1,new Vector3(x,8.04f,.04f));
+            rail.SetPosition(1,new Vector3(4.52f,8.52f,.04f));
+            clamp.SetPosition(0,new Vector3(position,8.7f,.04f));
+            clamp.SetPosition(1,new Vector3(position,8.04f+.57f*release,.04f));
         }
     }
 

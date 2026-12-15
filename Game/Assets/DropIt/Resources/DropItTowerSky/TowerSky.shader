@@ -7,7 +7,6 @@ Shader "DropIt/TowerSky"
         [NoScaleOffset] _NearHighrise("Neighboring tower roofs",2D)="black" {}
         _PlateFrame("Viewport scale and inverse atlas size",Vector)=(0,0,0,0)
         _CityPan("Layer offsets in atlas units",Vector)=(0,0,0,0)
-        _HudShade("Outer HUD luma cap and feather",Vector)=(0.086,0.28,0.341,0)
     }
     SubShader
     {
@@ -27,7 +26,6 @@ Shader "DropIt/TowerSky"
             CBUFFER_START(UnityPerMaterial)
                 float4 _PlateFrame;
                 float4 _CityPan;
-                float4 _HudShade;
             CBUFFER_END
             TEXTURE2D(_DaySky); SAMPLER(sampler_DaySky);
             TEXTURE2D(_FarHighrise); SAMPLER(sampler_FarHighrise);
@@ -48,14 +46,7 @@ Shader "DropIt/TowerSky"
                 half3 sky=SAMPLE_TEXTURE2D(_DaySky,sampler_DaySky,uv).rgb;
                 half4 farCity=SAMPLE_TEXTURE2D(_FarHighrise,sampler_FarHighrise,uv-_CityPan.xy*_PlateFrame.zw);
                 half4 nearCity=SAMPLE_TEXTURE2D(_NearHighrise,sampler_NearHighrise,uv-_CityPan.zw*_PlateFrame.zw);
-                half3 colour=lerp(lerp(sky,farCity.rgb,farCity.a),nearCity.rgb,nearCity.a);
-                // Behind the old ivory/lavender HUD only. Content, controls,
-                // guide layout and physics are not changed by the background.
-                float edge=min(input.uv.x,1-input.uv.x);
-                half strength=1-smoothstep(_HudShade.y,_HudShade.z,edge);
-                half luminance=dot(colour,half3(.2126,.7152,.0722));
-                half gain=min(1.,_HudShade.x/max(.001,luminance));
-                return half4(colour*lerp(1.,gain,strength),1);
+                return half4(lerp(lerp(sky,farCity.rgb,farCity.a),nearCity.rgb,nearCity.a),1);
             }
             ENDHLSL
         }

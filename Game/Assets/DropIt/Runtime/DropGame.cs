@@ -23,6 +23,7 @@ namespace DropIt
         internal bool UsesUpper {get; private set;}
         internal bool CompactProof {get; private set;}
         internal bool MixedProof {get; private set;}
+        internal bool SpinVisualProof {get; private set;}
         internal bool UsesMixed {get; private set;}
         internal ulong Availability {get; private set;}
         internal bool EconomyProof {get; private set;}
@@ -44,7 +45,7 @@ namespace DropIt
         TowerDeck shortDeck;
         StackDeck deck;
         UpperDeck upperDeck;
-        bool dragging, proof, reducedMotion;
+        bool dragging, proof, reducedMotion, spinVisualPilot;
         double rest;
         int contacts;
         internal int Contacts=>contacts;
@@ -54,13 +55,15 @@ namespace DropIt
             string[] args=Environment.GetCommandLineArgs();
             bool Has(string flag)=>Array.IndexOf(args,flag)>=0;
             reducedMotion=Has("-reducedMotion");
+            SpinVisualProof=Has("-spinVisualProof");
+            spinVisualPilot=Has("-spinVisualPilot")||SpinVisualProof;
             PickupProof=Has("-pickupProof")&&!Has("-devInfiniteMass")&&!Has("-legacyProof")&&!Has("-wave06Proof");
             CompactProof=Has("-compactProof");
             MixedProof=Has("-mixedProof");
             bool otherProof=Has("-dropProof")||Has("-legacyProof")||Has("-wave06Proof")||PickupProof||CompactProof||MixedProof;
             EconomyProof=Has("-economyProof");
             MixedEconomyProof=Has("-economy24Proof");
-            proof=otherProof||EconomyProof||MixedEconomyProof;
+            proof=otherProof||EconomyProof||MixedEconomyProof||SpinVisualProof;
             ShortFixture=Has("-wave06Proof")&&!Has("-legacyProof");
             DeveloperMass=Has("-devInfiniteMass");
             BoardFixture=!DeveloperMass&&(Has("-legacyProof")||Has("-devBoard"));
@@ -83,12 +86,15 @@ namespace DropIt
                 &&UpperTower.CanBuild(Availability,desk,boardDesk,conferenceFixture,bistroFixture,UpperProfile.Mixed24);
             InitDeck(entropy,explicitSeed?seed:(uint?)null);
 
-            if(UsesUpper&&Has("-towerSkyBackdrop"))Skyline=TowerSkyBackdrop.Open(lens);
-            Scene=new Miniature(Sim,this,BoardFixture);
-            Controls=new Hud(lens,BoardFixture,DeveloperMass,UsesUpper);
+            // Old -towerSkyBackdrop invocations still get the default. Explicit
+            // cobalt wins when both flags are present.
+            if(TowerSkyMotion.PreferSkyline(UsesUpper,Has("-cobaltBackdrop")))Skyline=TowerSkyBackdrop.Open(lens);
+            Scene=new Miniature(Sim,this,BoardFixture,spinVisualPilot,reducedMotion);
+            Controls=new Hud(lens,BoardFixture,DeveloperMass,UsesUpper,Skyline);
             if((pilot?1:0)+(bands?1:0)+(mixedFlat?1:0)+(mixedBands?1:0)>1)
                 Debug.LogWarning("DropIt: choose only one economy pilot; no account was opened.");
-            bool blocked=otherProof||DeveloperMass||BoardFixture||preserveSix||seedArg>=0;
+            bool blocked=otherProof||DeveloperMass||BoardFixture||preserveSix||seedArg>=0||
+                (SpinVisualProof&&!MixedEconomyProof);
             bool desktop=!Application.isBatchMode&&!Application.isEditor&&!Debug.isDebugBuild;
             if(mixedEconomy)
             {
@@ -112,7 +118,7 @@ namespace DropIt
             }
             // Neither account nor a shorter tower writes the regular depth record.
             Record=new DepthMark(lens,proof||pilot||bands||mixedEconomy||seedArg>=0||preserveSix||shortTower,
-                DeveloperMass||BoardFixture);
+                DeveloperMass||BoardFixture,Skyline);
             sound=new Foley(gameObject);
             Sim.Contact+=OnContact;
             if(BoardFixture)Sim.Rebounded+=OnBounce;
@@ -159,13 +165,13 @@ namespace DropIt
         {
             if(!proof||PlayerProof.Capturing)sound.Rebound();
         }
-        void ResetView()
+        void ResetView(bool preserveSpin=false)
         {
             CancelEconomy();
             contacts=0; rest=0; dragging=false;
             sound.Clear();
             Record.Cancel();
-            Scene.Reset();
+            Scene.Reset(preserveSpin);
             Record.Show(Sim,0);
             Controls.Show(Sim,Scene.Shake);
             Wallet?.Show(Sim,Economy);
@@ -194,7 +200,8 @@ namespace DropIt
         internal void Launch(bool repeat)
         {
             if(Workshop?.Visible==true||!(repeat?Sim.Retry():Sim.Release()))return;
-            ResetView();
+            if(spinVisualPilot&&!repeat)Scene.SpinRelease();
+            ResetView(preserveSpin:spinVisualPilot&&!repeat);
             Economy?.Begin(Sim);
             Record.Begin();
             Scene.BeginAttempt();
@@ -205,6 +212,7 @@ namespace DropIt
         {
             CancelEconomy();
             Skyline?.Dispose();
+            Scene?.DisposeSpinVisual();
             Wallet?.Dispose();
             Workshop?.Dispose();
         }
@@ -246,7 +254,8 @@ namespace DropIt
                 InputStep(Input.mousePosition,Input.GetMouseButtonDown(0),Input.GetMouseButtonUp(0),dx,
                     Input.GetKeyDown(KeyCode.Space),Input.GetKeyDown(KeyCode.R),
                     Input.GetKeyDown(KeyCode.F1),Input.GetKeyDown(KeyCode.F2),boardKey,
-                    workshop:Workshop!=null&&Input.GetKeyDown(KeyCode.P)?WorkshopCommand.Toggle:WorkshopCommand.None);
+                    workshop:Workshop!=null&&Input.GetKeyDown(KeyCode.P)?WorkshopCommand.Toggle:WorkshopCommand.None,
+                    spinPreview:spinVisualPilot&&Sim.State==Fall.Phase.Aiming&&Input.GetKeyDown(KeyCode.F));
             }
             Step(frame);
         }
@@ -265,7 +274,7 @@ namespace DropIt
         }
         internal void InputStep(Vector2 mouse,bool press=false,bool up=false,int dx=0,
             bool space=false,bool retry=false,bool shake=false,bool freeze=false,Fall.BoardPlacement? boardKey=null,
-            bool charge=false,WorkshopCommand workshop=WorkshopCommand.None)
+            bool charge=false,WorkshopCommand workshop=WorkshopCommand.None,bool spinPreview=false)
         {
             if(Workshop?.Visible==true)
             {
@@ -342,6 +351,10 @@ namespace DropIt
                 if(!press && dx==0)return;
                 Place(Sim.AimX);
             }
+            // The visual control is never dispatched from a modal or a falling
+            // attempt; Space, R and E continue to use their existing paths.
+            if(spinVisualPilot&&spinPreview&&Sim.State==Fall.Phase.Aiming)
+                Scene.ToggleSpinPreview();
             if(press)dragging=true;
             if(dragging)Sim.Aim(Scene.PointerX(mouse));
             else
@@ -352,7 +365,11 @@ namespace DropIt
         }
         internal void Step(double dt)
         {
-            if(Workshop?.Visible==true)return;
+            if(Workshop?.Visible==true)
+            {
+                if(spinVisualPilot)Scene.HideSpinNotice();
+                return;
+            }
             if(Sim.State==Fall.Phase.Stopped)rest+=dt;
             else
             {
@@ -363,7 +380,7 @@ namespace DropIt
                 if(oldCharge==Fall.ChargePhase.Ahead&&Sim.Charge==Fall.ChargePhase.Ready&&
                     (!proof||PlayerProof.Capturing))sound.ChargeFound();
             }
-            Scene.Draw(rest);
+            Scene.Draw(rest,dt);
             Record.Show(Sim,dt);
             Controls.Show(Sim,Scene.Shake);
             Wallet?.Show(Sim,Economy);

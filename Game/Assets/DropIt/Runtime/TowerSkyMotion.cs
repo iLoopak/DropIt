@@ -9,9 +9,12 @@ namespace DropIt
         public const float AtlasWidth=5.12f, AtlasHeight=3.36f;
         public const float MinAspect=4f/3f,MaxAspect=2.40f;
         public const float Distance=53f, Overscan=1.002f;
-        public const float HudCeiling=.086f;
-        public const float HudEdge=.28f, HudFeather=.061f;
+        // Dark ink is used as a thin local HUD stroke, not a scene-wide cap.
+        public const byte StrokeR=16, StrokeG=27, StrokeB=39, StrokeA=244;
         const float TopFocus=-.62f;
+
+        public static bool PreferSkyline(bool capableUpperTower,bool explicitCobalt) =>
+            capableUpperTower&&!explicitCobalt;
 
         public static bool Fits(float aspect,float orthographicSize,float near,float far) =>
             float.IsFinite(aspect)&&aspect>=MinAspect&&aspect<=MaxAspect&&
@@ -35,12 +38,5 @@ namespace DropIt
         public static (float x,float y) Uv(float ndcX,float ndcY,float aspect,float layerX,float layerY) =>
             (.5f+(ndcX*aspect*Overscan-layerX)/AtlasWidth,
              .5f+(ndcY*Overscan-layerY)/AtlasHeight);
-
-        public static float SideShade(float screenX,float luma)
-        {
-            var edge=Math.Min(screenX,1-screenX);
-            var t=Math.Clamp((edge-HudEdge)/HudFeather,0,1);
-            return 1+(Math.Min(1,HudCeiling/Math.Max(.001f,luma))-1)*(1-t*t*(3-2*t));
-        }
     }
 }

@@ -71,16 +71,12 @@ static class TowerSkyAudit
                 }
             }
         }
-        foreach(float background in new[]{.02f,.2f,.45f,.68f,.9f,1f})
-        {
-            foreach(float x in new[]{.02f,.20f,.277f,.73f,.80f,.99f})
-                Check(background*TowerSkyMotion.SideShade(x,background)<=TowerSkyMotion.HudCeiling+.00001f,
-                    "HUD margin is too bright");
-            Near(TowerSkyMotion.SideShade(.5f,background),1,"the hero's center was tinted");
-        }
+        Check(TowerSkyMotion.PreferSkyline(true,false),"skyline didn't default for authored upper content");
+        Check(!TowerSkyMotion.PreferSkyline(true,true),"explicit cobalt failed to override the default");
+        Check(!TowerSkyMotion.PreferSkyline(false,false),"legacy non-upper fixture picked the skyline");
 
         Console.WriteLine($"PASS TowerSky: baked PNG digests, real art offsets, {tested} safe UV corner samples; "+
-            "cobalt fallback and unchanged center. No native renderer run.");
+            "default and fallback presentation gates. Math/asset proof only.");
     }
     static double Lerp(JsonElement values,float t)=>values[0].GetDouble()+
         (values[1].GetDouble()-values[0].GetDouble())*t;

@@ -1,5 +1,7 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
+using UnityEngine.UI;
 using Object=UnityEngine.Object;
 
 namespace DropIt
@@ -14,13 +16,13 @@ namespace DropIt
         static readonly int Near=Shader.PropertyToID("_NearHighrise");
         static readonly int Frame=Shader.PropertyToID("_PlateFrame");
         static readonly int Shift=Shader.PropertyToID("_CityPan");
-        static readonly int Quiet=Shader.PropertyToID("_HudShade");
 
         readonly Camera camera;
         readonly GameObject plate;
         readonly MeshRenderer renderer;
         readonly Mesh mesh;
         readonly Material paint;
+        readonly List<Shadow> contrast=new List<Shadow>();
         bool reported;
         float lastAspect;
         Vector3 focus;
@@ -44,7 +46,7 @@ namespace DropIt
         TowerSkyBackdrop(Camera lens,Shader shader,Texture2D sky,Texture2D far,Texture2D near)
         {
             camera=lens;
-            plate=new GameObject("Tower skyline • opt-in",typeof(MeshFilter),typeof(MeshRenderer));
+            plate=new GameObject("Tower skyline",typeof(MeshFilter),typeof(MeshRenderer));
             plate.layer=lens.gameObject.layer;
             plate.transform.SetParent(lens.transform,false);
             plate.transform.localPosition=Vector3.forward*TowerSkyMotion.Distance;
@@ -56,12 +58,10 @@ namespace DropIt
             mesh.RecalculateBounds();
             mesh.UploadMeshData(true);
             plate.GetComponent<MeshFilter>().sharedMesh=mesh;
-            paint=new Material(shader){name="Tower skyline • opt-in material"};
+            paint=new Material(shader){name="Tower skyline material"};
             paint.SetTexture(Sky,sky);
             paint.SetTexture(Far,far);
             paint.SetTexture(Near,near);
-            paint.SetVector(Quiet,new Vector4(TowerSkyMotion.HudCeiling,TowerSkyMotion.HudEdge,
-                TowerSkyMotion.HudEdge+TowerSkyMotion.HudFeather,0));
             renderer=plate.GetComponent<MeshRenderer>();
             renderer.sharedMaterial=paint;
             renderer.shadowCastingMode=ShadowCastingMode.Off;
@@ -72,6 +72,20 @@ namespace DropIt
             renderer.allowOcclusionWhenDynamic=false;
             renderer.enabled=false;
             RenderPipelineManager.beginCameraRendering+=BeforeCamera;
+        }
+
+        // A little ink at the presented glyph or line only. Not a new panel,
+        // new canvas, raycaster or a large overlay covering the city.
+        public void Protect(Graphic graphic,bool thin=false)
+        {
+            Shadow effect=thin?graphic.gameObject.AddComponent<Shadow>():graphic.gameObject.AddComponent<Outline>();
+            effect.effectColor=new Color32(TowerSkyMotion.StrokeR,TowerSkyMotion.StrokeG,TowerSkyMotion.StrokeB,
+                TowerSkyMotion.StrokeA);
+            effect.useGraphicAlpha=true;
+            float radius=graphic is Text text&&text.fontSize>=28?1.95f:1.55f;
+            effect.effectDistance=thin?new Vector2(0,-1.25f):new Vector2(radius,-radius);
+            effect.enabled=renderer.enabled;
+            contrast.Add(effect);
         }
 
         public void Draw(Vector3 focus,double towerDepth)
@@ -94,7 +108,15 @@ namespace DropIt
             {
                 reported=true;
                 lastAspect=aspect;
-                renderer.enabled=available;
+                if(renderer.enabled!=available)
+                {
+                    renderer.enabled=available;
+                    foreach(var effect in contrast)
+                        if(effect)effect.enabled=available;
+                    // Covers the first frame and proof captures that replace
+                    // the target after Update. Never rebuild every frame.
+                    Canvas.ForceUpdateCanvases();
+                }
                 Debug.Log($"DROPIT TOWER SKY {(available?"on":"cobalt fallback")} aspect={aspect:F4}");
             }
             if(!available)return;

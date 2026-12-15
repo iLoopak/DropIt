@@ -239,6 +239,8 @@ namespace DropIt
                     Assert(game.Record.BestMetres==previous,"record not settled from real contact");
                 }
             }
+            var cordProof=VerifyPowerCord(game,width,height);
+            while(cordProof.MoveNext())yield return cordProof.Current;
             var stock=game.Scene.StreamStock;
             Debug.Log($"DROPIT PROOF PASS mode=mixed width={width} height={height} launches={runs} replays={retries} floors=24 maxActive=7 stock={stock.shell}/{stock.fixture} followed={followed} apartmentsObserved={homeCount} dev={game.DeveloperMass}");
         }
