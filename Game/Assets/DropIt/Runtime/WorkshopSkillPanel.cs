@@ -218,7 +218,7 @@ namespace DropIt
                 if(canTry)
                 {
                     status="ZKOUŠKA · TŘI PATRA";
-                    direction=practiceResult==ForkPracticeResult.None?"Enter / klik: spustit cvičný pád":
+                    direction=practiceResult==ForkPracticeResult.None?"Enter / klik: zkusit":
                         ForkPracticeFeedback.Copy(practiceResult).Outcome;
                 }
             }
