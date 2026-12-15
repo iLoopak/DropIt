@@ -22,6 +22,8 @@ namespace DropIt
         internal bool PickupProof {get; private set;}
         internal bool UsesUpper {get; private set;}
         internal bool CompactProof {get; private set;}
+        internal bool MixedProof {get; private set;}
+        internal bool UsesMixed {get; private set;}
         internal ulong Availability {get; private set;}
         internal bool EconomyProof {get; private set;}
         internal EconomyMode EconomyAccess {get; private set;}
@@ -51,7 +53,8 @@ namespace DropIt
             bool Has(string flag)=>Array.IndexOf(args,flag)>=0;
             PickupProof=Has("-pickupProof")&&!Has("-devInfiniteMass")&&!Has("-legacyProof")&&!Has("-wave06Proof");
             CompactProof=Has("-compactProof");
-            bool otherProof=Has("-dropProof")||Has("-legacyProof")||Has("-wave06Proof")||PickupProof||CompactProof;
+            MixedProof=Has("-mixedProof");
+            bool otherProof=Has("-dropProof")||Has("-legacyProof")||Has("-wave06Proof")||PickupProof||CompactProof||MixedProof;
             EconomyProof=Has("-economyProof");
             proof=otherProof||EconomyProof;
             ShortFixture=Has("-wave06Proof")&&!Has("-legacyProof");
@@ -67,16 +70,20 @@ namespace DropIt
             bool preserveSix=Has("-sixFloorTower");
             UsesUpper=!BoardFixture&&!ShortFixture&&!preserveSix&&UpperTower.CanBuild(Availability,
                 desk,boardDesk,conferenceFixture,bistroFixture);
+            bool pilot=Has("-economyPilot"), bands=Has("-economyBandsPilot"), shortTower=Has("-shortTower");
+            // Both economies are tuned and audited only on Trial12. Merely
+            // expanding the regular tower must never activate unknown prices.
+            UsesMixed=UsesUpper&&!shortTower&&!pilot&&!bands&&!EconomyProof&&(!otherProof||MixedProof)
+                &&UpperTower.CanBuild(Availability,desk,boardDesk,conferenceFixture,bistroFixture,UpperProfile.Mixed24);
             InitDeck(entropy,explicitSeed?seed:(uint?)null);
 
             Scene=new Miniature(Sim,this,BoardFixture);
             Controls=new Hud(lens,BoardFixture,DeveloperMass,UsesUpper);
-            bool pilot=Has("-economyPilot"), bands=Has("-economyBandsPilot");
             if(pilot&&bands)Debug.LogWarning("DropIt: choose either -economyPilot or -economyBandsPilot; no account was opened.");
             EconomyPlan=bands?EconomyPricing.Trial12BandsV2:EconomyPricing.FlatV1;
             EconomyAccess=EconomyEntry.ChoosePricing(pilot,bands,EconomyProof,otherProof||DeveloperMass||BoardFixture||
                 preserveSix||seedArg>=0,!Application.isBatchMode&&!Application.isEditor&&!Debug.isDebugBuild,
-                UsesUpper,Sim.Stack?.FloorCount==Trial12Bands.FinalRank+1);
+                UsesUpper&&!UsesMixed,Sim.Stack?.FloorCount==Trial12Bands.FinalRank+1);
             if(EconomyAccess!=EconomyMode.Off)
             {
                 Economy=EconomyAccess==EconomyMode.TestMemory?new EconomyFlow(new MemoryEconomyStore(),EconomyPlan):
@@ -85,8 +92,8 @@ namespace DropIt
                 Wallet=new EconomyView(lens);
                 Workshop=new WorkshopView(lens);
             }
-            // Neither profile shares the live depth record or the other pilot's Cr.
-            Record=new DepthMark(lens,proof||pilot||bands||seedArg>=0||preserveSix,DeveloperMass||BoardFixture);
+            // Neither account nor a shorter tower writes the regular depth record.
+            Record=new DepthMark(lens,proof||pilot||bands||seedArg>=0||preserveSix||shortTower,DeveloperMass||BoardFixture);
             sound=new Foley(gameObject);
             Sim.Contact+=OnContact;
             if(BoardFixture)Sim.Rebounded+=OnBounce;
@@ -106,7 +113,7 @@ namespace DropIt
             TowerStack initial;
             if(UsesUpper)
             {
-                upperDeck=new UpperDeck(entropy,UpperProfile.Trial12,Availability,
+                upperDeck=new UpperDeck(entropy,UsesMixed?UpperProfile.Mixed24:UpperProfile.Trial12,Availability,
                     desk,boardDesk,conferenceFixture,bistroFixture);
                 initial=explicitSeed.HasValue?upperDeck.First(explicitSeed.Value):
                     DeveloperMass?upperDeck.Next():upperDeck.First(UpperTower.Starter(entropy));

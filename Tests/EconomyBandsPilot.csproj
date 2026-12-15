@@ -9,6 +9,6 @@
   <ItemGroup>
     <Compile Include="EconomyBandsPilot.cs" />
     <Compile Include="$(Runtime)RunEconomy.cs;$(Runtime)EconomyFlow.cs;$(Runtime)EconomyFile.cs" />
-    <Compile Include="$(Runtime)Fall.cs;$(Runtime)TowerLayout.cs;$(Runtime)TowerStack.cs;$(Runtime)UpperTower.cs;$(Runtime)MassPickup.cs" />
+    <Compile Include="$(Runtime)Fall.cs;$(Runtime)TowerLayout.cs;$(Runtime)TowerStack.cs;$(Runtime)UpperTower.cs;$(Runtime)ApartmentSockets.cs;$(Runtime)MassPickup.cs" />
   </ItemGroup>
 </Project>

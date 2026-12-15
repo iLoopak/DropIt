@@ -68,3 +68,14 @@ dvanácti řádků v řezu. Sleduj, jestli si všimne rozdílu mezi už otevřen
 dírou, slabou spárou a novou překážkou. Po dalším pokusu se zeptej, zda rozlišil
 usazené úlomky od nového nárazového prvku a našel poslední záchytnou desku.
 Zkus i menší okno; technický snímek 640×480 nezaručuje stejný lidský dojem.
+
+
+## Smíšená věž, 24 pater
+
+Ve standardní hře se seedem 41 zkus se stejnou svislicí **Znovu**, potom
+změň cíl podle mapy na jiný pruh. Zapiš, jestli je čitelné, že řez ukazuje jen
+důležité vrstvy. Je při rychlém průletu poznat přechod z hotelu do rezidence
+a z bydlení do restaurace i bez čtení popisku? Je na 144 m jasně vidět pevný
+záchyt? Sleduj úlomky přenášené mezi podlažími a porovnej se starším
+`-shortTower -layoutSeed 41`. Bez pilotu ekonomiky; nejde o měření času do
+odemčení vylepšení.

@@ -56,3 +56,13 @@ dotnet run --project Tests/RubbleProof.csproj -c Release -- "$PWD"
 První porovná dvanáctipatrový recept, ráz a datovou kapacitu 108 pater.
 Druhý kontroluje skutečné rozměry úlomků a identické fyzikální kontakty
 s animací i bez ní. Nativní test kombinuje obojí; viz `README.md`.
+
+
+Smíšený 24patrový řez a skutečný bytový kit mají vlastní audity:
+
+```sh
+dotnet run --project Tests/MixedTowerAudit.csproj -c Release -p:NuGetAudit=false
+dotnet run --project Tests/ApartmentAudit.csproj -c Release -p:NuGetAudit=false -- "$PWD"
+```
+
+Definice profilu, syntetický test 108 a nativní příkazy jsou v [MixedTower.md](MixedTower.md).

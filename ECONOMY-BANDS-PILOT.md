@@ -1,6 +1,6 @@
 # DropIt · odměny podle hloubky
 
-Druhá ekonomika je samostatný **pilot stejných 12 pater**. Normální hra a vydaný pilot `-economyPilot` hrají a účtují jako dřív. Nová volba je `-economyBandsPilot`.
+Normální hra má 24 pater bez pilotní měny. Obě ekonomické volby používají stejnou původní 12patrovou věž: vydaný `-economyPilot` s dosavadní sazbou a odlišný `-economyBandsPilot` se sazbami podle hloubky.
 
 | Řady od střechy | Hloubky desek | Původní deska / velký kus | Nová deska / velký kus |
 | --- | --- | --- | --- |

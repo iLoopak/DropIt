@@ -1,0 +1,94 @@
+{
+  "materials": [
+    {
+      "name": "HomeCream",
+      "hex": "#F2DEB9",
+      "smoothness": 0.19,
+      "metallic": 0
+    },
+    {
+      "name": "HomeOak",
+      "hex": "#B87548",
+      "smoothness": 0.3,
+      "metallic": 0
+    },
+    {
+      "name": "HomeWalnut",
+      "hex": "#634039",
+      "smoothness": 0.3,
+      "metallic": 0
+    },
+    {
+      "name": "HomeBirch",
+      "hex": "#DEAE72",
+      "smoothness": 0.3,
+      "metallic": 0
+    },
+    {
+      "name": "HomeInk",
+      "hex": "#343143",
+      "smoothness": 0.19,
+      "metallic": 0
+    },
+    {
+      "name": "HomeMint",
+      "hex": "#B0CEC0",
+      "smoothness": 0.19,
+      "metallic": 0
+    },
+    {
+      "name": "HomeLake",
+      "hex": "#488D8D",
+      "smoothness": 0.19,
+      "metallic": 0
+    },
+    {
+      "name": "HomeSpruce",
+      "hex": "#215B62",
+      "smoothness": 0.19,
+      "metallic": 0
+    },
+    {
+      "name": "HomeHoney",
+      "hex": "#EAB546",
+      "smoothness": 0.19,
+      "metallic": 0
+    },
+    {
+      "name": "HomePeach",
+      "hex": "#E8BA9E",
+      "smoothness": 0.19,
+      "metallic": 0
+    },
+    {
+      "name": "HomeBerry",
+      "hex": "#9C4451",
+      "smoothness": 0.19,
+      "metallic": 0
+    },
+    {
+      "name": "HomeClay",
+      "hex": "#C76A56",
+      "smoothness": 0.19,
+      "metallic": 0
+    },
+    {
+      "name": "HomeSky",
+      "hex": "#A1C1D5",
+      "smoothness": 0.19,
+      "metallic": 0
+    },
+    {
+      "name": "HomeHill",
+      "hex": "#668CA0",
+      "smoothness": 0.19,
+      "metallic": 0
+    },
+    {
+      "name": "HomeSage",
+      "hex": "#689578",
+      "smoothness": 0.19,
+      "metallic": 0
+    }
+  ]
+}
