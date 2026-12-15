@@ -59,3 +59,12 @@ musí srovnat **střed** pračky a že po sebrání má sám rozhodnout, kdy
 stiskne E. Dva stejné starty porovnej bez použití a s použitím.
 Zapiš, jestli hráč nečekal automatický průraz výztuhy nebo jiný
 výsledek po minutí závaží. Ani jedna zkouška nic neukládá jako odměnu.
+
+
+## Doplněk Wave 0.9
+
+U seedu 41 nech člověka zkusit střed, pak si vybrat jinou svislici podle
+dvanácti řádků v řezu. Sleduj, jestli si všimne rozdílu mezi už otevřenou
+dírou, slabou spárou a novou překážkou. Po dalším pokusu se zeptej, zda rozlišil
+usazené úlomky od nového nárazového prvku a našel poslední záchytnou desku.
+Zkus i menší okno; technický snímek 640×480 nezaručuje stejný lidský dojem.
