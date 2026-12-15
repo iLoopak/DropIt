@@ -105,7 +105,7 @@ namespace DropIt
             TextAt(back,86,0,44,59,18,"Esc",bold,Amber);
 
             inspectorSection=TextAt(sheet,62,634,269,29,18,"",mono,Rust);
-            inspectorName=TextAt(sheet,61,660,269,45,36,"",bold,Navy);
+            inspectorName=TextAt(sheet,61,660,282,45,36,"",bold,Navy);
             inspectorStatus=TextAt(sheet,63,708,269,27,19,"",bold,Rust);
             inspectorDescription=TextAt(sheet,357,641,546,91,25,"",body,Field,TextAnchor.MiddleLeft,true);
 
