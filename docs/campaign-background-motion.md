@@ -37,3 +37,14 @@ not Unity/GPU or native player proof. The actual player should show a moving
 highlight at Mantle/Core while falling, the same fixed pattern when the drop
 stops, and a fresh start to the flow clock after Retry. Never present the Core stamp
 as having won; that remains tied to actual contact and campaign gating.
+
+**Stamp lettering regression.** The optional badges use their unchanged paper
+rectangle and a common ink height; size is capped by the measured actual
+Bangers glyph extents, so “DO PODZEMÍ!” no longer shrinks on its own. Bounds
+reserve both accent and slanted border clearance (including the Czech
+Space Mono fallback). The .NET audit checks 640×480, 1440×900, 1440×600,
+including the longest “TADY TO ŽHNE!” line. A new native run with
+`-campaignProof -campaignPhasePop` additionally writes `-compact.png` at the
+same falling snapshot as each major caption. Check the Garage and Mantle
+words at both sizes, then Core before and after the breakable cap. These PNGs
+are only emitted by the automatic proof, not ordinary play.

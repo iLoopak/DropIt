@@ -8,6 +8,6 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="CampaignBackdropDriftAudit.cs"/>
-    <Compile Include="$(Runtime)Fall.cs;$(Runtime)TowerLayout.cs;$(Runtime)TowerStack.cs;$(Runtime)UpperTower.cs;$(Runtime)ApartmentSockets.cs;$(Runtime)MassPickup.cs;$(Runtime)CampaignPlan.cs;$(Runtime)CampaignFull.cs;$(Runtime)UpperPoolDemand.cs;$(Runtime)RunEconomy.cs;$(Runtime)EconomyFlow.cs;$(Runtime)CampaignBackdropMotion.cs;$(Runtime)TowerSkyMotion.cs"/>
+    <Compile Include="$(Runtime)Fall.cs;$(Runtime)TowerLayout.cs;$(Runtime)TowerStack.cs;$(Runtime)UpperTower.cs;$(Runtime)ApartmentSockets.cs;$(Runtime)MassPickup.cs;$(Runtime)CampaignPlan.cs;$(Runtime)CampaignFull.cs;$(Runtime)UpperPoolDemand.cs;$(Runtime)RunEconomy.cs;$(Runtime)EconomyFlow.cs;$(Runtime)CampaignBackdropMotion.cs;$(Runtime)CampaignStampFit.cs;$(Runtime)TowerSkyMotion.cs"/>
   </ItemGroup>
 </Project>

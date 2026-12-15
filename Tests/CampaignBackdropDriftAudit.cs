@@ -197,6 +197,45 @@ internal static class CheckCampaignBackdrop
         }
     }
 
+    static void StampType()
+    {
+        // Upper bounds from the assets' actual ink + advance (including Í,
+        // Ř, Ě, Ž and Á). Space Mono is the installed Czech fallback face.
+        var captions=new[]{
+            (CampaignPhase.Ground,"PŘÍZEMÍ!",3.01f,1.112f,4.90f),
+            (CampaignPhase.Garage,"DO PODZEMÍ!",4.43f,1.112f,6.74f),
+            (CampaignPhase.Cavern,"JESKYNĚ!",3.11f,1.080f,4.90f),
+            (CampaignPhase.Mantle,"TADY TO ŽHNE!",4.93f,1.051f,7.96f),
+            (CampaignPhase.Core,"JÁDRO!",2.51f,1.112f,3.68f),
+        };
+        foreach(var (w,h) in new[]{(640,480),(1440,900),(1440,600)})
+        {
+            float wPx=w*(CampaignStampFit.BadgeRight-CampaignStampFit.BadgeLeft)*(CampaignStampFit.Right-CampaignStampFit.Left);
+            float hPx=h*(CampaignStampFit.BadgeTop-CampaignStampFit.BadgeBottom)*(CampaignStampFit.Top-CampaignStampFit.Bottom);
+            float scale=MathF.Pow(w/1440f,.6f)*MathF.Pow(h/900f,.4f);
+            var sizes=new List<float>();
+            foreach(var (phase,words,advance,ink,fallback) in captions)
+            {
+                Check(CampaignBackdropMotion.Stamp(phase)==words,"caption changed; remeasure bundled Czech glyphs");
+                float Size(float metricWidth,float metricHeight)=>
+                    CampaignStampFit.Size(wPx/scale,hPx/scale,scale,metricWidth,metricHeight,words.Length)*scale;
+                float size=Size(advance,ink), substitute=Size(fallback,.924f);
+                float guard=2+words.Length*.5f;
+                Check(size*advance+guard<=wPx+.001&&size*ink+2<=hPx+.001,"Bangers ink clipped");
+                Check(substitute*fallback+guard<=wPx+.001&&substitute*.924+2<=hPx+.001&&substitute>=10,
+                    "Czech fallback clipped or unusable at compact size");
+                Check(size>= (h==900?34:h==480?17:23),"undersized Czech milestone at the reference viewport");
+                if(phase==CampaignPhase.Garage)Check(size*ink>= (h==900?36:h==480?19:25),"Garage returned to tiny lettering");
+                sizes.Add(size);
+            }
+            Check(sizes.Max()-sizes.Min()<=scale+.001,"one milestone shrank relative to its neighbors despite unused space");
+            Console.WriteLine($"PASS Czech stamp optical sizes at {w}x{h}: {string.Join(", ",sizes.Select(x=>x.ToString("0.0",System.Globalization.CultureInfo.InvariantCulture)))} px, longest line and fallback fit");
+        }
+        Check(CampaignStampFit.Size(0,20,1,3,1,8)==0&&
+            CampaignStampFit.Size(100,0,1,3,1,8)==0&&
+            CampaignStampFit.Size(100,20,float.NaN,3,1,8)==0,"layout used invalid geometry");
+    }
+
     static void Main()
     {
         var full=CampaignFull.Build(41,Rooms,true,true,true,true);
@@ -206,7 +245,7 @@ internal static class CheckCampaignBackdrop
         Check(CampaignBackdropMotion.Read(null,-2265,2,false,true).Active==CampaignPhase.Tower,"legacy 24 would enter a fake campaign");
         Bounds(full.Campaign);Bounds(micro.Campaign);
         Check(maxGroundMotion<10,"single storey dragged art too fast");
-        Notice(full.Campaign);SafetyRects();
+        Notice(full.Campaign);SafetyRects();StampType();
         double hot=CampaignBackdropMotion.Entry(full.Campaign,CampaignPhase.Mantle)-4;
         var lavaA=CampaignBackdropMotion.Read(full.Campaign,hot,0,false,true,1);
         var lavaB=CampaignBackdropMotion.Read(full.Campaign,hot,0,false,true,3);

@@ -21,6 +21,7 @@ namespace DropIt
                 "noncampaign mode/profile changed in this proof");
 
             var trace=f.Stack;
+            bool compactStamps=Array.IndexOf(Environment.GetCommandLineArgs(),"-campaignPhasePop")>=0;
             var ground=journey.Ground;
             var core=journey.Core;
             Assert((game.CampaignMicro?trace.FloorCount==38:trace.FloorCount==CampaignFull.FloorCount)&&
@@ -117,6 +118,7 @@ namespace DropIt
                         {
                             seenGap=true;
                             Capture(game,"Journey09a-prorazeny-strop-a-zhave-jadro",1440,900);
+                            if(compactStamps)Capture(game,"Journey09a-prorazeny-strop-a-zhave-jadro-compact",640,480);
                         }
                     }
                     int next=f.OpenedCount;
@@ -137,7 +139,9 @@ namespace DropIt
                     if((captured&bit)==0&&f.Depth>Fall.DepthAt(Fall.SlabY(next))-3.2)
                     {
                         captured|=bit;
-                        Capture(game,$"JourneyPhase-{(int)phase:00}-{phase}",1440,900);
+                        string frame=$"JourneyPhase-{(int)phase:00}-{phase}";
+                        Capture(game,frame,1440,900);
+                        if(compactStamps&&CampaignBackdropMotion.Major(phase))Capture(game,frame+"-compact",640,480);
                     }
                 }
                 if(steps%24==0&&f.State==Fall.Phase.Falling)

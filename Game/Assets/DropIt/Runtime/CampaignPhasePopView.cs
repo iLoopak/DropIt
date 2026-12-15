@@ -16,11 +16,10 @@ namespace DropIt
         readonly CanvasGroup opacity;
         readonly RectTransform badge;
         readonly CampaignPhasePopInk margin,slip;
-        readonly Text title;
+        readonly CampaignStampCaption title;
         readonly Font display,regular;
         readonly CampaignPhasePopTiming cue=new();
         CampaignPhase last=CampaignPhase.Tower;
-        Vector2 lastTextSize;
 
         public CampaignPhasePopView(Camera lens,bool reduced)
         {
@@ -35,15 +34,17 @@ namespace DropIt
             var where=(RectTransform)root.transform;
             // Keep the text above the washer and its upcoming weak/brace row,
             // below F1/F2, in the right margin even at 4:3.
-            badge=Part(where,"Jednořádkový otisk",new Vector2(.770f,.735f),new Vector2(.974f,.809f));
+            badge=Part(where,"Jednořádkový otisk",new Vector2(CampaignStampFit.BadgeLeft,CampaignStampFit.BadgeBottom),
+                new Vector2(CampaignStampFit.BadgeRight,CampaignStampFit.BadgeTop));
             opacity=badge.gameObject.AddComponent<CanvasGroup>();opacity.blocksRaycasts=false;opacity.interactable=false;
             slip=Part(badge,"Okrový papírový výsek",Vector2.zero,Vector2.one).gameObject.AddComponent<CampaignPhasePopInk>();
             slip.raycastTarget=false;
-            var words=Part(badge,"Bangers · jmenovka",new Vector2(.074f,.09f),new Vector2(.926f,.94f));
-            title=words.gameObject.AddComponent<Text>();title.raycastTarget=false;
-            title.color=Ink;title.alignment=TextAnchor.MiddleCenter;title.resizeTextForBestFit=false;
-            title.supportRichText=false;title.horizontalOverflow=HorizontalWrapMode.Overflow;
-            title.verticalOverflow=VerticalWrapMode.Truncate;
+            var words=Part(badge,"Bangers · jmenovka",new Vector2(CampaignStampFit.Left,CampaignStampFit.Bottom),
+                new Vector2(CampaignStampFit.Right,CampaignStampFit.Top));
+            title=words.gameObject.AddComponent<CampaignStampCaption>();title.raycastTarget=false;
+            title.color=Ink;title.alignment=TextAnchor.MiddleCenter;title.alignByGeometry=true;
+            title.resizeTextForBestFit=false;title.supportRichText=false;
+            title.horizontalOverflow=HorizontalWrapMode.Overflow;title.verticalOverflow=VerticalWrapMode.Overflow;
             display=Resources.Load<Font>("DropIt/InkHud/Bangers-Regular");
             regular=ReceiptTypography.Bold();
             var ticks=Part(where,"Hrana papíru",new Vector2(.982f,.693f),new Vector2(.998f,.856f));
@@ -72,26 +73,10 @@ namespace DropIt
             if(last!=phase)
             {
                 last=phase;
-                title.text=CampaignBackdropMotion.Stamp(phase);
-                bool hasGlyphs=display;
-                if(hasGlyphs)
-                    foreach(char c in title.text)if(c!=' '&&!display.HasCharacter(c)){hasGlyphs=false;break;}
-                title.font=hasGlyphs?display:regular;
-                lastTextSize=Vector2.zero;
+                title.Show(CampaignBackdropMotion.Stamp(phase),display,regular);
                 slip.color=Tint(phase);
             }
-            var layout=title.rectTransform.rect.size;
-            if(layout.x>4&&layout.y>4&&layout!=lastTextSize)
-            {
-                lastTextSize=layout;
-                var probe=title.GetGenerationSettings(new Vector2(1024,256));
-                probe.fontSize=42;
-                float px=title.cachedTextGeneratorForLayout.GetPreferredWidth(title.text,probe);
-                float width=px/Mathf.Max(.01f,title.pixelsPerUnit);
-                int byWidth=Mathf.FloorToInt(42*(layout.x-4)/Mathf.Max(1,width));
-                int byHeight=Mathf.FloorToInt(layout.y*.65f);
-                title.fontSize=Mathf.Clamp(Mathf.Min(byWidth,byHeight),12,45);
-            }
+            title.Fit();
             var (alpha,slide,pulse)=CampaignPhasePopTiming.Look(age,quiet);
             opacity.alpha=alpha;
             badge.anchoredPosition=new Vector2(10*slide,0);
@@ -102,6 +87,63 @@ namespace DropIt
 
         public void Reset(){cue.Reset();canvas.enabled=false;}
         public void Dispose(){if(canvas)Object.Destroy(canvas.gameObject);}
+    }
+
+    // Measure the actual face at a fixed atlas point size once per caption,
+    // independent of the current canvas DPI or the previous text generator.
+    // A camera-sized render target can relayout after Draw(), so refit there
+    // too. The anchors, pulse and paper dimensions never change.
+    internal sealed class CampaignStampCaption : Text
+    {
+        const int Probe=64;
+        float widthEm,heightEm;
+        public void Show(string value,Font display,Font fallback)
+        {
+            var face=display;
+            if(face)
+                foreach(char c in value)if(c!=' '&&!face.HasCharacter(c)){face=null;break;}
+            if(!face)face=fallback;
+            (widthEm,heightEm)=Measure(face,value,face==display);
+            font=face;text=value;
+            Fit();
+        }
+
+        static (float width,float height) Measure(Font face,string value,bool bangers)
+        {
+            var broad=(value.Length*.72f+.18f,1.18f);
+            if(!face||!face.dynamic)return broad;
+            face.RequestCharactersInTexture(value,Probe,FontStyle.Normal);
+            int pen=0,left=0,right=0,low=0,high=0;
+            foreach(char c in value)
+            {
+                bool measured=face.GetCharacterInfo(c,out var g,Probe,FontStyle.Normal);
+                if(c==' ')
+                {
+                    // A dynamic atlas can skip blank glyph quads. This is
+                    // normal; do not measure an entire word gap as another letter.
+                    pen+=measured&&g.advance>0?g.advance:(bangers?16:40);
+                    continue;
+                }
+                if(!measured)return broad;
+                left=Math.Min(left,pen+g.minX);right=Math.Max(right,pen+g.maxX);
+                low=Math.Min(low,g.minY);high=Math.Max(high,g.maxY);
+                pen+=g.advance;
+            }
+            return right>left&&high>low?((Math.Max(pen,right)-left)/(float)Probe,(high-low)/(float)Probe):broad;
+        }
+
+        public void Fit()
+        {
+            if(!font||text.Length==0)return;
+            var box=rectTransform.rect.size;
+            int candidate=CampaignStampFit.Size(box.x,box.y,pixelsPerUnit,widthEm,heightEm,text.Length);
+            if(candidate>0&&candidate!=fontSize)fontSize=candidate;
+        }
+        protected override void OnRectTransformDimensionsChange()
+        {
+            base.OnRectTransformDimensionsChange();
+            Fit();
+        }
     }
 
     internal sealed class CampaignPhasePopInk : MaskableGraphic
