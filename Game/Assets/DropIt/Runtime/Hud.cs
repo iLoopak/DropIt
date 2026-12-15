@@ -57,8 +57,8 @@ namespace DropIt
         readonly Color brassInk=new Color32(43,27,19,255);
         static readonly Vector2 TL=new Vector2(0,1),TR=Vector2.one,BL=Vector2.zero,BR=new Vector2(1,0);
 
-        public Hud(Camera lens,bool showBoardTools,bool developerMass,bool showUpperGuide,TowerSkyBackdrop skyline=null,bool showFastStart=false,
-            bool inkHud=false,bool reducedMotion=false)
+        public Hud(Camera lens,bool showBoardTools,bool developerMass,bool showUpperGuide,TowerSkyBackdrop skyline=null,
+            bool showFastStart=false,bool inkHud=false,bool reducedMotion=false,bool forkLesson=false)
         {
             cam=lens;
             this.skyline=skyline;
@@ -89,8 +89,8 @@ namespace DropIt
             barInk.color=paper;
             skyline?.Protect(barInk,thin:true);
             aiming=Panel(parent,BL,40,44,295,99);
-            Label(aiming,"Podrž, táhni, pusť.",0,44,292,47,26,paper);
-            Label(aiming,"A / D    posun",1,20,255,31,17,dim);
+            Label(aiming,forkLesson?"Vyber dráhu a pusť.":"Podrž, táhni, pusť.",0,44,292,47,26,paper);
+            Label(aiming,forkLesson?"1 / 2   dvě startovní dráhy":"A / D    posun",1,20,255,31,17,dim);
             Label(aiming,"Mezerník    pustit",1,-6,255,31,17,dim);
             stopped=Panel(parent,BL,40,44,238,140);
             retry=Button(stopped,"Znovu","R",69);
@@ -176,7 +176,7 @@ namespace DropIt
                 badge.gameObject.AddComponent<Image>().color=paper;
                 Label(badge,"DEV · PRŮRAZ",0,0,115,28,13,ink,TextAnchor.MiddleCenter);
             }
-            if(inkHud)DressInk(parent,logo,reducedMotion);
+            if(inkHud)DressInk(parent,logo,reducedMotion,forkLesson);
         }
         RectTransform Panel(RectTransform parent,Vector2 anchor,float x,float y,float width,float height)
         {
@@ -260,10 +260,12 @@ namespace DropIt
             {
                 diagrammed=tower;
                 bool mixed=UpperTower.IsMixed(tower);
-                towerTitle.text=mixed?"ŘEZ · 24 PATER":upperGuide?"ŘEZ VĚŽÍ":
+                var lesson=tower.Fork;
+                towerTitle.text=lesson.Enabled?"ZKUŠEBNÍ ŘEZ":mixed?"ŘEZ · 24 PATER":upperGuide?"ŘEZ VĚŽÍ":
                     tower.Recipe==TowerRecipe.HotelLed?"ŘEZ HOTELEM":"ŘEZ KANCELÁŘEMI";
                 int rows=0;
-                for(int at=0;at<tower.FloorCount&&rows<guideStoreys.Length;at++)
+                int previewCount=lesson.Enabled?lesson.Gate+1:tower.FloorCount;
+                for(int at=0;at<previewCount&&rows<guideStoreys.Length;at++)
                     if(!mixed||at<2||tower[at].Material!=FloorMaterial.Plaster||
                         tower[at].Section!=tower[at-1].Section)guideStoreys[rows++]=at;
                 GuideRows=rows;
@@ -388,7 +390,7 @@ namespace DropIt
             int next=sim.OpenedCount;
             if(next==flightStorey)return;
             flightStorey=next;
-            flightPlace.text=$"Patro {next+1} z {sim.Stack.FloorCount}";
+            flightPlace.text=sim.Stack.Fork.Enabled?$"Zkouška · patro {next+1}":$"Patro {next+1} z {sim.Stack.FloorCount}";
             flightZone.text=ZoneLabel(sim.Stack[next].Section);
         }
 

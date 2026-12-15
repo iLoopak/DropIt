@@ -16,7 +16,7 @@ namespace DropIt
         readonly Text title,stock,note,leftCue,rightCue,leftKey,rightKey;
         readonly Image leftPaint,rightPaint;
         readonly Text[] allText;
-        bool canLeft,canRight;
+        bool canLeft,canRight,picking;
 
         internal SideLoanView(Camera lens)
         {
@@ -71,6 +71,7 @@ namespace DropIt
         bool Over(RectTransform r,Vector2 p)=>r.gameObject.activeInHierarchy&&ScreenBox(r).Contains(p);
         internal bool Consumes(Vector2 p)=>Over(card,p);
         internal int Click(Vector2 p)=>canLeft&&Over(left,p)?-1:canRight&&Over(right,p)?1:0;
+        internal int ClickFork(Vector2 p)=>picking?(Over(left,p)?1:Over(right,p)?2:0):0;
         internal void Dispose(){if(canvas)Object.Destroy(canvas.gameObject);}
 
         string Cue(Fall f,int direction)
@@ -95,17 +96,41 @@ namespace DropIt
 
         internal void Show(Fall f)
         {
+            bool fork=f.Stack?.Fork.Enabled==true;
+            picking=fork&&f.State!=Fall.Phase.Falling;
+            if(picking)
+            {
+                ReceiptUi.Visible(card,true);
+                ReceiptUi.Visible(left,true);ReceiptUi.Visible(right,true);
+                canLeft=canRight=false;
+                card.sizeDelta=new Vector2(Width,135);
+                note.rectTransform.anchoredPosition=new Vector2(12,-100);
+                Set(title,"VYBER START");
+                Set(stock,"");
+                Set(leftKey,"1  Spára");Set(rightKey,"2  Impuls");
+                Set(leftCue,"Bez zásahu");
+                Set(rightCue,"Na zkoušku");
+                Set(note,f.ForkRisk?"Po kruhu použij šipku.":"Přímá cesta, bez zkoušky.");
+                leftPaint.color=f.ForkRisk?Inactive:Brass;
+                rightPaint.color=f.ForkRisk?Brass:Inactive;
+                leftKey.color=leftCue.color=f.ForkRisk?Muted:Ink;
+                rightKey.color=rightCue.color=f.ForkRisk?Ink:Muted;
+                return;
+            }
             var stage=f.SideLoan;
+            Set(title,"PŮJČENÝ IMPULS");
+            Set(leftKey,"← Vlevo");Set(rightKey,"Vpravo →");
             bool ready=stage==Fall.SideLoanPhase.Ready;
             bool spent=stage is Fall.SideLoanPhase.Moving or Fall.SideLoanPhase.Spent;
             ReceiptUi.Visible(card,stage!=Fall.SideLoanPhase.Off&&f.State!=Fall.Phase.Stopped);
             ReceiptUi.Visible(left,ready);ReceiptUi.Visible(right,ready);
             canLeft=f.CanPushSide(-1);canRight=f.CanPushSide(1);
             card.sizeDelta=new Vector2(Width,ready?135:81);
-            var text=ready?"Cíl posunu, ne jistý průraz":spent?"Využito · nová svislice":"Po 2 deskách · šipky, až 25 cm";
+            var text=ready?(fork?"Šipka před výztuhou.":"Cíl posunu, ne jistý průraz"):
+                spent?"Využito · nová svislice":fork?"Kruh nabije jeden posun.":"Po 2 deskách · šipky, až 25 cm";
             var position=new Vector2(12,ready?-100:-39);
             note.rectTransform.anchoredPosition=position;
-            Set(stock,spent?"0×":"1×");
+            Set(stock,spent?"0×":fork&&!ready?"":"1×");
             Set(note,text);
             if(!ready)return;
             Set(leftCue,Cue(f,-1));Set(rightCue,Cue(f,1));

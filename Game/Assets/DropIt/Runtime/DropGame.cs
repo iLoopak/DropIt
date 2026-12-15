@@ -30,9 +30,12 @@ namespace DropIt
         internal bool MixedEconomyProof {get; private set;}
         internal bool SideImpulseProof {get; private set;}
         internal bool SideImpulsePilot {get; private set;}
+        internal bool ForkLessonProof {get; private set;}
+        internal bool ForkLessonPilot {get; private set;}
         internal SideLoanView Loan {get; private set;}
         internal bool FastStartProof {get; private set;}
         internal FastStart Quick {get; private set;}
+        internal ForkTokenView LessonToken {get; private set;}
         internal EconomyMode EconomyAccess {get; private set;}
         internal EconomyPricing EconomyPlan {get; private set;}
         internal EconomyFlow Economy {get; private set;}
@@ -77,11 +80,14 @@ namespace DropIt
             EconomyProof=Has("-economyProof");
             MixedEconomyProof=Has("-economy24Proof");
             SideImpulseProof=Has("-sideImpulseProof");
-            bool loanRequested=Has("-sideImpulsePilot")||SideImpulseProof;
+            bool sideRequested=Has("-sideImpulsePilot")||SideImpulseProof;
+            ForkLessonProof=Has("-sideForkProof");
+            bool forkRequested=Has("-sideForkLesson")||ForkLessonProof;
+            bool loanRequested=sideRequested||forkRequested;
             FastStartProof=Has("-fastStartProof");
             bool fastStartPilot=Has("-fastStartPilot");
             bool fastStartRequested=fastStartPilot||FastStartProof;
-            proof=otherProof||EconomyProof||MixedEconomyProof||SpinVisualProof||SideImpulseProof||FastStartProof;
+            proof=otherProof||EconomyProof||MixedEconomyProof||SpinVisualProof||SideImpulseProof||ForkLessonProof||FastStartProof;
             ShortFixture=Has("-wave06Proof")&&!Has("-legacyProof");
             DeveloperMass=Has("-devInfiniteMass");
             BoardFixture=!DeveloperMass&&(Has("-legacyProof")||Has("-devBoard"));
@@ -102,12 +108,14 @@ namespace DropIt
             // observe the normal Mixed24 profile: they never force a tower.
             UsesMixed=UsesUpper&&!shortTower&&!pilot&&!bands&&!EconomyProof&&(!otherProof||MixedProof)
                 &&UpperTower.CanBuild(Availability,desk,boardDesk,conferenceFixture,bistroFixture,UpperProfile.Mixed24);
-            SideImpulsePilot=loanRequested&&UsesMixed&&!DeveloperMass&&!otherProof&&!EconomyProof&&!SpinVisualProof&&
-                !mixedEconomy&&!pilot&&!bands&&!fastStartRequested;
+            bool loanEligible=UsesMixed&&!DeveloperMass&&!otherProof&&!EconomyProof&&!SpinVisualProof&&
+                !mixedEconomy&&!pilot&&!bands;
+            SideImpulsePilot=sideRequested&&!forkRequested&&loanEligible&&!fastStartRequested;
+            ForkLessonPilot=forkRequested&&!sideRequested&&loanEligible;
             if(FastStartEntry.Allows(fastStartPilot,FastStartProof,
-                otherProof||EconomyProof||MixedEconomyProof||SpinVisualProof||SideImpulseProof,
-                UsesMixed,!UsesMixed||DeveloperMass||BoardFixture||preserveSix||loanRequested||
-                mixedEconomy||pilot||bands||shortTower||spinVisualPilot||reducedMotion||seedArg>=0))
+                otherProof||EconomyProof||MixedEconomyProof||SpinVisualProof||SideImpulseProof||ForkLessonProof,
+                UsesMixed,!UsesMixed||DeveloperMass||BoardFixture||preserveSix||sideRequested||
+                mixedEconomy||pilot||bands||shortTower||spinVisualPilot||reducedMotion||seedArg>=0,forkLesson:forkRequested))
                 Quick=new FastStart();
             InitDeck(entropy,explicitSeed?seed:(uint?)null);
 
@@ -117,8 +125,10 @@ namespace DropIt
             if(TowerSkyMotion.PreferSkyline(UsesUpper,Has("-cobaltBackdrop")))
                 Skyline=TowerSkyBackdrop.Open(lens,inkHud);
             Scene=new Miniature(Sim,this,BoardFixture,spinVisualPilot,reducedMotion);
-            Controls=new Hud(lens,BoardFixture,DeveloperMass,UsesUpper,Skyline,Quick!=null,inkHud,reducedMotion);
-            if(SideImpulsePilot)Loan=new SideLoanView(lens);
+            Controls=new Hud(lens,BoardFixture,DeveloperMass,UsesUpper,Skyline,showFastStart:Quick!=null,
+                inkHud:inkHud,reducedMotion:reducedMotion,forkLesson:ForkLessonPilot);
+            if(SideImpulsePilot||ForkLessonPilot)Loan=new SideLoanView(lens);
+            if(ForkLessonPilot)LessonToken=new ForkTokenView(cream,orange);
             if((pilot?1:0)+(bands?1:0)+(mixedFlat?1:0)+(mixedBands?1:0)>1)
                 Debug.LogWarning("DropIt: choose only one economy pilot; no account was opened.");
             bool blocked=otherProof||DeveloperMass||BoardFixture||preserveSix||seedArg>=0||loanRequested||fastStartRequested||
@@ -177,7 +187,13 @@ namespace DropIt
                 initial=explicitSeed.HasValue?deck.First(explicitSeed.Value):
                     DeveloperMass?deck.Next():deck.First(entropy&1u);
             }
-            Sim.SetStack(initial,DeveloperMass,allowPickup:true,allowSideLoan:SideImpulsePilot);
+            InstallStack(initial);
+        }
+        void InstallStack(TowerStack initial)
+        {
+            if(ForkLessonPilot)initial=ForkLessonProfile.Apply(initial);
+            Sim.SetStack(initial,DeveloperMass,allowPickup:true,allowSideLoan:SideImpulsePilot||ForkLessonPilot);
+            if(ForkLessonPilot)Sim.Aim(initial.Fork.SafeX);
         }
         void Start()
         {
@@ -205,12 +221,13 @@ namespace DropIt
             Controls.Show(Sim,Scene.Shake,rest);
             Controls.ShowFastStart(Sim,Quick);
             Loan?.Show(Sim);
+            LessonToken?.Show(Sim,Scene.VisibleRange.last);
             Wallet?.Show(Sim,Economy);
         }
         internal void Place(double x)
         {
             if(Sim.State==Fall.Phase.Falling||Workshop?.Visible==true)return;
-            Sim.Aim(x);
+            Sim.Aim(ForkLessonPilot?Sim.Stack.Fork.Pick(x):x);
             ResetView();
         }
         internal bool NewLayout()
@@ -218,7 +235,7 @@ namespace DropIt
             if(BoardFixture||Sim.State==Fall.Phase.Falling||Workshop?.Visible==true)return false;
             Quick?.Invalidate();
             if(ShortFixture)Sim.SetLayout(shortDeck.Next(),DeveloperMass);
-            else Sim.SetStack(UsesUpper?upperDeck.Next():deck.Next(),DeveloperMass,allowPickup:true,allowSideLoan:SideImpulsePilot);
+            else InstallStack(UsesUpper?upperDeck.Next():deck.Next());
             ResetView();
             return true;
         }
@@ -251,6 +268,7 @@ namespace DropIt
             Wallet?.Dispose();
             Workshop?.Dispose();
             Loan?.Dispose();
+            LessonToken?.Dispose();
         }
 
         void OnApplicationFocus(bool active)
@@ -297,9 +315,16 @@ namespace DropIt
                     Input.GetKeyDown(KeyCode.F1),Input.GetKeyDown(KeyCode.F2),boardKey,
                     workshop:Workshop!=null&&Input.GetKeyDown(KeyCode.P)?WorkshopCommand.Toggle:WorkshopCommand.None,
                     spinPreview:spinVisualPilot&&Sim.State==Fall.Phase.Aiming&&Input.GetKeyDown(KeyCode.F),
-                    fastStart:Quick!=null&&Input.GetKeyDown(KeyCode.G));
+                    fastStart:Quick!=null&&Input.GetKeyDown(KeyCode.G),
+                    forkLane:ForkLessonPilot?ReadForkInput():0);
             }
             Step(frame);
+        }
+        static int ReadForkInput()
+        {
+            if(Input.GetKeyDown(KeyCode.Alpha1)||Input.GetKeyDown(KeyCode.Keypad1))return 1;
+            if(Input.GetKeyDown(KeyCode.Alpha2)||Input.GetKeyDown(KeyCode.Keypad2))return 2;
+            return 0;
         }
         static WorkshopCommand ReadWorkshopInput()
         {
@@ -316,7 +341,8 @@ namespace DropIt
         }
         internal void InputStep(Vector2 mouse,bool press=false,bool up=false,int dx=0,
             bool space=false,bool retry=false,bool shake=false,bool freeze=false,Fall.BoardPlacement? boardKey=null,
-            bool charge=false,WorkshopCommand workshop=WorkshopCommand.None,bool spinPreview=false,int impulse=0,bool fastStart=false)
+            bool charge=false,WorkshopCommand workshop=WorkshopCommand.None,bool spinPreview=false,int impulse=0,
+            bool fastStart=false,int forkLane=0)
         {
             if(Workshop?.Visible==true)
             {
@@ -342,6 +368,12 @@ namespace DropIt
                 {
                     if(Sim.ArmCharge()&&(!proof||PlayerProof.Capturing))sound.ChargeArmed();
                 }
+                return;
+            }
+            int lane=ForkLessonPilot?(forkLane!=0?forkLane:press?Loan.ClickFork(mouse):0):0;
+            if(lane==1||lane==2)
+            {
+                Place(lane==1?Sim.Stack.Fork.SafeX:Sim.Stack.Fork.RiskyX);
                 return;
             }
             if(press&&Loan?.Consumes(mouse)==true){dragging=false;return;}
@@ -408,10 +440,10 @@ namespace DropIt
             if(spinVisualPilot&&spinPreview&&Sim.State==Fall.Phase.Aiming)
                 Scene.ToggleSpinPreview();
             if(press)dragging=true;
-            if(dragging)Sim.Aim(Scene.PointerX(mouse));
-            else
+            if(!ForkLessonPilot)
             {
-                if(dx!=0) Sim.Aim(Sim.X+dx*4.3*Mathf.Min(.08f,Time.unscaledDeltaTime));
+                if(dragging)Sim.Aim(Scene.PointerX(mouse));
+                else if(dx!=0)Sim.Aim(Sim.X+dx*4.3*Mathf.Min(.08f,Time.unscaledDeltaTime));
             }
             if((dragging && up) || space)Launch(false);
         }
@@ -427,6 +459,7 @@ namespace DropIt
             {
                 bool wasFalling=Sim.State==Fall.Phase.Falling;
                 var oldCharge=Sim.Charge;
+                bool oldLoan=Sim.ForkStock;
                 if(Quick?.Active==true)Sim.TickWithEarlyClock(dt,Quick);
                 else Sim.Tick(dt);
                 if(wasFalling&&Sim.State==Fall.Phase.Stopped)
@@ -434,14 +467,15 @@ namespace DropIt
                     Quick?.Finish(Sim);
                     Economy?.Finish(Sim);
                 }
-                if(oldCharge==Fall.ChargePhase.Ahead&&Sim.Charge==Fall.ChargePhase.Ready&&
-                    (!proof||PlayerProof.Capturing))sound.ChargeFound();
+                if((oldCharge==Fall.ChargePhase.Ahead&&Sim.Charge==Fall.ChargePhase.Ready||
+                    !oldLoan&&Sim.ForkStock)&&(!proof||PlayerProof.Capturing))sound.ChargeFound();
             }
             Scene.Draw(rest,dt);
             Record.Show(Sim,dt);
             Controls.Show(Sim,Scene.Shake,rest);
             Controls.ShowFastStart(Sim,Quick);
             Loan?.Show(Sim);
+            LessonToken?.Show(Sim,Scene.VisibleRange.last);
             Wallet?.Show(Sim,Economy);
         }
     }

@@ -56,6 +56,22 @@ namespace DropIt
         public double OffsetB=>(SlotB-2)*.27;
     }
 
+    // The test rail announces two starting lanes rather than showing a
+    // hidden oracle winning path. These are geometry/socket inputs, not rewards.
+    internal readonly struct ForkLessonPlan
+    {
+        public readonly int Gate,SafeStop,TimedStop,Direction;
+        public readonly double SafeX,RiskyX;
+        public bool Enabled=>Gate>=2;
+        public double WorldY=>Fall.SlabY(Gate)+5;
+        public double SweepY=>WorldY-Fall.BodyHalfHeight;
+        public const double Reach=.15;
+        internal ForkLessonPlan(int gate,int direction,double safe,double risky)
+        {Gate=gate;SafeStop=gate+2;TimedStop=gate+4;Direction=direction;SafeX=safe;RiskyX=risky;}
+        public double Pick(double x)=>Math.Abs(SafeX-x)<=Math.Abs(RiskyX-x)?SafeX:RiskyX;
+        public bool InSocket(double x)=>Enabled&&Math.Abs(x-RiskyX)<=Reach;
+    }
+
     public sealed class TowerStack
     {
         public const int Lanes=5;
@@ -79,6 +95,7 @@ namespace DropIt
         public readonly TowerRecipe Recipe;
         public readonly ulong Fingerprint, SequenceKey, RouteKey;
         public readonly double CertifiedX;
+        internal readonly ForkLessonPlan Fork;
         public int FloorCount=>floors.Length;
         public int LowestAuthoredFloor=>floors.Length-1;
         public FloorModule this[int index]=>floors[index];
@@ -194,15 +211,16 @@ namespace DropIt
 
         internal static TowerStack ComposeForDryRun(uint seed,TowerRecipe recipe,FloorModule[] floors,double certifiedX)
             => Compose(seed,recipe,floors,certifiedX);
-        internal static TowerStack Compose(uint seed,TowerRecipe recipe,FloorModule[] floors,double certifiedX)
+        internal static TowerStack Compose(uint seed,TowerRecipe recipe,FloorModule[] floors,double certifiedX,
+            ForkLessonPlan fork=default)
         {
-            var tower=new TowerStack(seed,recipe,(FloorModule[])floors.Clone(),certifiedX);
+            var tower=new TowerStack(seed,recipe,(FloorModule[])floors.Clone(),certifiedX,fork);
             tower.Validate();
             return tower;
         }
-        TowerStack(uint seed,TowerRecipe recipe,FloorModule[] floors,double certifiedX)
+        TowerStack(uint seed,TowerRecipe recipe,FloorModule[] floors,double certifiedX,ForkLessonPlan fork=default)
         {
-            Seed=seed;Recipe=recipe;this.floors=floors;CertifiedX=certifiedX;
+            Seed=seed;Recipe=recipe;this.floors=floors;CertifiedX=certifiedX;Fork=fork;
             ulong hash=14695981039346656037UL;
             ulong seq=hash;
             ulong Mix(ulong data,ulong n)=>unchecked((data^n)*1099511628211UL);

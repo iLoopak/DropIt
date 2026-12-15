@@ -6,8 +6,8 @@ namespace DropIt
     // a paid event or a replacement for the tower/physics trace.
     internal static class FastStartEntry
     {
-        public static bool Allows(bool pilot,bool proofMode,bool otherProof,bool ordinaryMixed,bool excluded)
-            =>pilot!=proofMode && !otherProof && ordinaryMixed && !excluded;
+        public static bool Allows(bool pilot,bool proofMode,bool otherProof,bool ordinaryMixed,bool excluded,bool forkLesson=false)
+            =>pilot!=proofMode && !otherProof && ordinaryMixed && !excluded && !forkLesson;
     }
 
     internal sealed class FastStart : Fall.IEarlyClock
@@ -49,7 +49,7 @@ namespace DropIt
             a.Open==b.Open&&a.Bypassed==b.Bypassed&&a.Boosted==b.Boosted&&Bits(a.X)==Bits(b.X)&&
             Bits(a.Time)==Bits(b.Time)&&Bits(a.Speed)==Bits(b.Speed)&&Bits(a.Energy)==Bits(b.Energy)&&
             Bits(a.NominalResistance)==Bits(b.NominalResistance)&&Bits(a.Resistance)==Bits(b.Resistance);
-        static bool CleanMode(Fall s)=>s!=null&&UpperTower.IsMixed(s.Stack)&&!s.DeveloperMass&&
+        static bool CleanMode(Fall s)=>s!=null&&UpperTower.IsMixed(s.Stack)&&!s.Stack.Fork.Enabled&&!s.DeveloperMass&&
             s.Board==Fall.BoardPlacement.Off&&!s.Bounced&&s.SideLoan==Fall.SideLoanPhase.Off&&
             s.Charge!=Fall.ChargePhase.Ready&&s.Charge!=Fall.ChargePhase.Armed&&s.Charge!=Fall.ChargePhase.Spent&&
             double.IsFinite(s.AimX)&&Bits(s.AimX)==Bits(s.X);

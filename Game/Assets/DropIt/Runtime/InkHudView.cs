@@ -11,12 +11,14 @@ namespace DropIt
             InkRust=new(144,77,82,255), InkMuted=new(234,216,206,255);
         Font inkDisplay;
         RectTransform inkRouteBack;
-        Text inkMode,inkMaxDepth,inkResultWord,inkResultDepth;
+        Text inkMode,inkMaxDepth,inkResultWord,inkResultDepth,inkAimHint;
         InkHudGraphic inkBurst;
         CanvasGroup inkBurstFade;
         bool inkReduced;
         double inkLastMax=-1,inkLastDepth=-1;
         internal bool InkPilot {get; private set;}
+        internal string InkAimHint=>inkAimHint?inkAimHint.text:"";
+        internal bool InkGuideMaxVisible=>inkMaxDepth&&inkMaxDepth.isActiveAndEnabled;
         internal bool InkMotionActive=>inkBurst&&inkBurst.gameObject.activeSelf;
         internal bool InkGlyphs=>inkDisplay&&"ÁČĎÉĚÍŇÓŘŠŤÚŮÝŽáčďéěíňóřšťúůýž!".ToCharArray().AllGlyphs(inkDisplay);
         internal bool InkBounds(out string why)
@@ -41,7 +43,7 @@ namespace DropIt
 
         // These are replacements for paint and headings, not duplicate hitboxes.
         // Click, drag, HUD data, charge eligibility, tab/modal and receipts keep their owners.
-        void DressInk(RectTransform root,Text logo,bool reduced)
+        void DressInk(RectTransform root,Text logo,bool reduced,bool forkLesson)
         {
             InkPilot=true;inkReduced=reduced;
             inkDisplay=Resources.Load<Font>("DropIt/InkHud/Bangers-Regular");
@@ -76,6 +78,7 @@ namespace DropIt
             inkMaxDepth=Label(towerStrip,"",174,stripHeight-36,76,28,18,InkCyan,TextAnchor.MiddleRight);
             inkMaxDepth.font=ReceiptTypography.Bold();
             StripHudOutline(inkMaxDepth);
+            if(forkLesson)inkMaxDepth.gameObject.SetActive(false);
             for(int i=0;i<towerLabels.Length;i++)
             {
                 towerLabels[i].color=InkMuted;
@@ -108,7 +111,8 @@ namespace DropIt
                 aimNotes[0].text="Pusť ji!";
                 PlaceText(aimNotes[0],13,1,120,41);
                 Display(aimNotes[0],30,InkPaper);
-                aimNotes[1].text="Táhni myší  ·  A / D";
+                inkAimHint=aimNotes[1];
+                aimNotes[1].text=forkLesson?"Dráha 1 / 2 nebo klik":"Táhni myší  ·  A / D";
                 PlaceText(aimNotes[1],1,47,281,34);
                 aimNotes[1].fontSize=19;aimNotes[1].color=InkPaper;
                 aimNotes[2].text="MEZERNÍK";

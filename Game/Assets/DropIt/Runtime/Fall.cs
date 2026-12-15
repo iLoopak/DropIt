@@ -61,9 +61,13 @@ namespace DropIt
         // This records a command, not a held-key input or a new lateral force
         // added to the tower. Sampling this curve never advances vertical time.
         internal const double SideTravel=.25, SideDuration=.28;
-        internal SideLoanPhase SideLoan=>!sideLoan?SideLoanPhase.Off:sideMoved?
+        internal bool ForkStock {get; private set;}
+        internal bool ForkPassed {get; private set;}
+        internal bool ForkRisk=>Stack?.Fork.Enabled==true&&Stack.Fork.Pick(AimX)==Stack.Fork.RiskyX;
+        internal SideLoanPhase SideLoan=>!sideLoan||(!ForkRisk&&Stack?.Fork.Enabled==true)?SideLoanPhase.Off:sideMoved?
             (State==Phase.Falling&&Time<sideStart+SideDuration?SideLoanPhase.Moving:SideLoanPhase.Spent):
-            (State==Phase.Falling&&OpenedCount>=2&&stackFloor<LowestAuthoredFloor?SideLoanPhase.Ready:SideLoanPhase.Ahead);
+            (State==Phase.Falling&&OpenedCount>=2&&stackFloor<LowestAuthoredFloor&&
+                (Stack?.Fork.Enabled!=true||ForkStock)?SideLoanPhase.Ready:SideLoanPhase.Ahead);
         internal double SideDestination(int direction)=>Math.Max(-AimLimit,Math.Min(AimLimit,X+direction*SideTravel));
         internal bool CanPushSide(int direction)=>(direction==-1||direction==1)&&SideLoan==SideLoanPhase.Ready&&
             Math.Abs(SideDestination(direction)-X)>1e-8;
@@ -148,7 +152,7 @@ namespace DropIt
             Stack=stack;Layout=default;DeveloperMass=developerMass;
             ExtendedSupport=allowExtendedSupport&&stack.Recipe==TowerRecipe.MixedResidential;
             sideLoan=allowSideLoan&&!developerMass&&stack.Recipe==TowerRecipe.MixedResidential&&stack.FloorCount==24;
-            sockets=!developerMass&&allowPickup?(ExtendedSupport?stack.Support:stack.LegacySupport):default;
+            sockets=!developerMass&&allowPickup&&!stack.Fork.Enabled?(ExtendedSupport?stack.Support:stack.LegacySupport):default;
             Board=BoardPlacement.Off;
             if(Events.Length<stack.FloorCount*2)Events=new Impact[stack.FloorCount*2];
             if(opened.Length<stack.FloorCount)opened=new bool[stack.FloorCount];
@@ -174,7 +178,7 @@ namespace DropIt
             Charge=Pickup.Enabled?ChargePhase.Ahead:ChargePhase.Off;
             seenSockets=0;
             StopFloor=-1; next=TouchesDesk ? -1 : 0;
-            sideMoved=sweptFixture=false;
+            sideMoved=sweptFixture=ForkStock=ForkPassed=false;
             stackFloor=0; stackFixture=Stack!=null&&Stack[0].TouchesFixture(X);
             Count=OpenedCount=0;Array.Clear(opened,0,opened.Length);
         }
@@ -314,6 +318,13 @@ namespace DropIt
                 bool reached=AdvanceTo(SlabY(bay)+(fixture?Desk:0),ref t);
                 // Observe the actual swept segment. No extra physics step, no
                 // rounding change, and no contact inserted for passing the pickup.
+                var fork=Stack.Fork;
+                if(sideLoan&&fork.Enabled&&!ForkPassed&&bay==fork.Gate&&
+                    before>=fork.SweepY&&Bottom<=fork.SweepY)
+                {
+                    ForkPassed=true;
+                    ForkStock=fork.InSocket(CrossingX(fork.SweepY,before,speed,time));
+                }
                 if(Charge==ChargePhase.Ahead&&OpenedCount>=MassPickup.WarmupSlabs)
                 {
                     if(ExtendedSupport)VisitSupport(bay,before,speed,time);
