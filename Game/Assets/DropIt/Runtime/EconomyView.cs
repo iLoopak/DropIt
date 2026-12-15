@@ -178,17 +178,17 @@ namespace DropIt
             if(!flow.Available)
             {
                 if(core51Public==Core51PublicStatus.NeedsCopy)
-                {heading="Pilot čeká na zkušební účet";a="Původní postup zůstane.";b="Přidej -campaignCore51CopyV1";}
+                {heading="Potvrď zkušební kopii";a="Původní postup zůstane.";b="-campaignCore51CopyV1";}
                 else if(core51Public==Core51PublicStatus.PriceUnavailable)
-                {heading="Pilot finále je vypnutý";a="Ceník playtestu není platný.";}
+                {heading="Pilot finále vypnutý";a="Ceník playtestu není platný.";}
                 else if(Core51Public)
-                {heading="Zkušební účet není dostupný";a="Původní postup se nezměnil.";}
+                {heading="Pilotní účet neotevřen";a="Původní postup zůstal.";}
                 else {heading="Účet není dostupný";a="Změny se neuložily.";}
             }
             else if(importNotice)
             {
-                heading=core51Public==Core51PublicStatus.StartedEmpty?"Zkušební účet: 0 Cr":"Zkušební kopie připravena";
-                a="Původní postup zůstává zvlášť.";
+                heading=core51Public==Core51PublicStatus.StartedEmpty?"Zkušební účet: 0 Cr":"Zkušební kopie hotová";
+                a="Původní postup je zvlášť.";
             }
             else if(guidance)
             {
