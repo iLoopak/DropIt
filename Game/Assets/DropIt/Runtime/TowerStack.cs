@@ -208,7 +208,8 @@ namespace DropIt
         public static bool HasHotel(ulong mask)=>Has(mask,RoomShell.HotelRoom)&&Has(mask,RoomShell.Bistro);
 
         readonly FloorModule[] floors;
-        MassPickup? oldPickup;
+        MassPickup? oldPickup, campaignRaz;
+        internal MassPickup CampaignRaz=>campaignRaz??=MassPickup.ChooseCampaign(this);
         SupportSockets? support;
         internal SupportSockets LegacySupport => new SupportSockets(oldPickup??=MassPickup.Choose(this),default);
         internal SupportSockets Support => Recipe==TowerRecipe.MixedResidential

@@ -348,9 +348,15 @@ namespace DropIt
         void ChargeGuide(Fall sim)
         {
             var state=sim.Charge;
-            bool preview=sim.State==Fall.Phase.Aiming&&sim.Pickup.Enabled;
+            bool preview=sim.State==Fall.Phase.Aiming&&(sim.Pickup.Enabled||sim.CampaignRazPreview);
             pickupPreview.gameObject.SetActive(preview);
-            if(preview)
+            if(preview&&!sim.Pickup.Enabled)
+            {
+                pickupPreviewTitle.text="Ráz · tady bez závaží";
+                pickupPreviewTitle.color=InkPilot?InkDark:paper;
+                pickupPreviewNote.text="Nácvik najdeš v Dílně (P).";
+            }
+            else if(preview)
             {
                 bool mixed=sim.ExtendedSupport;
                 var pick=sim.PickupAt(1).LinesUp(sim.X)?sim.PickupAt(1):sim.Pickup;
@@ -358,7 +364,9 @@ namespace DropIt
                 pickupPreviewTitle.text=!mixed?"Závaží +30 %":onCourse?$"Závaží +30 % · {pick.Storey+1}. patro":
                     sim.PickupCount==2?"Dvě závaží · dvě trasy":"Závaží +30 %";
                 pickupPreviewNote.text=onCourse?(mixed?"E po sebrání, před výztuhou.":"Střed sedí. Po sebrání stiskni E."):
+                    sim.HasCampaignRaz?(sim.X<pick.X?"Závaží je vpravo od startu.":"Závaží je vlevo od startu."):
                     "Srovnej střed s bodem v řezu.";
+                if(sim.HasCampaignRaz)pickupPreviewTitle.text=$"Ráz · {pick.Storey+1}. patro";
                 pickupPreviewTitle.color=InkPilot?InkDark:(onCourse?paper:gold);
             }
             chargeClickable=sim.CanArm;
@@ -370,10 +378,11 @@ namespace DropIt
             chargePaper.color=state==Fall.ChargePhase.Armed?gold:paper;
             if(state==Fall.ChargePhase.Ready)
             {
-                chargeTitle.text=chargeClickable?"Závaží sebráno · E":"Závaží nevyužito";
+                chargeTitle.text=chargeClickable?(sim.HasCampaignRaz?"RÁZ · E TEĎ":"Závaží sebráno · E"):"Závaží nevyužito";
                 chargeNote.text=chargeClickable?
                     sim.ExtendedSupport&&sim.Stack[sim.OpenedCount].Material==FloorMaterial.Braced?
-                    "E teď, před výztuhou.":"Aktivuj teď, nebo si ho nech níž.":"Dno průrazem nezměníš.";
+                    (sim.HasCampaignRaz?"E nebo klik před deskou.":"E teď, před výztuhou."):
+                    "Aktivuj teď, nebo si ho nech níž.":"Dno průrazem nezměníš.";
             }
             else if(state==Fall.ChargePhase.Armed)
             {

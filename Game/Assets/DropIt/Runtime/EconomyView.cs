@@ -44,7 +44,7 @@ namespace DropIt
             if(Core51Public)ReceiptUi.Set(purseLabel,"PILOT FINÁLE / Cr");
         }
 
-        public EconomyView(Camera lens,EconomyPricing pricing,bool campaign=false)
+        public EconomyView(Camera lens,EconomyPricing pricing,bool campaign=false,bool campaignRaz=false)
         {
             var regular=ReceiptTypography.Regular();
             var bold=ReceiptTypography.Bold();
@@ -68,7 +68,7 @@ namespace DropIt
             bar=ReceiptUi.Box(root,ReceiptUi.TopRight,Right,Top,Width,BarHeight,"Zůstatek a dílna");
             ReceiptUi.Paint(bar,Panel);
             ReceiptUi.Paint(ReceiptUi.Box(bar,ReceiptUi.TopLeft,0,0,3,BarHeight,"Dílenská linka"),Brass);
-            string account=campaign?"KAMPAŇ / Cr":pricing switch
+            string account=campaignRaz?"PILOT RÁZ / Cr":campaign?"KAMPAŇ / Cr":pricing switch
             {
                 EconomyPricing.Mixed24FlatV3=>"24P / JEDNOTNĚ",
                 EconomyPricing.Mixed24BandsV3=>"24P / PÁSMA",

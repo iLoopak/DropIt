@@ -6,15 +6,22 @@ namespace DropIt
     internal static class CampaignWalletEntry
     {
         public const string Flag="-campaignWalletPilot";
+        public const string RazFlag="-campaignRazPilot";
+        public static bool WantsRaz(string[] args)=>args!=null&&Array.IndexOf(args,RazFlag)>=0;
+        static bool RazConflicts(string arg)=>arg=="-campaignCore51Pilot"||arg=="-campaignCore51CopyV1"||
+            arg=="-campaignCore51Preview"||arg=="-rewind"||arg=="-replay";
         public static bool Allows(string[] args,bool releaseDesktop,bool realCampaign,bool diagnostics,Fall sim)
         {
             if(args==null||!releaseDesktop||!realCampaign||diagnostics||!CampaignCredits.IsFull(sim))return false;
             if(Array.IndexOf(args,"-campaignSlice")<0)return false; // no implicit tower/seed selection
-            int enabled=0;
+            int enabled=0, raz=0;
+            bool otherRazAuthority=false;
             foreach(string arg in args)
             {
                 if(arg==null)continue;
                 if(arg==Flag){enabled++;continue;}
+                if(arg==RazFlag){raz++;continue;}
+                otherRazAuthority|=RazConflicts(arg);
                 if(arg.StartsWith("-layoutSeed",StringComparison.Ordinal)||
                    arg.StartsWith("-dev",StringComparison.Ordinal)||
                    arg.StartsWith("-economy",StringComparison.Ordinal)||
@@ -23,7 +30,7 @@ namespace DropIt
                    arg=="-sideForkLesson"||arg=="-sideImpulsePilot"||arg=="-belowDeckShowroom"||
                    arg=="-fastStartPilot"||arg=="-spinVisualPilot")return false;
             }
-            return enabled==1;
+            return enabled==1&&raz<=1&&(raz==0||!otherRazAuthority);
         }
     }
 
@@ -59,22 +66,28 @@ namespace DropIt
 
         // Arm immediately after actual Release, inspect the engine once at a
         // genuine stop. No predictive depth, view object, shard or clock helps.
-        public static bool Evidence(Fall sim,out int open,out ulong cabinet)
+        public static bool Evidence(Fall sim,out int open,out ulong cabinet,bool allowRaz=false)
         {
             open=0;cabinet=0;
             if(!IsFull(sim)||sim.State!=Fall.Phase.Stopped||sim.Count<=0||sim.Count>sim.Events.Length)return false;
             var tower=sim.Stack;var map=tower.Campaign;
             if(sim.StopFloor<0||sim.StopFloor>map.Core)return false;
             int physicalOpen=0,touchedFixture=-1;
+            bool verifiedRaz=false;
             ulong cabinets=0;
             double priorTime=0;
             for(int i=0;i<sim.Count;i++)
             {
                 var h=sim.Events[i];
-                if(h.Bypassed||h.Boosted||h.Storey!=physicalOpen||h.Storey>map.Core||
+                if(h.Bypassed||h.Storey!=physicalOpen||h.Storey>map.Core||
                    h.IsCoreTarget!=map.IsCoreTarget(h.Storey)||h.X!=sim.X||!double.IsFinite(h.Time)||h.Time<=priorTime||
                    (!h.IsFixture&&h.Floor!=h.Storey))return false;
                 priorTime=h.Time;
+                if(h.Boosted)
+                {
+                    if(!allowRaz||verifiedRaz||!sim.ProvesCampaignRaz(i))return false;
+                    verifiedRaz=true;
+                }
                 if(h.IsFixture)
                 {
                     if(touchedFixture==physicalOpen||tower[physicalOpen].Fixture==FloorFixture.None)return false;
@@ -97,7 +110,8 @@ namespace DropIt
                     physicalOpen++;
                 }
             }
-            if(sim.Events[sim.Count-1].Open||sim.StopFloor!=physicalOpen||sim.OpenedCount!=physicalOpen)return false;
+            if(sim.Events[sim.Count-1].Open||sim.StopFloor!=physicalOpen||sim.OpenedCount!=physicalOpen||
+                sim.SpentCampaignRaz!=verifiedRaz)return false;
             open=Math.Min(physicalOpen,Terminal); // the new roof cap and the target do not pay
             cabinet=cabinets;
             return true;
@@ -174,13 +188,15 @@ namespace DropIt
     internal sealed class CampaignWallet : ICampaignEconomyFlow
     {
         readonly ICampaignWalletStore store;
+        readonly bool razPilot;
         CampaignWalletState state;
         long serial, running;
         Fall activeBody;
         TowerStack activeStack;
-        public CampaignWallet(ICampaignWalletStore store)
+        bool activeRaz;
+        public CampaignWallet(ICampaignWalletStore store,bool razPilot=false)
         {
-            this.store=store??throw new ArgumentNullException(nameof(store));
+            this.store=store??throw new ArgumentNullException(nameof(store));this.razPilot=razPilot;
             Available=store.TryLoad(out state)&&state.Valid;
             if(!Available)state=default; // report unavailable; never repair or create a blank file
             serial=state.Receipt.Attempt;
@@ -192,19 +208,21 @@ namespace DropIt
         public long Begin(Fall sim)
         {
             if(!Available||running!=0||!CampaignCredits.IsFull(sim)||sim.State!=Fall.Phase.Falling||
+                (sim.HasCampaignRaz&&(!razPilot||!state.VerifiedIntro))||
                 sim.Count!=0||sim.OpenedCount!=0||sim.Time!=0||sim.Depth!=0||serial>=long.MaxValue-2)return 0;
-            activeBody=sim;activeStack=sim.Stack;
+            activeBody=sim;activeStack=sim.Stack;activeRaz=sim.HasCampaignRaz;
             return running=++serial;
         }
         public void Cancel()
-        {running=0;activeBody=null;activeStack=null;}
+        {running=0;activeBody=null;activeStack=null;activeRaz=false;}
         public EconomyFinish Finish(long attempt,Fall sim)
         {
             // Callers carry the serial allocated at actual Release; a late
             // callback from the same Fall instance and same seed is still old.
             if(attempt>0&&attempt==state.Receipt.Attempt)return EconomyFinish.Duplicate;
             if(!Available||attempt==0||attempt!=running||!ReferenceEquals(sim,activeBody)||
-                !ReferenceEquals(sim?.Stack,activeStack)||!CampaignCredits.Evidence(sim,out int open,out ulong cabinet))
+                !ReferenceEquals(sim?.Stack,activeStack)||sim.HasCampaignRaz!=activeRaz||
+                !CampaignCredits.Evidence(sim,out int open,out ulong cabinet,activeRaz))
                 return EconomyFinish.None;
             Cancel();
             return Commit(CampaignCredits.Settle(state,attempt,open,cabinet))?EconomyFinish.Paid:EconomyFinish.Unavailable;

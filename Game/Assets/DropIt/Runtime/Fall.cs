@@ -94,11 +94,47 @@ namespace DropIt
         internal bool PickupVisible(int i)=>sockets.At(i).Enabled&&Charge==ChargePhase.Ahead
             &&State!=Phase.Stopped&&(seenSockets&(1<<i))==0;
         public ChargePhase Charge { get; private set; }
-        public bool CanArm=>State==Phase.Falling&&Charge==ChargePhase.Ready&&stackFloor<LowestAuthoredFloor;
+        MassPickup campaignRaz;
+        double razCrossed=-1,razArmed=-1;
+        int razSpentAt=-1;
+        Impact razImpact;
+        internal bool HasCampaignRaz=>campaignRaz.Enabled;
+        internal bool CampaignRazPreview { get; private set; }
+        internal bool SpentCampaignRaz=>razSpentAt>=0;
+        public bool CanArm=>State==Phase.Falling&&Charge==ChargePhase.Ready&&stackFloor<LowestAuthoredFloor&&
+            (!HasCampaignRaz||(razCrossed>=0&&stackFloor==campaignRaz.Storey));
+        // Called only by the optional campaign wallet route, after a saved
+        // introduction. No forced proof socket can masquerade as this stock.
+        internal bool BindCampaignRaz(bool enabled)
+        {
+            if(!MassPickup.CampaignGeometry(Stack)||DeveloperMass||Board!=BoardPlacement.Off||
+                State==Phase.Stopped||Count!=0||OpenedCount!=0||Time!=0||Depth!=0)return false;
+            CampaignRazPreview=enabled;campaignRaz=enabled?Stack.CampaignRaz:default;
+            ExtendedSupport=campaignRaz.Enabled;
+            sockets=new SupportSockets(campaignRaz,default);seenSockets=0;
+            Charge=HasCampaignRaz?ChargePhase.Ahead:ChargePhase.Off;
+            ResetRazEvidence();
+            return HasCampaignRaz;
+        }
+        void ResetRazEvidence()
+        {razCrossed=razArmed=-1;razSpentAt=-1;razImpact=default;}
+        internal bool ProvesCampaignRaz(int index)
+        {
+            if(index<0||index>=Count||index!=razSpentAt||!HasCampaignRaz||
+                Charge!=ChargePhase.Spent||!ExtendedSupport||PickupCount!=1||
+                razCrossed<=0||razArmed<razCrossed)return false;
+            var h=Events[index];var a=razImpact;
+            return !h.IsFixture&&h.Boosted&&!h.Bypassed&&!h.IsCoreTarget&&
+                h.Floor==campaignRaz.Storey&&h.Storey==campaignRaz.Storey&&campaignRaz.LinesUp(h.X)&&
+                razArmed<h.Time&&a.Time==h.Time&&a.X==h.X&&a.Open==h.Open&&a.Speed==h.Speed&&a.Energy==h.Energy&&
+                a.NominalResistance==h.NominalResistance&&h.NominalResistance==Stack[h.Storey].Resistance(h.X)&&
+                a.Resistance==h.Resistance&&h.Resistance==MassPickup.EffectiveResistance(h.NominalResistance);
+        }
         public bool ArmCharge()
         {
             if(!CanArm)return false;
             Charge=ChargePhase.Armed;
+            if(HasCampaignRaz)razArmed=Time;
             return true;
         }
         public Phase State { get; private set; }
@@ -139,7 +175,7 @@ namespace DropIt
         public bool SetLayout(TowerLayout layout, bool developerMass=false)
         {
             if(State==Phase.Falling)return false;
-            Layout=layout;Stack=null;DeveloperMass=developerMass;sockets=default;
+            Layout=layout;Stack=null;DeveloperMass=developerMass;sockets=default;campaignRaz=default;CampaignRazPreview=false;
             ExtendedSupport=sideLoan=false;
             Board=BoardPlacement.Off;
             Aim(0);
@@ -149,7 +185,7 @@ namespace DropIt
             bool allowSideLoan=false)
         {
             if(stack==null||stack.IsRazShortPractice||State==Phase.Falling)return false;
-            Stack=stack;Layout=default;DeveloperMass=developerMass;
+            Stack=stack;Layout=default;DeveloperMass=developerMass;campaignRaz=default;CampaignRazPreview=false;
             ExtendedSupport=allowExtendedSupport&&stack.Recipe==TowerRecipe.MixedResidential;
             sideLoan=allowSideLoan&&!developerMass&&stack.Recipe==TowerRecipe.MixedResidential&&
                 (stack.FloorCount==24||stack.FloorCount==3&&stack.Fork.IsShort);
@@ -164,6 +200,7 @@ namespace DropIt
         {
             if(practice?.IsRazShortPractice!=true||State==Phase.Falling)return false;
             Stack=practice;Layout=default;DeveloperMass=false;ExtendedSupport=true;sideLoan=false;
+            campaignRaz=default;CampaignRazPreview=false;
             sockets=new SupportSockets(MassPickup.ForRazShortPractice(),default);
             Board=BoardPlacement.Off;
             if(Events.Length<practice.FloorCount*2)Events=new Impact[practice.FloorCount*2];
@@ -180,7 +217,7 @@ namespace DropIt
         }
         internal bool ForcePickupForProof(double x)
         {
-            if(State!=Phase.Aiming||DeveloperMass||Stack==null||Stack.IsRazShortPractice||!double.IsFinite(x)||Math.Abs(x)>AimLimit)return false;
+            if(State!=Phase.Aiming||DeveloperMass||Stack==null||Stack.IsRazShortPractice||HasCampaignRaz||!double.IsFinite(x)||Math.Abs(x)>AimLimit)return false;
             sockets=new SupportSockets(MassPickup.AtProofSocket(x),default);
             seenSockets=0;
             Charge=ChargePhase.Ahead;
@@ -195,7 +232,7 @@ namespace DropIt
             Time=Velocity=remainder=Held=lateral=0; Bottom=Start;
             Bounced=false;
             Charge=Pickup.Enabled?ChargePhase.Ahead:ChargePhase.Off;
-            seenSockets=0;
+            seenSockets=0;ResetRazEvidence();
             StopFloor=-1; next=TouchesDesk ? -1 : 0;
             sideMoved=sweptFixture=ForkStock=ForkPassed=false;
             stackFloor=0; stackFixture=Stack!=null&&Stack[0].TouchesFixture(X);
@@ -331,6 +368,7 @@ namespace DropIt
                 seenSockets|=bit;
                 if(!socket.LinesUp(CrossingX(socket.SweepY,before,speed,time)))continue;
                 Charge=ChargePhase.Ready;
+                if(HasCampaignRaz)razCrossed=Math.Min(Time,time+TimeToFall(before-socket.SweepY,speed));
                 return;
             }
             if(seenSockets==(1<<sockets.Count)-1)Charge=ChargePhase.Missed;
@@ -369,6 +407,7 @@ namespace DropIt
                 double resistance=fixture?module.FixtureResistance:module.Resistance(X);
                 var contact=new Impact(fixture?-1:bay,X,Time,Velocity,resistance,
                     DeveloperMass&&bay<Stack.LowestAuthoredFloor,bay,charge,core);
+                if(charge&&HasCampaignRaz){razSpentAt=Count;razImpact=contact;}
                 Events[Count++]=contact;
                 if(contact.Open&&bay<Stack.LowestAuthoredFloor)
                 {

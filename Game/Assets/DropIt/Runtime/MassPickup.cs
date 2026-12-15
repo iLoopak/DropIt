@@ -95,6 +95,71 @@ namespace DropIt
             return new SupportSockets(first,second);
         }
 
+        internal const int CampaignLastGate=32, CampaignMaxGain=17;
+        internal const double CampaignWideHalfWidth=.24, CampaignMinHalfWidth=.13;
+        internal static bool CampaignGeometry(TowerStack tower)
+            =>tower?.Recipe==TowerRecipe.CampaignSlice&&tower.Campaign?.DetachedCore==true&&
+              tower.Campaign.FirstBraced==WarmupSlabs&&tower.Campaign.IsUpper(CampaignLastGate+CampaignMaxGain);
+        internal static MassPickup ChooseCampaign(TowerStack tower)
+        {
+            if(!CampaignGeometry(tower))return default;
+            var bounds=Boundaries(tower,CampaignLastGate+CampaignMaxGain+1,actualShift:true);
+            // Use existing bearings, no geometry change/reroll. Offer only a
+            // line that really stops at this gate without E in the whole slot
+            // and cannot bypass more than the next local stretch if charged.
+            for(int gate=WarmupSlabs;gate<=CampaignLastGate;gate++)
+            {
+                if(tower[gate].Material!=FloorMaterial.Braced)continue;
+                int cap=gate+CampaignMaxGain+1;
+                // The first authored gate gets the familiar 48 cm slot only.
+                // A later seam edge can be narrower, never below 26 cm.
+                var wide=TryCampaignGate(tower,gate,cap,CampaignWideHalfWidth,bounds);
+                if(wide.Enabled)return wide;
+                if(gate>WarmupSlabs)
+                {
+                    var small=TryCampaignGate(tower,gate,cap,CampaignMinHalfWidth,bounds);
+                    if(small.Enabled)return small;
+                }
+            }
+            return default;
+        }
+
+        static MassPickup TryCampaignGate(TowerStack tower,int gate,int cap,double half,List<double> bounds)
+        {
+            int bestMax=int.MaxValue, bestMin=0;
+            const int slots=115;
+            int from=(int)((SupportSockets.Salt(tower.Seed)^unchecked((uint)gate*0x85ebca6bu))%slots);
+            MassPickup winner=default;
+            for(int i=0;i<slots;i++)
+            {
+                double x=-2.85+.05*((i+from)%slots);
+                double lo=x-half,hi=x+half,previous=lo;
+                if(lo< -Fall.AimLimit||hi>Fall.AimLimit)continue;
+                int smallest=int.MaxValue,largest=0;
+                bool Helps(double at)
+                {
+                    if(Forecast(tower,at,-1,gate+1)!=gate)return false;
+                    int stop=Forecast(tower,at,gate,cap);
+                    if(stop<=gate||stop>=cap)return false;
+                    int gain=stop-gate;
+                    smallest=Math.Min(smallest,gain);largest=Math.Max(largest,gain);
+                    return true;
+                }
+                if(!Helps(lo)||!Helps(hi))continue;
+                bool useful=true;
+                foreach(double edge in bounds)
+                {
+                    if(edge<=lo||edge>=hi)continue;
+                    if(!Helps((previous+edge)*.5)||!Helps(edge)){useful=false;break;}
+                    previous=edge;
+                }
+                if(!useful||!Helps((previous+hi)*.5)||largest>bestMax||largest==bestMax&&smallest<=bestMin)continue;
+                bestMax=largest;bestMin=smallest;
+                winner=new MassPickup(x,gate,gate,half);
+            }
+            return winner;
+        }
+
         static MassPickup AtGate(TowerStack tower,int storey,uint entropy,List<double> edges,MassPickup other)
         {
             const int candidates=55;
@@ -135,12 +200,12 @@ namespace DropIt
             return best;
         }
 
-        static List<double> Boundaries(TowerStack tower)
+        static List<double> Boundaries(TowerStack tower,int until=int.MaxValue,bool actualShift=false)
         {
             // The profile is piecewise constant between fixture, seam and
             // bearing boundaries. Check the whole 40 cm window, not a pixel.
             var edges=new List<double>();
-            for(int i=0;i<tower.FloorCount;i++)
+            for(int i=0;i<Math.Min(tower.FloorCount,until);i++)
             {
                 var f=tower[i];
                 if(f.Fixture!=FloorFixture.None)
@@ -152,8 +217,8 @@ namespace DropIt
                 for(int lane=0;lane<TowerStack.Lanes;lane++)
                     if(f.HasWeakLane(lane))
                     {
-                        edges.Add(TowerStack.LaneX(lane)-TowerStack.SeamHalfWidth);
-                        edges.Add(TowerStack.LaneX(lane)+TowerStack.SeamHalfWidth);
+                        double x=actualShift?f.WeakX(lane):TowerStack.LaneX(lane);
+                        edges.Add(x-TowerStack.SeamHalfWidth);edges.Add(x+TowerStack.SeamHalfWidth);
                     }
             }
             edges.Sort();
@@ -168,10 +233,11 @@ namespace DropIt
 
         // Separate simulation-time-free check which starts from the same capped
         // energy budget, solely to place a pickup in interesting authored lanes.
-        internal static int Forecast(TowerStack tower,double x,int armAt)
+        internal static int Forecast(TowerStack tower,double x,int armAt,int stopBefore=int.MaxValue)
         {
             double e=0,from=Fall.Start;
-            for(int i=0;i<tower.FloorCount;i++)
+            int until=Math.Min(tower.FloorCount,stopBefore);
+            for(int i=0;i<until;i++)
             {
                 var f=tower[i];
                 double y=Fall.SlabY(i);
@@ -188,7 +254,7 @@ namespace DropIt
                 if(e+1e-8<r)return i;
                 e=Math.Max(0,e-r);from=y;
             }
-            return tower.LowestAuthoredFloor;
+            return Math.Min(until,tower.LowestAuthoredFloor);
         }
     }
 

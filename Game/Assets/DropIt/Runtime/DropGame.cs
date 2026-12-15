@@ -69,7 +69,7 @@ namespace DropIt
         TowerDeck shortDeck;
         StackDeck deck;
         UpperDeck upperDeck;
-        bool dragging, proof, reducedMotion, spinVisualPilot;
+        bool dragging, proof, reducedMotion, spinVisualPilot, campaignRazPilot;
         double rest;
         int contacts;
         internal int Contacts=>contacts;
@@ -216,13 +216,14 @@ namespace DropIt
                     ()=>Resources.Load<TextAsset>(Core51PublicEntry.Resource)?.text,()=>Application.persistentDataPath);
                 core51=publicCore.Pilot??Core51Policy.Open(args,desktop,CampaignPilot,campaignDiagnostic||proof,Sim,
                     ()=>Resources.Load<TextAsset>(Core51Policy.Resource)?.text,Core51OfflineRoot.Authorized);
+                campaignRazPilot=CampaignWalletEntry.WantsRaz(args);
                 ICampaignEconomyFlow authority=(ICampaignEconomyFlow)core51??new CampaignWallet(
-                    new CampaignWalletFile(Application.persistentDataPath));
+                    new CampaignWalletFile(Application.persistentDataPath,campaignRazPilot),campaignRazPilot);
                 Economy=new EconomyFlow(authority);
-                Wallet=new EconomyView(lens,EconomyPlan,campaign:true);
+                Wallet=new EconomyView(lens,EconomyPlan,campaign:true,campaignRaz:campaignRazPilot);
                 Wallet.SetCore51Public(publicCore.Status);
                 tryWorkshopFork=Has("-campaignWorkshopPractice");
-                tryWorkshopRaz=Has("-campaignRazPractice");
+                tryWorkshopRaz=Has("-campaignRazPractice")||campaignRazPilot;
             }
             // Neither account nor a shorter tower writes the regular depth record.
             Record=new DepthMark(lens,wantsCampaignWallet||proof||pilot||bands||mixedEconomy||seedArg>=0||preserveSix||shortTower||loanRequested,
@@ -239,6 +240,7 @@ namespace DropIt
             if(BoardFixture)Sim.Rebounded+=OnBounce;
             Sim.HitPause=!Has("-noFreeze");
             Scene.Shake=!Has("-noShake");
+            BindCampaignRaz();
             ResetView();
             if((Has("-inkSplashPilot")||CampaignPilot&&!DeveloperMass&&!CampaignMicro)&&!splashClaimed&&!proof&&
                 !Application.isBatchMode&&UsesUpper&&Scene.WorkshopFocusVisible)
@@ -314,6 +316,11 @@ namespace DropIt
             if(ForkLessonPilot)initial=ForkLessonProfile.ThreeFloors(initial);
             Sim.SetStack(initial,DeveloperMass,allowPickup:!CampaignPilot,allowSideLoan:SideImpulsePilot||ForkLessonPilot);
             if(ForkLessonPilot)Sim.Aim(initial.Fork.SafeX);
+            BindCampaignRaz();
+        }
+        void BindCampaignRaz()
+        {
+            if(campaignRazPilot)Sim.BindCampaignRaz(Economy?.CanCampaignPractice==true);
         }
         void Start()
         {
@@ -359,6 +366,7 @@ namespace DropIt
         {
             if(PresentationBlocks||Sim.State==Fall.Phase.Falling||Workshop?.Visible==true)return;
             Sim.Aim(ForkLessonPilot?Sim.Stack.Fork.Pick(x):x);
+            BindCampaignRaz();
             ResetView();
         }
         internal bool NewLayout()
@@ -383,6 +391,7 @@ namespace DropIt
             if(PresentationBlocks||Workshop?.Visible==true||(quick&&(Quick==null||Quick.Ready(Sim)==0))||
                 !(repeat?Sim.Retry():Sim.Release()))return;
             if(spinVisualPilot&&!repeat)Scene.SpinRelease();
+            BindCampaignRaz();
             ResetView(preserveSpin:spinVisualPilot&&!repeat);
             Quick?.Begin(Sim,quick);
             Economy?.Begin(Sim);
