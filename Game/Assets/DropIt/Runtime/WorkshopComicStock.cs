@@ -7,7 +7,7 @@ namespace DropIt
     // generous hitboxes in the host; this layer never handles pointer input.
     internal sealed class WorkshopComicStock : MaskableGraphic
     {
-        internal enum Form { Map, Socket, Lane, Stamp, Roll, Ledger, Symbol }
+        internal enum Form { Map, Socket, Lane, Stamp, Roll, Ledger, Inspector, Symbol }
         internal static readonly Color32 Ink=new(29,25,76,255), Blue=new(45,47,160,255),
             BlueLight=new(66,63,171,255), Cream=new(255,241,211,255), Paper=new(238,212,171,255),
             Ochre=new(228,162,80,255), Gold=new(255,208,119,255), Rust=new(145,62,54,255),
@@ -125,6 +125,14 @@ namespace DropIt
                     Line(1.65f,Ink,.891f,.262f,.919f,.203f,.944f,.290f,.935f,.781f,.920f,.841f,.895f,.804f);
                     Line(1.6f,Rust,.092f,.318f,.218f,.307f);
                     Line(1.25f,Rust,.088f,.659f,.194f,.673f);
+                    break;
+                case Form.Inspector:
+                    // A long ticket must not magnify the bevel across all
+                    // 1124 units and pass under its title at 1440 or 640.
+                    Shape(Rust,.022f,.033f,.999f,.033f,.986f,.928f,0,.928f);
+                    Shape(Ink,.018f,.012f,1,.012f,.980f,.933f,0,.933f);
+                    Shape(Cream,.018f,0,.991f,0,.973f,.887f,.003f,.887f);
+                    Shape(Coral,.970f,.070f,.986f,.070f,.975f,.823f,.958f,.823f);
                     break;
                 case Form.Ledger:
                     Shape(Ink,.045f,.049f,1,.049f,.964f,1,0,1);

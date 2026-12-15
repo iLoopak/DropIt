@@ -74,7 +74,7 @@ namespace DropIt
             if(!comic)comic=bold;
             treeFrame=Panel(sheet,0,0,W,H,"Dílna · jedna rozložená mapa");
             ComicAt(treeFrame,WorkshopComicStock.Form.Map);
-            ComicTitle(treeFrame,41,26,318,108,104,"DÍLNA!",WorkshopComicStock.Cream,WorkshopComicStock.Rust,3.8f);
+            ComicTitle(treeFrame,41,34,318,104,99,"DÍLNA!",WorkshopComicStock.Cream,WorkshopComicStock.Rust,3.8f);
             TextAt(treeFrame,379,17,328,30,18,"DROP IT / SERVISNÍ VÝKRES",mono,WorkshopComicStock.Gold);
             TextAt(treeFrame,378,62,317,44,25,$"{WorkshopSkillCatalog.BranchCount} VĚTVÍ / {WorkshopDagChart.Count} DÍLŮ",bold,WorkshopComicStock.Cream);
 
@@ -123,10 +123,10 @@ namespace DropIt
             }
 
             var slip=Panel(treeFrame,43,647,1124,142,"Popis na stejném výkresu");
-            ComicAt(slip,WorkshopComicStock.Form.Ledger);
-            treeLane=TextAt(slip,22,10,363,28,21,"",bold,WorkshopComicStock.Rust);
-            treeLabel=ComicTitle(slip,20,37,390,59,48,"",WorkshopComicStock.Ink,WorkshopComicStock.Ochre);
-            treeState=TextAt(slip,22,90,401,30,20,"",bold,WorkshopComicStock.Ink);
+            ComicAt(slip,WorkshopComicStock.Form.Inspector);
+            treeLane=TextAt(slip,34,10,362,28,21,"",bold,WorkshopComicStock.Rust);
+            treeLabel=ComicTitle(slip,32,37,384,59,48,"",WorkshopComicStock.Ink,WorkshopComicStock.Ochre);
+            treeState=TextAt(slip,33,90,392,30,20,"",bold,WorkshopComicStock.Ink);
             treeCopy=TextAt(slip,415,12,667,75,26,"",body,WorkshopComicStock.Ink,TextAnchor.UpperLeft,true);
             treeInstruction=TextAt(slip,415,92,323,29,20,"",bold,WorkshopComicStock.Rust);
             treeNeeds=TextAt(slip,755,88,315,34,19,"",body,WorkshopComicStock.Ink,TextAnchor.UpperLeft,true);

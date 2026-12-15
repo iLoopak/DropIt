@@ -61,6 +61,19 @@ namespace DropIt
                 Assert(game.LastCore==null&&f.StopFloor<ground&&!game.Ending.Blocking,
                     "upper failure fabricated a core result");
                 Capture(game,"Journey01-fair-shallow-stop",640,480);
+                var stoppedWorkshop=game.Workshop;
+                Assert(stoppedWorkshop.TreeEntryVisible,"stopped result hides the existing workshop access");
+                game.InputStep(Vector2.zero,workshop:WorkshopCommand.Toggle);
+                Canvas.ForceUpdateCanvases();
+                Assert(stoppedWorkshop.Visible&&stoppedWorkshop.VisibleTreeNodeCount==50&&!stoppedWorkshop.CanBuy&&
+                    stoppedWorkshop.Fits(out _),"P from an actual stop did not open the same safe, readable full map");
+                game.InputStep(Vector2.zero,retry:true,space:true); // stay on result under the modal
+                EconomySame(f,miss,depth,time);
+                Capture(game,"Workshop03-from-actual-stopped-result",640,480);
+                game.InputStep(Vector2.zero,workshop:WorkshopCommand.Back);
+                Assert(!stoppedWorkshop.Visible&&stoppedWorkshop.TreeEntryVisible,"Back did not restore the original result");
+                EconomySame(f,miss,depth,time);
+                Debug.Log("DROPIT WORKSHOP: reopened from actual stopped result, input fenced and result unchanged");
                 game.InputStep(Vector2.zero,retry:true);
                 FinishShallow(30);
                 EconomySame(f,miss,depth,time);
