@@ -151,7 +151,8 @@ namespace DropIt
             if(available&&profile.Risk&&profile.Receipt.Attempt>0)now|=WorkshopReached.FirstBraced;
             if(available&&flow?.IsCampaignWallet==true&&profile.Catch)now|=WorkshopReached.Ground;
             return new WorkshopTreeContext(profile,available,flow?.CanBuy==true,
-                practiceOffer&&flow?.CanCampaignPractice==true,now,campaignPractice:flow?.IsCampaignWallet==true);
+                practiceOffer&&flow?.CanCampaignPractice==true,now,campaignPractice:flow?.IsCampaignWallet==true,
+                razTrial:practiceRazOffer&&flow?.CanCampaignPractice==true);
         }
         void DrawSkillTree(EconomyFlow flow,bool bought)
         {
@@ -220,6 +221,16 @@ namespace DropIt
                     status="ZKOUŠKA · TŘI PATRA";
                     direction=practiceResult==ForkPracticeResult.None?"Enter / klik: zkusit":
                         ForkPracticeFeedback.Copy(practiceResult).Outcome;
+                }
+            }
+            if(point.Id=="strike.coupler"&&pinned)
+            {
+                if(practiceRazUnavailable)extra="Zkoušku tady nelze otevřít.";
+                if(canTry)
+                {
+                    status="RÁZ · TŘI PATRA";
+                    SetSized(treeCopy,"Vyzkoušej nalezené závaží. Spojku zatím nekupuješ.",26,22);
+                    direction=practiceRazResult==RazPracticeOutcome.None?"Enter / klik: zkusit":RazResultCopy(practiceRazResult);
                 }
             }
             SetSized(treeState,status,20,17);

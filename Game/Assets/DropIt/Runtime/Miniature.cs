@@ -88,6 +88,7 @@ namespace DropIt
             if(!isolatedPractice)return;
             sim.Contact-=Hit;
             DisposePractice();
+            MassView?.DisposePractice();
             cord.Dispose();
         }
         readonly bool isolatedPractice;
@@ -177,7 +178,8 @@ namespace DropIt
             clamp=PathRibbon.Create("Travelling clip",assets.orange,.135f);
             contact=new SoftFootprint();
             if(boardFixture)Board=new BounceBoardView(sim,assets);
-            if(sim.Stack!=null&&!sim.DeveloperMass&&!isolatedPractice)MassView=new MassChargeView(sim,assets);
+            if(sim.Stack!=null&&!sim.DeveloperMass&&(!isolatedPractice||sim.Stack.IsRazShortPractice))
+                MassView=new MassChargeView(sim,assets,reducedMotion:isolatedPractice&&reducedMotion);
             sim.Contact+=Hit;
         }
         void Refit(TowerStack tower)
@@ -397,7 +399,7 @@ namespace DropIt
                 // Start on a broader cutaway; the full stack is also visible
                 // as a schematic, so low choices are not blind.
                 size=10.72f;
-                centre=sim.Stack.Fork.IsShort?-2.02f:-.62f;
+                centre=sim.Stack.Fork.IsShort||sim.Stack.IsRazShortPractice?-2.02f:-.62f;
             }
             float sh=Shake?Mathf.Sin(age*88)*Mathf.Exp(-age*18):0;
             if(stopped)sh*=.65f;

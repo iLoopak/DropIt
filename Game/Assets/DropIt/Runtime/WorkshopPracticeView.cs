@@ -11,6 +11,8 @@ namespace DropIt
     internal sealed class WorkshopPracticeView : IDisposable
     {
         readonly WorkshopForkSession session;
+        readonly RazPracticeSession raz;
+        Fall Body=>session?.Sim??raz.Sim;
         readonly int layer;
         Scene world;
         GameObject stageRoot;
@@ -21,10 +23,14 @@ namespace DropIt
         ForkTokenView token;
         RenderTexture target;
         bool disposed;
-        internal bool Active=>session.Active;
+        internal bool Active=>session?.Active??raz.Active;
+        internal bool IsRaz=>raz!=null;
         internal RenderTexture Texture=>target;
-        internal Fall.Phase Phase=>session.Sim.State;
-        internal ForkPracticeResult Outcome=>session.Outcome;
+        internal Fall.Phase Phase=>Body.State;
+        internal ForkPracticeResult Outcome=>session?.Outcome??ForkPracticeResult.None;
+        internal RazPracticeOutcome RazOutcome=>raz?.Outcome??RazPracticeOutcome.None;
+        internal bool RazReady=>raz?.Ready==true;
+        internal bool ComparingSeam=>raz!=null&&raz.Sim.AimX==raz.Sim.Stack.CertifiedX;
 
         internal static int FreeLayer()
         {
@@ -45,11 +51,12 @@ namespace DropIt
         {
             if(layer<24||layer>30||!host.lens)throw new ArgumentException("No isolated practice camera layer.");
             this.layer=layer;hostLens=host.lens;
-            session=new WorkshopForkSession(plan);
+            if(plan?.IsRazShortPractice==true)raz=new RazPracticeSession(plan);
+            else session=new WorkshopForkSession(plan);
             var active=SceneManager.GetActiveScene();
             try
             {
-                world=SceneManager.CreateScene("DropIt.WorkshopFork."+host.GetInstanceID(),
+                world=SceneManager.CreateScene((IsRaz?"DropIt.WorkshopRaz.":"DropIt.WorkshopFork.")+host.GetInstanceID(),
                     new CreateSceneParameters(LocalPhysicsMode.Physics3D));
                 if(!SceneManager.SetActiveScene(world))throw new InvalidOperationException("Practice scene couldn't open.");
                 stageRoot=new GameObject("Workshop practice · transient island");
@@ -66,9 +73,12 @@ namespace DropIt
                 // A separate render target also keeps all practice HUD layers
                 // and world pieces out of the game's ordinary receipt view.
                 SetSize();
-                stage=new Miniature(session.Sim,host,false,reducedMotion:reducedMotion,practiceLens:viewLens){Shake=!reducedMotion};
-                loan=new SideLoanView(viewLens,lesson:true);
-                token=new ForkTokenView(host.cream,host.orange,reducedMotion);
+                stage=new Miniature(Body,host,false,reducedMotion:reducedMotion,practiceLens:viewLens){Shake=!reducedMotion};
+                if(!IsRaz)
+                {
+                    loan=new SideLoanView(viewLens,lesson:true);
+                    token=new ForkTokenView(host.cream,host.orange,reducedMotion);
+                }
                 stage.Reset();
                 foreach(var root in world.GetRootGameObjects())
                     if(root!=stageRoot)root.transform.SetParent(stageRoot.transform,true);
@@ -111,7 +121,7 @@ namespace DropIt
         }
         internal bool Open()
         {
-            if(disposed||!session.Open())return false;
+            if(disposed||!(session?.Open()??raz.Open()))return false;
             SetSize();
             ResetPresentation();
             // Only the newly reserved drill layer is excluded from the
@@ -126,7 +136,7 @@ namespace DropIt
         }
         internal void Input(Vector2 mouse,bool press,int lane,int impulse,bool release,bool retry)
         {
-            if(!Active)return;
+            if(!Active||IsRaz)return;
             var point=new Vector2(mouse.x*target.width/Mathf.Max(1,Screen.width),
                 mouse.y*target.height/Mathf.Max(1,Screen.height));
             if(Phase==Fall.Phase.Falling)
@@ -148,21 +158,44 @@ namespace DropIt
             }
             Draw(0);
         }
+        internal void InputRaz(bool release,bool activate,int lane)
+        {
+            if(!Active||!IsRaz)return;
+            if(Phase==Fall.Phase.Falling)
+            {
+                if(activate)raz.PressE();
+            }
+            else if(Phase==Fall.Phase.Stopped&&lane is (1 or 2))
+            {
+                if(raz.SelectComparisonSeam(lane==2))ResetPresentation();
+            }
+            else if(release&&raz.Start())
+            {
+                ResetPresentation();
+                stage.BeginAttempt();
+            }
+            Draw(0);
+        }
         void ResetPresentation()
         {
-            stage.Reset();loan.ResetPractice();token.Reset();
+            stage.Reset();loan?.ResetPractice();token?.Reset();
             AssignLayer();
         }
         void Draw(double dt)
         {
-            stage.Draw(session.Rest,dt);
-            loan.Show(session.Sim);
-            token.Show(session.Sim,stage.VisibleRange.last,stage.WasherWorkshopFocus,dt);
+            stage.Draw(session?.Rest??raz.Rest,dt);
+            loan?.Show(Body);
+            token?.Show(Body,stage.VisibleRange.last,stage.WasherWorkshopFocus,dt);
         }
-        internal bool Step(double dt)
+        internal bool Step(double dt,bool focused=true)
         {
             if(!Active||!double.IsFinite(dt)||dt<0)return false;
             SetSize();
+            if(IsRaz)
+            {
+                raz.Step(dt,focused);Draw(dt);
+                return false; // allow A/B and compare until returning on purpose
+            }
             bool hadStock=session.Sim.ForkStock;
             session.Step(dt);
             if(!hadStock&&session.Sim.ForkStock)token.Collect();
@@ -177,6 +210,7 @@ namespace DropIt
                 hostMaskHeld=false;
                 if(hostLens&&hostHadLayer)hostLens.cullingMask|=1<<layer;
             }
+            if(raz!=null){raz.Leave(showResult);return ForkPracticeResult.None;}
             return session.Leave(showResult);
         }
         public void Dispose()

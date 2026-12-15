@@ -148,7 +148,7 @@ namespace DropIt
         public bool SetStack(TowerStack stack,bool developerMass=false,bool allowPickup=false,bool allowExtendedSupport=true,
             bool allowSideLoan=false)
         {
-            if(stack==null||State==Phase.Falling)return false;
+            if(stack==null||stack.IsRazShortPractice||State==Phase.Falling)return false;
             Stack=stack;Layout=default;DeveloperMass=developerMass;
             ExtendedSupport=allowExtendedSupport&&stack.Recipe==TowerRecipe.MixedResidential;
             sideLoan=allowSideLoan&&!developerMass&&stack.Recipe==TowerRecipe.MixedResidential&&
@@ -160,9 +160,27 @@ namespace DropIt
             Aim(0);
             return true;
         }
+        internal bool SetRazShortPractice(TowerStack practice)
+        {
+            if(practice?.IsRazShortPractice!=true||State==Phase.Falling)return false;
+            Stack=practice;Layout=default;DeveloperMass=false;ExtendedSupport=true;sideLoan=false;
+            sockets=new SupportSockets(MassPickup.ForRazShortPractice(),default);
+            Board=BoardPlacement.Off;
+            if(Events.Length<practice.FloorCount*2)Events=new Impact[practice.FloorCount*2];
+            if(opened.Length<practice.FloorCount)opened=new bool[practice.FloorCount];
+            Aim(0);
+            return true;
+        }
+        internal bool ResetRazShortPractice()
+        {
+            if(Stack?.IsRazShortPractice!=true||DeveloperMass)return false;
+            State=Phase.Aiming;
+            Aim(0);
+            return true;
+        }
         internal bool ForcePickupForProof(double x)
         {
-            if(State!=Phase.Aiming||DeveloperMass||Stack==null||!double.IsFinite(x)||Math.Abs(x)>AimLimit)return false;
+            if(State!=Phase.Aiming||DeveloperMass||Stack==null||Stack.IsRazShortPractice||!double.IsFinite(x)||Math.Abs(x)>AimLimit)return false;
             sockets=new SupportSockets(MassPickup.AtProofSocket(x),default);
             seenSockets=0;
             Charge=ChargePhase.Ahead;
@@ -338,7 +356,7 @@ namespace DropIt
                     ForkPassed=true;
                     ForkStock=fork.InSocket(CrossingX(fork.SweepY,before,speed,time));
                 }
-                if(Charge==ChargePhase.Ahead&&OpenedCount>=MassPickup.WarmupSlabs)
+                if(Charge==ChargePhase.Ahead&&OpenedCount>=(Stack.IsRazShortPractice?1:MassPickup.WarmupSlabs))
                 {
                     if(ExtendedSupport)VisitSupport(bay,before,speed,time);
                     else if(before>=MassPickup.BottomPlane&&Bottom<=MassPickup.BottomPlane)

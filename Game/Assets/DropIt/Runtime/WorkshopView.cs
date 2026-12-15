@@ -220,7 +220,7 @@ namespace DropIt
         public void Open(EconomyFlow flow,bool animate=false,Vector3 focus=default)
         {
             navigation.Reset();
-            EndFork(ForkPracticeResult.None);
+            ClearPractice();
             ResetDiagramFocus();
             canvas.gameObject.SetActive(true);
             ShowTreeEntry(false);
@@ -291,7 +291,7 @@ namespace DropIt
         {
             FinishEntry();
             canBuy=false;
-            EndFork(ForkPracticeResult.None);
+            ClearPractice();
             if(canvas)canvas.gameObject.SetActive(false);
         }
         public void Dispose()

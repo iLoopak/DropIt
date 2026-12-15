@@ -220,6 +220,7 @@ namespace DropIt
         public readonly double CertifiedX;
         internal readonly ForkLessonPlan Fork;
         internal readonly CampaignPlan Campaign;
+        internal readonly bool IsRazShortPractice;
         public int FloorCount=>floors.Length;
         public int LowestAuthoredFloor=>floors.Length-1;
         public FloorModule this[int index]=>floors[index];
@@ -363,10 +364,28 @@ namespace DropIt
                 throw new InvalidOperationException("No distinct physical paths in the practice.");
             return t;
         }
-        TowerStack(uint seed,TowerRecipe recipe,FloorModule[] floors,double certifiedX,ForkLessonPlan fork=default,
-            CampaignPlan campaign=null)
+        // A separate three-slab course mechanically never part of a live deck.
+        internal static TowerStack ComposeRazShortPractice()
         {
-            Seed=seed;Recipe=recipe;this.floors=floors;CertifiedX=certifiedX;Fork=fork;Campaign=campaign;
+            var floors=new[] {
+                new FloorModule(RoomShell.Dispatch, FloorRole.Service, FloorMaterial.Plaster,
+                    FloorFixture.None,0,0,10,9,0,-1),
+                new FloorModule(RoomShell.Workbench, FloorRole.Workplace, FloorMaterial.Braced,
+                    FloorFixture.None,0,0,33,20,1<<3,-1),
+                new FloorModule(RoomShell.Meeting, FloorRole.Arrival, FloorMaterial.Terminal,
+                    FloorFixture.None,0,0,48,48,0,-1)
+            };
+            const double clearSeam=1.2;
+            var t=new TowerStack(0x52415A33u,TowerRecipe.OfficeLed,floors,clearSeam,razShortPractice:true);
+            if(t.PredictStopFloor(0)!=1||t.PredictStopFloor(clearSeam-.14)!=2||
+                t.PredictStopFloor(clearSeam+.14)!=2)
+                throw new InvalidOperationException("Bad isolated three-floor counterweight practice.");
+            return t;
+        }
+        TowerStack(uint seed,TowerRecipe recipe,FloorModule[] floors,double certifiedX,ForkLessonPlan fork=default,
+            CampaignPlan campaign=null,bool razShortPractice=false)
+        {
+            Seed=seed;Recipe=recipe;this.floors=floors;CertifiedX=certifiedX;Fork=fork;Campaign=campaign;IsRazShortPractice=razShortPractice;
             ulong hash=14695981039346656037UL;
             ulong seq=hash;
             ulong Mix(ulong data,ulong n)=>unchecked((data^n)*1099511628211UL);

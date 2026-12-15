@@ -21,6 +21,7 @@ namespace DropIt
         // The paired native test may force a pickup over a bearing that
         // the fair placement filter deliberately avoids in the normal game.
         internal static MassPickup AtProofSocket(double x) => new MassPickup(x,-1);
+        internal static MassPickup ForRazShortPractice()=>new MassPickup(0,1,1);
         public bool LinesUp(double x)=>Enabled&&Math.Abs(x-X)<=HalfWidth;
         public static double EffectiveResistance(double nominal)=>nominal/Multiplier;
 

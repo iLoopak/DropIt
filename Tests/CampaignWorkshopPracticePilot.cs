@@ -76,6 +76,41 @@ internal static class CampaignWorkshopPracticePilot
         lessons++;
     }
 
+    static void Raz(EconomyFlow w,Fall host,VerifyStore store)
+    {
+        // A Ráz-only opt-in reuses offer eligibility but not the old impulse
+        // toggle. No new sale, currency, writer, or passive license exists.
+        var view=new WorkshopTreeContext(w.Profile,w.Available,w.CanBuy,false,WorkshopReached.None,
+            campaignPractice:w.IsCampaignWallet,razTrial:Offer(w,host));
+        var empty=new WorkshopTreeContext(default,true,false,false,WorkshopReached.None,
+            campaignPractice:true,razTrial:true);
+        Check(empty.For("strike.coupler")==WorkshopIntent.None&&view.For("strike.coupler")==WorkshopIntent.Practice&&
+            view.For("steer.impulse")==WorkshopIntent.None&&view.For("read.prusvit")==WorkshopIntent.None,
+            "only scoped free Ráz at zero balance after real receipt");
+        foreach(var n in WorkshopSkillCatalog.All)
+            Check(view.For(n.Id)==(n.Id=="strike.coupler"?WorkshopIntent.Practice:WorkshopIntent.None),
+                "other fifty-map cells have no new action");
+        var node=new WorkshopDagFocus();
+        Check(node.Input(WorkshopCommand.None,Node("strike.coupler"),false,false,view)==WorkshopIntent.None&&node.Pinned&&
+            node.Input(WorkshopCommand.Confirm,-1,false,false,view)==WorkshopIntent.Practice,
+            "pin then Confirm sends only free practice");
+        var snapshot=store.State;int writes=store.Writes;string before=Host(host);
+        var s=new RazPracticeSession();
+        Check(s.Sim.Stack.FloorCount==3&&s.Sim.Stack.Campaign==null&&s.Open()&&s.Sim.PickupVisible(0)&&
+            !s.PressE()&&s.Start(),"three slabs, real uncollected weight, early E ignored");
+        for(int i=0;i<1000&&s.Sim.State==Fall.Phase.Falling;i++)s.Step(1d/60);
+        Check(s.Sim.Depth==12&&s.Outcome==RazPracticeOutcome.HeldAtBrace,"no-E physical stop");
+        Check(s.Start(),"same aim retry");
+        for(int i=0;i<1000&&!s.Ready&&s.Sim.State==Fall.Phase.Falling;i++)s.Step(1d/60);
+        Check(s.PressE()&&!s.PressE(),"one real activation at the visible cue");
+        for(int i=0;i<1000&&s.Sim.State==Fall.Phase.Falling;i++)s.Step(1d/60);
+        Check(s.Sim.Depth==18&&s.Sim.Events[1].Boosted&&!s.Sim.Events[2].Open&&
+            s.Leave(true)==RazPracticeOutcome.ThroughWithWeight,"only one eligible brace; real closed catch");
+        Check(snapshot.Same(store.State)&&writes==store.Writes&&before==Host(host)&&node.Pinned&&
+            node.ItemId=="strike.coupler"&&w.Finish(s.Sim)==EconomyFinish.None,
+            "host receipt, zero balance, fall, and pinned focus remain exactly the same");
+    }
+
     static void Main()
     {
         var t=CampaignFull.Build(41,Shells,true,true,true,true);
@@ -118,6 +153,7 @@ internal static class CampaignWorkshopPracticePilot
             "practice stays free and available after real -8 with zero remaining");
         Check(Complete(f,flow,-2.4).Total==0&&Offer(flow,f)&&
             View(flow,Offer(flow,f)).For("steer.impulse")==WorkshopIntent.Practice,"zero actual retry doesn't remove lesson");
+        Raz(flow,f,store);
         Check(f.Retry()&&f.State==Fall.Phase.Falling&&!Offer(flow,f),"not during a genuine paid fall");
         flow.Begin(f);flow.Cancel();
         Check(flow.BuyInsight()==EconomyPurchase.Owned,"free session not a second purchase");

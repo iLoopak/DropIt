@@ -9,6 +9,6 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="CampaignWorkshopPracticePilot.cs"/>
-    <Compile Include="$(Runtime)Fall.cs;$(Runtime)TowerLayout.cs;$(Runtime)TowerStack.cs;$(Runtime)UpperTower.cs;$(Runtime)ApartmentSockets.cs;$(Runtime)MassPickup.cs;$(Runtime)CampaignPlan.cs;$(Runtime)CampaignFull.cs;$(Runtime)RunEconomy.cs;$(Runtime)EconomyFlow.cs;$(Runtime)CampaignWallet.cs;$(Runtime)WorkshopModel.cs;$(Runtime)WorkshopSkillCatalog.cs;$(Runtime)WorkshopSkillData.cs;$(Runtime)WorkshopSkillNavigator.cs;$(Runtime)WorkshopDagFocus.cs;$(Runtime)WorkshopForkSession.cs;$(Runtime)ForkLessonProfile.cs;$(Runtime)ForkPractice.cs"/>
+    <Compile Include="$(Runtime)Fall.cs;$(Runtime)TowerLayout.cs;$(Runtime)TowerStack.cs;$(Runtime)UpperTower.cs;$(Runtime)ApartmentSockets.cs;$(Runtime)MassPickup.cs;$(Runtime)CampaignPlan.cs;$(Runtime)CampaignFull.cs;$(Runtime)RunEconomy.cs;$(Runtime)EconomyFlow.cs;$(Runtime)CampaignWallet.cs;$(Runtime)WorkshopModel.cs;$(Runtime)WorkshopSkillCatalog.cs;$(Runtime)WorkshopSkillData.cs;$(Runtime)WorkshopSkillNavigator.cs;$(Runtime)WorkshopDagFocus.cs;$(Runtime)WorkshopForkSession.cs;$(Runtime)RazPracticeSession.cs;$(Runtime)ForkLessonProfile.cs;$(Runtime)ForkPractice.cs"/>
   </ItemGroup>
 </Project>
