@@ -43,7 +43,8 @@ namespace DropIt
             Directory.CreateDirectory(directory);
             for(int i=0;i<5;i++)yield return null;
             Debug.Log($"DROPIT PLAYER {Application.unityVersion} GPU={SystemInfo.graphicsDeviceName} {Screen.width}x{Screen.height}");
-            var work=game.BoardFixture?VerifyLegacy(game):game.DeveloperMass?VerifyDeveloper(game):VerifyLayouts(game);
+            var work=game.BoardFixture?VerifyLegacy(game):
+                game.ShortFixture?(game.DeveloperMass?VerifyDeveloper(game):VerifyLayouts(game)):VerifyStack(game);
             while(work.MoveNext())yield return work.Current;
         }
         static IEnumerator VerifyLegacy(DropGame game)
@@ -432,6 +433,208 @@ namespace DropIt
             game.Step(.76);
             Capture(game,"D01-dev-bottom");
             Debug.Log($"DROPIT PROOF PASS mode=developer runs={runs} capped=8 stop=-12 record=off");
+        }
+        static void ReadyStack(DropGame game,TowerStack plan)
+        {
+            Assert(ReferenceEquals(game.Sim.Stack,plan)&&game.Scene.RoomCount==plan.FloorCount&&
+                game.Scene.Board==null&&game.Sim.Board==Fall.BoardPlacement.Off&&
+                game.Scene.Clean&&game.Contacts==0&&game.Sim.OpenedCount==0,"dirty or wrong authored stack");
+            for(int i=0;i<plan.FloorCount;i++)
+            {
+                var m=plan[i];
+                Assert(game.Scene.WeakMask(i)==m.WeakMask,"visible cut doesn't match physical seam");
+                Assert((m.Supported&&Math.Abs(game.Scene.SupportX(i)-m.SupportX)<.001)||
+                    (!m.Supported&&float.IsNaN(game.Scene.SupportX(i))),"reinforcement occupies wrong slot");
+                Assert(game.Scene.HasFixture(i)==(m.Fixture!=FloorFixture.None)&&
+                    (m.Fixture==FloorFixture.None||Math.Abs(game.Scene.FixtureX(i)-m.FixtureX)<.001),
+                    "fixture not on physical socket");
+            }
+        }
+        static void RunStack(DropGame game,int rate)
+        {
+            var f=game.Sim;
+            int samples=0;
+            while(f.State==Fall.Phase.Falling&&samples++<rate*(5+f.Stack.FloorCount*4))
+            {
+                game.Step(1d/rate);
+                Assert(f.Bottom>=-Fall.Spacing*f.LowestAuthoredFloor&&double.IsFinite(f.Velocity)&&
+                    f.Velocity>=0&&f.Velocity<=Fall.Limit,"stack exceeded bounds or speed");
+            }
+            Assert(f.State==Fall.Phase.Stopped,"stack did not stop");
+        }
+        static IEnumerator VerifyStack(DropGame game)
+        {
+            var f=game.Sim;
+            Assert(TowerStack.HasHotel(game.Availability),"expected real hotel room and dining assets");
+            Assert(game.Controls.DeveloperBadge==game.DeveloperMass&&game.Scene.Board==null,"wrong stack mode");
+            var seeds=new[]{0u,1u,12u,13u};
+            int total=0;
+            foreach(uint seed in seeds)
+            {
+                Assert(game.SeedForProof(seed),"cannot set seed");
+                var plan=f.Stack;
+                Assert(plan.Recipe==((seed&1)==0?TowerRecipe.OfficeLed:TowerRecipe.HotelLed),"wrong coherent recipe");
+                var xs=new List<double> {-3,0,3};
+                if(!xs.Contains(plan.CertifiedX))xs.Add(plan.CertifiedX);
+                double middle=0;
+                for(int lane=0;lane<TowerStack.Lanes;lane++)
+                {
+                    double x=TowerStack.LaneX(lane);int stop=plan.PredictStopFloor(x);
+                    if(stop>plan.PredictStopFloor(middle)&&stop<plan.LowestAuthoredFloor)middle=x;
+                }
+                if(!xs.Contains(middle))xs.Add(middle);
+                foreach(var x in xs)
+                foreach(int rate in new[]{30,60,144})
+                {
+                    game.Place(x);
+                    var aim=game.lens.WorldToScreenPoint(new Vector3((float)x,7.05f,0));
+                    var reference=new Fall.Impact[plan.FloorCount*2];
+                    var seen=new HashSet<int>();
+                    int expected=game.DeveloperMass?plan.LowestAuthoredFloor:plan.PredictStopFloor(x);
+                    for(int rep=0;rep<20;rep++)
+                    {
+                        if(rep==0)
+                        {
+                            if(game.DeveloperMass||rate==60)game.InputStep(Vector2.zero,space:true);
+                            else
+                            {
+                                game.InputStep(aim,press:true);
+                                game.InputStep(aim,up:true);
+                            }
+                        }
+                        else if(rep%2==0)game.InputStep(Vector2.zero,retry:true);
+                        else
+                        {
+                            // Wait for the real screen-space Canvas to settle after
+                            // the synthetic many-metres-in-one-frame camera sweep.
+                            yield return null;
+                            Canvas.ForceUpdateCanvases();
+                            var retryButton=game.Controls.Centre(Hud.Action.Retry);
+                            var resolved=game.Controls.Click(retryButton);
+                            Assert(resolved==Hud.Action.Retry,
+                                $"retry hit test actual={resolved} pixel={retryButton} mode={game.DeveloperMass} seed={seed} rep={rep}");
+                            game.InputStep(retryButton,press:true);
+                        }
+                        ReadyStack(game,plan);
+
+                        string where=$"dev={game.DeveloperMass} seed={seed} rate={rate} rep={rep} aim={x}";
+                        Assert(f.State==Fall.Phase.Falling,"did not launch "+where+" phase="+f.State);
+                        Assert(Math.Abs(f.AimX-x)<.001,"lost aim "+where+" actual="+f.AimX);
+                        Assert(!game.NewLayout()&&!f.SetStack(plan),"layout not locked "+where);
+                        RunStack(game,rate);
+                        Assert(f.StopFloor==expected&&f.Bottom==-Fall.Spacing*expected&&
+                            f.OpenedCount==expected&&game.Scene.OpenedCount==expected&&Math.Abs(f.X-x)<.001,"wrong stack trajectory");
+                        int warmup=0;
+                        seen.Clear();
+                        for(int k=0;k<f.Count;k++)
+                        {
+                            var hit=f.Events[k];
+                            if(!hit.IsFixture)
+                            {
+                                Assert(seen.Add(hit.Storey)&&f.IsOpen(hit.Storey)==game.Scene.IsOpen(hit.Storey),
+                                    "duplicated/visually wrong slab");
+                                if(hit.Storey<2)
+                                {
+                                    Assert(hit.Open&&hit.Bypassed==game.DeveloperMass,"warm-up slab stopped the washer");
+                                    warmup++;
+                                }
+                            }
+                            if(game.DeveloperMass)
+                                Assert(k==f.Count-1?!hit.Bypassed:hit.Bypassed&&hit.Left==hit.Energy,
+                                    "DEV must cross the actual strong contacts without spending energy");
+                            if(rep==0)reference[k]=hit;
+                            else
+                            {
+                                var prior=reference[k];
+                                Assert(hit.Time==prior.Time&&hit.Storey==prior.Storey&&hit.X==prior.X&&
+                                    hit.Resistance==prior.Resistance&&hit.Energy==prior.Energy&&hit.Open==prior.Open,
+                                    "Retry changed actual events");
+                            }
+                        }
+                        Assert(warmup==2&&game.Contacts==f.Count&&!f.Events[f.Count-1].Open,"missing terminal contact");
+                        if(game.DeveloperMass)
+                            Assert(game.Record.BestMetres==0&&!game.Record.MarkerVisible&&!game.Record.ToastVisible,
+                                "DEV used the real record");
+                        total++;
+                    }
+                    Debug.Log($"DROPIT ROUTE stack={plan.Recipe} seed={seed} x={x:F2} hz={rate} runs=20 floors={plan.FloorCount} stop={expected} warmup=2");
+                    yield return null;
+                }
+            }
+
+            Capturing=true;
+            game.SeedForProof(0);
+            Capture(game,game.DeveloperMass?"D01-dev-preview":"T01-office-preview");
+            game.SeedForProof(1);
+            Capture(game,game.DeveloperMass?"D02-hotel-preview":"T02-hotel-preview");
+            var hotel=f.Stack;
+            game.Place(hotel.CertifiedX);
+            game.InputStep(Vector2.zero,space:true);
+            int dining=0;
+            for(int i=0;i<hotel.FloorCount;i++)if(hotel[i].Role==FloorRole.Dining)dining=i;
+            for(int i=0;i<2000&&f.Bottom>-Fall.Spacing*dining+1.9;i++)game.Step(1d/120);
+            Capture(game,game.DeveloperMass?"D03-dev-dining":"T03-bistro-drop");
+            RunStack(game,60);
+            game.Step(.76);
+            Capture(game,game.DeveloperMass?"D04-dev-bottom":"T04-hotel-bottom");
+
+            if(!game.DeveloperMass)
+            {
+                game.Record.ClearProof();
+                game.SeedForProof(0);
+                var office=f.Stack;
+                double risk=0;
+                for(int i=0;i<TowerStack.Lanes;i++)
+                    if(office.PredictStopFloor(TowerStack.LaneX(i))<office.PredictStopFloor(risk))risk=TowerStack.LaneX(i);
+                game.Place(risk);game.InputStep(Vector2.zero,space:true);
+                RunStack(game,60);
+                double previous=Fall.Start-f.Bottom;
+                Assert(previous<Fall.Start+Fall.Spacing*office.LowestAuthoredFloor&&game.Record.BestMetres==previous,
+                    "earlier stop did not establish its record");
+                game.Place(office.CertifiedX);game.InputStep(Vector2.zero,space:true);
+                for(int i=0;i<2000&&Fall.Start-f.Bottom<previous-1.6;i++)game.Step(1d/120);
+                Assert(game.Record.MarkerVisible&&!game.Record.ToastVisible,"missing deeper approach record");
+                Capture(game,"T05-record-mark");
+                for(int i=0;i<2000&&Fall.Start-f.Bottom<previous+1.6;i++)game.Step(1d/120);
+                Assert(game.Record.Breaking&&!game.Record.MarkerVisible&&game.Record.ToastVisible&&game.Record.BestMetres==previous,
+                    "pending record committed or ryska missing");
+                Capture(game,"T06-record-ahead");
+                RunStack(game,60);
+                Assert(game.Record.BestMetres==Fall.Start+Fall.Spacing*office.LowestAuthoredFloor,"finish record missing");
+                game.Step(.76);
+                Capture(game,"T07-office-terminal");
+                game.InputStep(Vector2.zero,retry:true);
+                ReadyStack(game,office);
+                RunStack(game,60);game.Step(.76);
+                Capture(game,"T08-same-layout-retry");
+
+                var recent=new Queue<ulong>();
+                recent.Enqueue(f.Stack.RouteKey);
+                var leftSockets=new HashSet<float>();var rightSockets=new HashSet<float>();
+                var distinctMeshes=new HashSet<(int a,int b)>();
+                var gaps=new HashSet<ulong>();
+                for(int i=0;i<16;i++)
+                {
+                    Canvas.ForceUpdateCanvases();
+                    var pixel=game.Controls.Centre(Hud.Action.NewLayout);
+                    Assert(game.Controls.Click(pixel)==Hud.Action.NewLayout,"New layout hidden");
+                    game.InputStep(pixel,press:true);game.InputStep(pixel,up:true);
+                    ReadyStack(game,f.Stack);
+                    Assert(f.State==Fall.Phase.Aiming&&!recent.Contains(f.Stack.RouteKey),"recent gameplay route repeated");
+                    recent.Enqueue(f.Stack.RouteKey);
+                    if(recent.Count>4)recent.Dequeue();
+                    gaps.Add(f.Stack.Fingerprint);
+                    var fit=game.Scene.DressingOffsets(0);
+                    leftSockets.Add(fit.x);rightSockets.Add(fit.y);
+                    distinctMeshes.Add(game.Scene.DressingMeshes(0));
+                    yield return null; // destroys the old stack before the next layout
+                }
+                Assert(leftSockets.Count>=2&&rightSockets.Count>=2&&gaps.Count>=5,
+                    "two independently authored decor sockets did not vary");
+                Capture(game,"T09-new-arrangement");
+                Debug.Log($"DROPIT STACK catalog={game.Availability} socketA={leftSockets.Count} socketB={rightSockets.Count} meshPairs={distinctMeshes.Count} newClicks=16 auditedPatterns={gaps.Count}");
+            }
+            Debug.Log($"DROPIT PROOF PASS mode={(game.DeveloperMass?"stack-dev":"authored-stack")} runs={total}");
         }
         static void Capture(DropGame game,string name)
         {

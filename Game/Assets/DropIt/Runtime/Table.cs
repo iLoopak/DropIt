@@ -11,9 +11,9 @@ namespace DropIt
         ImpactChoreography.Pattern motion;
         public float X => frame.localPosition.x;
         public bool Clean => foldedAt<0 && props[0].t.gameObject.activeSelf;
-        public Table(GameObject prefab)
+        public Table(GameObject prefab,Transform parent=null)
         {
-            var desk=frame=Object.Instantiate(prefab).transform;
+            var desk=frame=Object.Instantiate(prefab,parent,false).transform;
             for(int i=0;i<2;i++)
             {
                 string side=i==0?"Left":"Right";

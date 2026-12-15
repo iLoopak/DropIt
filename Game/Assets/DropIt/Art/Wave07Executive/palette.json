@@ -1,0 +1,142 @@
+{
+  "materials": [
+    {
+      "name": "ExecLoungeHide",
+      "hex": "#315951",
+      "smoothness": 0.24,
+      "metallic": 0
+    },
+    {
+      "name": "ExecLoungeStitch",
+      "hex": "#60917A",
+      "smoothness": 0.28,
+      "metallic": 0
+    },
+    {
+      "name": "ExecLoungeCushion",
+      "hex": "#C08C67",
+      "smoothness": 0.27,
+      "metallic": 0
+    },
+    {
+      "name": "ExecLoungeSky",
+      "hex": "#A5BABD",
+      "smoothness": 0.16,
+      "metallic": 0
+    },
+    {
+      "name": "ExecLoungeCloud",
+      "hex": "#C5C6B3",
+      "smoothness": 0.18,
+      "metallic": 0
+    },
+    {
+      "name": "ExecLoungeAmber",
+      "hex": "#A8724E",
+      "smoothness": 0.33,
+      "metallic": 0.07
+    },
+    {
+      "name": "ExecLoungeBooks",
+      "hex": "#B18E75",
+      "smoothness": 0.2,
+      "metallic": 0
+    },
+    {
+      "name": "HotelPeach",
+      "hex": "#D3AC8D",
+      "smoothness": 0.22,
+      "metallic": 0
+    },
+    {
+      "name": "HotelPlaster",
+      "hex": "#BF947D",
+      "smoothness": 0.2,
+      "metallic": 0
+    },
+    {
+      "name": "HotelCream",
+      "hex": "#E9CEAD",
+      "smoothness": 0.29,
+      "metallic": 0
+    },
+    {
+      "name": "HotelBedWhite",
+      "hex": "#F4E6D0",
+      "smoothness": 0.26,
+      "metallic": 0
+    },
+    {
+      "name": "HotelLinen",
+      "hex": "#D9C6AE",
+      "smoothness": 0.22,
+      "metallic": 0
+    },
+    {
+      "name": "HotelSand",
+      "hex": "#AD8F78",
+      "smoothness": 0.18,
+      "metallic": 0
+    },
+    {
+      "name": "HotelRust",
+      "hex": "#A05548",
+      "smoothness": 0.28,
+      "metallic": 0
+    },
+    {
+      "name": "HotelGarnet",
+      "hex": "#713C3C",
+      "smoothness": 0.25,
+      "metallic": 0
+    },
+    {
+      "name": "HotelRose",
+      "hex": "#C67A64",
+      "smoothness": 0.29,
+      "metallic": 0
+    },
+    {
+      "name": "HotelWood",
+      "hex": "#694338",
+      "smoothness": 0.26,
+      "metallic": 0
+    },
+    {
+      "name": "HotelGold",
+      "hex": "#C9935A",
+      "smoothness": 0.44,
+      "metallic": 0.37
+    },
+    {
+      "name": "HotelGlint",
+      "hex": "#E1B87E",
+      "smoothness": 0.44,
+      "metallic": 0.35
+    },
+    {
+      "name": "HotelCarry",
+      "hex": "#375C67",
+      "smoothness": 0.35,
+      "metallic": 0.02
+    },
+    {
+      "name": "HotelDark",
+      "hex": "#313A39",
+      "smoothness": 0.2,
+      "metallic": 0.04
+    },
+    {
+      "name": "HotelSky",
+      "hex": "#90A6BB",
+      "smoothness": 0.18,
+      "metallic": 0
+    },
+    {
+      "name": "HotelHills",
+      "hex": "#65849B",
+      "smoothness": 0.24,
+      "metallic": 0
+    }
+  ]
+}

@@ -30,3 +30,12 @@ spodní mez v režimu DEV. Pro izolovaný test uložení osobáku:
 ```sh
 dotnet run --project Tests/Record.csproj -c Release -p:NuGetAudit=false
 ```
+
+Nezávislý hromadný audit nadzemních receptů a syntetických dlouhých stohů bez Unity:
+
+```sh
+dotnet run --project Tests/TowerRouteAudit.csproj -c Release -p:NuGetAudit=false
+```
+
+Delší stohy v tomto testu nemají grafiku ani vydané místnosti. Ověřují výpočet,
+kapacitu zásahů, reset, mez DEV, obě úvodní desky a průchod skutečnou trasou.

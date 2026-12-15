@@ -117,7 +117,7 @@ namespace DropIt
             double depth=Fall.Start-sim.Bottom;
             record.Sample(depth,stopped,dt);
             message.alpha=(float)record.ToastAlpha;
-            line.alpha=(float)record.LineAlpha*Mathf.Clamp01((float)(depth-PreviousMetres+9));
+            line.alpha=PreviousMetres>Fall.Start+Fall.Spacing*sim.LowestAuthoredFloor+1e-6?0:(float)record.LineAlpha*Mathf.Clamp01((float)(depth-PreviousMetres+9));
             if(!MarkerVisible&&!ToastVisible)return;
 
             var size=root.rect.size;

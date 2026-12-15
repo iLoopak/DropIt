@@ -42,3 +42,11 @@ stejného rozložení od nového.
 Při prvním hlubším dopadu sleduj, jestli si všiml značky osobáku a
 nechápe ji jako body nebo odměnu. DEV a historickou desku v tomto
 slepém testu nespouštěj.
+
+## Doplněk Wave 0.7
+
+Nech hráče najít delší trasu v kancelářské věži a hotelu. Zeptej se, zda první
+dva snadné průrazy pochopil bez vysvětlení, jestli použil nízké spáry v řezu
+před vypuštěním a na které desce se rozhodl mířit jinam. Poznamenej si rozdíl
+mezi opakováním stejného rozložení a skutečně novým vyskládáním místností.
+Nevydávej automatický test za lidský dojem z tempa.

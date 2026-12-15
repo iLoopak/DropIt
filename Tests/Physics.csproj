@@ -1,4 +1,4 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup><TargetFramework>net8.0</TargetFramework><OutputType>Exe</OutputType><EnableDefaultCompileItems>false</EnableDefaultCompileItems></PropertyGroup>
-  <ItemGroup><Compile Include="../Game/Assets/DropIt/Runtime/Fall.cs"/><Compile Include="../Game/Assets/DropIt/Runtime/TowerLayout.cs"/><Compile Include="Physics.cs"/><Compile Include="BoardProof.cs"/><Compile Include="TowerProof.cs"/></ItemGroup>
+  <ItemGroup><Compile Include="../Game/Assets/DropIt/Runtime/Fall.cs"/><Compile Include="../Game/Assets/DropIt/Runtime/TowerStack.cs"/><Compile Include="../Game/Assets/DropIt/Runtime/TowerLayout.cs"/><Compile Include="Physics.cs"/><Compile Include="BoardProof.cs"/><Compile Include="TowerProof.cs"/></ItemGroup>
 </Project>

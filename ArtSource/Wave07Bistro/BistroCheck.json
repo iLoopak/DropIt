@@ -1,0 +1,117 @@
+{
+  "blender": "4.5.17 LTS",
+  "units": "metres, Y up / -Z front",
+  "fallPass": "X \u00b14.15m, Z > 1.17m (fixed scenery)",
+  "Bistro": {
+    "meshes": {
+      "Bistro_Pendants": {
+        "meshDigest": "1c055208225139c85e8a355150576191cefdb41d3b273e49c0bd27d5689a1f28",
+        "closedPositiveShells": 20,
+        "minimumZAcrossFallLanes": 1.282888,
+        "triangles": 1552,
+        "slots": [
+          "BistroBrass",
+          "BistroInk",
+          "BistroMilk",
+          "BistroOat"
+        ]
+      },
+      "Office_Back": {
+        "meshDigest": "03ab33067bfa39fe5a6d72eb788b0839337b070bac5804337ecc40e5d0c5a770",
+        "closedPositiveShells": 191,
+        "minimumZAcrossFallLanes": 1.209482,
+        "triangles": 19776,
+        "slots": [
+          "BistroTile",
+          "BistroLagoon",
+          "BistroInk",
+          "BistroWood",
+          "BistroBrass",
+          "BistroOat",
+          "BistroMilk",
+          "BistroOak",
+          "BistroCrust",
+          "BistroJam",
+          "BistroGlass",
+          "BistroBlue",
+          "BistroMist",
+          "BistroBerry",
+          "BistroTin"
+        ]
+      }
+    },
+    "stableFreshReexport": true,
+    "sha256": "b84d0133615fddabe3972f9392b6a6830f7dfee8703b4e776512543fd50c7ace"
+  },
+  "Breakfast": {
+    "meshes": {
+      "Bistro_Pendants": {
+        "meshDigest": "e36214569d277e4a2650a2a515439df71cf5b2f885375f2675065a800b4256a0",
+        "closedPositiveShells": 20,
+        "minimumZAcrossFallLanes": 1.398507,
+        "triangles": 1552,
+        "slots": [
+          "BistroBrass",
+          "BistroInk",
+          "BistroMilk",
+          "BistroOat"
+        ]
+      },
+      "Office_Back": {
+        "meshDigest": "7241e03127d76ae4c3057ffa5d7f2e07f9f69bea537d3545155f46a86580b4e0",
+        "closedPositiveShells": 197,
+        "minimumZAcrossFallLanes": 1.209483,
+        "triangles": 19376,
+        "slots": [
+          "BistroOat",
+          "BistroTile",
+          "BistroInk",
+          "BistroWood",
+          "BistroBrass",
+          "BistroMilk",
+          "BistroOak",
+          "BistroGlass",
+          "BistroMist",
+          "BistroCrust",
+          "BistroLagoon",
+          "BistroJam",
+          "BistroTin"
+        ]
+      }
+    },
+    "stableFreshReexport": true,
+    "sha256": "2d1383b8d7a2f35429f0a11103f294f1b83bb1de9d9fbe957f8e10dba313dc32"
+  },
+  "BistroFixture": {
+    "meshes": {
+      "Fixture_Base": {
+        "meshDigest": "9d77e25a5858c6afb9ddad1995ba3266bb5064bf4c47ae6a653ca2604d3144f8",
+        "closedPositiveShells": 24,
+        "minimumZAcrossFallLanes": null,
+        "triangles": 3272,
+        "slots": [
+          "BistroInk",
+          "BistroBrass",
+          "BistroWood",
+          "BistroLagoon",
+          "BistroTin",
+          "BistroOat",
+          "BistroJam"
+        ]
+      },
+      "Fixture_Top": {
+        "meshDigest": "423d4d5f4b18045c7f920406f7d3f7a4fddd02e4fb94b0119a11a1492740ddbc",
+        "closedPositiveShells": 3,
+        "minimumZAcrossFallLanes": null,
+        "triangles": 596,
+        "slots": [
+          "BistroWood",
+          "BistroBrass",
+          "BistroMilk"
+        ]
+      }
+    },
+    "stableFreshReexport": true,
+    "sha256": "cd123cd507efe866a6fff64609e574a378ad4e733517e2eb159be2952e645b57"
+  }
+}

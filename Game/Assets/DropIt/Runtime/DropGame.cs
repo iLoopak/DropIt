@@ -7,6 +7,8 @@ namespace DropIt
     {
         [Header("Drop It • Blender prefab bindings")]
         public GameObject washer,office,desk,slab,penthouse,boardDesk;
+        public GameObject[] authoredRooms;
+        public GameObject conferenceFixture,bistroFixture;
         public Camera lens;
         public Material cream,orange;
 
@@ -16,8 +18,18 @@ namespace DropIt
         internal DepthMark Record {get; private set;}
         internal bool BoardFixture {get; private set;}
         internal bool DeveloperMass {get; private set;}
+        internal bool ShortFixture {get; private set;}
+        internal ulong Availability {get; private set;}
+        internal GameObject Room(RoomShell shell)
+        {
+            if(shell==RoomShell.Executive)return penthouse;
+            if(shell==RoomShell.Office)return office;
+            int index=(int)shell;
+            return authoredRooms!=null&&index<authoredRooms.Length?authoredRooms[index]:null;
+        }
         Foley sound;
-        TowerDeck deck;
+        TowerDeck shortDeck;
+        StackDeck deck;
         bool dragging, proof;
         double rest;
         int contacts;
@@ -27,7 +39,8 @@ namespace DropIt
         {
             string[] args=Environment.GetCommandLineArgs();
             bool Has(string flag)=>Array.IndexOf(args,flag)>=0;
-            proof=Has("-dropProof")||Has("-legacyProof");
+            proof=Has("-dropProof")||Has("-legacyProof")||Has("-wave06Proof");
+            ShortFixture=Has("-wave06Proof")&&!Has("-legacyProof");
             DeveloperMass=Has("-devInfiniteMass");
             BoardFixture=!DeveloperMass&&(Has("-legacyProof")||Has("-devBoard"));
             if(proof)AudioListener.pause=true;
@@ -35,9 +48,21 @@ namespace DropIt
             uint seed=0;
             bool explicitSeed=seedArg>=0&&seedArg+1<args.Length&&uint.TryParse(args[seedArg+1],out seed);
             uint entropy=proof?4881u:unchecked((uint)DateTime.UtcNow.Ticks^(uint)Environment.TickCount);
-            deck=new TowerDeck(entropy);
+            foreach(RoomShell shell in Enum.GetValues(typeof(RoomShell)))
+                if(Room(shell))Availability|=TowerStack.ShellBit(shell);
             if(!BoardFixture)
-                Sim.SetLayout(explicitSeed?deck.First(seed):deck.Next(),DeveloperMass);
+            {
+                if(ShortFixture)
+                {
+                    shortDeck=new TowerDeck(entropy);
+                    Sim.SetLayout(explicitSeed?shortDeck.First(seed):shortDeck.Next(),DeveloperMass);
+                }
+                else
+                {
+                    deck=new StackDeck(entropy,Availability);
+                    Sim.SetStack(explicitSeed?deck.First(seed):deck.Next(),DeveloperMass);
+                }
+            }
 
             Scene=new Miniature(Sim,this,BoardFixture);
             Controls=new Hud(lens,BoardFixture,DeveloperMass);
@@ -80,15 +105,24 @@ namespace DropIt
         internal bool NewLayout()
         {
             if(BoardFixture||Sim.State==Fall.Phase.Falling)return false;
-            Sim.SetLayout(deck.Next(),DeveloperMass);
+            if(ShortFixture)Sim.SetLayout(shortDeck.Next(),DeveloperMass);
+            else Sim.SetStack(deck.Next(),DeveloperMass);
             ResetView();
             return true;
         }
         internal bool SeedForProof(uint seed)
         {
             if(!proof||BoardFixture||Sim.State==Fall.Phase.Falling)return false;
-            deck=new TowerDeck(seed^95097u);
-            Sim.SetLayout(deck.First(seed),DeveloperMass);
+            if(ShortFixture)
+            {
+                shortDeck=new TowerDeck(seed^95097u);
+                Sim.SetLayout(shortDeck.First(seed),DeveloperMass);
+            }
+            else
+            {
+                deck=new StackDeck(seed^95097u,Availability);
+                Sim.SetStack(deck.First(seed),DeveloperMass);
+            }
             ResetView();
             return true;
         }

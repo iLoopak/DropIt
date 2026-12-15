@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <DropItRuntimeDir Condition="'$(DropItRuntimeDir)' == ''">../Game/Assets/DropIt/Runtime</DropItRuntimeDir>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="TowerRouteAudit.cs"/>
+    <Compile Include="$(DropItRuntimeDir)/TowerLayout.cs"/>
+    <Compile Include="$(DropItRuntimeDir)/TowerStack.cs"/>
+    <Compile Include="$(DropItRuntimeDir)/Fall.cs"/>
+    <Compile Include="$(DropItRuntimeDir)/DepthRecord.cs"/>
+  </ItemGroup>
+</Project>

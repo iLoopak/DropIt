@@ -1,0 +1,295 @@
+using System;
+using System.Collections.Generic;
+
+namespace DropIt
+{
+    // Recipe families describe authored usage, independently of slab material
+    // and future transitions. A family without its real core assets cannot run.
+    public enum TowerRecipe { OfficeLed, HotelLed, MixedResidential }
+    public enum RoomShell { Executive, ExecutiveKit, Office, Workbench, Dispatch, Meeting, CopyRoom, HotelRoom, HotelTwin, Bistro, Breakfast }
+    public enum FloorRole { Leadership, Meeting, Workplace, Service, Lounge, Guest, Dining, Arrival }
+    public enum FloorMaterial { Plaster, Braced, Terminal }
+    public enum FloorFixture { None, Desk, ExecutiveDesk, Conference, Bistro }
+
+    public readonly struct FloorModule
+    {
+        public readonly RoomShell Shell;
+        public readonly FloorRole Role;
+        public readonly FloorMaterial Material;
+        public readonly FloorFixture Fixture;
+        public readonly double FixtureX, FixtureResistance, Strong, Weak;
+        public readonly int SupportLane;
+        public double SupportX=>Supported?TowerStack.LaneX(SupportLane):0;
+        public readonly int WeakMask;
+        public bool Supported=>SupportLane>=0;
+        internal FloorModule(RoomShell shell,FloorRole role,FloorMaterial material,FloorFixture fixture,
+            double fixtureX,double fixtureResistance,double strong,double weak,int weakMask,int supportLane)
+        {
+            Shell=shell;Role=role;Material=material;Fixture=fixture;
+            FixtureX=fixtureX;FixtureResistance=fixtureResistance;Strong=strong;Weak=weak;
+            WeakMask=weakMask;SupportLane=supportLane;
+        }
+        public bool HasWeakLane(int lane)=>(WeakMask&(1<<lane))!=0;
+        public bool AtSeam(double x)
+        {
+            for(int i=0;i<TowerStack.Lanes;i++)
+                if(HasWeakLane(i)&&Math.Abs(x-TowerStack.LaneX(i))<=TowerStack.SeamHalfWidth)return true;
+            return false;
+        }
+        public bool AtSupport(double x)=>Supported&&Math.Abs(x-SupportX)<=.57;
+        public double Resistance(double x)=>AtSeam(x)?Weak:Strong+(AtSupport(x)?12:0);
+        public bool TouchesFixture(double x)=>Fixture!=FloorFixture.None&&
+            Math.Abs(x-FixtureX)<((Fixture==FloorFixture.Conference||Fixture==FloorFixture.Bistro)?1.95:Fall.Edge);
+    }
+
+    public readonly struct FloorDressing
+    {
+        public readonly int SlotA, SlotB;
+        internal FloorDressing(int a,int b){SlotA=a;SlotB=b;}
+        public double OffsetA=>(SlotA-2)*.34;
+        public double OffsetB=>(SlotB-2)*.27;
+    }
+
+    public sealed class TowerStack
+    {
+        public const int Lanes=5;
+        public const double SeamHalfWidth=.43;
+        public static double LaneX(int lane)=>(lane-2)*1.20;
+        public static ulong ShellBit(RoomShell id)=>1UL<<(int)id;
+        public static bool Has(ulong mask,RoomShell id)=>(mask&ShellBit(id))!=0;
+        public const ulong AllShells=(1UL<<11)-1;
+        public static bool HasHotel(ulong mask)=>Has(mask,RoomShell.HotelRoom)&&Has(mask,RoomShell.Bistro);
+
+        readonly FloorModule[] floors;
+        public readonly uint Seed;
+        public readonly TowerRecipe Recipe;
+        public readonly ulong Fingerprint, SequenceKey, RouteKey;
+        public readonly double CertifiedX;
+        public int FloorCount=>floors.Length;
+        public int LowestAuthoredFloor=>floors.Length-1;
+        public FloorModule this[int index]=>floors[index];
+
+        struct Pick
+        {
+            uint state;
+            public Pick(uint seed) { state=seed^0x7f4a7c15u; }
+            public uint Next()
+            {
+                uint x=unchecked(state+=0x9E3779B9u);
+                x=unchecked((x^(x>>16))*0x21f0aaadu);
+                x=unchecked((x^(x>>15))*0x735a2d97u);
+                return x^(x>>15);
+            }
+            public int OneOf(int count)=>(int)(Next()%(uint)count);
+        }
+        readonly struct Slot
+        {
+            public readonly RoomShell Shell;
+            public readonly FloorRole Role;
+            public readonly FloorFixture Fixture;
+            public readonly int Gate;
+            public Slot(RoomShell shell,FloorRole role,FloorFixture fixture=FloorFixture.None,int gate=0)
+            {Shell=shell;Role=role;Fixture=fixture;Gate=gate;}
+        }
+        static RoomShell Prefer(ulong available,RoomShell first,RoomShell reserve)
+            => Has(available,first)?first:reserve;
+
+        public static TowerStack FromSeed(uint seed,ulong available=AllShells)
+        {
+            var rng=new Pick(seed);
+            bool hotel=(seed&1)!=0&&HasHotel(available);
+            var recipe=hotel?TowerRecipe.HotelLed:TowerRecipe.OfficeLed;
+            var leadership=Prefer(available,rng.OneOf(2)==0?RoomShell.Executive:RoomShell.ExecutiveKit,RoomShell.Executive);
+            var meeting=Prefer(available,RoomShell.Meeting,RoomShell.Office);
+            var workA=Prefer(available,RoomShell.Workbench,RoomShell.Office);
+            var workB=Prefer(available,RoomShell.Dispatch,RoomShell.Office);
+            if(rng.OneOf(2)==0){var swap=workA;workA=workB;workB=swap;}
+            var service=Prefer(available,RoomShell.CopyRoom,RoomShell.Office);
+            var slots=new List<Slot>();
+            if(hotel)
+            {
+                // Hospitality: furnished lounge, a guest block, meeting/event
+                // space, then dining and reception. Never a shuffled office.
+                slots.Add(new Slot(leadership,FloorRole.Lounge,FloorFixture.ExecutiveDesk));
+                slots.Add(new Slot(RoomShell.HotelRoom,FloorRole.Guest));
+                if(Has(available,RoomShell.HotelTwin))slots.Add(new Slot(RoomShell.HotelTwin,FloorRole.Guest));
+                slots.Add(new Slot(meeting,FloorRole.Meeting,FloorFixture.Conference,1));
+                slots.Add(new Slot(Prefer(available,rng.OneOf(3)==0?RoomShell.Breakfast:RoomShell.Bistro,RoomShell.Bistro),
+                    FloorRole.Dining,FloorFixture.Bistro,2));
+                slots.Add(new Slot(service,FloorRole.Service)); // hotel operations below the restaurant
+                slots.Add(new Slot(meeting,FloorRole.Arrival));
+            }
+            else
+            {
+                // Offices: leadership and collaboration lead into the two
+                // different working bays, then support and the arrival floor.
+                slots.Add(new Slot(leadership,FloorRole.Leadership,FloorFixture.ExecutiveDesk));
+                slots.Add(new Slot(meeting,FloorRole.Meeting,FloorFixture.Conference));
+                slots.Add(new Slot(workA,FloorRole.Workplace,FloorFixture.Desk,1));
+                slots.Add(new Slot(workB,FloorRole.Workplace,FloorFixture.None,2));
+                slots.Add(new Slot(service,FloorRole.Service,rng.OneOf(2)==0?FloorFixture.Conference:FloorFixture.None));
+                slots.Add(new Slot(meeting,FloorRole.Arrival));
+            }
+
+            // Protect one alignment through both structural gates. A different
+            // lane clears only the first gate, so retrying the same seed offers
+            // at least three outcomes without lateral steering or hidden locks.
+            int through=rng.OneOf(Lanes);
+            int halfway=(through+1+rng.OneOf(Lanes-1))%Lanes;
+            int alternateChoice=rng.OneOf(Lanes-2),alternate=0;
+            for(int i=0;i<Lanes;i++)
+            {
+                if(i==through||i==halfway)continue;
+                if(alternateChoice--==0){alternate=i;break;}
+            }
+            var floors=new FloorModule[slots.Count];
+            int gateSeen=0;
+            for(int i=0;i<slots.Count;i++)
+            {
+                var slot=slots[i];
+                bool terminal=i==slots.Count-1;
+                if(slot.Gate==2)gateSeen=2;
+                int mask=slot.Gate==1?(1<<through)|(1<<halfway):
+                    slot.Gate==2?(1<<through)|(1<<alternate):
+                    terminal||i<2?0:1<<rng.OneOf(Lanes);
+                int support=-1;
+                if(!terminal&&i>=2)
+                {
+                    int start=rng.OneOf(Lanes);
+                    for(int j=0;j<Lanes;j++)
+                    {
+                        int n=(start+j)%Lanes;
+                        if(n==through||(n==halfway&&gateSeen<2)||(mask&(1<<n))!=0)continue;
+                        support=n;break;
+                    }
+                }
+                var material=terminal?FloorMaterial.Terminal:slot.Gate!=0?FloorMaterial.Braced:FloorMaterial.Plaster;
+                double r=terminal?38:slot.Gate!=0?33+rng.OneOf(3):12+rng.OneOf(3);
+                double w=Math.Min(r-1,10+rng.OneOf(5));
+                double x=(rng.OneOf(3)-1)*(i==0?.52:1.2);
+                // No support on the lowest stop slab; the outer silhouette is
+                // solid in normal and DEV. Furniture costs are small but real.
+                double cost=slot.Fixture==FloorFixture.None?0:2+.5*rng.OneOf(4);
+                floors[i]=new FloorModule(slot.Shell,slot.Role,material,slot.Fixture,x,cost,r,w,mask,
+                    support);
+            }
+            var stack=new TowerStack(seed,recipe,floors,LaneX(through));
+            stack.Validate();
+            return stack;
+        }
+
+        internal static TowerStack ComposeForDryRun(uint seed,TowerRecipe recipe,FloorModule[] floors,double certifiedX)
+        {
+            var tower=new TowerStack(seed,recipe,(FloorModule[])floors.Clone(),certifiedX);
+            tower.Validate();
+            return tower;
+        }
+        TowerStack(uint seed,TowerRecipe recipe,FloorModule[] floors,double certifiedX)
+        {
+            Seed=seed;Recipe=recipe;this.floors=floors;CertifiedX=certifiedX;
+            ulong hash=14695981039346656037UL;
+            ulong seq=hash;
+            ulong Mix(ulong data,ulong n)=>unchecked((data^n)*1099511628211UL);
+            foreach(var f in floors)
+            {
+                seq=Mix(Mix(seq,(uint)f.Shell),(uint)f.Role);
+                hash=Mix(hash,(uint)f.Shell); hash=Mix(hash,(uint)f.Role);hash=Mix(hash,(uint)f.Material);
+                hash=Mix(hash,(uint)f.Fixture);hash=Mix(hash,(uint)f.WeakMask);
+                hash=Mix(hash,(uint)f.Strong);hash=Mix(hash,(uint)f.Weak);
+                hash=Mix(hash,(uint)((f.FixtureX+3)*100));hash=Mix(hash,(uint)(f.FixtureResistance*2));
+                hash=Mix(hash,f.Supported?(uint)((f.SupportX+3)*100):999u);
+            }
+            Fingerprint=Mix(hash,(uint)recipe);SequenceKey=Mix(seq,(uint)recipe);
+            ulong route=(uint)floors.Length;
+            for(int i=0;i<Lanes;i++)route=Mix(route,(uint)PredictStopFloor(LaneX(i))+1u);
+            RouteKey=route;
+        }
+
+        public FloorDressing Dressing(int floor,uint? decorationSeed=null)
+        {
+            // Independent random stream: adding, moving or choosing a prop
+            // cannot move a seam or change a contact threshold.
+            var deco=new Pick((decorationSeed??Seed)^unchecked(0xd0c3f122u+(uint)floor*0x85ebca6bu));
+            return new FloorDressing(deco.OneOf(5),deco.OneOf(5));
+        }
+
+        // Analytic energy check at real colliders, independent of fixed-step
+        // scheduling. The released player still uses the normal swept solver.
+        public int PredictStopFloor(double x)
+        {
+            double e=0,from=Fall.Start;
+            for(int i=0;i<floors.Length;i++)
+            {
+                var f=floors[i];double y=-Fall.Spacing*i;
+                if(f.TouchesFixture(x))
+                {
+                    double surface=y+Fall.Desk;
+                    e=Math.Min(.5*Fall.Limit*Fall.Limit,e+Fall.G*(from-surface));
+                    if(e+1e-8<f.FixtureResistance)return i;
+                    e-=f.FixtureResistance;from=surface;
+                }
+                e=Math.Min(.5*Fall.Limit*Fall.Limit,e+Fall.G*(from-y));
+                if(e+1e-8<f.Resistance(x))return i;
+                e-=f.Resistance(x);from=y;
+            }
+            throw new InvalidOperationException("The terminal floor is not solid.");
+        }
+        void Validate()
+        {
+            if(floors.Length<4||floors[LowestAuthoredFloor].Material!=FloorMaterial.Terminal)
+                throw new InvalidOperationException("The authored recipe exceeds the solver bounds.");
+            if(PredictStopFloor(CertifiedX-.14)!=LowestAuthoredFloor||PredictStopFloor(CertifiedX+.14)!=LowestAuthoredFloor)
+                throw new InvalidOperationException("No fair corridor in authored recipe "+Seed);
+            var levels=new HashSet<int>();
+            for(int i=0;i<Lanes;i++)
+            {
+                int stop=PredictStopFloor(LaneX(i));
+                if(stop<2)throw new InvalidOperationException("The warm-up floors must always break.");
+                levels.Add(stop);
+            }
+            if(levels.Count<3)
+                throw new InvalidOperationException("The recipe doesn't offer enough meaningful outcomes.");
+        }
+    }
+
+    public sealed class StackDeck
+    {
+        readonly ulong available;
+        readonly ulong[] recent=new ulong[4],recentRoutes=new ulong[4];
+        int cursor;
+        uint state;
+        ulong previousSequence;
+        public StackDeck(uint entropy,ulong available=TowerStack.AllShells)
+        {state=entropy;this.available=available;}
+        public TowerStack First(uint seed)
+        {
+            if(previousSequence!=0)throw new InvalidOperationException("The stack deck is already live.");
+            return Remember(TowerStack.FromSeed(seed,available));
+        }
+        public TowerStack Next()
+        {
+            TowerStack fallback=null;
+            for(int i=0;i<256;i++)
+            {
+                state=unchecked(state*1664525u+1013904223u);
+                var stack=TowerStack.FromSeed(state,available);
+                if(Array.IndexOf(recent,stack.Fingerprint)>=0||Array.IndexOf(recentRoutes,stack.RouteKey)>=0)continue;
+                if(stack.SequenceKey!=previousSequence)return Remember(stack);
+                if(fallback==null)fallback=stack;
+                // With one available shell sequence, the route still has to
+                // change. Do not retry endlessly just to change the decor.
+                if(i>=23)break;
+            }
+            if(fallback!=null)return Remember(fallback);
+            throw new InvalidOperationException("No different authored stack available.");
+        }
+        TowerStack Remember(TowerStack stack)
+        {
+            recent[cursor]=stack.Fingerprint;
+            recentRoutes[cursor]=stack.RouteKey;
+            cursor=(cursor+1)%recent.Length;
+            previousSequence=stack.SequenceKey;
+            return stack;
+        }
+    }
+}

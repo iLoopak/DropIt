@@ -11,27 +11,29 @@ namespace DropIt
         public readonly Transform frame, t;
         public readonly Vector3 p, scale;
         readonly Quaternion q;
-        public Part(Transform parent,string label)
+        public Part(Transform parent,string label,bool required=true)
         {
-            frame=parent; t=Find(parent,label);
-            p=parent.InverseTransformPoint(t.position);
-            q=Quaternion.Inverse(parent.rotation)*t.rotation; scale=t.localScale;
+            frame=parent; t=Find(parent,label,required);
+            p=t?parent.InverseTransformPoint(t.position):Vector3.zero;
+            q=t?Quaternion.Inverse(parent.rotation)*t.rotation:Quaternion.identity;
+            scale=t?t.localScale:Vector3.one;
         }
-        public static Transform Find(Transform parent,string label)
+        public static Transform Find(Transform parent,string label,bool required=true)
         {
             foreach(var item in parent.GetComponentsInChildren<Transform>(true))
                 if(item.name==label)return item;
-            throw new InvalidOperationException(parent.name+" missing "+label);
+            if(required)throw new InvalidOperationException(parent.name+" missing "+label);
+            return null;
         }
         public void Pose(Vector3 offset,Vector3 tilt)
         {
-            t.SetPositionAndRotation(frame.TransformPoint(p+offset),frame.rotation*Quaternion.Euler(tilt)*q);
+            if(t)t.SetPositionAndRotation(frame.TransformPoint(p+offset),frame.rotation*Quaternion.Euler(tilt)*q);
         }
         public void Pose(ImpactChoreography.Pose motion)
             => Pose(new Vector3(motion.X,motion.Y,motion.Z),new Vector3(motion.Pitch,motion.Yaw,motion.Roll));
         public void Show(bool on)
         {
-            if(t.gameObject.activeSelf!=on)t.gameObject.SetActive(on);
+            if(t&&t.gameObject.activeSelf!=on)t.gameObject.SetActive(on);
         }
     }
 
@@ -40,12 +42,33 @@ namespace DropIt
         readonly Fall sim;
         readonly Transform machine;
         readonly Part sock, hatch;
-        readonly Bay[] rooms=new Bay[3];
+        readonly DropGame art;
+        Bay[] rooms=Array.Empty<Bay>();
+        StackFixture[] fixtures=Array.Empty<StackFixture>();
+        Transform stage;
+        TowerStack displayed;
         readonly Table table;
         readonly PathRibbon trail;
         public BounceBoardView Board {get;}
         public bool HasExecutive {get;}
-        public float TableX => table.X;
+        public float TableX => table!=null?table.X:fixtures[0].X;
+        public int RoomCount=>rooms.Length;
+        public bool IsOpen(int index)=>rooms[index].Broken;
+        public int WeakMask(int index)=>rooms[index].VisibleWeakMask;
+        public float FixtureX(int index)=>fixtures[index]?.X??0;
+        public bool HasFixture(int index)=>fixtures[index]!=null;
+        public Vector2 DressingOffsets(int index)=>rooms[index].VisualSockets;
+        public (int a,int b) DressingMeshes(int index)=>rooms[index].VisualMeshes;
+        public int OpenedCount
+        {
+            get
+            {
+                int count=0;
+                foreach(var room in rooms)if(room.Broken)count++;
+                return count;
+            }
+        }
+        public float SupportX(int index)=>rooms[index].SupportX;
         public float SeamX => rooms[1].VisibleSeamX;
         readonly LineRenderer rail, clamp;
         readonly SoftFootprint contact;
@@ -59,8 +82,9 @@ namespace DropIt
         {
             get
             {
-                if(!trail.Clear || impacted || !table.Clean || (Board!=null&&!Board.Clean))return false;
+                if(!trail.Clear||impacted||(table!=null&&!table.Clean)||(Board!=null&&!Board.Clean))return false;
                 foreach(var room in rooms)if(!room.Clean)return false;
+                foreach(var fixture in fixtures)if(fixture!=null&&!fixture.Clean)return false;
                 return true;
             }
         }
@@ -68,6 +92,7 @@ namespace DropIt
         public Miniature(Fall fall, DropGame assets,bool boardFixture)
         {
             sim=fall;
+            art=assets;
             cam=assets.lens;
             cam.transform.rotation=Quaternion.Euler(4,-9,0);
             machine=Object.Instantiate(assets.washer).transform;
@@ -76,8 +101,13 @@ namespace DropIt
             HasExecutive=!boardFixture;
             if(HasExecutive&&(!assets.penthouse||!assets.boardDesk))
                 throw new InvalidOperationException("Executive rooms are not bound. Run the standard Unity build once.");
-            for(int i=0;i<rooms.Length;i++)rooms[i]=new Bay(assets,i,HasExecutive&&i==0);
-            table=new Table(HasExecutive?assets.boardDesk:assets.desk);
+            if(sim.Stack==null)
+            {
+                rooms=new Bay[Fall.LowestFloor+1];
+                for(int i=0;i<rooms.Length;i++)rooms[i]=new Bay(assets,i,HasExecutive&&i==0);
+                table=new Table(HasExecutive?assets.boardDesk:assets.desk);
+            }
+            else Refit(sim.Stack);
             trail=new PathRibbon(sim,cam,assets.cream,assets.orange);
             rail=PathRibbon.Create("Overhead rail",assets.cream,.052f);
             clamp=PathRibbon.Create("Travelling clip",assets.orange,.135f);
@@ -85,10 +115,32 @@ namespace DropIt
             if(boardFixture)Board=new BounceBoardView(sim,assets);
             sim.Contact+=Hit;
         }
+        void Refit(TowerStack tower)
+        {
+            if(stage){stage.gameObject.SetActive(false);Object.Destroy(stage.gameObject);}
+            displayed=tower;
+            stage=new GameObject("Authored floor stack").transform;
+            rooms=new Bay[tower.FloorCount];
+            fixtures=new StackFixture[rooms.Length];
+            for(int i=0;i<rooms.Length;i++)
+            {
+                var layout=tower[i];
+                rooms[i]=new Bay(art,i,false,stage,art.Room(layout.Shell),layout,tower.Dressing(i));
+                if(layout.Fixture!=FloorFixture.None)
+                    fixtures[i]=new StackFixture(art,rooms[i].Anchor,i,layout);
+            }
+        }
         public void BeginAttempt() { unchecked { attempt++; } }
         void Hit(Fall.Impact impact)
         {
             impacted=true;last=impact;
+            if(sim.Stack!=null)
+            {
+                uint take=unchecked(attempt+(uint)(impact.Storey*23));
+                if(impact.IsFixture)fixtures[impact.Storey].Strike(impact,take);
+                else rooms[impact.Storey].Strike(impact,ImpactChoreography.Make(take,impact));
+                return;
+            }
             if(impact.Floor<0)
             {
                 var inTable=new Fall.Impact(-1,impact.X-sim.Layout.DeskX,impact.Time,impact.Speed,impact.Resistance);
@@ -100,9 +152,18 @@ namespace DropIt
         {
             impacted=false;
             age=0;
-            table.Reset((float)sim.Layout.DeskX);
-            Board?.Reset();
-            foreach(var room in rooms)room.Reset(sim.Layout);
+            if(sim.Stack!=null)
+            {
+                if(!ReferenceEquals(sim.Stack,displayed))Refit(sim.Stack);
+                foreach(var room in rooms)room.ResetStack();
+                foreach(var fixture in fixtures)fixture?.Reset();
+            }
+            else
+            {
+                table.Reset((float)sim.Layout.DeskX);
+                Board?.Reset();
+                foreach(var room in rooms)room.Reset(sim.Layout);
+            }
             trail.Reset();
             Draw(0);
         }
@@ -127,12 +188,14 @@ namespace DropIt
                 Quaternion.Euler(1,17,tilt));
             sock.Pose(Vector3.zero,new Vector3(-v*5,0,Mathf.Sin((float)now*11)*v*3-29*jolt*Mathf.Sin(age*32)));
             hatch.Pose(Vector3.zero,new Vector3(0,jolt*8*Mathf.Sin(21*age),0));
-            table.Update(now,b,sim.TouchesDesk);
+            table?.Update(now,b,sim.TouchesDesk);
+            for(int i=0;i<fixtures.Length;i++)
+                fixtures[i]?.Draw(now,b,sim.Stack[i].TouchesFixture(sim.X));
             foreach(var room in rooms)room.Update(now);
             trail.Draw(rest);
             Board?.Draw(now);
             DrawRail(aiming,x);
-            float support=(sim.TouchesDesk&&b>=Fall.Desk)?(float)Fall.Desk:
+            float support=sim.Stack!=null?(float)sim.NextSurface:(sim.TouchesDesk&&b>=Fall.Desk)?(float)Fall.Desk:
                 b>=0?0:b>=-6?-6:-12;
             contact.Place(x,support+.012f-flex,b-support,landed);
             Track(b,landed,rest);
@@ -149,9 +212,16 @@ namespace DropIt
             float centre=y>=0?1.63f-d*d*(.035f+.00495f*d):y-.70f;
             centre+=settle*3.7f;
             float size=Mathf.Lerp(8.76f,7.44f,approach)-.79f*settle;
+            if(sim.Stack!=null&&sim.State==Fall.Phase.Aiming)
+            {
+                // Start on a broader cutaway; the full stack is also visible
+                // as a schematic, so low choices are not blind.
+                size=10.72f;
+                centre=-.62f;
+            }
             float sh=Shake?Mathf.Sin(age*88)*Mathf.Exp(-age*18):0;
             if(stopped)sh*=.65f;
-            cam.orthographicSize=Mathf.Clamp(Mathf.Max(size,7.4f/Mathf.Max(.85f,cam.aspect)),6.5f,9f);
+            cam.orthographicSize=Mathf.Clamp(Mathf.Max(size,7.4f/Mathf.Max(.85f,cam.aspect)),6.5f,sim.Stack==null?9f:10.72f);
             var focus=new Vector3(.055f*sh,centre+.096f*sh,0);
             cam.transform.position=focus-cam.transform.forward*34;
         }
@@ -170,17 +240,38 @@ namespace DropIt
     {
         readonly int floor;
         readonly Transform anchor;
+        readonly bool stacked;
+        readonly FloorModule module;
+        readonly Transform[] marks=new Transform[TowerStack.Lanes];
+        Transform supportPlate;
+        static Material supportPaint;
         readonly Tile[] tiles=new Tile[5];
         readonly Part chair, plant;
+        public readonly Vector2 VisualSockets;
+        public readonly (int a,int b) VisualMeshes;
+        public float SupportX=>supportPlate&&supportPlate.gameObject.activeSelf?supportPlate.localPosition.x:float.NaN;
+        readonly Vector3 seatOffset,plantOffset;
         readonly Vector3 chairHome, plantHome;
         Vector3 seated;
         TowerLayout plan;
-        readonly SoftFootprint seatShadow=new SoftFootprint();
+        readonly SoftFootprint seatShadow;
         float shove;
         int target=-1;
         double hitTime;
         ImpactChoreography.Pattern motion;
         public bool Broken {get; private set;}
+        public Transform Anchor=>anchor;
+        public int VisibleWeakMask
+        {
+            get
+            {
+                int bits=0;
+                for(int i=0;i<marks.Length;i++)
+                    if(marks[i]&&marks[i].gameObject.activeSelf&&Mathf.Abs(marks[i].localPosition.x-(float)TowerStack.LaneX(i))<.001f)
+                        bits|=1<<i;
+                return bits;
+            }
+        }
         public float VisibleSeamX
         {
             get
@@ -197,30 +288,42 @@ namespace DropIt
                 return target<0&&!Broken;
             }
         }
-        public Bay(DropGame art,int index,bool executive)
+        public Bay(DropGame art,int index,bool executive,Transform parent=null,
+            GameObject shell=null,FloorModule floorModule=default,FloorDressing dressing=default)
         {
             floor=index;
-            anchor=new GameObject(executive?"Penthouse · executive":"Office bay "+(floor+1)).transform;
-            anchor.position=Vector3.down*(float)Fall.Spacing*floor;
-            var office=Object.Instantiate(executive?art.penthouse:art.office,anchor,false).transform;
-            chair=new Part(office,"Office_Chair");
-            plant=new Part(office,"Office_Plant");
-            var cabinet=new Part(office,"Office_Cabinet");
+            stacked=parent;
+            module=floorModule;
+            anchor=new GameObject(stacked?module.Shell+" · "+module.Role:
+                executive?"Penthouse · executive":"Office bay "+(floor+1)).transform;
+            if(parent)anchor.SetParent(parent,false);
+            anchor.localPosition=Vector3.down*(float)Fall.Spacing*floor;
+            var office=Object.Instantiate(stacked?shell:executive?art.penthouse:art.office,anchor,false).transform;
+            chair=new Part(office,"Office_Chair",!stacked);
+            plant=new Part(office,"Office_Plant",!stacked);
+            var cabinet=new Part(office,"Office_Cabinet",!stacked);
+            seatShadow=new SoftFootprint(anchor);
             // The outside joints now get a real swept path. Keep lower props
             // against the back wall, behind the washer's depth silhouette.
-            if(floor==1)
+            if(!stacked&&floor==1)
             {
                 chairHome=new Vector3(3.0f,0,-.22f);
                 plantHome=new Vector3(9.23f,0,1.82f);
                 cabinet.Pose(new Vector3(-9.24f,0,.98f),Vector3.zero);
             }
-            if(floor==2)
+            if(!stacked&&floor==2)
             {
                 chairHome=new Vector3(.30f,0,-.45f);
                 plantHome=new Vector3(0,0,1.82f);
                 cabinet.Pose(new Vector3(0,0,.98f),Vector3.zero);
             }
-            if(floor!=0)
+            if(stacked&&shell==art.office)
+            {
+                chairHome=new Vector3(3.0f,0,2.01f-chair.p.z);
+                plantHome=new Vector3(0,0,1.82f);
+                cabinet.Pose(new Vector3(0,0,.98f),Vector3.zero);
+            }
+            if(!stacked&&floor!=0)
             {
                 var back=Part.Find(office,"Office_Back").GetComponent<Renderer>();
                 var slots=back.sharedMaterials;
@@ -234,12 +337,118 @@ namespace DropIt
                     back.SetPropertyBlock(tint,s);
                 }
             }
-            var plantShadow=new SoftFootprint();
-            plantShadow.Contact(plant.t.position+plantHome,1.35f,1.35f);
-            var fileShadow=new SoftFootprint();
-            fileShadow.Contact(cabinet.t.position,1.88f,1.70f);
+            if(stacked)
+            {
+                Part Option(string main,string fallback) =>
+                    new Part(office,Part.Find(office,main,false)?main:fallback,false);
+                var a=chair.t?chair:Option("Hotel_Luggage","Bistro_Pendants");
+                var b=plant.t?plant:Option("Hotel_Lamp","Office_Cabinet");
+                GameObject Donor(int socket)
+                {
+                    if(module.Role==FloorRole.Leadership||module.Role==FloorRole.Lounge)
+                        return art.Room(socket%2==0?RoomShell.Executive:RoomShell.ExecutiveKit);
+                    if(module.Role==FloorRole.Workplace||module.Role==FloorRole.Service)
+                    {
+                        var pool=new[]{RoomShell.Office,RoomShell.Workbench,RoomShell.Dispatch,RoomShell.CopyRoom};
+                        return art.Room(pool[socket%pool.Length]);
+                    }
+                    return null;
+                }
+                if(chair.t)SwapSocketMesh(a,Donor(dressing.SlotA),"Office_Chair",chairHome,(float)dressing.OffsetA);
+                if(plant.t)SwapSocketMesh(b,Donor(dressing.SlotB),"Office_Plant",plantHome,(float)dressing.OffsetB);
+                int MeshID(Part p)
+                {
+                    var r=p.t?p.t.GetComponent<MeshFilter>():null;
+                    return r&&r.sharedMesh?r.sharedMesh.GetInstanceID():0;
+                }
+                VisualMeshes=(MeshID(a),MeshID(b));
+                float xa=SafeNudge(a,chairHome,(float)dressing.OffsetA);
+                float xb=SafeNudge(b,plantHome,(float)dressing.OffsetB);
+                seatOffset=Vector3.right*xa;plantOffset=Vector3.right*xb;
+                VisualSockets=new Vector2(xa,xb);
+                if(!chair.t)a.Pose(seatOffset,Vector3.zero);
+                if(!plant.t)b.Pose(plantOffset,Vector3.zero);
+            }
+            if(plant.t)new SoftFootprint(anchor).Contact(plant.t.position+plantHome+plantOffset,1.35f,1.35f);
+            if(cabinet.t)new SoftFootprint(anchor).Contact(cabinet.t.position,1.88f,1.70f);
             for(int i=0;i<5;i++)
                 tiles[i]=new Tile(Object.Instantiate(art.slab,anchor,false).transform);
+            if(stacked)
+            {
+                for(int i=0;i<TowerStack.Lanes;i++)
+                {
+                    if(!module.HasWeakLane(i))continue;
+                    var weak=Object.Instantiate(art.slab,anchor,false).transform;
+                    weak.name="Actual fracture seam";
+                    weak.localPosition=Vector3.right*(float)TowerStack.LaneX(i);
+                    foreach(var renderer in weak.GetComponentsInChildren<Renderer>(true))
+                        renderer.enabled=renderer.name=="Slab_Seam";
+                    Part.Find(weak,"Slab_Seam").gameObject.SetActive(true);
+                    marks[i]=weak;
+                }
+                if(module.Supported)
+                {
+                    if(!supportPaint)
+                    {
+                        supportPaint=new Material(art.cream);
+                        supportPaint.SetColor("_BaseColor",new Color32(78,105,129,255));
+                    }
+                    var plate=GameObject.CreatePrimitive(PrimitiveType.Cube);
+                    Object.Destroy(plate.GetComponent<Collider>());
+                    plate.name="Reinforced band";
+                    supportPlate=plate.transform;
+                    supportPlate.SetParent(anchor,false);
+                    supportPlate.localPosition=new Vector3((float)module.SupportX,-.31f,-1.37f);
+                    supportPlate.localScale=new Vector3(1.14f,.29f,.07f);
+                    plate.GetComponent<Renderer>().sharedMaterial=supportPaint;
+                }
+            }
+        }
+        static void SwapSocketMesh(Part piece,GameObject donor,string label,Vector3 padding,float extra)
+        {
+            if(!donor||!piece.t)return;
+            var src=Part.Find(donor.transform,label,false);
+            if(!src)return;
+            var source=src.GetComponent<MeshFilter>();
+            var sr=src.GetComponent<MeshRenderer>();
+            var target=piece.t.GetComponent<MeshFilter>();
+            var tr=piece.t.GetComponent<MeshRenderer>();
+            if(!source||!sr||!target||!tr||!source.sharedMesh)return;
+            var savedMesh=target.sharedMesh;
+            var savedPaint=tr.sharedMaterials;
+            target.sharedMesh=source.sharedMesh;
+            tr.sharedMaterials=sr.sharedMaterials;
+            var b=tr.bounds;
+            float dx=SafeNudge(piece,padding,extra)+padding.x;
+            bool clear=b.min.x+dx>=-5.86f&&b.max.x+dx<=5.86f&&
+                b.min.y>=piece.frame.position.y-.035f&&b.max.y<=piece.frame.position.y+4.25f&&
+                b.max.z+padding.z<=2.77f&&(b.min.z+padding.z>=1.17f||b.min.x+dx>=4.15f||b.max.x+dx<=-4.15f);
+            if(clear)return;
+            target.sharedMesh=savedMesh;
+            tr.sharedMaterials=savedPaint;
+        }
+        static float SafeNudge(Part part,Vector3 relative,float asked)
+        {
+            if(!part.t)return 0;
+            var renderer=part.t.GetComponent<Renderer>();
+            if(!renderer||renderer.bounds.size.x>3.6f)return 0; // whole decorative façade, not movable furnishings
+            var b=renderer.bounds;
+            float dx=Mathf.Clamp(asked,-5.80f-b.min.x-relative.x,5.80f-b.max.x-relative.x);
+            if(b.min.z+relative.z<1.17f&&b.min.x+relative.x+dx<4.15f&&b.max.x+relative.x+dx>-4.15f)
+                return 0;
+            return dx;
+        }
+        public void ResetStack()
+        {
+            target=-1; Broken=false; shove=0; motion=default;
+            for(int i=0;i<tiles.Length;i++)tiles[i].Reset((i-2)*2.4f,2.4f,false);
+            foreach(var mark in marks)if(mark)mark.gameObject.SetActive(true);
+            if(supportPlate)supportPlate.gameObject.SetActive(true);
+            seated=chairHome+seatOffset;
+            chair.Pose(seated,Vector3.zero);
+            if(chair.t)seatShadow.Contact(chair.t.position,1.35f,1.35f);
+            if(!chair.t)seatShadow.Hide();
+            plant.Pose(plantHome+plantOffset,Vector3.zero);
         }
         public void Reset(TowerLayout layout)
         {
@@ -280,8 +489,14 @@ namespace DropIt
                         if(tiles[i].Covers(x)){target=i;break;}
                 return;
             }
-            if(plan.Procedural)
+            if(stacked||plan.Procedural)
             {
+                if(stacked)
+                {
+                    for(int i=0;i<marks.Length;i++)
+                        if(marks[i]&&Mathf.Abs(marks[i].localPosition.x-x)<=1.2f)marks[i].gameObject.SetActive(false);
+                    if(supportPlate&&Mathf.Abs(supportPlate.localPosition.x-x)<=1.2f)supportPlate.gameObject.SetActive(false);
+                }
                 target=2;
                 ArrangeGap(x,false);
                 return;
@@ -306,12 +521,13 @@ namespace DropIt
             if(target<0)return;
             float t=(float)(now-hitTime);
             tiles[target].React(t,Broken,motion);
+            if(!chair.t)return;
             var seat=motion.Furnishing(shove,t);
             float origin=chair.p.x+seated.x;
-            float slide=Mathf.Clamp(origin+seat.X,-4.75f,4.75f)-origin;
-            chair.Pose(seated+Vector3.right*slide,new Vector3(0,-33*floor+seat.Yaw,0));
+            float slide=stacked?seat.X*.18f:Mathf.Clamp(origin+seat.X,-4.75f,4.75f)-origin;
+            chair.Pose(seated+Vector3.right*slide,new Vector3(0,stacked?seat.Yaw*.26f:-33*floor+seat.Yaw,0));
             seatShadow.Contact(chair.t.position,1.35f,1.35f);
-            plant.Pose(plantHome,new Vector3(0,0,1.8f*motion.Leaves(t)));
+            plant.Pose(plantHome+plantOffset,new Vector3(0,0,1.8f*motion.Leaves(t)));
         }
         sealed class Tile
         {

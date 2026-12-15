@@ -12,6 +12,14 @@ namespace DropIt
         readonly Font font;
         readonly RectTransform aiming, stopped, title, shake, freeze, retry, aim, boardRoot, newLayout, layoutRoot;
         readonly bool boardTools;
+        readonly RectTransform towerStrip;
+        readonly Text towerTitle,towerLegend;
+        readonly Text[] towerLabels=new Text[12];
+        readonly RectTransform[] towerBars=new RectTransform[12];
+        readonly Image[,] towerSeams=new Image[12,TowerStack.Lanes];
+        readonly RectTransform[] supports=new RectTransform[12];
+        readonly RectTransform alignment;
+        TowerStack diagrammed;
         public bool DeveloperBadge {get;}
         readonly RectTransform[] boardButtons=new RectTransform[3];
         readonly Image[] boardBacks=new Image[3];
@@ -71,7 +79,28 @@ namespace DropIt
             newLayout=Panel(layoutRoot,BL,0,29,264,48);
             newLayout.gameObject.AddComponent<Image>().color=paper;
             Label(newLayout,"Nové rozložení",14,0,236,48,20,ink);
-            Label(layoutRoot,"Jiná spára a rozmístění kanceláří.",1,0,260,23,15,dim);
+            Label(layoutRoot,"Jiné spáry a rozmístění pater.",1,0,260,23,15,dim);
+            towerStrip=Panel(parent,TL,40,-153,204,238);
+            towerTitle=Label(towerStrip,"",0,202,204,28,17,paper);
+            for(int i=0;i<towerLabels.Length;i++)
+            {
+                int y=-46-i*21;
+                towerBars[i]=Panel(towerStrip,TL,93,y,102,18);
+                Panel(towerBars[i],BL,0,7,102,3).gameObject.AddComponent<Image>().color=dim;
+                towerLabels[i]=Label(towerStrip,"",0,238+y-18,90,18,14,paper);
+                supports[i]=Panel(towerBars[i],BL,0,5,16,7);
+                supports[i].gameObject.AddComponent<Image>().color=ink;
+                for(int lane=0;lane<TowerStack.Lanes;lane++)
+                {
+                    float x=51+(float)TowerStack.LaneX(lane)*16;
+                    var mark=Panel(towerBars[i],BL,x-6,5,12,7).gameObject.AddComponent<Image>();
+                    mark.color=new Color32(255,195,102,255);
+                    towerSeams[i,lane]=mark;
+                }
+            }
+            towerLegend=Label(towerStrip,"Žlutá: spára  •  Tmavá: výztuha",0,25,206,18,12,dim);
+            alignment=Panel(towerStrip,TL,144,-43,2,125);
+            alignment.gameObject.AddComponent<Image>().color=new Color32(255,112,38,195);
             if(developerMass)
             {
                 var badge=Panel(parent,TL,40,-114,115,28);
@@ -132,6 +161,39 @@ namespace DropIt
                 if(Over(boardButtons[i],p))return (Action)((int)Action.BoardOff+i);
             return Action.None;
         }
+        void TowerGuide(Fall sim,bool active)
+        {
+            var tower=sim.Stack;
+            towerStrip.gameObject.SetActive(active&&tower!=null);
+            if(tower==null||!active)return;
+            if(!ReferenceEquals(tower,diagrammed))
+            {
+                diagrammed=tower;
+                towerTitle.text=tower.Recipe==TowerRecipe.HotelLed?"ŘEZ HOTELEM":"ŘEZ KANCELÁŘEMI";
+                int rows=Mathf.Min(towerBars.Length,tower.FloorCount);
+                for(int i=0;i<towerBars.Length;i++)
+                {
+                    bool show=i<rows;
+                    towerLabels[i].gameObject.SetActive(show);
+                    towerBars[i].gameObject.SetActive(show);
+                    if(!show)continue;
+                    var f=tower[i];
+                    towerLabels[i].text=i<2?"Volný průraz":f.Role switch
+                    {
+                        FloorRole.Workplace=>"Kancelář",FloorRole.Meeting=>"Jednání",FloorRole.Guest=>"Pokoj",
+                        FloorRole.Dining=>"Restaurace",FloorRole.Arrival=>"Přízemí",_=>"Zázemí"
+                    };
+                    supports[i].gameObject.SetActive(f.Supported);
+                    supports[i].anchoredPosition=new Vector2(43+(float)f.SupportX*16,5);
+                    for(int lane=0;lane<TowerStack.Lanes;lane++)
+                        towerSeams[i,lane].gameObject.SetActive(f.HasWeakLane(lane));
+                }
+                alignment.sizeDelta=new Vector2(2,21*rows-3);
+                towerLegend.rectTransform.anchoredPosition=new Vector2(0,238-54-21*rows);
+            }
+            alignment.anchoredPosition=new Vector2(144+(float)sim.X*16,-43);
+        }
+
         public void Show(Fall sim,bool shakeEnabled)
         {
             var phase=sim.State;
@@ -143,6 +205,7 @@ namespace DropIt
             shake.gameObject.SetActive(free);
             freeze.gameObject.SetActive(free);
             title.gameObject.SetActive(free);
+            TowerGuide(sim,preparing);
             if(!free)return;
             shakeLabel.text=shakeEnabled?"F1   Otřesy   zap.":"F1   Otřesy   vyp.";
             freezeLabel.text=sim.HitPause?"F2   Pauza při nárazu   zap.":"F2   Pauza při nárazu   vyp.";
