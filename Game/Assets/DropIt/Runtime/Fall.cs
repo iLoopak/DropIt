@@ -2,10 +2,20 @@ using System;
 
 namespace DropIt
 {
-    // One deterministic swept body. All distances in metres, all speeds positive downwards.
+    // One deterministic swept body. Distances are in metres, vertical velocity is signed down.
     public sealed class Fall
     {
         public enum Phase { Aiming, Falling, Stopped }
+        public enum BoardPlacement { Left = -1, Off = 0, Right = 1 }
+        public readonly struct Bounce
+        {
+            public readonly double X, Time;
+            public readonly BoardPlacement Board;
+            public Bounce(double x, double time, BoardPlacement board)
+            {
+                X=x; Time=time; Board=board;
+            }
+        }
         public readonly struct Impact
         {
             public readonly int Floor; // -1 is the folding tabletop, 0..2 are slabs
@@ -21,7 +31,19 @@ namespace DropIt
 
         public const double G=3, Limit=8, Step=1d/120, Start=6, Spacing=6, Desk=1.15;
         public const float AimLimit=3.0f, Edge=2.25f, Side=2.4f, BodyHalfHeight=1.05f;
+        public const double BoardPlane=-3.42, BoardKick=1.57, BoardTravel=3.60;
+        public const double BoardReach=.80, OuterSeamHalf=.34, OuterSeamResistance=8.30;
+        public static readonly double ReboundTime=TimeToFall(BoardPlane+Spacing,-BoardKick);
+        public static double BoardCentre(BoardPlacement board)=>(int)board*.16;
+        public static bool WouldRebound(BoardPlacement board,double x)
+            => board!=BoardPlacement.Off && Math.Abs(x-BoardCentre(board))<=BoardReach;
+        public static double BoardPreviewX(BoardPlacement board,double x)=>x+(int)board*BoardTravel;
+        public static bool IsOuterSeam(double x)=>Math.Abs(Math.Abs(x)-BoardTravel)<=OuterSeamHalf;
+
         public Phase State { get; private set; }
+        public BoardPlacement Board { get; private set; }
+        public bool Bounced { get; private set; }
+        public double AimX { get; private set; }
         public double X { get; private set; }
         public double Bottom { get; private set; }
         public double Velocity { get; private set; }
@@ -34,18 +56,27 @@ namespace DropIt
         public bool HitPause=true;
         public readonly Impact[] Events=new Impact[4];
         public event Action<Impact> Contact;
+        public event Action<Bounce> Rebounded;
         public event Action<double,double> Position; // time, bottom; spacing <= 8 / 120 m
         int next;
-        double remainder;
+        double remainder, lateral;
 
         public Fall() { Aim(0); }
         public void Aim(double x)
         {
             if (State==Phase.Falling) return; // no steering and no in-air reset
-            State=Phase.Aiming; X=Math.Max(-AimLimit,Math.Min(AimLimit,x));
-            Time=Velocity=remainder=Held=0; Bottom=Start;
+            State=Phase.Aiming;
+            X=AimX=Math.Max(-AimLimit,Math.Min(AimLimit,x));
+            Time=Velocity=remainder=Held=lateral=0; Bottom=Start;
+            Bounced=false;
             StopFloor=-1; next=TouchesDesk ? -1 : 0;
             Count=OpenMask=0;
+        }
+        public bool PlaceBoard(BoardPlacement board)
+        {
+            if(State!=Phase.Aiming || (int)board < -1 || (int)board > 1)return false;
+            Board=board;
+            return true;
         }
         public bool Release()
         {
@@ -56,7 +87,7 @@ namespace DropIt
         public bool Retry()
         {
             if(State!=Phase.Stopped) return false;
-            Aim(X); return Release();
+            Aim(AimX); return Release();
         }
 
         // A hold consumes wall time only. Splitting at a contact keeps old and new velocity
@@ -77,26 +108,53 @@ namespace DropIt
                 Advance(Step);
             }
         }
+        static double TimeToFall(double d,double v)
+        {
+            double toCap=Math.Max(0,(Limit-v)/G);
+            double coast=v*toCap+.5*G*toCap*toCap;
+            return d<=coast ? (Math.Sqrt(v*v+2*G*d)-v)/G : toCap+(d-coast)/Limit;
+        }
+
+        static double SecondSlabResistance(double x)
+        {
+            if(IsOuterSeam(x))return OuterSeamResistance;
+            double offset=Math.Abs(x);
+            return offset>=Edge&&offset<=AimLimit?18:24;
+        }
+
         void Advance(double t)
         {
             while (t>1e-12 && State==Phase.Falling)
             {
-                double target=next<0 ? Desk : -Spacing*next;
+                // The board is a swept contact only if the vertical path crosses it.
+                // A miss never even subdivides the fixed step, so Wave 0 is unchanged.
+                bool paddle=next==1&&!Bounced&&WouldRebound(Board,X);
+                double target=paddle?BoardPlane:next<0?Desk:-Spacing*next;
                 double before=Velocity;
                 double toCap=Math.Max(0,(Limit-before)/G);
-                double coast=before*toCap+.5*G*toCap*toCap;
-                double d=Math.Max(0,Bottom-target);
-                double until=d<=coast ? (Math.Sqrt(before*before+2*G*d)-before)/G : toCap+(d-coast)/Limit;
+                double until=TimeToFall(Math.Max(0,Bottom-target),before);
                 double used=Math.Min(until,t);
                 double accel=Math.Min(toCap,used);
                 Bottom-=before*accel+.5*G*accel*accel+Limit*(used-accel);
+                if(lateral!=0)X+=lateral*used;
                 Velocity=Math.Min(Limit,before+G*accel);
                 Time+=used; t-=used;
                 bool reached=until<=used+1e-12;
                 if(reached)Bottom=target;
                 Position?.Invoke(Time,Bottom);
                 if(!reached) continue;
-                double resistance=next<0?2 : next==0?12 : next==1?(TouchesDesk?24:18):34;
+                if(paddle)
+                {
+                    Bounced=true;
+                    Velocity=-BoardKick;
+                    // Identical impulse for every contact on this side: no snapping
+                    // or steering. Off-centre aim shifts the entire exit arc.
+                    lateral=(int)Board*BoardTravel/ReboundTime;
+                    Rebounded?.Invoke(new Bounce(X,Time,Board));
+                    continue;
+                }
+                if(next==1)lateral=0;
+                double resistance=next<0?2:next==0?12:next==1?SecondSlabResistance(X):34;
                 var hit=new Impact(next,X,Time,Velocity,resistance);
                 Events[Count++]=hit;
                 if(hit.Open)

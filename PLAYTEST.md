@@ -21,3 +21,13 @@ Cíl: zjistit, zda samotný rozdíl v dopadu vybízí k novému pokusu. Pozvi os
 | H | | | | |
 
 Toto je prázdný protokol, nikoli výsledek běhu s lidmi. Vyplněné záznamy neukládej do veřejného repozitáře.
+
+
+## Krátký doplněk pro Wave 0.5
+
+Až po základním slepém testu vrať závěs doprostřed. Bez návodu nech člověka
+vyzkoušet obě polohy desky; sleduj, jestli si spojí vybraný směr, tečkovaný
+náhled a skutečný odraz. Zeptej se, co se stane při minutí desky a co má
+opakovat Znovu. Pak zopakujte odraz dvakrát: ověřte, že jiná animace rozbití
+nepůsobí jako náhodný výsledek. Záznam není automatický test ani diskuse
+o další ekonomice.

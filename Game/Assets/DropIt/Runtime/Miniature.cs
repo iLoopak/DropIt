@@ -27,6 +27,8 @@ namespace DropIt
         {
             t.SetPositionAndRotation(frame.TransformPoint(p+offset),frame.rotation*Quaternion.Euler(tilt)*q);
         }
+        public void Pose(ImpactChoreography.Pose motion)
+            => Pose(new Vector3(motion.X,motion.Y,motion.Z),new Vector3(motion.Pitch,motion.Yaw,motion.Roll));
         public void Show(bool on)
         {
             if(t.gameObject.activeSelf!=on)t.gameObject.SetActive(on);
@@ -41,18 +43,20 @@ namespace DropIt
         readonly Bay[] rooms=new Bay[3];
         readonly Table table;
         readonly PathRibbon trail;
+        public BounceBoardView Board {get;}
         readonly LineRenderer rail, clamp;
         readonly SoftFootprint contact;
         readonly Camera cam;
         Fall.Impact last;
         bool impacted;
         float age;
+        uint attempt;
         public bool Shake=true;
         public bool Clean
         {
             get
             {
-                if(!trail.Clear || impacted || !table.Clean)return false;
+                if(!trail.Clear || impacted || !table.Clean || !Board.Clean)return false;
                 foreach(var room in rooms)if(!room.Clean)return false;
                 return true;
             }
@@ -72,19 +76,23 @@ namespace DropIt
             rail=PathRibbon.Create("Overhead rail",assets.cream,.052f);
             clamp=PathRibbon.Create("Travelling clip",assets.orange,.135f);
             contact=new SoftFootprint();
+            Board=new BounceBoardView(sim,assets);
             sim.Contact+=Hit;
         }
+        public void BeginAttempt() { unchecked { attempt++; } }
         void Hit(Fall.Impact impact)
         {
             impacted=true;last=impact;
-            if(impact.Floor<0)table.Fold(impact.Time,(float)impact.X);
-            else rooms[impact.Floor].Strike(impact);
+            var pattern=ImpactChoreography.Make(attempt,impact);
+            if(impact.Floor<0)table.Fold(impact.Time,pattern);
+            else rooms[impact.Floor].Strike(impact,pattern);
         }
         public void Reset()
         {
             impacted=false;
             age=0;
             table.Reset();
+            Board.Reset();
             foreach(var room in rooms)room.Reset();
             trail.Reset();
             Draw(0);
@@ -113,6 +121,7 @@ namespace DropIt
             table.Update(now,b,sim.TouchesDesk);
             foreach(var room in rooms)room.Update(now);
             trail.Draw(rest);
+            Board.Draw(now);
             DrawRail(aiming,x);
             float support=(sim.TouchesDesk&&b>=Fall.Desk)?(float)Fall.Desk:
                 b>=0?0:b>=-6?-6:-12;
@@ -159,6 +168,7 @@ namespace DropIt
         float shove;
         int target=-1;
         double hitTime;
+        ImpactChoreography.Pattern motion;
         public bool Broken {get; private set;}
         public bool Clean
         {
@@ -177,13 +187,20 @@ namespace DropIt
             chair=new Part(office,"Office_Chair");
             plant=new Part(office,"Office_Plant");
             var cabinet=new Part(office,"Office_Cabinet");
+            // The outside joints now get a real swept path. Keep lower props
+            // against the back wall, behind the washer's depth silhouette.
             if(floor==1)
             {
-                chairHome=new Vector3(3.60f,0,-.22f);
-                plantHome=new Vector3(9.23f,0,.03f);
-                cabinet.Pose(new Vector3(-9.24f,0,.05f),Vector3.zero);
+                chairHome=new Vector3(3.0f,0,-.22f);
+                plantHome=new Vector3(9.23f,0,1.82f);
+                cabinet.Pose(new Vector3(-9.24f,0,.98f),Vector3.zero);
             }
-            if(floor==2)chairHome=new Vector3(-.25f,0,-.61f);
+            if(floor==2)
+            {
+                chairHome=new Vector3(.30f,0,-.45f);
+                plantHome=new Vector3(0,0,1.82f);
+                cabinet.Pose(new Vector3(0,0,.98f),Vector3.zero);
+            }
             if(floor!=0)
             {
                 var back=Part.Find(office,"Office_Back").GetComponent<Renderer>();
@@ -207,16 +224,16 @@ namespace DropIt
         }
         public void Reset()
         {
-            target=-1; Broken=false; shove=0;
+            target=-1; Broken=false; shove=0; motion=default;
             for(int i=0;i<tiles.Length;i++)
                 tiles[i].Reset((i-2)*2.4f,2.4f,floor==1&&Mathf.Abs(i-2)==1);
             chair.Pose(chairHome,new Vector3(0,-33*floor,0));
             seatShadow.Contact(chair.t.position,1.35f,1.35f);
-            plant.Pose(plantHome,new Vector3(0,18*floor,0));
+            plant.Pose(plantHome,Vector3.zero);
         }
-        public void Strike(Fall.Impact hit)
+        public void Strike(Fall.Impact hit,ImpactChoreography.Pattern pattern)
         {
-            hitTime=hit.Time;
+            hitTime=hit.Time; motion=pattern;
             float x=(float)hit.X;
             Broken=hit.Open;
             float dx=chair.p.x+chairHome.x-x;
@@ -250,19 +267,20 @@ namespace DropIt
         {
             if(target<0)return;
             float t=(float)(now-hitTime);
-            tiles[target].React(t,Broken);
-            float life=Mathf.Exp(-t*5);
-            float slide=shove*Mathf.SmoothStep(0,1,t/.235f);
-            chair.Pose(chairHome+Vector3.right*(slide+.085f*Mathf.Sin(t*15)*life),
-                new Vector3(0,-33*floor+65f*Mathf.Sin(11*t)*life,0));
+            tiles[target].React(t,Broken,motion);
+            var seat=motion.Furnishing(shove,t);
+            float origin=chair.p.x+chairHome.x;
+            float slide=Mathf.Clamp(origin+seat.X,-4.75f,4.75f)-origin;
+            chair.Pose(chairHome+Vector3.right*slide,new Vector3(0,-33*floor+seat.Yaw,0));
             seatShadow.Contact(chair.t.position,1.35f,1.35f);
-            plant.Pose(plantHome,new Vector3(0,18*floor,1.8f*life*Mathf.Sin(25*t)));
+            plant.Pose(plantHome,new Vector3(0,0,1.8f*motion.Leaves(t)));
         }
         sealed class Tile
         {
             readonly Transform frame;
             readonly Part intact, seam;
             readonly Part[] pieces=new Part[7];
+            readonly Renderer[] skins=new Renderer[7];
             public bool Clean
             {
                 get
@@ -278,7 +296,10 @@ namespace DropIt
                 intact=new Part(root,"Slab_Intact");
                 seam=new Part(root,"Slab_Seam");
                 for(int i=0;i<pieces.Length;i++)
+                {
                     pieces[i]=new Part(root,"Slab_Shard_"+i.ToString("00"));
+                    skins[i]=pieces[i].t.GetComponent<Renderer>();
+                }
             }
             public void Reset(float x,float width,bool mark)
             {
@@ -293,27 +314,28 @@ namespace DropIt
                     piece.Pose(Vector3.zero,Vector3.zero);
                 }
             }
-            public void React(float t,bool broke)
+            public void React(float t,bool broke,ImpactChoreography.Pattern pattern)
             {
                 var shift=frame.localPosition;
                 shift.y=-.058f*Miniature.Bend(t);
                 frame.localPosition=shift;
-                if(!broke || t<.025f)return;
+                if(!broke || t<ImpactChoreography.OpenAt)return;
                 intact.Show(false); seam.Show(false);
                 for(int i=0;i<pieces.Length;i++)
                 {
                     var p=pieces[i];
-                    float duration=.69f+.035f*(i%4);
-                    float u=t-.025f;
-                    if(u>=duration){p.Show(false);continue;}
-                    p.Show(true);
-                    float d=Mathf.Abs(p.p.x)<.11f ? i%2==0?1:-1:Mathf.Sign(p.p.x);
-                    float kick=1-Mathf.Exp(-u*6);
-                    float blend=Mathf.SmoothStep(1,0,(u-duration+.18f)/.18f);
-                    p.t.localScale=p.scale*blend;
-                    float a=1.6f+.24f*(i%3);
-                    p.Pose(new Vector3(d*(a*kick+.7f*u), u*(.62f*(i%3)-8*u),u*(.25f+1.6f*(i%2))),
-                        new Vector3((i%3-1)*110*u,41*d*u*(i%3),d*(135+23*i)*u));
+                    var pose=pattern.Shard(i,p.p.x,t);
+                    p.Show(pose.Scale>0);
+                    if(pose.Scale<=0)continue;
+                    p.t.localScale=p.scale*pose.Scale;
+                    p.Pose(pose);
+                    // Bound the *rotated mesh*, not only its pivot. The adjacent wall and
+                    // lower storey are visual constraints, never physical participants.
+                    Bounds b=skins[i].bounds;
+                    float landing=frame.parent.position.y;
+                    var guard=ImpactChoreography.ContainShard(b.min.x,b.max.x,b.min.y-landing,b.max.z,
+                        b.max.y-landing,frame.position.x);
+                    p.t.position+=new Vector3(guard.X,guard.Y,guard.Z);
                 }
             }
         }

@@ -6,15 +6,20 @@ namespace DropIt
     // All buttons share a single hit-test pass so a UI press can never drop the load.
     internal sealed class Hud
     {
-        public enum Action { None, Aim, Retry, Shake, Freeze }
+        public enum Action { None, Aim, Retry, Shake, Freeze, BoardOff, BoardLeft, BoardRight }
         readonly Camera cam;
         readonly Canvas canvas;
         readonly Font font;
-        readonly RectTransform aiming, stopped, title, shake, freeze, retry, aim;
+        readonly RectTransform aiming, stopped, title, shake, freeze, retry, aim, boardRoot;
+        readonly RectTransform[] boardButtons=new RectTransform[3];
+        readonly Image[] boardBacks=new Image[3];
+        readonly Text[] boardLabels=new Text[3];
+        readonly Text boardHint;
         readonly Text shakeLabel, freezeLabel;
         readonly Color ink=new Color32(9,36,239,255), paper=new Color32(255,244,220,255);
         readonly Color dim=new Color32(194,210,255,255);
-        static readonly Vector2 TL=new Vector2(0,1),TR=Vector2.one,BL=Vector2.zero;
+        readonly Color tile=new Color32(40,54,211,255);
+        static readonly Vector2 TL=new Vector2(0,1),TR=Vector2.one,BL=Vector2.zero,BR=new Vector2(1,0);
 
         public Hud(Camera lens)
         {
@@ -47,6 +52,17 @@ namespace DropIt
             freeze=Panel(parent,TR,-36,-72,235,38);
             shakeLabel=Label(shake,"",0,0,235,38,16,paper,TextAnchor.MiddleRight);
             freezeLabel=Label(freeze,"",0,0,235,38,16,paper,TextAnchor.MiddleRight);
+            boardRoot=Panel(parent,BR,-36,43,264,103);
+            Label(boardRoot,"ODRAZOVÁ DESKA",0,75,264,26,17,paper);
+            var options=new[]{"1  Vyp.","2  Vlevo","3  Vpravo"};
+            for(int i=0;i<options.Length;i++)
+            {
+                var rect=Panel(boardRoot,BL,90*i,33,84,38);
+                boardButtons[i]=rect;
+                boardBacks[i]=rect.gameObject.AddComponent<Image>();
+                boardLabels[i]=Label(rect,options[i],0,0,84,38,16,paper,TextAnchor.MiddleCenter);
+            }
+            boardHint=Label(boardRoot,"",0,0,264,23,15,dim);
         }
         RectTransform Panel(RectTransform parent,Vector2 anchor,float x,float y,float width,float height)
         {
@@ -86,7 +102,8 @@ namespace DropIt
             RectTransformUtility.RectangleContainsScreenPoint(t,p,cam);
         public Vector2 Centre(Action command)
         {
-            var r=command==Action.Retry?retry:command==Action.Aim?aim:command==Action.Shake?shake:freeze;
+            var r=command==Action.Retry?retry:command==Action.Aim?aim:command==Action.Shake?shake:
+                command==Action.Freeze?freeze:boardButtons[(int)command-(int)Action.BoardOff];
             return RectTransformUtility.WorldToScreenPoint(cam,r.TransformPoint(r.rect.center));
         }
         public Action Click(Vector2 p)
@@ -95,19 +112,35 @@ namespace DropIt
             if(Over(freeze,p))return Action.Freeze;
             if(Over(retry,p))return Action.Retry;
             if(Over(aim,p))return Action.Aim;
+            for(int i=0;i<boardButtons.Length;i++)
+                if(Over(boardButtons[i],p))return (Action)((int)Action.BoardOff+i);
             return Action.None;
         }
-        public void Show(Fall.Phase phase,bool shakeEnabled,bool freezeEnabled)
+        public void Show(Fall sim,bool shakeEnabled)
         {
-            bool free=phase!=Fall.Phase.Falling;
-            aiming.gameObject.SetActive(phase==Fall.Phase.Aiming);
+            var phase=sim.State;
+            bool free=phase!=Fall.Phase.Falling, preparing=phase==Fall.Phase.Aiming;
+            aiming.gameObject.SetActive(preparing);
+            boardRoot.gameObject.SetActive(preparing);
             stopped.gameObject.SetActive(phase==Fall.Phase.Stopped);
             shake.gameObject.SetActive(free);
             freeze.gameObject.SetActive(free);
             title.gameObject.SetActive(free);
             if(!free)return;
             shakeLabel.text=shakeEnabled?"F1   Otřesy   zap.":"F1   Otřesy   vyp.";
-            freezeLabel.text=freezeEnabled?"F2   Pauza při nárazu   zap.":"F2   Pauza při nárazu   vyp.";
+            freezeLabel.text=sim.HitPause?"F2   Pauza při nárazu   zap.":"F2   Pauza při nárazu   vyp.";
+            if(!preparing)return;
+            var board=sim.Board;
+            int active=board==Fall.BoardPlacement.Off?0:board==Fall.BoardPlacement.Left?1:2;
+            for(int i=0;i<boardButtons.Length;i++)
+            {
+                boardBacks[i].color=i==active?paper:tile;
+                boardLabels[i].color=i==active?ink:paper;
+            }
+            boardHint.text=board==Fall.BoardPlacement.Off?"Přímý pád bez odrazu.":
+                !Fall.WouldRebound(board,sim.X)?"Mimo desku. Pád zůstane rovný.":
+                Fall.IsOuterSeam(Fall.BoardPreviewX(board,sim.X))?"Odraz míří na slabé místo.":
+                    "Odraz míří mimo slabé místo.";
         }
     }
 }
