@@ -78,10 +78,10 @@ namespace DropIt
         // Every approved foreclip has separated shot and miss apertures.
         // Fragment pads stay on the original half and never settle in a
         // real slab opening or against the still-intact prop.
-        internal static bool Landing(double gap,double anchor,double other,double half,double direction,double jitter,out float target)
+        internal static bool Landing(double gap,double anchor,double other,double half,double direction,double jitter,out float target,double edge=5.50)
         {
             target=0;
-            double lo=-5.50+half,hi=5.50-half,fence=.5*(anchor+other);
+            double lo=-edge+half,hi=edge-half,fence=.5*(anchor+other);
             if(anchor<other)hi=Math.Min(hi,fence-half-.08);
             else lo=Math.Max(lo,fence+half+.08);
             double left=Math.Min(hi,gap-1.25-half),right=Math.Max(lo,gap+1.25+half);

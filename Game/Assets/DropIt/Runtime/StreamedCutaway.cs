@@ -74,6 +74,12 @@ namespace DropIt
             return Archive?.At(rank).Rank==rank&&window.SlotFor(rank)>=0&&
                 At(rank).Campaign.VerifyArchiveSmash(archives,Archive.HitAt(rank),out pieces);
         }
+        internal bool CheckApartmentSmash(int rank,out int pieces)
+        {
+            pieces=0;
+            return Kitchen?.ResidentialAt(rank).Rank==rank&&window.SlotFor(rank)>=0&&
+                At(rank).Campaign.VerifyApartmentSmash(domestic,Kitchen,rank,out pieces);
+        }
         internal bool CheckSmash(out int pieces,bool home=false)
         {
             pieces=0;
@@ -247,6 +253,16 @@ namespace DropIt
                 }
                 var plant=Plant?.At(row.Storey)??default;
                 if(plant.Rank==row.Storey&&!frame.Campaign.TryBindPlant(plantKit,plant))Plant.Disable(row.Storey);
+                var house=Kitchen?.ResidentialAt(row.Storey)??default;
+                if(house.Rank==row.Storey)
+                {
+                    // Preserve the certified chaise's slot. The new
+                    // foreground remains at least 20mm in front of it.
+                    if(frame.Campaign.ActiveParts==0)frame.Campaign.Bind(Array.Empty<CampaignArt.Mounted>());
+                    if(frame.Campaign.ActiveParts>1)
+                        throw new InvalidOperationException("Residential foreground would displace protected rear dressing.");
+                    frame.Campaign.BindSmash(domestic,house.Layout);
+                }
                 var archive=Archive?.At(row.Storey)??default;
                 if(archive.Rank==row.Storey)
                 {
@@ -287,6 +303,12 @@ namespace DropIt
                 {
                     var hit=Plant.HitAt(storey);
                     if(hit.Count>0)frame.Campaign.DrawPlant(plantKit,Plant.At(storey),hit,now);
+                }
+                if(Kitchen!=null)
+                {
+                    var first=Kitchen.ResidentialHit(storey,0);var second=Kitchen.ResidentialHit(storey,1);
+                    if(first.Broken||second.Broken)
+                        frame.Campaign.DrawApartmentSmash(domestic,Kitchen.ResidentialAt(storey).Layout,first,second,now,rubble);
                 }
                 if(Archive!=null)
                 {

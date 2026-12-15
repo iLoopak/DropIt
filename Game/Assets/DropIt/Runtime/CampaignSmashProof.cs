@@ -23,6 +23,12 @@ namespace DropIt
                 while(archive.MoveNext())yield return archive.Current;
                 yield break;
             }
+            if(sample.StartsWith("residential-",StringComparison.Ordinal))
+            {
+                var residential=VerifyResidential(game,sample);
+                while(residential.MoveNext())yield return residential.Current;
+                yield break;
+            }
             var f=game.Sim;var t=f.Stack;
             bool enabled=Array.IndexOf(Environment.GetCommandLineArgs(),CampaignSmash.Flag)>=0;
             bool home=sample.StartsWith("home-",StringComparison.Ordinal);

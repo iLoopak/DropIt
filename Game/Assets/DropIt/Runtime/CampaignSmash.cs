@@ -104,7 +104,12 @@ namespace DropIt
         }
         public void Begin()
         {
-            if(!ReferenceEquals(loaded,body.Stack)){loaded=body.Stack; Layout=Home?ChooseHome(loaded):Choose(loaded);}
+            if(!ReferenceEquals(loaded,body.Stack))
+            {
+                loaded=body.Stack;Layout=Home?ChooseHome(loaded):Choose(loaded);
+                if(Home&&!body.DeveloperMass)InstallApartments(loaded);
+            }
+            else if(Home)Array.Clear(homeStrikes,0,homeStrikes.Length);
             hits[0]=hits[1]=default;Count=0;
             priorTime=body.Time;priorX=body.X;priorY=body.Bottom;
         }
@@ -122,6 +127,7 @@ namespace DropIt
                     Count++;
                 }
             }
+            if(Home&&ReferenceEquals(body.Stack,loaded))ObserveApartment(body.OpenedCount,time,bottom);
             priorTime=time;priorX=body.X;priorY=bottom;
         }
 

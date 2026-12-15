@@ -58,6 +58,8 @@ namespace DropIt
         internal bool CheckPlantSmash(int rank,out int pieces)
         {pieces=0;return streamed!=null&&streamed.CheckPlantSmash(rank,out pieces);}
         internal ArchiveSmashRoster Archive=>streamed?.Archive;
+        internal bool CheckApartmentSmash(int rank,out int pieces)
+        {pieces=0;return streamed!=null&&streamed.CheckApartmentSmash(rank,out pieces);}
         internal bool CheckArchiveSmash(int rank,out int pieces)
         {pieces=0;return streamed!=null&&streamed.CheckArchiveSmash(rank,out pieces);}
         internal bool CheckSmash(out int pieces,bool home=false)

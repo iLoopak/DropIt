@@ -131,8 +131,11 @@ namespace DropIt
         internal void DrawArchiveSmash(CampaignArt.Piece[][] kits,CampaignSmash.Pair plan,ArchiveSmashRoster.Contact hit,
             double now,RubbleCourse.Surfaces rubble)=>
             DrawSmash(kits,plan,hit.Slot==0?hit.Strike:default,hit.Slot==1?hit.Strike:default,now,rubble,false,true);
+        internal void DrawApartmentSmash(CampaignArt.Piece[][] kits,CampaignSmash.Pair plan,
+            CampaignSmash.Strike first,CampaignSmash.Strike second,double now,RubbleCourse.Surfaces rubble)=>
+            DrawSmash(kits,plan,first,second,now,rubble,true,false,true);
         void DrawSmash(CampaignArt.Piece[][] kits,CampaignSmash.Pair plan,CampaignSmash.Strike first,CampaignSmash.Strike second,
-            double now,RubbleCourse.Surfaces rubble,bool home,bool archive)
+            double now,RubbleCourse.Surfaces rubble,bool home,bool archive,bool residential=false)
         {
             int slot=smashFirst,hits=(first.Broken?1:0)+(second.Broken?1:0);
             bool rebind=renderedHits!=hits;
@@ -161,7 +164,7 @@ namespace DropIt
                     var pivot=origin+source.Rotation*centre;
                     var hand=Mathf.Abs(pivot.x-(float)hit.X)<.14f?(j%2==0?1f:-1f):Mathf.Sign(pivot.x-(float)hit.X);
                     t.localPosition=origin;
-                    t.localRotation=(archive
+                    t.localRotation=(archive||residential
                         ?Quaternion.Euler((j%2==0?10:-10)*outward,hand*8*outward,-hand*(56+24*j)*outward)
                         :Quaternion.Euler((j%2==0?19:-13)*outward,hand*19*outward,-hand*(32+24*j)*outward))*source.Rotation;
                     if(home)t.localPosition=pivot-t.localRotation*centre;
@@ -172,8 +175,9 @@ namespace DropIt
                     if(!rubble.HasGap(rank,now,out var gap))gap=(float)hit.X;
                     float target=RubbleCourse.SafePad(gap,hand,b.extents.x,.15f*(j-1));
                     if(home)target=Mathf.Clamp(target,-5.50f+b.extents.x,5.50f-b.extents.x);
-                    if(archive&&!ArchiveSmashRoster.Landing(gap,x,plan.X(1-k),b.extents.x,hand,.15*(j-1),out target))
-                        throw new InvalidOperationException("Archive fragment escaped reviewed landing envelopes.");
+                    if((archive||residential)&&!ArchiveSmashRoster.Landing(gap,x,plan.X(1-k),
+                        b.extents.x,hand,.15*(j-1),out target,residential?CampaignSmash.ResidentialPadEdge:5.50))
+                        throw new InvalidOperationException("Fragment escaped reviewed room landing envelopes.");
                     float deck=RubbleCourse.FloorY(rank)+RubbleCourse.Clearance;
                     float dz=Mathf.Clamp(j%2==0?-.48f:.40f,RubbleCourse.Front+b.extents.z,1.22f-b.extents.z);
                     float lift=Mathf.Max(0,deck-b.min.y)+arc*(.26f+j*.14f)-u*u*Mathf.Max(0,b.min.y-deck);
@@ -184,6 +188,8 @@ namespace DropIt
         }
         internal bool VerifySmash(CampaignArt.Piece[][] kits,CampaignSmash sweep,out int count)=>
             VerifySmash(kits,sweep.Side(0).Broken,sweep.Side(1).Broken,sweep.Home,out count);
+        internal bool VerifyApartmentSmash(CampaignArt.Piece[][] kits,CampaignSmash sweep,int rank,out int count)=>
+            VerifySmash(kits,sweep.ResidentialHit(rank,0).Broken,sweep.ResidentialHit(rank,1).Broken,true,out count);
         internal bool VerifyArchiveSmash(CampaignArt.Piece[][] kits,ArchiveSmashRoster.Contact hit,out int count)=>
             VerifySmash(kits,hit.Slot==0&&hit.Strike.Broken,hit.Slot==1&&hit.Strike.Broken,true,out count);
         bool VerifySmash(CampaignArt.Piece[][] kits,bool brokenA,bool brokenB,bool foreground,out int count)

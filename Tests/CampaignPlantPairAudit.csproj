@@ -7,7 +7,7 @@
     <Runtime>../Game/Assets/DropIt/Runtime/</Runtime>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="CampaignPlantPairAudit.cs;$(Runtime)PlantSmashRoster.cs;$(Runtime)CampaignArt.PlantSelection.cs;$(Runtime)CampaignArt.PlantData.cs;$(Runtime)CampaignSmash.cs;$(Runtime)CampaignSmash.Profile.cs;$(Runtime)CampaignSmash.HomeProfile.cs"/>
+    <Compile Include="CampaignPlantPairAudit.cs;$(Runtime)PlantSmashRoster.cs;$(Runtime)CampaignArt.PlantSelection.cs;$(Runtime)CampaignArt.PlantData.cs;$(Runtime)CampaignSmash.cs;$(Runtime)CampaignSmash.Profile.cs;$(Runtime)CampaignSmash.HomeProfile.cs;$(Runtime)CampaignSmash.Residential.cs"/>
     <Compile Include="$(Runtime)Fall.cs;$(Runtime)TowerLayout.cs;$(Runtime)TowerStack.cs;$(Runtime)UpperTower.cs;$(Runtime)ApartmentSockets.cs;$(Runtime)MassPickup.cs;$(Runtime)CampaignPlan.cs;$(Runtime)CampaignFull.cs;$(Runtime)CampaignDecor.cs;$(Runtime)CampaignOffice.cs;$(Runtime)UpperPoolDemand.cs"/>
     <Compile Include="$(Runtime)RunEconomy.cs;$(Runtime)EconomyFlow.cs;$(Runtime)EconomyFile.cs;$(Runtime)CampaignWallet.cs;$(Runtime)CampaignWalletFile.cs;$(Runtime)WorkshopModel.cs;$(Runtime)WorkshopSkillCatalog.cs;$(Runtime)WorkshopSkillData.cs;$(Runtime)WorkshopSkillNavigator.cs;$(Runtime)WorkshopDagFocus.cs"/>
     <Compile Include="$(Runtime)CampaignCore51Store.cs;$(Runtime)CampaignCore51Pilot.cs;$(Runtime)CampaignCore51Public.cs;$(Runtime)ForkLessonProfile.cs"/>
