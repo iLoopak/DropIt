@@ -124,6 +124,7 @@ namespace DropIt
         readonly Camera cam;
         readonly TechnicalShaftView shaft;
         readonly bool landingReducedMotion;
+        readonly CampaignPhasePopView phasePop;
         bool landingPilot;
         internal LandingFrame.Plan LandingPlan {get; private set;}
         internal TechnicalShaftView Shaft=>shaft;
@@ -156,6 +157,8 @@ namespace DropIt
             cam.transform.rotation=Quaternion.Euler(4,-9,0);
             landingPilot=!isolatedPractice&&art.LandingViewPilot;
             landingReducedMotion=reducedMotion;
+            if(!isolatedPractice&&art.CampaignPilot&&Array.IndexOf(Environment.GetCommandLineArgs(),"-campaignPhasePop")>=0)
+                phasePop=new CampaignPhasePopView(cam,reducedMotion);
             if(landingPilot)shaft=new TechnicalShaftView(cam,art.cream);
             machine=Object.Instantiate(assets.washer).transform;
             if(spinPreview)spinVisual=WasherSpinVisual.Open(machine,cam,reducedMotion);
@@ -257,6 +260,7 @@ namespace DropIt
         }
         public void Reset(bool preserveSpin=false)
         {
+            phasePop?.Reset();
             if(!preserveSpin)spinVisual?.Reset();
             impacted=false;
             age=0;
@@ -342,7 +346,11 @@ namespace DropIt
         internal void SpinRelease()=>spinVisual?.Release(sim.Time);
         internal void HideSpinNotice()=>spinVisual?.HideNotice();
         internal void DisposeSpinVisual()=>spinVisual?.Dispose();
-        internal void DisposeLandingView()=>shaft?.Dispose();
+        internal void DisposeLandingView()
+        {
+            shaft?.Dispose();
+            phasePop?.Dispose();
+        }
         internal bool SetLandingForProof(bool enable)
         {
             if(!art.LandingViewProof||shaft==null)return false;
@@ -433,8 +441,12 @@ namespace DropIt
             {
                 if(art.CampaignPilot&&sim.Stack?.Campaign!=null)
                 {
-                    var shade=sim.Stack.Campaign.Sample(focus.y);
-                    art.Skyline?.DrawCampaign(shade.Active,shade.Next,shade.Blend,focus);
+                    var phase=sim.Stack.Campaign;
+                    var shade=CampaignBackdropMotion.Read(phase,sim.Bottom,sim.X,landingReducedMotion,phasePop!=null);
+                    art.Skyline?.DrawCampaign(shade);
+                    // The detached chamber sign is not the core contact. It can
+                    // only fire while falling after visibly breaking its ceiling.
+                    phasePop?.Draw(phase,sim.State,sim.Bottom,sim.Time,!phase.DetachedCore||sim.IsOpen(phase.CoreCeiling));
                 }
                 art.Skyline?.Draw(focus,sim.MaxDepth);
             }

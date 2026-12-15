@@ -25,8 +25,7 @@ namespace DropIt
         readonly Material paint;
         readonly CampaignBackdropAtlas campaign;
         public bool CampaignReady=>campaign!=null;
-        CampaignPhase activePhase=CampaignPhase.Tower,nextPhase=CampaignPhase.Tower;
-        float phaseBlend;
+        CampaignBackdropMotion.View campaignMotion;
         readonly List<Shadow> contrast=new List<Shadow>();
         bool reported;
         float lastAspect;
@@ -114,13 +113,9 @@ namespace DropIt
 
         // The game publishes real resolved phase data; do not infer a campaign
         // phase from camera traveled distance or the ordinary 24-floor catch.
-        public void DrawCampaign(CampaignPhase active,CampaignPhase next,float crossfade,Vector3 worldFocus)
+        public void DrawCampaign(in CampaignBackdropMotion.View motion)
         {
-            if(campaign==null)return;
-            activePhase=active;
-            nextPhase=next;
-            phaseBlend=crossfade;
-            focus=worldFocus;
+            if(campaign!=null)campaignMotion=motion;
         }
 
         void BeforeCamera(ScriptableRenderContext context,Camera rendered)
@@ -155,7 +150,7 @@ namespace DropIt
                 1/TowerSkyMotion.AtlasWidth,1/TowerSkyMotion.AtlasHeight));
             if(campaign!=null)
             {
-                campaign.Draw(paint,activePhase,nextPhase,phaseBlend,focus);
+                campaign.Draw(paint,campaignMotion);
             }
             else
             {

@@ -31,7 +31,11 @@ namespace DropIt
                 Art=art;this.far0=far0;this.far1=far1;this.near0=near0;this.near1=near1;
                 this.fx=fx;this.nx=nx;LaunchTint=launchTint;
             }
-            public Vector4 Shifts(float t,float x)=>new Vector4(x*fx,Mathf.Lerp(far0,far1,t),x*nx,Mathf.Lerp(near0,near1,t));
+            public Vector4 Shifts(float t,float x)
+            {
+                var (far,near)=CampaignBackdropMotion.Layers(far0,far1,near0,near1,t);
+                return new Vector4(x*fx,far,x*nx,near);
+            }
         }
 
         readonly Dictionary<CampaignPhase,Band> bands=new Dictionary<CampaignPhase,Band>(10);
@@ -94,22 +98,18 @@ namespace DropIt
             for(int i=0;i<ids.Length;i++)paint.SetTexture(ids[i],band.Art[i]);
         }
 
-        public void Draw(Material paint,CampaignPhase active,CampaignPhase next,float crossfade,Vector3 focus)
+        public void Draw(Material paint,in CampaignBackdropMotion.View motion)
         {
-            if(!bands.TryGetValue(active,out var a))a=bands[CampaignPhase.Tower];
-            if(!bands.TryGetValue(next,out var b))b=a;
-            float t=float.IsFinite(crossfade)?Mathf.Clamp01(crossfade):0;
-            if(t>=1){ a=b;t=0; }
-            if(t<=0||b==a){ b=a;t=0; }
+            if(!bands.TryGetValue(motion.Active,out var a))a=bands[CampaignPhase.Tower];
+            if(!bands.TryGetValue(motion.Next,out var b))b=a;
+            float t=motion.Blend;
+            float slideA=motion.SlideA,slideB=motion.SlideB;
+            if(t>=1){ a=b;slideA=slideB;t=0; }
+            if(t<=0||b==a){ b=a;slideB=slideA;t=0; }
             if(a!=paintedA){ SetArt(paint,TexturesA,a);paintedA=a; }
             if(b!=paintedB){ SetArt(paint,TexturesB,b);paintedB=b; }
-            float x=float.IsFinite(focus.x)?Mathf.Clamp(focus.x,-.4f,.4f):0;
-            // Small, monotone optical drift with physical camera travel. This
-            // sets only parallax offsets, never advances to a new phase.
-            float travel=float.IsFinite(focus.y)?Mathf.Max(0,-.62f-focus.y):0;
-            float drift=travel/(96f+travel);
-            paint.SetVector(PanA,a.Shifts(drift,x));
-            paint.SetVector(PanB,b.Shifts(drift,x));
+            paint.SetVector(PanA,a.Shifts(slideA,motion.Lateral));
+            paint.SetVector(PanB,b.Shifts(slideB,motion.Lateral));
             paint.SetFloat(Mix,t);
             paint.SetVector(InkStages,new Vector4(ink&&a.LaunchTint?1:0,ink&&b.LaunchTint?1:0,0,0));
         }
