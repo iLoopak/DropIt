@@ -35,6 +35,8 @@ namespace DropIt
         internal SideLoanView Loan {get; private set;}
         internal bool FastStartProof {get; private set;}
         internal FastStart Quick {get; private set;}
+        internal bool LandingViewProof {get; private set;}
+        internal bool LandingViewPilot {get; private set;}
         internal ForkTokenView LessonToken {get; private set;}
         ForkPracticeClock forkClock;
         internal EconomyMode EconomyAccess {get; private set;}
@@ -88,7 +90,9 @@ namespace DropIt
             FastStartProof=Has("-fastStartProof");
             bool fastStartPilot=Has("-fastStartPilot");
             bool fastStartRequested=fastStartPilot||FastStartProof;
-            proof=otherProof||EconomyProof||MixedEconomyProof||SpinVisualProof||SideImpulseProof||ForkLessonProof||FastStartProof;
+            LandingViewProof=Has("-landingViewProof");
+            bool landingRequested=Has("-landingViewPilot");
+            proof=otherProof||EconomyProof||MixedEconomyProof||SpinVisualProof||SideImpulseProof||ForkLessonProof||FastStartProof||LandingViewProof;
             ShortFixture=Has("-wave06Proof")&&!Has("-legacyProof");
             DeveloperMass=Has("-devInfiniteMass");
             BoardFixture=!DeveloperMass&&(Has("-legacyProof")||Has("-devBoard"));
@@ -118,6 +122,7 @@ namespace DropIt
                 UsesMixed,!UsesMixed||DeveloperMass||BoardFixture||preserveSix||sideRequested||
                 mixedEconomy||pilot||bands||shortTower||spinVisualPilot||reducedMotion||seedArg>=0,forkLesson:forkRequested))
                 Quick=new FastStart();
+            LandingViewPilot=(landingRequested||LandingViewProof)&&UsesMixed&&!DeveloperMass&&!BoardFixture&&!ForkLessonPilot;
             InitDeck(entropy,explicitSeed?seed:(uint?)null);
 
             // Old -towerSkyBackdrop invocations still get the default. Explicit
@@ -277,6 +282,7 @@ namespace DropIt
             Skyline?.Dispose();
             Scene?.DisposeSpinVisual();
             Scene?.DisposePractice();
+            Scene?.DisposeLandingView();
             Wallet?.Dispose();
             Workshop?.Dispose();
             Loan?.Dispose();

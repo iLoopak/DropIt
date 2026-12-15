@@ -22,6 +22,8 @@ namespace DropIt
                 Debug.Log($"DROPIT PROOF PASS mode=fork-excluded dev={game.DeveloperMass} depth={f.Depth:0.##}");
                 yield break;
             }
+            Assert(!game.LandingViewPilot&&game.Scene.Shaft==null&&!game.Scene.LandingPlan.Valid,
+                   "the landing camera must remain off in the three-storey practice even when requested");
             var token=game.LessonToken;
             bool reduced=Array.IndexOf(Environment.GetCommandLineArgs(),"-reducedMotion")>=0;
             Assert(game.UsesMixed&&view!=null&&token!=null,"missing lesson view in the real tower");
@@ -169,7 +171,12 @@ namespace DropIt
                 Canvas.ForceUpdateCanvases();
                 Assert(view.Fits(out var issue),point+": "+issue);
             }
-            void End(string why)=>SideStepUntil(game,()=>f.State==Fall.Phase.Stopped,why);
+            void End(string why)
+            {
+                SideStepUntil(game,()=>f.State==Fall.Phase.Stopped,why);
+                Assert(!game.Scene.LandingPlan.Valid&&game.Scene.Shaft==null&&
+                       game.Scene.VisibleRange.last==2,"three-storey practice grew a landing view or another floor");
+            }
             int Cue()
             {
                 int direction=ForkPracticeFeedback.SeamArrow(f);

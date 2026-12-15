@@ -108,6 +108,12 @@ namespace DropIt
         readonly LineRenderer rail, clamp;
         readonly SoftFootprint contact;
         readonly Camera cam;
+        readonly TechnicalShaftView shaft;
+        readonly bool landingReducedMotion;
+        bool landingPilot;
+        internal LandingFrame.Plan LandingPlan {get; private set;}
+        internal TechnicalShaftView Shaft=>shaft;
+        internal double LandingBlend {get; private set;}
         Fall.Impact last;
         bool impacted;
         float age;
@@ -132,6 +138,9 @@ namespace DropIt
             if(art.UsesUpper)upperWindow=new UpperWindow();
             cam=assets.lens;
             cam.transform.rotation=Quaternion.Euler(4,-9,0);
+            landingPilot=art.LandingViewPilot;
+            landingReducedMotion=reducedMotion;
+            if(landingPilot)shaft=new TechnicalShaftView(cam,art.cream);
             machine=Object.Instantiate(assets.washer).transform;
             if(spinPreview)spinVisual=WasherSpinVisual.Open(machine,cam,reducedMotion);
             var artFrame=spinVisual?.RenderPivot??machine;
@@ -279,6 +288,13 @@ namespace DropIt
         internal void SpinRelease()=>spinVisual?.Release(sim.Time);
         internal void HideSpinNotice()=>spinVisual?.HideNotice();
         internal void DisposeSpinVisual()=>spinVisual?.Dispose();
+        internal void DisposeLandingView()=>shaft?.Dispose();
+        internal bool SetLandingForProof(bool enable)
+        {
+            if(!art.LandingViewProof||shaft==null)return false;
+            landingPilot=enable;
+            return true;
+        }
         public void Draw(double rest,double visualDt=0)
         {
             SyncWindow();
@@ -318,8 +334,6 @@ namespace DropIt
             => t<.032f?Mathf.Clamp01(t/.032f):Mathf.Exp(-20*(t-.032f));
         void Track(float y,bool stopped,double rest)
         {
-            // Fixed pitch, hinge-free follow: first stop fits the entire previous
-            // opening, and the final zoom never pushes the landing out of frame.
             float settle=stopped?Mathf.SmoothStep(0,1,(float)rest/.46f):0;
             float approach=Mathf.SmoothStep(0,1,Mathf.Clamp01((6-y)/6));
             float d=6-y;
@@ -335,10 +349,39 @@ namespace DropIt
             }
             float sh=Shake?Mathf.Sin(age*88)*Mathf.Exp(-age*18):0;
             if(stopped)sh*=.65f;
-            cam.orthographicSize=Mathf.Clamp(Mathf.Max(size,7.4f/Mathf.Max(.85f,cam.aspect)),6.5f,sim.Stack==null?9f:10.72f);
+            // Keep the entire stock tracking calculation for the default,
+            // live fall, practice and out-of-range viewport.
             var focus=new Vector3(.055f*sh,centre+.096f*sh,0);
+            float ortho=Mathf.Clamp(Mathf.Max(size,7.4f/Mathf.Max(.85f,cam.aspect)),
+                6.5f,sim.Stack==null?9f:10.72f);
+            LandingPlan=default;
+            LandingBlend=0;
+            if(stopped&&landingPilot&&streamed!=null&&!sim.Stack.Fork.IsShort)
+            {
+                int stop=sim.StopFloor,last=sim.Stack.LowestAuthoredFloor;
+                var module=sim.Stack[last];
+                bool technical=module.Material==FloorMaterial.Terminal&&module.Section==FloorSection.Catch;
+                var target=cam.targetTexture;
+                float aspect=target?(float)target.width/target.height:cam.aspect;
+                LandingPlan=LandingFrame.Choose(stop,last,visibleFirst,visibleLast,technical&&stop==last,
+                    Fall.SlabY(stop),Fall.Spacing,aspect);
+            }
+            if(LandingPlan.Valid)
+            {
+                float pan=landingReducedMotion?1:Mathf.SmoothStep(0,1,Mathf.Clamp01((float)rest/.54f));
+                LandingBlend=pan;
+                ortho=Mathf.Lerp(ortho,(float)LandingPlan.Orthographic,pan);
+                focus=Vector3.Lerp(focus,new Vector3((float)LandingPlan.FocusX,(float)LandingPlan.FocusY,0),pan);
+            }
+            cam.orthographicSize=ortho;
             cam.transform.position=focus-cam.transform.forward*34;
             art.Skyline?.Draw(focus,sim.MaxDepth);
+            if(shaft!=null)
+            {
+                bool tail=LandingPlan.Valid&&LandingPlan.Technical;
+                float deck=tail?(float)Fall.SlabY(sim.LowestAuthoredFloor):0;
+                shaft.Place(tail,tail&&LandingBlend>=.85f,deck,LandingPlan);
+            }
             cord.Draw(sim,rest,!Shake);
         }
         void DrawRail(bool aiming,float x)
