@@ -1,0 +1,55 @@
+[
+  {
+    "name": "Fixture_Top",
+    "pivot": [
+      0.0,
+      1.0,
+      0.0
+    ],
+    "slots": [
+      "Bay07Ash",
+      "Bay07Kraft",
+      "Bay07Oat",
+      "Bay07Ocean",
+      "Bay07Ink",
+      "Bay07Honey"
+    ],
+    "min": [
+      -1.0,
+      0.84,
+      -0.675
+    ],
+    "max": [
+      1.0,
+      1.15,
+      0.675
+    ],
+    "tris": 1344,
+    "vertices": 688
+  },
+  {
+    "name": "Fixture_Base",
+    "pivot": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "slots": [
+      "Bay07Ocean",
+      "Bay07Ink",
+      "Bay07Steel"
+    ],
+    "min": [
+      -0.765,
+      0.0,
+      -0.5505
+    ],
+    "max": [
+      0.765,
+      0.996,
+      0.5505
+    ],
+    "tris": 3016,
+    "vertices": 1552
+  }
+]

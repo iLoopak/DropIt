@@ -1,0 +1,56 @@
+[
+  {
+    "name": "Fixture_Top",
+    "pivot": [
+      0.0,
+      1.075,
+      0.0
+    ],
+    "slots": [
+      "BistroWood",
+      "BistroBrass",
+      "BistroMilk"
+    ],
+    "min": [
+      -1.0,
+      1.005,
+      -0.675
+    ],
+    "max": [
+      1.0,
+      1.15,
+      0.675
+    ],
+    "tris": 596,
+    "vertices": 304
+  },
+  {
+    "name": "Fixture_Base",
+    "pivot": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "slots": [
+      "BistroInk",
+      "BistroBrass",
+      "BistroWood",
+      "BistroLagoon",
+      "BistroTin",
+      "BistroOat",
+      "BistroJam"
+    ],
+    "min": [
+      -0.9255,
+      0.0,
+      -0.587
+    ],
+    "max": [
+      0.9255,
+      1.005,
+      0.587
+    ],
+    "tris": 3272,
+    "vertices": 1684
+  }
+]

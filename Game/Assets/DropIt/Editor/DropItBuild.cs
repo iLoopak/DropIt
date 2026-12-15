@@ -17,6 +17,11 @@ public static class DropItBuild
 {
     const string Root="Assets/DropIt/";
     const string Art=Root+"Art/Wave0/";
+    const string Art06=Root+"Art/Wave06/";
+    const string ArtExec=Root+"Art/Wave07Executive/";
+    const string ArtOffice=Root+"Art/Wave07Office/";
+    const string ArtBistro=Root+"Art/Wave07Bistro/";
+    const string ArtApartment=Root+"Art/Wave07Apartment/";
     const string Out=Root+"Generated/";
     const string ScenePath=Root+"Scenes/Wave0.unity";
     [Serializable] sealed class Swatch { public string name="",hex=""; public float smoothness=0,metallic=0; }
@@ -92,10 +97,10 @@ public static class DropItBuild
         EditorUtility.SetDirty(mat);
         return mat;
     }
-    static GameObject Bind(string name,Dictionary<string,Material> palette)
+    static GameObject Bind(string name,Dictionary<string,Material> palette,string folder=Art,string source=null)
     {
-        var model=AssetDatabase.LoadAssetAtPath<GameObject>(Art+name+".fbx");
-        Check(model!=null,"missing Blender FBX: "+name);
+        var model=AssetDatabase.LoadAssetAtPath<GameObject>(folder+(source??name)+".fbx");
+        Check(model!=null,"missing Blender FBX: "+folder+(source??name));
         var wrapper=new GameObject(name+" Rig");
         try
         {
@@ -173,7 +178,82 @@ public static class DropItBuild
                 Near(shards.max,intact.max,.025f,"fracture max");
                 Check(B("Slab_Seam").min.z< -1.35f && B("Slab_Seam").max.y>=0f,"seam must face camera");
             }
-            if(src.name.StartsWith("Desk"))
+            if(src.name.StartsWith("Penthouse"))
+            {
+                var b=B("Office_Back");
+                Check(Math.Abs(b.size.x-12)<.025f&&b.max.y<=5.38f&&b.min.y>=-.025f&&b.max.z<=2.88f,
+                    "penthouse does not fit the cutaway envelope");
+                Check(B("Office_Chair").min.z>1.17f,"executive chair crosses swept body depth");
+                Check(B("Office_Plant").min.x>3.64f&&B("Office_Cabinet").max.x< -3.64f,
+                    "penthouse furniture is in a drop lane");
+            }
+            if(src.name.Contains("Fixture Rig"))
+            {
+                var t=B("Fixture_Top");var p=B("Fixture_Base");
+                Check(Math.Abs(t.max.y-Fall.Desk)<.025f&&p.min.y>-.025f&&
+                    t.size.x<2.10f&&t.size.z<1.46f,"fixture must fit the authored sweep: "+src.name);
+            }
+            if(new[]{"ExecutiveKit","Workbench","Dispatch","Meeting","CopyRoom","HotelRoom","HotelTwin","Bistro","Breakfast"}
+                .Any(n=>src.name==n+" Rig"))
+            {
+                var box=new Bounds();
+                bool first=true;
+                foreach(var renderer in obj.GetComponentsInChildren<MeshRenderer>())
+                {
+                    if(first){box=renderer.bounds;first=false;}else box.Encapsulate(renderer.bounds);
+                }
+                Check(!first&&box.min.x>=-6.03f&&box.max.x<=6.03f&&box.min.y>=-.025f&&box.max.y<=5.4f&&
+                    box.min.z>=-1.42f&&box.max.z<=2.90f,"shell outside bay envelope: "+src.name);
+            }
+            if(src.name=="HotelRoom"||src.name=="HotelRoom Rig")
+            {
+                var layoutB=new Bounds[HotelGuestSockets.Count];
+                for(int i=0;i<layoutB.Length;i++)
+                {
+                    string name=HotelGuestSockets.PartName(i);
+                    var box=B(name);
+                    box.center+=Vector3.right*(HotelGuestSockets.Alternate(i)-Part(name).position.x);
+                    Check(box.min.x>=-5.62f&&box.max.x<=5.62f&&box.min.y>=-.008f&&box.max.y<=5.07f&&
+                        box.min.z>=1.17f&&box.max.z<=2.85f,name+" leaves its safe rear sockets in hotel B");
+                    for(int j=0;j<i;j++)
+                        Check(!box.Intersects(layoutB[j]),name+" collides with "+HotelGuestSockets.PartName(j)+" in hotel B");
+                    layoutB[i]=box;
+                }
+                Debug.Log("DROPIT HOTEL INVENTORY alternate rear sockets verified");
+            }
+            if(src.name=="Apartment"||src.name=="Apartment Rig")
+            {
+                Check(!obj.GetComponentsInChildren<Collider>(true).Any(),"apartment décor cannot enter the physical sweep");
+                Check(obj.GetComponentsInChildren<MeshRenderer>(true).Length==ApartmentSockets.PartCount+1,
+                    "apartment needs one shell and six individually movable named meshes");
+                var shell=B(ApartmentSockets.Back);
+                Near(shell.min,new Vector3(-6,0,-1.35f),.015f,"apartment front posts drifted");
+                Near(shell.max,new Vector3(6,5.35f,2.85f),.015f,"apartment rear wall drifted");
+                for(int layout=0;layout<ApartmentSockets.LayoutCount;layout++)
+                {
+                    var boxes=new Bounds[ApartmentSockets.PartCount];
+                    for(int i=0;i<boxes.Length;i++)
+                    {
+                        string name=ApartmentSockets.PartName(i);
+                        var (x,y,z)=ApartmentSockets.Position(layout,i);
+                        var home=new Vector3(x,y,z);
+                        var b=B(name);
+                        var origin=Part(name).position;
+                        if(layout==0)Near(origin,home,.012f,name+" default pivot");
+                        // The room root has identity TRS here. Translate the
+                        // actual imported bounds, not a fictional collision box.
+                        b.center+=home-origin;
+                        Check(b.min.x>=-5.62f&&b.max.x<=5.62f&&b.min.y>=-.008f&&b.max.y<=5.07f&&
+                            b.min.z>=1.17f&&b.max.z<=2.745f,name+" left its cosmetic room zone for layout "+layout);
+                        if(i<4)Check(Mathf.Abs(b.min.y)<.008f,name+" feet no longer meet the floor");
+                        for(int j=0;j<i;j++)
+                            Check(!b.Intersects(boxes[j]),name+" overlaps "+ApartmentSockets.PartName(j)+" in layout "+layout);
+                        boxes[i]=b;
+                    }
+                }
+                Debug.Log($"DROPIT APARTMENT INVENTORY {ApartmentSockets.LayoutCount} layouts; 7 pivots; static meshes, no colliders");
+            }
+            if(src.name.StartsWith("Desk")||src.name.StartsWith("BoardDesk"))
             {
                 foreach(string side in new[]{"Left","Right"})
                 {
@@ -186,10 +266,70 @@ public static class DropItBuild
         }
         finally { Object.DestroyImmediate(obj); }
     }
-    static Dictionary<string,Material> PaletteFromArt()
+    static Dictionary<string,Material> PaletteFromArt(string folder=Art)
     {
-        var palette=JsonUtility.FromJson<Palette>(File.ReadAllText(Art+"palette.json"));
+        var path=folder+"palette.json";
+        Check(File.Exists(path),"missing material palette: "+path);
+        var palette=JsonUtility.FromJson<Palette>(File.ReadAllText(path));
         return palette.materials.ToDictionary(p=>p.name,p=>Paint(p.name,p.hex,p.smoothness,p.metallic));
+    }
+    static void ExecutiveRooms(DropGame game)
+    {
+        var paint=PaletteFromArt(Art06);
+        var penthouse=Bind("Penthouse",paint,Art06,
+            File.Exists(Art06+"Executive.fbx")?"Executive":"Penthouse");
+        var desk=Bind("BoardDesk",paint,Art06,
+            File.Exists(Art06+"ExecutiveDesk.fbx")?"ExecutiveDesk":"BoardDesk");
+        Inventory(penthouse); Inventory(desk);
+        if(game)
+        {
+            game.penthouse=penthouse;
+            game.boardDesk=desk;
+        }
+    }
+    static void StackRooms(DropGame game)
+    {
+        var palette=PaletteFromArt();
+        foreach(var folder in new[]{Art06,ArtExec,ArtOffice,ArtBistro,ArtApartment})
+        {
+            if(!File.Exists(folder+"palette.json"))continue;
+            foreach(var pair in PaletteFromArt(folder))palette[pair.Key]=pair.Value;
+        }
+        var entries=new[]
+        {
+            (RoomShell.ExecutiveKit,ArtExec,"ExecutiveKit"),
+            (RoomShell.Workbench,ArtOffice,"Workbench"),(RoomShell.Dispatch,ArtOffice,"Dispatch"),
+            (RoomShell.Meeting,ArtOffice,"Meeting"),(RoomShell.CopyRoom,ArtOffice,"CopyRoom"),
+            (RoomShell.HotelRoom,ArtExec,"HotelRoom"),(RoomShell.HotelTwin,ArtExec,"HotelTwin"),
+            (RoomShell.Bistro,ArtBistro,"Bistro"),(RoomShell.Breakfast,ArtBistro,"Breakfast"),
+            (RoomShell.Apartment,ArtApartment,"Apartment"),
+        };
+        var rooms=new GameObject[Enum.GetValues(typeof(RoomShell)).Length];
+        foreach(var e in entries)
+        {
+            if(!File.Exists(e.Item2+e.Item3+".fbx"))continue;
+            var shell=Bind(e.Item3,palette,e.Item2);
+            Inventory(shell);
+            rooms[(int)e.Item1]=shell;
+        }
+        GameObject Fixture(string name,string folder)
+        {
+            if(!File.Exists(folder+name+".fbx"))return null;
+            var prefab=Bind(name,palette,folder);
+            Inventory(prefab);
+            return prefab;
+        }
+        var conference=Fixture("ConferenceFixture",ArtOffice);
+        var bistro=Fixture("BistroFixture",ArtBistro);
+        if(game)
+        {
+            Check(conference!=null,"Missing ConferenceFixture for current stack recipes.");
+            foreach(var mandatory in new[]{RoomShell.Workbench,RoomShell.Dispatch,RoomShell.Meeting,RoomShell.CopyRoom})
+                Check(rooms[(int)mandatory]!=null,"Missing authored room "+mandatory);
+            game.authoredRooms=rooms;
+            game.conferenceFixture=conference;game.bistroFixture=bistro;
+            Debug.Log("DROPIT ROOM CATALOG "+string.Join(", ",entries.Where(e=>rooms[(int)e.Item1]).Select(e=>e.Item3)));
+        }
     }
     public static void Warm()
     {
@@ -197,6 +337,8 @@ public static class DropItBuild
         var paint=PaletteFromArt();
         foreach(string name in new[]{"Washer","Office","Slab","Desk"})
             if(File.Exists(Art+name+".fbx"))Inventory(Bind(name,paint));
+        if(File.Exists(Art06+"palette.json"))ExecutiveRooms(null);
+        if(Directory.Exists(ArtOffice))StackRooms(null);
         AssetDatabase.SaveAssets();
         Debug.Log("DROPIT WARM PASS");
     }
@@ -211,6 +353,8 @@ public static class DropItBuild
         game.office=Bind("Office",paint);
         game.desk=Bind("Desk",paint);
         foreach(var prefab in new[]{game.washer,game.slab,game.office,game.desk})Inventory(prefab);
+        ExecutiveRooms(game);
+        StackRooms(game);
         game.cream=Paint("RibbonCream","#FFF4DC",lit:false);
         game.orange=Paint("RibbonOrange","#FF6008",lit:false);
 
@@ -258,14 +402,14 @@ public static class DropItBuild
     {
         EditorSceneManager.OpenScene(ScenePath);
         var game=GameObject.Find("DROP IT!").GetComponent<DropGame>();
-        Check(game && game.washer && game.slab && game.desk && game.office,"scene binding");
+        Check(game && game.washer && game.slab && game.desk && game.office && game.penthouse && game.boardDesk,"scene binding");
         Inventory(game.washer);
         string ID(Object a)
         {
             Check(AssetDatabase.TryGetGUIDAndLocalFileIdentifier(a,out string guid,out long id),"not persistent: "+a.name);
             return guid+":"+id;
         }
-        var result=new List<string>{ID(game.washer),ID(game.slab),ID(game.office),ID(game.desk)};
+        var result=new List<string>{ID(game.washer),ID(game.slab),ID(game.office),ID(game.desk),ID(game.penthouse),ID(game.boardDesk)};
         foreach(var renderer in game.washer.GetComponentsInChildren<MeshRenderer>(true))
         {
             result.Add(renderer.name+" "+ID(renderer.GetComponent<MeshFilter>().sharedMesh));
