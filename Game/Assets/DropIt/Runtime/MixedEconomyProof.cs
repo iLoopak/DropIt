@@ -63,14 +63,27 @@ namespace DropIt
             Capture(game,$"M24-{policy}-18m-first",Screen.width,Screen.height);
             game.InputStep(hud.WorkshopCentre,press:true);
             game.InputStep(Vector2.zero,workshop:WorkshopCommand.Left);
+            Assert(!game.Workshop.BranchOpen&&!game.Workshop.CanBuy&&flow.Profile.Balance==8,
+                "Mixed24 overview became a purchase");
+            game.InputStep(Vector2.zero,workshop:WorkshopCommand.Confirm);
             yield return null;
             WorkshopFit(game.Workshop);
-            Assert(game.Workshop.CanBuy&&game.Workshop.Selected==WorkshopNode.Insight,"Průsvit not offered");
+            Assert(game.Workshop.BranchOpen&&game.Workshop.CanBuy&&game.Workshop.SelectedPartId=="read.prusvit",
+                "Průsvit not offered in its part sheet");
+            game.InputStep(Vector2.zero,workshop:WorkshopCommand.Down);
+            Assert(game.Workshop.SelectedPartId=="read.support"&&!game.Workshop.CanBuy,"preview offered Mixed24 price");
+            game.InputStep(Vector2.zero,workshop:WorkshopCommand.Confirm);
+            Assert(flow.Profile.Balance==8&&!flow.Profile.Insight,"Mixed24 preview spent Cr");
+            game.InputStep(Vector2.zero,workshop:WorkshopCommand.Up);
+            Capture(game,$"M24-{policy}-Dílna-list-8Cr",Screen.width,Screen.height);
             game.InputStep(Vector2.zero,workshop:WorkshopCommand.Confirm);
             Assert(flow.Profile.Insight&&flow.Profile.Balance==0&&!game.Workshop.CanBuy,"paid purchase !=8 Cr");
             long revision=flow.Profile.Revision;
             game.InputStep(Vector2.zero,workshop:WorkshopCommand.Confirm);
             Assert(flow.Profile.Revision==revision,"duplicate purchase wrote credits");
+            game.InputStep(Vector2.zero,workshop:WorkshopCommand.Back,retry:true);
+            Assert(fall.State==Fall.Phase.Stopped&&game.Workshop.Visible&&!game.Workshop.BranchOpen&&
+                game.Workshop.Selected==WorkshopNode.Insight,"first Back didn't focus the branch");
             game.InputStep(Vector2.zero,workshop:WorkshopCommand.Back,retry:true);
             Assert(fall.State==Fall.Phase.Stopped&&!game.Workshop.Visible,"Back leaked Retry");
             game.InputStep(Vector2.zero,retry:true);
