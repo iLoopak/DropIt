@@ -7,6 +7,7 @@ namespace DropIt
     {
         public enum Phase { Aiming, Falling, Stopped }
         public enum ChargePhase { Off, Ahead, Missed, Ready, Armed, Spent }
+        internal enum SideLoanPhase { Off, Ahead, Ready, Moving, Spent }
         public enum BoardPlacement { Left = -1, Off = 0, Right = 1 }
         public readonly struct Bounce
         {
@@ -54,7 +55,31 @@ namespace DropIt
         public TowerLayout Layout { get; private set; }
         public TowerStack Stack { get; private set; }
         public int LowestAuthoredFloor=>Stack?.LowestAuthoredFloor??LowestFloor;
-        public double NextSurface=>State==Phase.Stopped?Bottom:SlabY(stackFloor)+(stackFixture?Desk:0);
+        public double NextSurface=>State==Phase.Stopped?Bottom:SlabY(stackFloor)+
+            ((Stack!=null&&NextFixture(Stack[stackFloor],stackFloor))?Desk:0);
+        // Borrow one quick displacement in the isolated Mixed24 pilot.
+        // This records a command, not a held-key input or a new lateral force
+        // added to the tower. Sampling this curve never advances vertical time.
+        internal const double SideTravel=.25, SideDuration=.28;
+        internal SideLoanPhase SideLoan=>!sideLoan?SideLoanPhase.Off:sideMoved?
+            (State==Phase.Falling&&Time<sideStart+SideDuration?SideLoanPhase.Moving:SideLoanPhase.Spent):
+            (State==Phase.Falling&&OpenedCount>=2&&stackFloor<LowestAuthoredFloor?SideLoanPhase.Ready:SideLoanPhase.Ahead);
+        internal double SideDestination(int direction)=>Math.Max(-AimLimit,Math.Min(AimLimit,X+direction*SideTravel));
+        internal bool CanPushSide(int direction)=>(direction==-1||direction==1)&&SideLoan==SideLoanPhase.Ready&&
+            Math.Abs(SideDestination(direction)-X)>1e-8;
+        internal bool TryPushSide(int direction)
+        {
+            if(!CanPushSide(direction))return false;
+            sideStart=Time;sideOrigin=X;sideEnd=SideDestination(direction);sideMoved=true;
+            return true;
+        }
+        double SideX(double at)
+        {
+            double u=(at-sideStart)/SideDuration;
+            // Fast off the mark, monotone, then eases to a stop. Its
+            // peak horizontal speed is 4/3 times distance / duration.
+            return u<=0?sideOrigin:u>=1?sideEnd:sideOrigin+(sideEnd-sideOrigin)*(u*(1+u*(1-u)));
+        }
         public bool DeveloperMass { get; private set; }
         SupportSockets sockets;
         int seenSockets;
@@ -103,24 +128,26 @@ namespace DropIt
         public event Action<Bounce> Rebounded;
         public event Action<double,double> Position; // time, bottom; spacing <= 8 / 120 m
         int next, stackFloor;
-        bool stackFixture;
-        double remainder, lateral;
+        bool stackFixture, sweptFixture, sideLoan, sideMoved;
+        double remainder, lateral, sideStart, sideOrigin, sideEnd;
 
         public Fall() { Aim(0); }
         public bool SetLayout(TowerLayout layout, bool developerMass=false)
         {
             if(State==Phase.Falling)return false;
             Layout=layout;Stack=null;DeveloperMass=developerMass;sockets=default;
-            ExtendedSupport=false;
+            ExtendedSupport=sideLoan=false;
             Board=BoardPlacement.Off;
             Aim(0);
             return true;
         }
-        public bool SetStack(TowerStack stack,bool developerMass=false,bool allowPickup=false,bool allowExtendedSupport=true)
+        public bool SetStack(TowerStack stack,bool developerMass=false,bool allowPickup=false,bool allowExtendedSupport=true,
+            bool allowSideLoan=false)
         {
             if(stack==null||State==Phase.Falling)return false;
             Stack=stack;Layout=default;DeveloperMass=developerMass;
             ExtendedSupport=allowExtendedSupport&&stack.Recipe==TowerRecipe.MixedResidential;
+            sideLoan=allowSideLoan&&!developerMass&&stack.Recipe==TowerRecipe.MixedResidential&&stack.FloorCount==24;
             sockets=!developerMass&&allowPickup?(ExtendedSupport?stack.Support:stack.LegacySupport):default;
             Board=BoardPlacement.Off;
             if(Events.Length<stack.FloorCount*2)Events=new Impact[stack.FloorCount*2];
@@ -147,6 +174,7 @@ namespace DropIt
             Charge=Pickup.Enabled?ChargePhase.Ahead:ChargePhase.Off;
             seenSockets=0;
             StopFloor=-1; next=TouchesDesk ? -1 : 0;
+            sideMoved=sweptFixture=false;
             stackFloor=0; stackFixture=Stack!=null&&Stack[0].TouchesFixture(X);
             Count=OpenedCount=0;Array.Clear(opened,0,opened.Length);
         }
@@ -213,13 +241,28 @@ namespace DropIt
             if(lateral!=0)X+=lateral*used;
             Velocity=Math.Min(Limit,before+G*accel);
             Time+=used; t-=used;
+            if(sideMoved)X=SideX(Time);
             bool reached=until<=used+1e-12;
             if(reached)Bottom=target;
             Position?.Invoke(Time,Bottom);
             return reached;
         }
 
-        void VisitSupport(int storey,double before)
+        // A moved washer may enter or leave the footprint after the bay
+        // starts. Look ahead to the exact fixture-plane crossing; don't split
+        // the sweep at an empty footprint or pay twice for the same contact.
+        bool NextFixture(FloorModule room,int storey)
+        {
+            if(!sideMoved)return stackFixture;
+            double y=SlabY(storey)+Desk;
+            return !sweptFixture&&room.Fixture!=FloorFixture.None&&Bottom>=y&&
+                room.TouchesFixture(SideX(Time+TimeToFall(Bottom-y,Velocity)));
+        }
+
+        double CrossingX(double y,double from,double speed,double time)
+            =>sideMoved?SideX(Math.Min(Time,time+TimeToFall(Math.Max(0,from-y),speed))):X;
+
+        void VisitSupport(int storey,double before,double speed,double time)
         {
             // No fake collision or extra fixed-step split. One stock unit per
             // fall, even if a future lateral ability moves between routes.
@@ -230,7 +273,7 @@ namespace DropIt
                 if((seenSockets&bit)!=0||socket.Storey!=storey||
                     before<socket.SweepY||Bottom>socket.SweepY)continue;
                 seenSockets|=bit;
-                if(!socket.LinesUp(X))continue;
+                if(!socket.LinesUp(CrossingX(socket.SweepY,before,speed,time)))continue;
                 Charge=ChargePhase.Ready;
                 return;
             }
@@ -242,17 +285,18 @@ namespace DropIt
             while(t>1e-12&&State==Phase.Falling)
             {
                 int bay=stackFloor;
-                bool fixture=stackFixture;
                 var module=Stack[bay];
-                double before=Bottom;
+                bool fixture=NextFixture(module,bay);
+                double before=Bottom, speed=Velocity, time=Time;
                 bool reached=AdvanceTo(SlabY(bay)+(fixture?Desk:0),ref t);
                 // Observe the actual swept segment. No extra physics step, no
                 // rounding change, and no contact inserted for passing the pickup.
                 if(Charge==ChargePhase.Ahead&&OpenedCount>=MassPickup.WarmupSlabs)
                 {
-                    if(ExtendedSupport)VisitSupport(bay,before);
+                    if(ExtendedSupport)VisitSupport(bay,before,speed,time);
                     else if(before>=MassPickup.BottomPlane&&Bottom<=MassPickup.BottomPlane)
-                        Charge=Pickup.LinesUp(X)?ChargePhase.Ready:ChargePhase.Missed;
+                        Charge=Pickup.LinesUp(CrossingX(MassPickup.BottomPlane,before,speed,time))?
+                            ChargePhase.Ready:ChargePhase.Missed;
                 }
                 if(!reached)continue;
                 bool charge=!fixture&&bay<LowestAuthoredFloor&&Charge==ChargePhase.Armed;
@@ -264,11 +308,12 @@ namespace DropIt
                 if(contact.Open&&bay<Stack.LowestAuthoredFloor)
                 {
                     Velocity=Math.Sqrt(2*contact.Left);
-                    if(fixture)stackFixture=false;
+                    if(fixture){stackFixture=false;sweptFixture=true;}
                     else
                     {
                         opened[bay]=true;OpenedCount++;
                         stackFloor++;
+                        sweptFixture=false;
                         stackFixture=Stack[stackFloor].TouchesFixture(X);
                         if(HitPause)Held=.022;
                     }
