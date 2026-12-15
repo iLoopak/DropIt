@@ -51,6 +51,7 @@ namespace DropIt
         StreamedCutaway streamed;
         readonly UpperWindow upperWindow;
         public (int shell,int fixture,int binds) StreamStock=>(streamed?.NumShells??0,streamed?.NumFixtures??0,streamed?.Bindings??0);
+        public int CampaignParts=>streamed?.CampaignParts??0;
         public int RoomStyle(int i)=>streamed?.StyleAt(i)??0;
         Bay BayAt(int i)=>streamed!=null?streamed.BayAt(i):rooms[i];
         StackFixture FixtureAt(int i)=>streamed!=null?streamed.FixtureAt(i):fixtures[i];
@@ -167,7 +168,7 @@ namespace DropIt
         }
         void Refit(TowerStack tower)
         {
-            if(UpperTower.IsMixed(tower)||tower.Fork.IsShort)
+            if(UpperTower.IsMixed(tower)||tower.Fork.IsShort||tower.Campaign!=null)
             {
                 if(streamed==null)
                 {
@@ -281,6 +282,43 @@ namespace DropIt
         }
         internal WasherSpinVisual SpinView=>spinVisual;
         internal Vector3 WasherMountedPosition=>machine.position;
+        // Snapshot the canonical aiming render only once. The presentation
+        // moves the same live mesh and its visual clamp; AimX, Bottom, contacts
+        // and the sole normal camera follow remain untouched.
+        internal readonly struct SplashMount
+        {
+            public readonly Vector3 Machine,PortFocus,Hook,Look;
+            public readonly Quaternion Rotation;
+            public readonly float Size;
+            public SplashMount(Vector3 machine,Quaternion rotation,Vector3 portFocus,Vector3 hook,Vector3 look,float size)
+            {Machine=machine;Rotation=rotation;PortFocus=portFocus;Hook=hook;Look=look;Size=size;}
+        }
+        internal SplashMount ReadSplashMount()=>new SplashMount(machine.position,machine.rotation,WasherWorkshopFocus,
+            Quaternion.Inverse(machine.rotation)*(clamp.GetPosition(1)-machine.position),
+            cam.transform.position+cam.transform.forward*34,cam.orthographicSize);
+        internal void PoseSplashMount(SplashMount home,SplashFrame frame,double aspect)
+        {
+            if(sim.State!=Fall.Phase.Aiming||!cam||!machine||clamp.positionCount<2)return;
+            var rotation=home.Rotation*Quaternion.Euler(0,(float)frame.Yaw,(float)frame.Roll);
+            machine.SetPositionAndRotation(home.Machine+Vector3.up*(float)frame.Lift,rotation);
+            sock.Pose(Vector3.zero,new Vector3(-2*(float)frame.Roll,0,(float)frame.Roll));
+            clamp.SetPosition(1,machine.position+rotation*home.Hook);
+
+            // Same pitch/elevation convention as Track(). The ordinary scene
+            // still owns framing once the one-shot handoff has completed.
+            float close=(float)StartupSplashTiming.CloseSize(aspect),blend=(float)frame.Close;
+            float scale=Mathf.Clamp((float)aspect,.55f,4f);
+            float left=(float)(StartupSplashTiming.ViewportX(aspect)-.5)*2*close*scale;
+            float down=(float)(StartupSplashTiming.ViewportY(aspect)-.5)*2*close;
+            var focus=home.PortFocus+Vector3.up*(float)frame.Lift-cam.transform.right*left-cam.transform.up*down;
+            var look=Vector3.Lerp(home.Look,focus,blend);
+            cam.orthographicSize=Mathf.Lerp(home.Size,close,blend);
+            cam.transform.position=look-cam.transform.forward*34;
+            art.Skyline?.Draw(look,sim.MaxDepth);
+            cord.Draw(sim,0,true);
+        }
+        internal void RestoreSplashMount()
+        {if(sim.State==Fall.Phase.Aiming&&cam&&machine)Draw(0);}
         internal void ToggleSpinPreview()
         {
             if(sim.State==Fall.Phase.Aiming)spinVisual?.Toggle(sim.Stack?.Seed??sim.Layout.Seed);
@@ -356,11 +394,11 @@ namespace DropIt
                 6.5f,sim.Stack==null?9f:10.72f);
             LandingPlan=default;
             LandingBlend=0;
-            if(stopped&&landingPilot&&streamed!=null&&!sim.Stack.Fork.IsShort)
+            if(stopped&&(landingPilot||art.CampaignPilot)&&streamed!=null&&!sim.Stack.Fork.IsShort)
             {
                 int stop=sim.StopFloor,last=sim.Stack.LowestAuthoredFloor;
                 var module=sim.Stack[last];
-                bool technical=module.Material==FloorMaterial.Terminal&&module.Section==FloorSection.Catch;
+                bool technical=!art.CampaignPilot&&module.Material==FloorMaterial.Terminal&&module.Section==FloorSection.Catch;
                 var target=cam.targetTexture;
                 float aspect=target?(float)target.width/target.height:cam.aspect;
                 LandingPlan=LandingFrame.Choose(stop,last,visibleFirst,visibleLast,technical&&stop==last,
@@ -375,6 +413,11 @@ namespace DropIt
             }
             cam.orthographicSize=ortho;
             cam.transform.position=focus-cam.transform.forward*34;
+            if(art.CampaignPilot)
+            {
+                var shade=sim.Stack.Campaign.Sample(focus.y);
+                art.Skyline?.DrawCampaign(shade.Active,shade.Next,shade.Blend,focus);
+            }
             art.Skyline?.Draw(focus,sim.MaxDepth);
             if(shaft!=null)
             {
@@ -407,6 +450,7 @@ namespace DropIt
         readonly bool stacked;
         readonly FloorModule module;
         readonly Transform[] marks=new Transform[TowerStack.Lanes];
+        double boundWeakShift;
         Transform supportPlate;
         internal PracticeBeam PracticeFace {get; private set;}
         float strikeX;
@@ -433,7 +477,7 @@ namespace DropIt
             {
                 int bits=0;
                 for(int i=0;i<marks.Length;i++)
-                    if(marks[i]&&marks[i].gameObject.activeSelf&&Mathf.Abs(marks[i].localPosition.x-(float)TowerStack.LaneX(i))<.001f)
+                    if(marks[i]&&marks[i].gameObject.activeSelf&&Mathf.Abs(marks[i].localPosition.x-(float)(TowerStack.LaneX(i)+boundWeakShift))<.001f)
                         bits|=1<<i;
                 return bits;
             }
@@ -549,7 +593,8 @@ namespace DropIt
                     if(!module.HasWeakLane(i))continue;
                     var weak=Object.Instantiate(art.slab,anchor,false).transform;
                     weak.name="Actual fracture seam";
-                    weak.localPosition=Vector3.right*(float)TowerStack.LaneX(i);
+                    weak.localPosition=Vector3.right*(float)module.WeakX(i);
+                    boundWeakShift=module.WeakShift;
                     foreach(var renderer in weak.GetComponentsInChildren<Renderer>(true))
                         renderer.enabled=renderer.name=="Slab_Seam";
                     Part.Find(weak,"Slab_Seam").gameObject.SetActive(true);
@@ -628,7 +673,12 @@ namespace DropIt
                 tiles[i].Reset((i-2)*2.4f,2.4f,false);
                 tiles[i].Tone(layout.Material);
             }
-            for(int i=0;i<marks.Length;i++)marks[i].gameObject.SetActive(layout.HasWeakLane(i));
+            boundWeakShift=layout.WeakShift;
+            for(int i=0;i<marks.Length;i++)
+            {
+                marks[i].localPosition=Vector3.right*(float)layout.WeakX(i);
+                marks[i].gameObject.SetActive(layout.HasWeakLane(i));
+            }
             PaintSupport(layout);
             anchor.gameObject.SetActive(true);
         }

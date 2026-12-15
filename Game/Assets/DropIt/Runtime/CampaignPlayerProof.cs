@@ -1,0 +1,230 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Diagnostics;
+using UnityEngine;
+using UnityEngine.Profiling;
+using Debug=UnityEngine.Debug;
+
+namespace DropIt
+{
+    internal static partial class PlayerProof
+    {
+        static IEnumerator VerifyCampaign(DropGame game)
+        {
+            var f=game.Sim;
+            var journey=f.Stack?.Campaign;
+            Assert(game.CampaignPilot&&journey!=null&&game.CampaignModels!=null&&game.Skyline.CampaignReady&&
+                game.Economy==null&&game.Wallet==null&&!game.UsesMixed&&game.Ending!=null,
+                "cannot verify an incomplete/fallback render or a paid profile");
+            Assert(game.CampaignProof&&game.Record.BestMetres==0&&!game.LandingViewPilot,
+                "noncampaign mode/profile changed in this proof");
+
+            var trace=f.Stack;
+            var ground=journey.Ground;
+            var core=journey.Core;
+            Assert((game.CampaignMicro?trace.FloorCount==38:trace.FloorCount==CampaignFull.FloorCount)&&
+                f.Depth==0&&f.Count==0&&f.LowestAuthoredFloor==core&&core>ground&&
+                trace[ground].Material!=FloorMaterial.Terminal&&trace[core].Material==FloorMaterial.Terminal,
+                "ground/catch/core semantics");
+            Assert(game.StartCampaignIntroProof(),"real campaign intro could not mount on the release scene");
+            Capture(game,"JourneyIntro-compact",640,480,()=>game.DriveCampaignIntroProof(0,false,false));
+            Capture(game,"JourneyIntro-wide",1440,900,()=>game.DriveCampaignIntroProof(0,false,false));
+            game.InputStep(Vector2.zero,space:true);
+            Assert(f.State==Fall.Phase.Aiming&&f.Count==0&&f.Depth==0,
+                "intro press also launched a real fall");
+            game.DriveCampaignIntroProof(.016,true,true);
+            for(int i=0;i<36;i++)game.DriveCampaignIntroProof(.085,false,true);
+            game.InputStep(Vector2.zero,space:true);
+            Assert(f.State==Fall.Phase.Aiming,"intro release was not fenced");
+            game.DriveCampaignIntroProof(.017,false,false);
+            Canvas.ForceUpdateCanvases();
+            Assert(game.Controls.GuideRows<=12&&game.Controls.GuideRows>=10&&
+                game.Controls.GuideStorey(game.Controls.GuideRows-1)==core&&game.Controls.GuideFits(),
+                "campaign pre-drop schematic hides a genuine phase or core");
+            Capture(game,"Journey00-roof-and-choices",640,480);
+            ProfileFreeWorkshop();
+
+            if(!game.DeveloperMass)
+            {
+                double x=-Fall.AimLimit;
+                for(int l=0;l<TowerStack.Lanes;l++)
+                {
+                    double lane=TowerStack.LaneX(l);
+                    if(trace.PredictStopFloor(lane)<ground){x=lane;break;}
+                }
+                game.Place(x);
+                game.InputStep(Vector2.zero,space:true);
+                FinishShallow(60);
+                var miss=Snapshot(f);
+                double depth=f.Depth,time=f.Time;
+                Assert(game.LastCore==null&&f.StopFloor<ground&&!game.Ending.Blocking,
+                    "upper failure fabricated a core result");
+                Capture(game,"Journey01-fair-shallow-stop",640,480);
+                game.InputStep(Vector2.zero,retry:true);
+                FinishShallow(30);
+                EconomySame(f,miss,depth,time);
+            }
+
+            var cpu=new List<double>(4096);
+            var ft=new FrameTiming[1];
+            var gpu=new List<double>(128);
+            ulong captured=0;
+            int hot=0,parts=0;
+            long baseline=Profiler.GetTotalAllocatedMemoryLong(), top=baseline;
+            game.Place(game.DeveloperMass?0:trace.CertifiedX);
+            game.InputStep(Vector2.zero,space:true);
+            int steps=0;
+            // Keep each 120 Hz physics subdivision; the automation issues
+            // six at a time for the several minute physical long route.
+            double proofDt=game.CampaignMicro?1d/120:.05;
+            int budget=(int)Math.Ceiling((40+f.MaxDepth*.35)/proofDt);
+            while(f.State==Fall.Phase.Falling&&steps++<budget)
+            {
+                var stamp=Stopwatch.GetTimestamp();
+                game.Step(proofDt);
+                cpu.Add(1000d*(Stopwatch.GetTimestamp()-stamp)/Stopwatch.Frequency);
+                hot=Math.Max(hot,game.Scene.ActiveRooms);
+                parts=Math.Max(parts,game.Scene.CampaignParts);
+                Assert(game.Scene.ActiveRooms<=7&&game.Scene.CampaignParts<=7*CampaignArt.PiecesPerLiveBay,
+                       "real rendered hot pool exceeded its bound");
+                if(f.State==Fall.Phase.Falling)
+                {
+                    int next=f.OpenedCount;
+                    var phase=journey.PhaseAt(next);
+                    ulong bit=1UL<<(int)phase;
+                    if((captured&bit)==0&&f.Depth>Fall.DepthAt(Fall.SlabY(next))-3.2)
+                    {
+                        captured|=bit;
+                        Capture(game,$"JourneyPhase-{(int)phase:00}-{phase}",1440,900);
+                    }
+                }
+                if(steps%24==0&&f.State==Fall.Phase.Falling)
+                {
+                    top=Math.Max(top,Profiler.GetTotalAllocatedMemoryLong());
+                    FrameTimingManager.CaptureFrameTimings();
+                    yield return null;
+                    if(FrameTimingManager.GetLatestTimings(1,ft)!=0&&ft[0].gpuFrameTime>0&&
+                       double.IsFinite(ft[0].gpuFrameTime))gpu.Add(ft[0].gpuFrameTime);
+                }
+            }
+            Assert(f.State==Fall.Phase.Stopped&&f.StopFloor==core&&f.OpenedCount==core&&f.IsOpen(ground)&&
+                !f.IsOpen(core)&&game.LastCore.HasValue&&game.Ending.Blocking&&game.Economy==null&&
+                game.LastCore.Value.DebugOrProof&&game.Journey.AtCore&&!game.Journey.Milestones.Completed&&
+                captured==((1UL<<10)-1),"missing authentic terminal lifecycle or presentation band");
+            var terminal=Snapshot(f);
+            double t=f.Time,d=f.Depth;
+            var beforeEndingStack=f.Stack;
+            Assert(!game.NewLayout(),"end leaked a New Layout action");
+            game.InputStep(Vector2.zero,retry:true,space:true);
+            game.Place(0);
+            game.Step(.2);
+            EconomySame(f,terminal,d,t);
+            Assert(ReferenceEquals(beforeEndingStack,f.Stack),"ended view touched real seed");
+            bool quiet=Array.IndexOf(Environment.GetCommandLineArgs(),"-reducedMotion")>=0;
+            double endAge=0;
+            Advance(.30);
+            Assert(game.Ending.Frame.Beat==EndingBeat.Contact&&game.Ending.Frame.Blast==0,
+                "cinematic started with a blast instead of the real contact");
+            Capture(game,"Journey10-real-core-impact",1440,900,()=>game.Ending.Drive(0,true,false));
+            if(!quiet)
+            {
+                Advance(.86);
+                Assert(game.Ending.Frame.Beat==EndingBeat.Eject&&game.Ending.Frame.Flight>0&&game.Ending.Frame.Blast==0,
+                    "no styled washer launch before detonation");
+                Capture(game,"Journey10a-washer-ejection",640,480,()=>game.Ending.Drive(0,true,false));
+            }
+            Advance(quiet?.86:1.76);
+            var held=game.Ending.Frame;
+            Assert(held.Beat==EndingBeat.OrbitHold&&held.Blast==0&&held.Flight>.99&&held.Pullback>.99,
+                "entire planet must be visible while the washer is outside and before the explosion");
+            Capture(game,"Journey10b-intact-planet-wide",1440,900,()=>game.Ending.Drive(0,true,false));
+            Capture(game,"Journey10b-intact-planet-compact",640,480,()=>game.Ending.Drive(0,true,false));
+            Capture(game,"Journey10b-intact-planet-square",900,900,()=>game.Ending.Drive(0,true,false));
+            if(!quiet)
+            {
+                Advance(2.35);
+                Assert(game.Ending.Frame.Beat==EndingBeat.Detonation&&game.Ending.Frame.Blast>0,
+                    "planet never detonated after the orbit hold");
+                Capture(game,"Journey10c-planet-detonation",1440,900,()=>game.Ending.Drive(0,true,false));
+                Capture(game,"Journey10c-planet-detonation-square",900,900,()=>game.Ending.Drive(0,true,false));
+            }
+            Advance(quiet?1.69:3.18);
+            Assert(game.Ending.ButtonInteractive&&game.LastCore?.DepthMetres==d,
+                "core story card can't return to the real result");
+            Capture(game,"Journey11-core-finale-compact",640,480,()=>game.Ending.Drive(0,true,false));
+            Capture(game,"Journey12-core-finale-wide",1440,900,()=>game.Ending.Drive(0,true,false));
+            Capture(game,"Journey12a-core-finale-square",900,900,()=>game.Ending.Drive(0,true,false));
+            game.Ending.Drive(.017,true,true,confirm:true);
+            Assert(game.Ending.Blocking,"accept click also released the run");
+            game.Ending.Drive(.017,true,false);
+            game.ShowNormalAfterEnding();
+            Assert(!game.Ending.Visible&&!game.Ending.Blocking,"ending leaked after fresh release");
+            EconomySame(f,terminal,d,t);
+            Capture(game,"Journey13-real-final-state",640,480);
+            Assert(game.NewLayout()&&!ReferenceEquals(f.Stack,trace)&&game.LastCore==null&&
+                f.Depth==0&&game.Scene.Clean&&!game.Ending.Visible,"new layout retained core, rubble, or Ending");
+            cpu.Sort();gpu.Sort();
+            string p95=cpu[Mathf.Min(cpu.Count-1,(int)(cpu.Count*.95))].ToString("F3");
+            string gpuResult=gpu.Count>0?gpu[Mathf.Min(gpu.Count-1,(int)(gpu.Count*.95))].ToString("F3"):"not reported";
+            Debug.Log($"DROPIT CAMPAIGN metrics mode={(game.DeveloperMass?"dev":"organic")} stepCPU-p95={p95}ms " +
+                $"renderGPU-p95={gpuResult}ms GPU-samples={gpu.Count} nativeAllocatedStart={baseline} peakSample={top} " +
+                $"hotBayPeak={hot}/7 activeBelowPartsPeak={parts}/{7*CampaignArt.PiecesPerLiveBay} dt={proofDt:F4}s");
+            Debug.Log($"DROPIT PROOF PASS mode=campaign core={d:F0} ground={Fall.DepthAt(Fall.SlabY(ground)):F0} " +
+                $"rooms={trace.FloorCount} phases={Convert.ToString((long)captured,2)} organic={!game.DeveloperMass} persisted=no");
+
+            void Advance(double wanted)
+            {
+                while(endAge<wanted-1e-8)
+                {
+                    double step=Math.Min(.08,wanted-endAge);
+                    Assert(game.Ending.Drive(step,true,false),"cinematic did not own its frame");
+                    endAge+=step;
+                }
+            }
+
+            void ProfileFreeWorkshop()
+            {
+                var graph=game.Workshop;
+                Assert(game.Economy==null&&graph?.IsFullTree==true&&graph.TreeEntryVisible&&
+                       WorkshopSkillCatalog.All.Length==50&&!graph.CanBuy,
+                    "campaign tree is not read-only/authored");
+                game.InputStep(Vector2.zero,workshop:WorkshopCommand.Toggle);
+                Assert(graph.Visible,"actual keyboard entry P didn't open the map");
+                Canvas.ForceUpdateCanvases();
+                Capture(game,"Workshop00-overview",640,480);
+                for(int i=0;i<WorkshopSkillCatalog.BranchCount;i++)
+                {
+                    Canvas.ForceUpdateCanvases();
+                    game.InputStep(graph.TreeBranchCentre(i),press:true);
+                    Assert(graph.BranchOpen&&!graph.CanBuy&&graph.TreeBranchId==WorkshopSkillCatalog.Branch(i).Id,
+                        "branch row didn't respond to its pointer on the real map");
+                    Canvas.ForceUpdateCanvases();
+                    Capture(game,$"Workshop0{i+1}-branch",640,480);
+                    game.InputStep(graph.TreeTabCentre(1),press:true);
+                    Canvas.ForceUpdateCanvases();
+                    game.InputStep(graph.TreePartCentre(0),press:true);
+                    Assert(!graph.CanBuy&&game.Wallet==null,"optional item was priced or acquired");
+                    game.InputStep(Vector2.zero,workshop:WorkshopCommand.Back);
+                    game.InputStep(Vector2.zero,workshop:WorkshopCommand.Back);
+                    Assert(!graph.BranchOpen&&graph.Visible&&f.State==Fall.Phase.Aiming&&f.Count==0&&f.Depth==0,
+                        "navigating graph regressed into gameplay or left modal");
+                }
+                game.InputStep(Vector2.zero,workshop:WorkshopCommand.Toggle);
+                Assert(!graph.Visible&&graph.TreeEntryVisible,"tree didn't return to the same plain game state");
+                Canvas.ForceUpdateCanvases();
+                game.InputStep(graph.TreeEntryCentre,press:true);
+                Assert(graph.Visible&&f.State==Fall.Phase.Aiming,"actual visible link leaked into release");
+                game.InputStep(Vector2.zero,workshop:WorkshopCommand.Toggle);
+                Assert(!graph.Visible&&f.Depth==0&&f.Count==0&&!graph.CanBuy,"tree created an action in read-only campaign");
+            }
+
+            void FinishShallow(int hz)
+            {
+                for(int n=0;n<Math.Ceiling((40+f.MaxDepth*.35)*hz)&&f.State==Fall.Phase.Falling;n++)game.Step(1d/hz);
+                Assert(f.State==Fall.Phase.Stopped&&f.Bottom>=Fall.SlabY(core)&&
+                    f.StopFloor<ground&&!game.Ending.Blocking,"true early stop never happened");
+            }
+        }
+    }
+}

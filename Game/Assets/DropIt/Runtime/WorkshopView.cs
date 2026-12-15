@@ -46,10 +46,10 @@ namespace DropIt
         public bool PosterAssetsLoaded {get;}
         public bool CanBuy=>canBuy;
         public WorkshopNode Selected=>navigation.Branch;
-        public bool BranchOpen=>navigation.InDetail;
-        public string SelectedPartId=>navigation.ActivePart.Id;
-        public string InspectorStatus=>inspectorStatus.text;
-        public string BalanceText=>purse.text;
+        public bool BranchOpen=>IsFullTree?fullTree.Page!=WorkshopTreePage.Overview:navigation.InDetail;
+        public string SelectedPartId=>IsFullTree?fullTree.ItemId:navigation.ActivePart.Id;
+        public string InspectorStatus=>IsFullTree?treeState.text:inspectorStatus.text;
+        public string BalanceText=>IsFullTree?treePurse.text:purse.text;
 
         public WorkshopView(Camera camera)
         {
@@ -220,7 +220,9 @@ namespace DropIt
         public void Open(EconomyFlow flow,bool animate=false,Vector3 focus=default)
         {
             navigation.Reset();
+            fullTree?.Reset();
             canvas.gameObject.SetActive(true);
+            ShowTreeEntry(false);
             Refresh(flow);
             if(!animate||!lens||!lens.orthographic||!PosterAssetsLoaded)return;
 
@@ -294,10 +296,12 @@ namespace DropIt
         {
             // If a playtest is closed mid-zoom, no camera property is left changed.
             FinishEntry();
+            DestroyTreeEntry();
             if(canvas)Object.Destroy(canvas.gameObject);
         }
         public void Refresh(EconomyFlow flow,bool bought=false)
         {
+            if(IsFullTree){DrawSkillTree(flow,bought);return;}
             var profile=flow.Profile;
             var status=navigation.Status(profile,flow.Available);
             canBuy=navigation.CanBuy(profile,flow.Available,flow.CanBuy);
@@ -406,6 +410,7 @@ namespace DropIt
                 // itself or the player pressed Esc/P. No early buy/drop/retry.
                 return WorkshopIntent.None;
             }
+            if(IsFullTree)return SkillTreeInput(flow,command,mouse,press);
             bool overBack=Pixels(back).Contains(mouse),overBuy=canBuy&&Pixels(buy).Contains(mouse);
             if(press&&overBack&&command!=WorkshopCommand.Toggle)command=WorkshopCommand.Back;
             bool wasDetail=BranchOpen;
@@ -452,7 +457,7 @@ namespace DropIt
         {
             detail="";
             if(!Visible)return true;
-            if(!PosterAssetsLoaded){detail="Chybí plakát, servisní list nebo render pračky.";return false;}
+            if(!PosterAssetsLoaded&&!IsFullTree){detail="Chybí plakát, servisní list nebo render pračky.";return false;}
             var bounds=canvas.pixelRect;
             foreach(var label in labels)
             {

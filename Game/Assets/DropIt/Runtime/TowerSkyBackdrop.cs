@@ -23,6 +23,10 @@ namespace DropIt
         readonly MeshRenderer renderer;
         readonly Mesh mesh;
         readonly Material paint;
+        readonly CampaignBackdropAtlas campaign;
+        public bool CampaignReady=>campaign!=null;
+        CampaignPhase activePhase=CampaignPhase.Tower,nextPhase=CampaignPhase.Tower;
+        float phaseBlend;
         readonly List<Shadow> contrast=new List<Shadow>();
         bool reported;
         float lastAspect;
@@ -44,9 +48,18 @@ namespace DropIt
             return new TowerSkyBackdrop(lens,shader,sky,far,near,ink);
         }
 
-        TowerSkyBackdrop(Camera lens,Shader shader,Texture2D sky,Texture2D far,Texture2D near,bool ink)
+        public static TowerSkyBackdrop OpenCampaign(Camera lens,bool ink=false)
+        {
+            if(!lens)return null;
+            var atlas=CampaignBackdropAtlas.Open(ink);
+            return atlas!=null?new TowerSkyBackdrop(lens,atlas.EffectShader,null,null,null,ink,atlas):Open(lens,ink);
+        }
+
+        TowerSkyBackdrop(Camera lens,Shader shader,Texture2D sky,Texture2D far,Texture2D near,bool ink,
+            CampaignBackdropAtlas campaign=null)
         {
             camera=lens;
+            this.campaign=campaign;
             plate=new GameObject("Tower skyline",typeof(MeshFilter),typeof(MeshRenderer));
             plate.layer=lens.gameObject.layer;
             plate.transform.SetParent(lens.transform,false);
@@ -60,10 +73,13 @@ namespace DropIt
             mesh.UploadMeshData(true);
             plate.GetComponent<MeshFilter>().sharedMesh=mesh;
             paint=new Material(shader){name="Tower skyline material"};
-            paint.SetTexture(Sky,sky);
-            paint.SetTexture(Far,far);
-            paint.SetTexture(Near,near);
-            if(ink)paint.SetFloat(Ink,1);
+            if(campaign==null)
+            {
+                paint.SetTexture(Sky,sky);
+                paint.SetTexture(Far,far);
+                paint.SetTexture(Near,near);
+                if(ink)paint.SetFloat(Ink,1);
+            }
             renderer=plate.GetComponent<MeshRenderer>();
             renderer.sharedMaterial=paint;
             renderer.shadowCastingMode=ShadowCastingMode.Off;
@@ -96,6 +112,17 @@ namespace DropIt
             this.towerDepth=towerDepth;
         }
 
+        // The game publishes real resolved phase data; do not infer a campaign
+        // phase from camera traveled distance or the ordinary 24-floor catch.
+        public void DrawCampaign(CampaignPhase active,CampaignPhase next,float crossfade,Vector3 worldFocus)
+        {
+            if(campaign==null)return;
+            activePhase=active;
+            nextPhase=next;
+            phaseBlend=crossfade;
+            focus=worldFocus;
+        }
+
         void BeforeCamera(ScriptableRenderContext context,Camera rendered)
         {
             if(rendered!=camera||!plate)return;
@@ -123,11 +150,18 @@ namespace DropIt
             }
             if(!available)return;
             plate.transform.localScale=new Vector3(h*aspect*TowerSkyMotion.Overscan,h*TowerSkyMotion.Overscan,1);
-            var (fx,fy,nx,ny)=TowerSkyMotion.Shifts(TowerSkyMotion.Phase(focus.y,towerDepth),focus.x);
             paint.SetVector(Frame,new Vector4(aspect*TowerSkyMotion.Overscan/TowerSkyMotion.AtlasWidth,
                 TowerSkyMotion.Overscan/TowerSkyMotion.AtlasHeight,
                 1/TowerSkyMotion.AtlasWidth,1/TowerSkyMotion.AtlasHeight));
-            paint.SetVector(Shift,new Vector4(fx,fy,nx,ny));
+            if(campaign!=null)
+            {
+                campaign.Draw(paint,activePhase,nextPhase,phaseBlend,focus);
+            }
+            else
+            {
+                var (fx,fy,nx,ny)=TowerSkyMotion.Shifts(TowerSkyMotion.Phase(focus.y,towerDepth),focus.x);
+                paint.SetVector(Shift,new Vector4(fx,fy,nx,ny));
+            }
         }
 
         public void Dispose()
@@ -136,6 +170,7 @@ namespace DropIt
             if(plate)Object.Destroy(plate);
             if(mesh)Object.Destroy(mesh);
             if(paint)Object.Destroy(paint);
+            if(campaign!=null)campaign.Dispose();
         }
     }
 }

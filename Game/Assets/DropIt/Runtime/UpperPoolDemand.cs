@@ -13,7 +13,8 @@ namespace DropIt
             // The short practice is explicitly constructed and validated by
             // ComposePractice (three real storeys), never a loose rank cutoff.
             bool practice=tower?.Fork.IsShort==true&&tower.FloorCount==3&&tower.Recipe==TowerRecipe.MixedResidential;
-            if((!UpperTower.IsMixed(tower)&&!practice)||shells.Length!=Kinds||fixtures.Length!=Fixtures)
+            var campaign=tower?.Campaign;
+            if((!UpperTower.IsMixed(tower)&&!practice&&campaign==null)||shells.Length!=Kinds||fixtures.Length!=Fixtures)
                 throw new ArgumentException("Only an authored mixed recipe or isolated practice can prewarm this cutaway.");
             Array.Clear(shells,0,shells.Length);
             Array.Clear(fixtures,0,fixtures.Length);
@@ -25,15 +26,16 @@ namespace DropIt
                 var (first,last)=UpperWindow.StreamRange(i,tower.FloorCount);
                 while(a<first)
                 {
-                    var hide=tower[a++];
-                    activeShells[(int)hide.Shell]--;
+                    var hide=tower[a];
+                    if(campaign==null||campaign.IsUpper(a))activeShells[(int)hide.Shell]--;
+                    a++;
                     if(hide.Fixture!=FloorFixture.None)activeFixtures[(int)hide.Fixture]--;
                 }
                 while(b<last)
                 {
                     var show=tower[++b];
                     int shell=(int)show.Shell, fixture=(int)show.Fixture;
-                    shells[shell]=Math.Max(shells[shell],++activeShells[shell]);
+                    if(campaign==null||campaign.IsUpper(b))shells[shell]=Math.Max(shells[shell],++activeShells[shell]);
                     if(fixture!=0)fixtures[fixture]=Math.Max(fixtures[fixture],++activeFixtures[fixture]);
                 }
             }

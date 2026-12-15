@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace DropIt
 {
-    public sealed class DropGame : MonoBehaviour
+    public sealed partial class DropGame : MonoBehaviour
     {
         [Header("Drop It • Blender prefab bindings")]
         public GameObject washer,office,desk,slab,penthouse,boardDesk;
@@ -45,6 +45,18 @@ namespace DropIt
         internal TowerSkyBackdrop Skyline {get; private set;}
         internal EconomyView Wallet {get; private set;}
         internal WorkshopView Workshop {get; private set;}
+        InkStartupSplash startup;
+        static bool splashClaimed;
+        internal bool CampaignPilot=>Journey!=null;
+        internal bool CampaignProof {get; private set;}
+        internal bool CampaignMicro {get; private set;}
+        internal CampaignRun Journey {get; private set;}
+        internal CampaignArt CampaignModels {get; private set;}
+        internal CampaignEnding Ending {get; private set;}
+        internal CampaignCoreHit? LastCore {get; private set;}
+        CampaignDeck campaignDeck;
+        bool campaignDiagnostic;
+        bool PresentationBlocks=>startup?.Blocking==true||Ending?.Blocking==true;
         internal GameObject Room(RoomShell shell)
         {
             if(shell==RoomShell.Executive)return penthouse;
@@ -92,7 +104,9 @@ namespace DropIt
             bool fastStartRequested=fastStartPilot||FastStartProof;
             LandingViewProof=Has("-landingViewProof");
             bool landingRequested=Has("-landingViewPilot");
-            proof=otherProof||EconomyProof||MixedEconomyProof||SpinVisualProof||SideImpulseProof||ForkLessonProof||FastStartProof||LandingViewProof;
+            CampaignProof=Has("-campaignProof");
+            proof=otherProof||EconomyProof||MixedEconomyProof||SpinVisualProof||SideImpulseProof||ForkLessonProof||
+                FastStartProof||LandingViewProof||CampaignProof;
             ShortFixture=Has("-wave06Proof")&&!Has("-legacyProof");
             DeveloperMass=Has("-devInfiniteMass");
             BoardFixture=!DeveloperMass&&(Has("-legacyProof")||Has("-devBoard"));
@@ -113,6 +127,33 @@ namespace DropIt
             // observe the normal Mixed24 profile: they never force a tower.
             UsesMixed=UsesUpper&&!shortTower&&!pilot&&!bands&&!EconomyProof&&(!otherProof||MixedProof)
                 &&UpperTower.CanBuild(Availability,desk,boardDesk,conferenceFixture,bistroFixture,UpperProfile.Mixed24);
+            CampaignMicro=Has("-campaignMicro");
+            bool wantsCampaign=Has("-campaignSlice")||CampaignMicro||CampaignProof;
+            bool campaignConflict=otherProof||EconomyProof||LandingViewProof||pilot||bands||mixedEconomy||
+                loanRequested||fastStartRequested||spinVisualPilot||shortTower;
+            if(wantsCampaign&&UsesMixed&&!campaignConflict)
+            {
+                CampaignModels=CampaignArt.Open();
+                if(CampaignModels!=null)
+                {
+                    var candidate=TowerSkyBackdrop.OpenCampaign(lens,Has("-inkHudPilot")||!Has("-campaignPlainHud"));
+                    if(candidate?.CampaignReady==true)
+                    {
+                        Skyline=candidate;
+                        Journey=new CampaignRun();
+                        campaignDiagnostic=proof||CampaignMicro||seedArg>=0;
+                        UsesMixed=false;
+                    }
+                    else
+                    {
+                        candidate?.Dispose();
+                        CampaignModels=null;
+                        Debug.LogWarning("DROPIT CAMPAIGN won't open without every authored phase backdrop.");
+                    }
+                }
+            }
+            else if(wantsCampaign)
+                Debug.LogWarning("DROPIT CAMPAIGN conflicts with another pilot or does not have the upper authored catalog.");
             bool loanEligible=UsesMixed&&!DeveloperMass&&!otherProof&&!EconomyProof&&!SpinVisualProof&&
                 !mixedEconomy&&!pilot&&!bands;
             SideImpulsePilot=sideRequested&&!forkRequested&&loanEligible&&!fastStartRequested;
@@ -127,8 +168,8 @@ namespace DropIt
 
             // Old -towerSkyBackdrop invocations still get the default. Explicit
             // cobalt wins when both flags are present.
-            bool inkHud=Has("-inkHudPilot")&&UsesUpper&&!DeveloperMass&&!BoardFixture;
-            if(TowerSkyMotion.PreferSkyline(UsesUpper,Has("-cobaltBackdrop")))
+            bool inkHud=(Has("-inkHudPilot")||CampaignPilot&&!Has("-campaignPlainHud"))&&UsesUpper&&!DeveloperMass&&!BoardFixture;
+            if(Skyline==null&&TowerSkyMotion.PreferSkyline(UsesUpper,Has("-cobaltBackdrop")))
                 Skyline=TowerSkyBackdrop.Open(lens,inkHud);
             Scene=new Miniature(Sim,this,BoardFixture,spinVisualPilot,reducedMotion);
             Controls=new Hud(lens,BoardFixture,DeveloperMass,UsesUpper,Skyline,showFastStart:Quick!=null,
@@ -141,7 +182,7 @@ namespace DropIt
             }
             if((pilot?1:0)+(bands?1:0)+(mixedFlat?1:0)+(mixedBands?1:0)>1)
                 Debug.LogWarning("DropIt: choose only one economy pilot; no account was opened.");
-            bool blocked=otherProof||DeveloperMass||BoardFixture||preserveSix||seedArg>=0||loanRequested||fastStartRequested||
+            bool blocked=CampaignPilot||otherProof||DeveloperMass||BoardFixture||preserveSix||seedArg>=0||loanRequested||fastStartRequested||
                 (SpinVisualProof&&!MixedEconomyProof);
             bool desktop=!Application.isBatchMode&&!Application.isEditor&&!Debug.isDebugBuild;
             if(mixedEconomy)
@@ -166,17 +207,66 @@ namespace DropIt
             }
             // Neither account nor a shorter tower writes the regular depth record.
             Record=new DepthMark(lens,proof||pilot||bands||mixedEconomy||seedArg>=0||preserveSix||shortTower||loanRequested,
-                DeveloperMass||BoardFixture||fastStartRequested,Skyline);
+                DeveloperMass||BoardFixture||fastStartRequested||CampaignPilot,Skyline);
+            if(CampaignPilot)
+            {
+                Ending=new CampaignEnding(lens,reducedMotion);
+                EnableWorkshopTree();
+                ShowJourneyStudy();
+            }
             sound=new Foley(gameObject);
             Sim.Contact+=OnContact;
             if(BoardFixture)Sim.Rebounded+=OnBounce;
             Sim.HitPause=!Has("-noFreeze");
             Scene.Shake=!Has("-noShake");
             ResetView();
+            if((Has("-inkSplashPilot")||CampaignPilot&&!DeveloperMass&&!CampaignMicro)&&!splashClaimed&&!proof&&
+                !Application.isBatchMode&&UsesUpper&&Scene.WorkshopFocusVisible)
+            {
+                splashClaimed=true;
+                OpenStartup();
+            }
+        }
+        void OpenStartup()
+        {
+            startup=new InkStartupSplash(lens,Scene,reducedMotion);
+            Controls.SplashSurface(false);
+            Loan?.SplashSurface(false);
+            Wallet?.Hide();
+            Workshop?.ShowTreeEntry(false);
+        }
+        void EndStartup()
+        {
+            startup.Dispose();startup=null;
+            Controls.SplashSurface(true);
+            Loan?.SplashSurface(true);
+            Wallet?.Show(Sim,Economy);
+            ShowJourneyStudy();
+        }
+        internal bool StartCampaignIntroProof()
+        {
+            if(!CampaignProof||!CampaignPilot||startup!=null||Sim.State!=Fall.Phase.Aiming)return false;
+            OpenStartup();
+            return true;
+        }
+        internal bool DriveCampaignIntroProof(double seconds,bool press,bool held,bool skip=false)
+        {
+            if(!CampaignProof||startup==null)return false;
+            bool consumed=startup.Drive(seconds,true,press,held,skip);
+            if(!startup.Blocking)EndStartup();
+            return consumed;
         }
         void InitDeck(uint entropy,uint? explicitSeed)
         {
             if(BoardFixture)return;
+            if(CampaignPilot)
+            {
+                campaignDeck=new CampaignDeck(entropy,v=>CampaignMicro?
+                    CampaignComposer.Build(v,Availability,desk,boardDesk,conferenceFixture,bistroFixture):
+                    CampaignFull.Build(v,Availability,desk,boardDesk,conferenceFixture,bistroFixture));
+                InstallStack(campaignDeck.First(explicitSeed??CampaignComposer.StarterSeed));
+                return;
+            }
             if(ShortFixture)
             {
                 shortDeck=new TowerDeck(entropy);
@@ -202,7 +292,7 @@ namespace DropIt
         void InstallStack(TowerStack initial)
         {
             if(ForkLessonPilot)initial=ForkLessonProfile.ThreeFloors(initial);
-            Sim.SetStack(initial,DeveloperMass,allowPickup:true,allowSideLoan:SideImpulsePilot||ForkLessonPilot);
+            Sim.SetStack(initial,DeveloperMass,allowPickup:!CampaignPilot,allowSideLoan:SideImpulsePilot||ForkLessonPilot);
             if(ForkLessonPilot)Sim.Aim(initial.Fork.SafeX);
         }
         void Start()
@@ -223,6 +313,9 @@ namespace DropIt
         {
             CancelEconomy();
             Quick?.Cancel();
+            Journey?.Clear();
+            Ending?.Reset();
+            LastCore=null;
             contacts=0; rest=0; dragging=false;
             sound.Clear();
             Record.Cancel();
@@ -239,19 +332,20 @@ namespace DropIt
                 LessonToken.Show(Sim,Scene.VisibleRange.last,Scene.WasherWorkshopFocus);
             }
             Wallet?.Show(Sim,Economy);
+            ShowJourneyStudy();
         }
         internal void Place(double x)
         {
-            if(Sim.State==Fall.Phase.Falling||Workshop?.Visible==true)return;
+            if(PresentationBlocks||Sim.State==Fall.Phase.Falling||Workshop?.Visible==true)return;
             Sim.Aim(ForkLessonPilot?Sim.Stack.Fork.Pick(x):x);
             ResetView();
         }
         internal bool NewLayout()
         {
-            if(BoardFixture||Sim.State==Fall.Phase.Falling||Workshop?.Visible==true)return false;
+            if(PresentationBlocks||BoardFixture||Sim.State==Fall.Phase.Falling||Workshop?.Visible==true)return false;
             Quick?.Invalidate();
             if(ShortFixture)Sim.SetLayout(shortDeck.Next(),DeveloperMass);
-            else InstallStack(UsesUpper?upperDeck.Next():deck.Next());
+            else InstallStack(CampaignPilot?campaignDeck.Next():UsesUpper?upperDeck.Next():deck.Next());
             ResetView();
             return true;
         }
@@ -265,12 +359,13 @@ namespace DropIt
         }
         internal void Launch(bool repeat,bool quick=false)
         {
-            if(Workshop?.Visible==true||(quick&&(Quick==null||Quick.Ready(Sim)==0))||
+            if(PresentationBlocks||Workshop?.Visible==true||(quick&&(Quick==null||Quick.Ready(Sim)==0))||
                 !(repeat?Sim.Retry():Sim.Release()))return;
             if(spinVisualPilot&&!repeat)Scene.SpinRelease();
             ResetView(preserveSpin:spinVisualPilot&&!repeat);
             Quick?.Begin(Sim,quick);
             Economy?.Begin(Sim);
+            Journey?.Begin(Sim,campaignDiagnostic);
             Record.Begin();
             Scene.BeginAttempt();
             if(!proof||PlayerProof.Capturing)sound.Drop();
@@ -279,6 +374,8 @@ namespace DropIt
         void OnDestroy()
         {
             CancelEconomy();
+            startup?.Dispose();
+            Ending?.Dispose();
             Skyline?.Dispose();
             Scene?.DisposeSpinVisual();
             Scene?.DisposePractice();
@@ -291,11 +388,23 @@ namespace DropIt
 
         void OnApplicationFocus(bool active)
         {
-            if(!active){dragging=false;Quick?.Input();}
+            if(!active){dragging=false;Quick?.Input();startup?.LoseFocus();Ending?.LoseFocus();}
         }
         void Update()
         {
             if(proof)return;
+            if(Ending?.Blocking==true)
+            {
+                bool consumed=Ending.Pump(Time.unscaledDeltaTime,Application.isFocused);
+                if(!Ending.Blocking)ShowNormalAfterEnding();
+                if(consumed)return;
+            }
+            if(startup!=null)
+            {
+                bool trapped=startup.Pump(Time.unscaledDeltaTime,Application.isFocused);
+                if(!startup.Blocking)EndStartup();
+                if(trapped)return;
+            }
             if(Workshop?.Visible==true)
             {
                 InputStep(Input.mousePosition,press:Input.GetMouseButtonDown(0),workshop:ReadWorkshopInput());
@@ -364,6 +473,7 @@ namespace DropIt
             bool charge=false,WorkshopCommand workshop=WorkshopCommand.None,bool spinPreview=false,int impulse=0,
             bool fastStart=false,int forkLane=0)
         {
+            if(PresentationBlocks)return;
             if(Workshop?.Visible==true)
             {
                 // Capture all controls, including the frame that closes the
@@ -373,10 +483,11 @@ namespace DropIt
                 if(intent==WorkshopIntent.Close)
                 {
                     Workshop.Close();
-                    Wallet.Show(Sim,Economy);
+                    Wallet?.Show(Sim,Economy);
+                    ShowJourneyStudy();
                 }
                 else if(intent==WorkshopIntent.Buy)
-                    Workshop.Refresh(Economy,Economy.BuyInsight()==EconomyPurchase.Bought);
+                    Workshop.Refresh(Economy,Economy?.BuyInsight()==EconomyPurchase.Bought);
                 return;
             }
             if(Sim.State==Fall.Phase.Falling)
@@ -409,12 +520,13 @@ namespace DropIt
             if(press&&Loan?.Consumes(mouse)==true){dragging=false;return;}
             bool openClick=false;
             bool walletClick=press&&Wallet!=null&&Wallet.Consume(mouse,out openClick);
+            if(press&&Workshop?.HitTreeEntry(mouse)==true){walletClick=true;openClick=true;}
             if(Workshop!=null&&(walletClick||workshop==WorkshopCommand.Toggle))
             {
                 dragging=false;
                 if(openClick||workshop==WorkshopCommand.Toggle)
                 {
-                    Wallet.Hide();
+                    Wallet?.Hide();
                     // The preceding modal guard already rules out a falling washer.
                     bool intro=!proof&&!reducedMotion&&Scene.WorkshopFocusVisible;
                     Workshop.Open(Economy,intro,Scene.WasherWorkshopFocus);
@@ -479,6 +591,7 @@ namespace DropIt
         }
         internal void Step(double dt)
         {
+            if(PresentationBlocks)return;
             if(Workshop?.Visible==true)
             {
                 if(spinVisualPilot)Scene.HideSpinNotice();
@@ -493,6 +606,7 @@ namespace DropIt
                 if(Quick?.Active==true)Sim.TickWithEarlyClock(dt,Quick);
                 else if(ForkLessonPilot&&Sim.ForkRisk)forkClock.Tick(Sim,dt);
                 else Sim.Tick(dt);
+                Journey?.Observe(Sim);
                 if(wasFalling&&Sim.State==Fall.Phase.Stopped)
                 {
                     Quick?.Finish(Sim);
@@ -510,6 +624,40 @@ namespace DropIt
             Loan?.Show(Sim);
             LessonToken?.Show(Sim,Scene.VisibleRange.last,Scene.WasherWorkshopFocus,dt);
             Wallet?.Show(Sim,Economy);
+            if(Journey!=null&&Journey.TakeCore(out var hit))
+            {
+                LastCore=hit;
+                if(Ending.Kick(hit,Scene.WasherWorkshopFocus))
+                {
+                    Controls.SplashSurface(false);
+                    Wallet?.Hide();
+                }
+            }
+            ShowJourneyStudy();
+        }
+        internal void ShowNormalAfterEnding()
+        {
+            if(Ending?.Blocking==true)return;
+            Controls.SplashSurface(true);
+            Wallet?.Show(Sim,Economy);
+            ShowJourneyStudy();
+        }
+        void ShowJourneyStudy()
+        {
+            if(!CampaignPilot||Workshop?.IsFullTree!=true)return;
+            var m=Journey.Milestones;
+            WorkshopReached flags=WorkshopReached.None;
+            if(m.CompletedIntro)flags|=WorkshopReached.CompletedIntro;
+            if(m.FirstBraced)flags|=WorkshopReached.FirstBraced;
+            if(m.HasReached(CampaignPhase.Ground))flags|=WorkshopReached.Ground;
+            if(m.HasReached(CampaignPhase.Garage))flags|=WorkshopReached.Basement;
+            if(m.HasReached(CampaignPhase.Mantle))flags|=WorkshopReached.Mantle;
+            if(m.PreCore)flags|=WorkshopReached.PreCore;
+            if(m.Completed)flags|=WorkshopReached.Core;
+            // Pure unlock descriptions only. No fictional transfer,
+            // account, purchasable ability or progression lock.
+            PresentWorkshopMilestones(flags);
+            Workshop.ShowTreeEntry(!PresentationBlocks&&Sim.State!=Fall.Phase.Falling);
         }
     }
 }

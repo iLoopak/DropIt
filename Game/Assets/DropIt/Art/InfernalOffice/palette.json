@@ -1,0 +1,130 @@
+{
+  "materials": [
+    {
+      "name": "IFSoot",
+      "hex": "#2B2C33",
+      "smoothness": 0.19,
+      "metallic": 0
+    },
+    {
+      "name": "IFPumice",
+      "hex": "#44414A",
+      "smoothness": 0.19,
+      "metallic": 0
+    },
+    {
+      "name": "IFLedge",
+      "hex": "#56525A",
+      "smoothness": 0.19,
+      "metallic": 0
+    },
+    {
+      "name": "IFStone",
+      "hex": "#38353E",
+      "smoothness": 0.19,
+      "metallic": 0
+    },
+    {
+      "name": "IFEdge",
+      "hex": "#5A5056",
+      "smoothness": 0.19,
+      "metallic": 0
+    },
+    {
+      "name": "IFIron",
+      "hex": "#343A3F",
+      "smoothness": 0.29,
+      "metallic": 0.07
+    },
+    {
+      "name": "IFShadow",
+      "hex": "#292730",
+      "smoothness": 0.19,
+      "metallic": 0
+    },
+    {
+      "name": "IFSignal",
+      "hex": "#CE5956",
+      "smoothness": 0.29,
+      "metallic": 0
+    },
+    {
+      "name": "IFHeat",
+      "hex": "#E98577",
+      "smoothness": 0.29,
+      "metallic": 0
+    },
+    {
+      "name": "IFTicket",
+      "hex": "#D8BC7B",
+      "smoothness": 0.19,
+      "metallic": 0
+    },
+    {
+      "name": "IFPaper",
+      "hex": "#E4CB8B",
+      "smoothness": 0.19,
+      "metallic": 0
+    },
+    {
+      "name": "IFTawny",
+      "hex": "#B89E62",
+      "smoothness": 0.19,
+      "metallic": 0
+    },
+    {
+      "name": "IFInk",
+      "hex": "#3A3033",
+      "smoothness": 0.19,
+      "metallic": 0
+    },
+    {
+      "name": "IFHorn",
+      "hex": "#73606A",
+      "smoothness": 0.19,
+      "metallic": 0
+    },
+    {
+      "name": "IFHornTip",
+      "hex": "#A77A76",
+      "smoothness": 0.19,
+      "metallic": 0
+    },
+    {
+      "name": "IFCoal",
+      "hex": "#302E3A",
+      "smoothness": 0.19,
+      "metallic": 0
+    },
+    {
+      "name": "IFSuit",
+      "hex": "#4B454A",
+      "smoothness": 0.19,
+      "metallic": 0
+    },
+    {
+      "name": "IFShirt",
+      "hex": "#D5C2A0",
+      "smoothness": 0.19,
+      "metallic": 0
+    },
+    {
+      "name": "IFMouth",
+      "hex": "#29242D",
+      "smoothness": 0.19,
+      "metallic": 0
+    },
+    {
+      "name": "IFScarlet",
+      "hex": "#AE5653",
+      "smoothness": 0.19,
+      "metallic": 0
+    },
+    {
+      "name": "IFEye",
+      "hex": "#F3CC84",
+      "smoothness": 0.19,
+      "metallic": 0
+    }
+  ]
+}

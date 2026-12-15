@@ -12,7 +12,13 @@ namespace DropIt
             public UpperWindow.Binding Binding;
             public StreamedRoom Room;
             public StackFixture Fixture;
-            public Frame(Bay bay){Bay=bay;}
+            public readonly CampaignRoomFrame Campaign;
+            public bool Bound=>Binding.Owner!=null;
+            public Frame(Bay bay,bool campaign)
+            {
+                Bay=bay;
+                if(campaign)Campaign=new CampaignRoomFrame(bay.Anchor);
+            }
         }
 
         readonly DropGame art;
@@ -32,9 +38,17 @@ namespace DropIt
             {
                 int count=0;
                 foreach(var frame in frames)
-                    if(frame.Room!=null&&frame.Room.Anchor.gameObject.activeInHierarchy&&
-                        frame.Bay.Anchor.gameObject.activeInHierarchy)count++;
+                    if(frame.Bound&&frame.Bay.Anchor.gameObject.activeInHierarchy)count++;
                 return count;
+            }
+        }
+        public int CampaignParts
+        {
+            get
+            {
+                int n=0;
+                foreach(var frame in frames)n+=frame.Campaign?.ActiveParts??0;
+                return n;
             }
         }
         public int First=>window.First;
@@ -44,12 +58,16 @@ namespace DropIt
             this.art=art;
             reserve=new GameObject("Hidden shell and fixture stock").transform;
             reserve.SetParent(parent,false);reserve.gameObject.SetActive(false);
-            for(int i=0;i<frames.Length;i++)frames[i]=new Frame(new Bay(art,i,parent));
+            for(int i=0;i<frames.Length;i++)frames[i]=new Frame(new Bay(art,i,parent),art.CampaignPilot);
         }
         public void Begin(Fall simulation)
         {
             foreach(var frame in frames)Unbind(frame);
-            if(!ReferenceEquals(window.Plan,simulation.Stack))Warm(simulation.Stack);
+            if(!ReferenceEquals(window.Plan,simulation.Stack))
+            {
+                art.CampaignModels?.Plan(simulation.Stack);
+                Warm(simulation.Stack);
+            }
             window.Begin(simulation.Stack);
             Bindings=0;
             Sync(simulation);
@@ -76,9 +94,10 @@ namespace DropIt
         }
         void Unbind(Frame frame)
         {
-            if(frame.Room==null)return;
+            if(!frame.Bound)return;
             frame.Bay.Anchor.gameObject.SetActive(false);
-            frame.Room.Park(reserve);
+            frame.Room?.Park(reserve);
+            frame.Campaign?.Hide();
             if(frame.Fixture!=null)frame.Fixture.Anchor.SetParent(reserve,false);
             frame.Binding=default;frame.Room=null;frame.Fixture=null;
         }
@@ -86,7 +105,7 @@ namespace DropIt
         {
             int cursor=window.Cursor;
             window.Sync(simulation);
-            if(cursor==window.Cursor&&frames[window.First%frames.Length].Room!=null)return;
+            if(cursor==window.Cursor&&frames[window.First%frames.Length].Bound)return;
             // Release every retired shell/fixture before claiming any incoming
             // ones. This is what makes a per-type peak *simultaneous* bound valid.
             for(int slot=0;slot<frames.Length;slot++)
@@ -94,21 +113,26 @@ namespace DropIt
             for(int slot=0;slot<frames.Length;slot++)
             {
                 var frame=frames[slot];
-                if(frame.Room!=null||!window.TryRead(slot,out var row))continue;
+                if(frame.Bound||!window.TryRead(slot,out var row))continue;
                 var floor=window.Plan[row.Storey];
                 frame.Binding=row;
                 var practice=window.Plan.Fork;
                 frame.Bay.Bind(row.Storey,floor,practice.Enabled&&row.Storey==practice.Gate?art.cream:null);
-                int shell=(int)floor.Shell;
-                for(int i=0;i<warmShells[shell];i++)
+                if(frame.Campaign!=null&&!window.Plan.Campaign.IsUpper(row.Storey))
+                    frame.Campaign.Bind(art.CampaignModels.At(row.Storey));
+                else
                 {
-                    var candidate=rooms[shell,i];
-                    if(candidate.Anchor.parent!=reserve)continue;
-                    frame.Room=candidate;
-                    candidate.Bind(frame.Bay.Anchor,floor,window.Plan.Dressing(row.Storey));
-                    break;
+                    int shell=(int)floor.Shell;
+                    for(int i=0;i<warmShells[shell];i++)
+                    {
+                        var candidate=rooms[shell,i];
+                        if(candidate.Anchor.parent!=reserve)continue;
+                        frame.Room=candidate;
+                        candidate.Bind(frame.Bay.Anchor,floor,window.Plan.Dressing(row.Storey));
+                        break;
+                    }
+                    if(frame.Room==null)throw new InvalidOperationException("No pooled shell for visible storey.");
                 }
-                if(frame.Room==null)throw new InvalidOperationException("No pooled shell for visible storey.");
                 int kind=(int)floor.Fixture;
                 if(kind!=0)
                 {
@@ -136,7 +160,7 @@ namespace DropIt
             {
                 var motion=ImpactChoreography.Make(take,hit);
                 frame.Bay.Strike(hit,motion);
-                frame.Room.Strike(hit,motion);
+                frame.Room?.Strike(hit,motion);
             }
         }
         public void Draw(double now,float bottom,double x,RubbleCourse.Surfaces rubble)
@@ -146,7 +170,7 @@ namespace DropIt
                 var frame=At(storey);
                 frame.Fixture?.Draw(now,bottom,window.Plan[storey].TouchesFixture(x),rubble);
                 frame.Bay.Update(now,rubble);
-                frame.Room.Update(now);
+                frame.Room?.Update(now);
             }
         }
         Frame At(int floor)
@@ -158,13 +182,13 @@ namespace DropIt
         }
         public Bay BayAt(int floor)=>At(floor).Bay;
         public StackFixture FixtureAt(int floor)=>At(floor).Fixture;
-        public int StyleAt(int floor)=>At(floor).Room.ActiveStyle;
+        public int StyleAt(int floor)=>At(floor).Room?.ActiveStyle??window.Plan[floor].Style;
         public bool Clean
         {
             get
             {
                 foreach(var frame in frames)
-                    if(frame.Room!=null&&(!frame.Bay.Clean||!frame.Room.Clean||
+                    if(frame.Bound&&(!frame.Bay.Clean||frame.Room!=null&&!frame.Room.Clean||
                         frame.Fixture!=null&&!frame.Fixture.Clean))return false;
                 return true;
             }

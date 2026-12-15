@@ -5,7 +5,96 @@ namespace DropIt
 {
     // Recipe families describe authored usage, independently of slab material
     // and future transitions. A family without its real core assets cannot run.
-    public enum TowerRecipe { OfficeLed, HotelLed, MixedResidential }
+    // Stable content IDs. These are phases, not floor numbers or price tiers.
+    public enum CampaignPhase { Tower, Ground, Garage, Archive, Plant, Shallow, Cavern, Deep, Mantle, Core }
+
+    internal sealed class CampaignPlan
+    {
+        internal readonly struct Band
+        {
+            public readonly CampaignPhase Phase;
+            public readonly int First, Last;
+            public Band(CampaignPhase phase,int first,int last){Phase=phase;First=first;Last=last;}
+        }
+        internal readonly struct Backdrop
+        {
+            public readonly CampaignPhase Active,Next;
+            public readonly float Blend;
+            public Backdrop(CampaignPhase active,CampaignPhase next,float blend){Active=active;Next=next;Blend=blend;}
+        }
+        readonly Band[] bands;
+        readonly CampaignPhase[] byRank;
+        public int Count=>byRank.Length;
+        public int Ground=>bands[(int)CampaignPhase.Ground].First;
+        public int Core=>bands[(int)CampaignPhase.Core].Last;
+        public int FirstBraced {get;}
+        public int PreCore=>bands[(int)CampaignPhase.Mantle].Last;
+        public Band At(CampaignPhase phase)=>bands[(int)phase];
+        public CampaignPhase PhaseAt(int rank)=>byRank[Math.Max(0,Math.Min(Count-1,rank))];
+        public bool IsUpper(int rank)=>rank<Ground;
+        public bool Preview(int rank,TowerStack tower)
+        {
+            if(rank<2||rank==Ground||rank==Core||rank==FirstBraced||
+                rank==At(CampaignPhase.Garage).First||rank==At(CampaignPhase.Cavern).First)return true;
+            if(Count<64)return tower[rank].Material==FloorMaterial.Braced;
+            return rank==At(CampaignPhase.Plant).Last||rank==At(CampaignPhase.Deep).Last||
+                rank==At(CampaignPhase.Mantle).First||rank==At(CampaignPhase.Archive).First||
+                rank==At(CampaignPhase.Shallow).First;
+        }
+        internal CampaignPlan(int[] bandLengths,int firstBraced)
+        {
+            if(bandLengths==null||bandLengths.Length!=(int)CampaignPhase.Core+1||
+                bandLengths[(int)CampaignPhase.Ground]!=1||bandLengths[(int)CampaignPhase.Core]!=1||
+                firstBraced<2||firstBraced>=bandLengths[(int)CampaignPhase.Tower])
+                throw new ArgumentException("A real ground and termination are required in the journey.");
+            int total=0;
+            bands=new Band[bandLengths.Length];
+            for(int i=0;i<bands.Length;i++)
+            {
+                if(bandLengths[i]<1||bandLengths[i]>4096)throw new ArgumentOutOfRangeException(nameof(bandLengths));
+                bands[i]=new Band((CampaignPhase)i,total,total+bandLengths[i]-1);
+                total+=bandLengths[i];
+            }
+            byRank=new CampaignPhase[total];
+            foreach(var b in bands)for(int i=b.First;i<=b.Last;i++)byRank[i]=b.Phase;
+            FirstBraced=firstBraced;
+        }
+        // Physical grade is exactly the Ground slab, not the last upper
+        // prototype floor nor a fraction of asset count. Blend high/low
+        // only within a bounded local transition about true band edges.
+        public Backdrop Sample(double physicalFocusY)
+        {
+            if(!double.IsFinite(physicalFocusY))return new(CampaignPhase.Tower,CampaignPhase.Tower,0);
+            const double halfBlend=1.30;
+            for(int i=1;i<bands.Length;i++)
+            {
+                double edge=Fall.SlabY(bands[i].First)+Fall.Spacing;
+                if(physicalFocusY>edge+halfBlend)
+                    return new(bands[i-1].Phase,bands[i-1].Phase,0);
+                if(physicalFocusY>=edge-halfBlend)
+                {
+                    float t=(float)((edge+halfBlend-physicalFocusY)/(2*halfBlend));
+                    return new(bands[i-1].Phase,bands[i].Phase,t*t*(3-2*t));
+                }
+            }
+            return new(CampaignPhase.Core,CampaignPhase.Core,0);
+        }
+        public static string Label(CampaignPhase phase)=>phase switch
+        {
+            CampaignPhase.Tower=>"Věž",
+            CampaignPhase.Ground=>"Přízemí",
+            CampaignPhase.Garage=>"Garáže",
+            CampaignPhase.Archive=>"Archiv",
+            CampaignPhase.Plant=>"Technika",
+            CampaignPhase.Shallow=>"Kořeny",
+            CampaignPhase.Cavern=>"Jeskyně",
+            CampaignPhase.Deep=>"Hlubiny",
+            CampaignPhase.Mantle=>"Plášť",
+            _=>"Jádro"
+        };
+    }
+
+    public enum TowerRecipe { OfficeLed, HotelLed, MixedResidential, CampaignSlice }
     public enum RoomShell { Executive, ExecutiveKit, Office, Workbench, Dispatch, Meeting, CopyRoom, HotelRoom, HotelTwin, Bistro, Breakfast, Apartment }
     public enum FloorRole { Leadership, Meeting, Workplace, Service, Lounge, Guest, Dining, Arrival, Residential }
     public enum FloorMaterial { Plaster, Braced, Terminal }
@@ -22,24 +111,26 @@ namespace DropIt
         // zero is the default imported arrangement. Variants are validated by the content pack.
         public readonly byte Style;
         public readonly double FixtureX, FixtureResistance, Strong, Weak;
+        public readonly double WeakShift;
         public readonly int SupportLane;
         public double SupportX=>Supported?TowerStack.LaneX(SupportLane):0;
         public readonly int WeakMask;
         public bool Supported=>SupportLane>=0;
         internal FloorModule(RoomShell shell,FloorRole role,FloorMaterial material,FloorFixture fixture,
             double fixtureX,double fixtureResistance,double strong,double weak,int weakMask,int supportLane,
-            FloorSection section=FloorSection.None,byte style=0)
+            FloorSection section=FloorSection.None,byte style=0,double weakShift=0)
         {
             Shell=shell;Role=role;Material=material;Fixture=fixture;
             Section=section;Style=style;
-            FixtureX=fixtureX;FixtureResistance=fixtureResistance;Strong=strong;Weak=weak;
+            FixtureX=fixtureX;FixtureResistance=fixtureResistance;Strong=strong;Weak=weak;WeakShift=weakShift;
             WeakMask=weakMask;SupportLane=supportLane;
         }
         public bool HasWeakLane(int lane)=>(WeakMask&(1<<lane))!=0;
+        public double WeakX(int lane)=>TowerStack.LaneX(lane)+WeakShift;
         public bool AtSeam(double x)
         {
             for(int i=0;i<TowerStack.Lanes;i++)
-                if(HasWeakLane(i)&&Math.Abs(x-TowerStack.LaneX(i))<=TowerStack.SeamHalfWidth)return true;
+                if(HasWeakLane(i)&&Math.Abs(x-WeakX(i))<=TowerStack.SeamHalfWidth)return true;
             return false;
         }
         public bool AtSupport(double x)=>Supported&&Math.Abs(x-SupportX)<=.57;
@@ -107,6 +198,7 @@ namespace DropIt
         public readonly ulong Fingerprint, SequenceKey, RouteKey;
         public readonly double CertifiedX;
         internal readonly ForkLessonPlan Fork;
+        internal readonly CampaignPlan Campaign;
         public int FloorCount=>floors.Length;
         public int LowestAuthoredFloor=>floors.Length-1;
         public FloorModule this[int index]=>floors[index];
@@ -223,9 +315,12 @@ namespace DropIt
         internal static TowerStack ComposeForDryRun(uint seed,TowerRecipe recipe,FloorModule[] floors,double certifiedX)
             => Compose(seed,recipe,floors,certifiedX);
         internal static TowerStack Compose(uint seed,TowerRecipe recipe,FloorModule[] floors,double certifiedX,
-            ForkLessonPlan fork=default)
+            ForkLessonPlan fork=default,CampaignPlan campaign=null)
         {
-            var tower=new TowerStack(seed,recipe,(FloorModule[])floors.Clone(),certifiedX,fork);
+            if((recipe==TowerRecipe.CampaignSlice)!=(campaign!=null)||
+               (campaign!=null&&(campaign.Count!=floors.Length||fork.Enabled)))
+                throw new ArgumentException("Campaign phase manifest and physical storeys do not agree.");
+            var tower=new TowerStack(seed,recipe,(FloorModule[])floors.Clone(),certifiedX,fork,campaign);
             tower.Validate();
             return tower;
         }
@@ -247,9 +342,10 @@ namespace DropIt
                 throw new InvalidOperationException("No distinct physical paths in the practice.");
             return t;
         }
-        TowerStack(uint seed,TowerRecipe recipe,FloorModule[] floors,double certifiedX,ForkLessonPlan fork=default)
+        TowerStack(uint seed,TowerRecipe recipe,FloorModule[] floors,double certifiedX,ForkLessonPlan fork=default,
+            CampaignPlan campaign=null)
         {
-            Seed=seed;Recipe=recipe;this.floors=floors;CertifiedX=certifiedX;Fork=fork;
+            Seed=seed;Recipe=recipe;this.floors=floors;CertifiedX=certifiedX;Fork=fork;Campaign=campaign;
             ulong hash=14695981039346656037UL;
             ulong seq=hash;
             ulong Mix(ulong data,ulong n)=>unchecked((data^n)*1099511628211UL);
@@ -261,6 +357,7 @@ namespace DropIt
                 hash=Mix(hash,(uint)f.Strong);hash=Mix(hash,(uint)f.Weak);
                 hash=Mix(hash,(uint)((f.FixtureX+3)*100));hash=Mix(hash,(uint)(f.FixtureResistance*2));
                 hash=Mix(hash,f.Supported?(uint)((f.SupportX+3)*100):999u);
+                if(f.WeakShift!=0)hash=Mix(hash,unchecked((ulong)BitConverter.DoubleToInt64Bits(f.WeakShift)));
                 if(f.Section!=FloorSection.None||f.Style!=0)
                 {
                     seq=Mix(seq,(uint)f.Section);

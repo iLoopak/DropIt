@@ -26,6 +26,7 @@ namespace DropIt
         readonly int[] guideStoreys=new int[VisibleRows];
         int flightStorey=-1;
         public int GuideStorey(int row)=>guideStoreys[row];
+        internal void SplashSurface(bool visible)=>canvas.enabled=visible;
         public string FlightLabel=>flightPlace.gameObject.activeSelf?flightPlace.text:"";
         public int GuideRows {get; private set;}
         public string FloorDepthLabel(int row)=>metres[row].text;
@@ -260,13 +261,17 @@ namespace DropIt
                 diagrammed=tower;
                 bool mixed=UpperTower.IsMixed(tower);
                 var lesson=tower.Fork;
-                towerTitle.text=lesson.Enabled?"ZKUŠEBNÍ ŘEZ":mixed?"ŘEZ · 24 PATER":upperGuide?"ŘEZ VĚŽÍ":
+                var journey=tower.Campaign;
+                towerTitle.text=journey!=null?"CESTA K JÁDRU":lesson.Enabled?"ZKUŠEBNÍ ŘEZ":mixed?"ŘEZ · 24 PATER":upperGuide?"ŘEZ VĚŽÍ":
                     tower.Recipe==TowerRecipe.HotelLed?"ŘEZ HOTELEM":"ŘEZ KANCELÁŘEMI";
                 int rows=0;
                 int previewCount=lesson.Enabled?lesson.Gate+1:tower.FloorCount;
                 for(int at=0;at<previewCount&&rows<guideStoreys.Length;at++)
-                    if(!mixed||at<2||tower[at].Material!=FloorMaterial.Plaster||
-                        tower[at].Section!=tower[at-1].Section)guideStoreys[rows++]=at;
+                {
+                    bool spotlight=journey!=null?journey.Preview(at,tower):
+                        !mixed||at<2||tower[at].Material!=FloorMaterial.Plaster||tower[at].Section!=tower[at-1].Section;
+                    if(spotlight)guideStoreys[rows++]=at;
+                }
                 GuideRows=rows;
                 for(int i=0;i<towerBars.Length;i++)
                 {
@@ -288,9 +293,11 @@ namespace DropIt
                         FloorRole.Leadership=>upperGuide?"Vedení":"Zázemí",
                         FloorRole.Lounge=>upperGuide?"Salonek":"Zázemí",_=>"Zázemí"
                     };
+                    if(journey!=null&&!warmup)
+                        towerLabels[i].text=journey.IsUpper(at)?"Výztuha":CampaignPlan.Label(journey.PhaseAt(at));
                     if(InkPilot&&catchFloor)
                     {
-                        towerLabels[i].text="TESTOVACÍ KONEC";
+                        towerLabels[i].text=journey!=null?"JÁDRO":"TESTOVACÍ KONEC";
                         towerLabels[i].rectTransform.sizeDelta=new Vector2(157,18);
                         // The terminal has neither a breakable seam nor reinforcement.
                         towerBars[i].gameObject.SetActive(false);
@@ -306,7 +313,11 @@ namespace DropIt
                     supports[i].gameObject.SetActive(f.Supported);
                     supports[i].anchoredPosition=new Vector2(43+(float)f.SupportX*16,5);
                     for(int lane=0;lane<TowerStack.Lanes;lane++)
-                        towerSeams[i,lane].gameObject.SetActive(f.HasWeakLane(lane));
+                    {
+                        var marker=towerSeams[i,lane];
+                        marker.rectTransform.anchoredPosition=new Vector2(45+(float)f.WeakX(lane)*16,5);
+                        marker.gameObject.SetActive(f.HasWeakLane(lane));
+                    }
                 }
                 alignment.sizeDelta=new Vector2(2,RowStep*rows-3);
                 towerLegend.rectTransform.anchoredPosition=new Vector2(0,stripHeight-(upperGuide?65:54)-RowStep*rows);
@@ -384,15 +395,17 @@ namespace DropIt
         };
         void FlightGuide(Fall sim)
         {
-            bool visible=sim.State==Fall.Phase.Falling&&(UpperTower.IsMixed(sim.Stack)||sim.Stack?.Fork.Enabled==true);
+            var journey=sim.Stack?.Campaign;
+            bool visible=sim.State==Fall.Phase.Falling&&(journey!=null||UpperTower.IsMixed(sim.Stack)||sim.Stack?.Fork.Enabled==true);
             flightPlace.gameObject.SetActive(visible);
             flightZone.gameObject.SetActive(visible);
             if(!visible){flightStorey=-1;return;}
             int next=sim.OpenedCount;
             if(next==flightStorey)return;
             flightStorey=next;
-            flightPlace.text=sim.Stack.Fork.Enabled?$"Zkouška · patro {next+1}":$"Patro {next+1} z {sim.Stack.FloorCount}";
-            flightZone.text=ZoneLabel(sim.Stack[next].Section);
+            flightPlace.text=journey!=null?CampaignPlan.Label(journey.PhaseAt(next)):
+                sim.Stack.Fork.Enabled?$"Zkouška · patro {next+1}":$"Patro {next+1} z {sim.Stack.FloorCount}";
+            flightZone.text=journey!=null?$"{sim.Depth:0} m pod startem":ZoneLabel(sim.Stack[next].Section);
         }
 
         internal void ShowFastStart(Fall sim,FastStart mode)
@@ -432,7 +445,8 @@ namespace DropIt
             if(upperGuide&&phase==Fall.Phase.Stopped)
             {
                 bool atCatch=sim.StopFloor==sim.LowestAuthoredFloor&&sim.Depth==sim.MaxDepth;
-                depthResult.text=atCatch?$"Záchyt · {sim.Depth:0.##}\u00a0m":$"Dopad · {sim.Depth:0.##}\u00a0m";
+                depthResult.text=atCatch?$"{(sim.Stack?.Campaign!=null?"Jádro":"Záchyt")} · {sim.Depth:0.##}\u00a0m":
+                    $"Dopad · {sim.Depth:0.##}\u00a0m";
             }
             shake.gameObject.SetActive(free);
             freeze.gameObject.SetActive(free);

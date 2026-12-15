@@ -357,6 +357,7 @@ public static partial class DropItBuild
         if(File.Exists(Art06+"palette.json"))ExecutiveRooms(null);
         if(Directory.Exists(ArtOffice))StackRooms(null);
         BelowDeckArtwork();
+        CampaignArtwork();
         AssetDatabase.SaveAssets();
         Debug.Log("DROPIT WARM PASS");
     }
@@ -374,6 +375,7 @@ public static partial class DropItBuild
         ExecutiveRooms(game);
         StackRooms(game);
         BelowDeckArtwork();
+        CampaignArtwork();
         game.cream=Paint("RibbonCream","#FFF4DC",lit:false);
         game.orange=Paint("RibbonOrange","#FF6008",lit:false);
 

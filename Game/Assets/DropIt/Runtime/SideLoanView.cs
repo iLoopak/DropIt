@@ -99,6 +99,7 @@ namespace DropIt
         internal int Click(Vector2 p)=>canLeft&&Over(left,p)?-1:canRight&&Over(right,p)?1:0;
         internal int ClickFork(Vector2 p)=>picking?(Over(left,p)?1:Over(right,p)?2:0):0;
         internal void Dispose(){if(canvas)Object.Destroy(canvas.gameObject);}
+        internal void SplashSurface(bool visible)=>canvas.enabled=visible;
 
         string Cue(Fall f,int direction)
         {
