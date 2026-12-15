@@ -20,6 +20,8 @@ namespace DropIt
         internal bool DeveloperMass {get; private set;}
         internal bool ShortFixture {get; private set;}
         internal bool PickupProof {get; private set;}
+        internal bool UsesUpper {get; private set;}
+        internal bool CompactProof {get; private set;}
         internal ulong Availability {get; private set;}
         internal GameObject Room(RoomShell shell)
         {
@@ -31,6 +33,7 @@ namespace DropIt
         Foley sound;
         TowerDeck shortDeck;
         StackDeck deck;
+        UpperDeck upperDeck;
         bool dragging, proof;
         double rest;
         int contacts;
@@ -41,7 +44,8 @@ namespace DropIt
             string[] args=Environment.GetCommandLineArgs();
             bool Has(string flag)=>Array.IndexOf(args,flag)>=0;
             PickupProof=Has("-pickupProof")&&!Has("-devInfiniteMass")&&!Has("-legacyProof")&&!Has("-wave06Proof");
-            proof=Has("-dropProof")||Has("-legacyProof")||Has("-wave06Proof")||PickupProof;
+            CompactProof=Has("-compactProof");
+            proof=Has("-dropProof")||Has("-legacyProof")||Has("-wave06Proof")||PickupProof||CompactProof;
             ShortFixture=Has("-wave06Proof")&&!Has("-legacyProof");
             DeveloperMass=Has("-devInfiniteMass");
             BoardFixture=!DeveloperMass&&(Has("-legacyProof")||Has("-devBoard"));
@@ -52,32 +56,45 @@ namespace DropIt
             uint entropy=proof?4881u:unchecked((uint)DateTime.UtcNow.Ticks^(uint)Environment.TickCount);
             foreach(RoomShell shell in Enum.GetValues(typeof(RoomShell)))
                 if(Room(shell))Availability|=TowerStack.ShellBit(shell);
-            if(!BoardFixture)
-            {
-                if(ShortFixture)
-                {
-                    shortDeck=new TowerDeck(entropy);
-                    Sim.SetLayout(explicitSeed?shortDeck.First(seed):shortDeck.Next(),DeveloperMass);
-                }
-                else
-                {
-                    deck=new StackDeck(entropy,Availability);
-                    // Start a fresh playtest on one of two certified useful
-                    // layouts. New Layout still uses the normal shuffled deck.
-                    var initial=explicitSeed?deck.First(seed):DeveloperMass?deck.Next():deck.First(entropy&1u);
-                    Sim.SetStack(initial,DeveloperMass,allowPickup:true);
-                }
-            }
+            bool preserveSix=Has("-sixFloorTower");
+            UsesUpper=!BoardFixture&&!ShortFixture&&!preserveSix&&UpperTower.CanBuild(Availability,
+                desk,boardDesk,conferenceFixture,bistroFixture);
+            InitDeck(entropy,explicitSeed?seed:(uint?)null);
 
             Scene=new Miniature(Sim,this,BoardFixture);
-            Controls=new Hud(lens,BoardFixture,DeveloperMass);
-            Record=new DepthMark(lens,proof||seedArg>=0,DeveloperMass||BoardFixture);
+            Controls=new Hud(lens,BoardFixture,DeveloperMass,UsesUpper);
+            Record=new DepthMark(lens,proof||seedArg>=0||preserveSix,DeveloperMass||BoardFixture);
             sound=new Foley(gameObject);
             Sim.Contact+=OnContact;
             if(BoardFixture)Sim.Rebounded+=OnBounce;
             Sim.HitPause=!Has("-noFreeze");
             Scene.Shake=!Has("-noShake");
             ResetView();
+        }
+        void InitDeck(uint entropy,uint? explicitSeed)
+        {
+            if(BoardFixture)return;
+            if(ShortFixture)
+            {
+                shortDeck=new TowerDeck(entropy);
+                Sim.SetLayout(explicitSeed.HasValue?shortDeck.First(explicitSeed.Value):shortDeck.Next(),DeveloperMass);
+                return;
+            }
+            TowerStack initial;
+            if(UsesUpper)
+            {
+                upperDeck=new UpperDeck(entropy,UpperProfile.Trial12,Availability,
+                    desk,boardDesk,conferenceFixture,bistroFixture);
+                initial=explicitSeed.HasValue?upperDeck.First(explicitSeed.Value):
+                    DeveloperMass?upperDeck.Next():upperDeck.First(UpperTower.Starter(entropy));
+            }
+            else
+            {
+                deck=new StackDeck(entropy,Availability);
+                initial=explicitSeed.HasValue?deck.First(explicitSeed.Value):
+                    DeveloperMass?deck.Next():deck.First(entropy&1u);
+            }
+            Sim.SetStack(initial,DeveloperMass,allowPickup:true);
         }
         void Start()
         {
@@ -111,23 +128,14 @@ namespace DropIt
         {
             if(BoardFixture||Sim.State==Fall.Phase.Falling)return false;
             if(ShortFixture)Sim.SetLayout(shortDeck.Next(),DeveloperMass);
-            else Sim.SetStack(deck.Next(),DeveloperMass,allowPickup:true);
+            else Sim.SetStack(UsesUpper?upperDeck.Next():deck.Next(),DeveloperMass,allowPickup:true);
             ResetView();
             return true;
         }
         internal bool SeedForProof(uint seed)
         {
             if(!proof||BoardFixture||Sim.State==Fall.Phase.Falling)return false;
-            if(ShortFixture)
-            {
-                shortDeck=new TowerDeck(seed^95097u);
-                Sim.SetLayout(shortDeck.First(seed),DeveloperMass);
-            }
-            else
-            {
-                deck=new StackDeck(seed^95097u,Availability);
-                Sim.SetStack(deck.First(seed),DeveloperMass,allowPickup:true);
-            }
+            InitDeck(seed^95097u,seed);
             ResetView();
             return true;
         }

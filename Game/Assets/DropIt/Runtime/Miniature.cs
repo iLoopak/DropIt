@@ -47,6 +47,10 @@ namespace DropIt
         StackFixture[] fixtures=Array.Empty<StackFixture>();
         Transform stage;
         TowerStack displayed;
+        readonly UpperWindow upperWindow;
+        int visibleFirst,visibleLast=-1;
+        public int ActiveRooms=>visibleLast-visibleFirst+1;
+        public (int first,int last) VisibleRange=>(visibleFirst,visibleLast);
         readonly Table table;
         readonly PathRibbon trail;
         public MassChargeView MassView {get;}
@@ -94,6 +98,7 @@ namespace DropIt
         {
             sim=fall;
             art=assets;
+            if(art.UsesUpper)upperWindow=new UpperWindow();
             cam=assets.lens;
             cam.transform.rotation=Quaternion.Euler(4,-9,0);
             machine=Object.Instantiate(assets.washer).transform;
@@ -106,6 +111,7 @@ namespace DropIt
             {
                 rooms=new Bay[Fall.LowestFloor+1];
                 for(int i=0;i<rooms.Length;i++)rooms[i]=new Bay(assets,i,HasExecutive&&i==0);
+                visibleLast=rooms.Length-1;
                 table=new Table(HasExecutive?assets.boardDesk:assets.desk);
             }
             else Refit(sim.Stack);
@@ -119,6 +125,10 @@ namespace DropIt
         }
         void Refit(TowerStack tower)
         {
+            // The long data fixture is not a playable scene. Current authored
+            // bays are allocated once per layout, never during the drop.
+            if(tower.FloorCount>UpperTower.TrialCount)
+                throw new InvalidOperationException("The selected recipe is a capacity test, not a built tower.");
             if(stage){stage.gameObject.SetActive(false);Object.Destroy(stage.gameObject);}
             displayed=tower;
             stage=new GameObject("Authored floor stack").transform;
@@ -131,10 +141,26 @@ namespace DropIt
                 if(layout.Fixture!=FloorFixture.None)
                     fixtures[i]=new StackFixture(art,rooms[i].Anchor,i,layout);
             }
+            visibleFirst=0;visibleLast=rooms.Length-1;
+        }
+        void SyncWindow()
+        {
+            if(upperWindow==null)return;
+            upperWindow.Sync(sim);
+            int first=upperWindow.First,last=upperWindow.Last;
+            if(first==visibleFirst&&last==visibleLast)return;
+            // Keep the hot strip continuous. Hidden rooms still have a real
+            // index and physical contact, so long frame sweeps do not alias.
+            for(int i=visibleFirst;i<=visibleLast;i++)
+                if(i<first||i>last)rooms[i].Anchor.gameObject.SetActive(false);
+            for(int i=first;i<=last;i++)
+                if(i<visibleFirst||i>visibleLast)rooms[i].Anchor.gameObject.SetActive(true);
+            visibleFirst=first;visibleLast=last;
         }
         public void BeginAttempt() { unchecked { attempt++; } }
         void Hit(Fall.Impact impact)
         {
+            SyncWindow();
             impacted=true;last=impact;
             if(sim.Stack!=null)
             {
@@ -157,6 +183,7 @@ namespace DropIt
             if(sim.Stack!=null)
             {
                 if(!ReferenceEquals(sim.Stack,displayed))Refit(sim.Stack);
+                upperWindow?.Begin(sim.Stack);
                 foreach(var room in rooms)room.ResetStack();
                 foreach(var fixture in fixtures)fixture?.Reset();
             }
@@ -176,6 +203,7 @@ namespace DropIt
         }
         public void Draw(double rest)
         {
+            SyncWindow();
             double now=sim.Time+rest;
             float x=(float)sim.X,b=(float)sim.Bottom,v=(float)sim.Velocity;
             bool aiming=sim.State==Fall.Phase.Aiming;
@@ -191,9 +219,11 @@ namespace DropIt
             sock.Pose(Vector3.zero,new Vector3(-v*5,0,Mathf.Sin((float)now*11)*v*3-29*jolt*Mathf.Sin(age*32)));
             hatch.Pose(Vector3.zero,new Vector3(0,jolt*8*Mathf.Sin(21*age),0));
             table?.Update(now,b,sim.TouchesDesk);
-            for(int i=0;i<fixtures.Length;i++)
-                fixtures[i]?.Draw(now,b,sim.Stack[i].TouchesFixture(sim.X));
-            foreach(var room in rooms)room.Update(now);
+            for(int i=visibleFirst;i<=visibleLast;i++)
+            {
+                if(i<fixtures.Length)fixtures[i]?.Draw(now,b,sim.Stack[i].TouchesFixture(sim.X));
+                rooms[i].Update(now);
+            }
             trail.Draw(rest);
             Board?.Draw(now);
             MassView?.Draw(now);
@@ -300,7 +330,7 @@ namespace DropIt
             anchor=new GameObject(stacked?module.Shell+" · "+module.Role:
                 executive?"Penthouse · executive":"Office bay "+(floor+1)).transform;
             if(parent)anchor.SetParent(parent,false);
-            anchor.localPosition=Vector3.down*(float)Fall.Spacing*floor;
+            anchor.localPosition=Vector3.up*(float)Fall.SlabY(floor);
             var office=Object.Instantiate(stacked?shell:executive?art.penthouse:art.office,anchor,false).transform;
             chair=new Part(office,"Office_Chair",!stacked);
             plant=new Part(office,"Office_Plant",!stacked);
@@ -374,8 +404,11 @@ namespace DropIt
             }
             if(plant.t)new SoftFootprint(anchor).Contact(plant.t.position+plantHome+plantOffset,1.35f,1.35f);
             if(cabinet.t)new SoftFootprint(anchor).Contact(cabinet.t.position,1.88f,1.70f);
-            for(int i=0;i<5;i++)
+            for(int i=0;i<tiles.Length;i++)
+            {
                 tiles[i]=new Tile(Object.Instantiate(art.slab,anchor,false).transform);
+                if(stacked&&art.UsesUpper)tiles[i].Tone(module.Material);
+            }
             if(stacked)
             {
                 for(int i=0;i<TowerStack.Lanes;i++)
@@ -560,6 +593,27 @@ namespace DropIt
                     pieces[i]=new Part(root,"Slab_Shard_"+i.ToString("00"));
                     skins[i]=pieces[i].t.GetComponent<Renderer>();
                 }
+            }
+            public void Tone(FloorMaterial material)
+            {
+                if(material==FloorMaterial.Plaster)return;
+                // Keep the baked face/core variation. Only the longer tower's
+                // structural slabs and catch change material family visually.
+                Color tint=material==FloorMaterial.Terminal?
+                    new Color(.56f,.71f,.73f,1):new Color(.75f,.86f,.98f,1);
+                var paint=new MaterialPropertyBlock();
+                void Recolour(Renderer r)
+                {
+                    var slots=r.sharedMaterials;
+                    for(int i=0;i<slots.Length;i++)
+                    {
+                        if(!slots[i]||!slots[i].HasProperty("_BaseColor"))continue;
+                        paint.SetColor("_BaseColor",slots[i].GetColor("_BaseColor")*tint);
+                        r.SetPropertyBlock(paint,i);
+                    }
+                }
+                Recolour(intact.t.GetComponent<Renderer>());
+                foreach(var r in skins)Recolour(r);
             }
             public void Reset(float x,float width,bool mark)
             {

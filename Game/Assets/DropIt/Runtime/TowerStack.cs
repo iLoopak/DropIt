@@ -181,6 +181,8 @@ namespace DropIt
         }
 
         internal static TowerStack ComposeForDryRun(uint seed,TowerRecipe recipe,FloorModule[] floors,double certifiedX)
+            => Compose(seed,recipe,floors,certifiedX);
+        internal static TowerStack Compose(uint seed,TowerRecipe recipe,FloorModule[] floors,double certifiedX)
         {
             var tower=new TowerStack(seed,recipe,(FloorModule[])floors.Clone(),certifiedX);
             tower.Validate();
@@ -222,7 +224,7 @@ namespace DropIt
             double e=0,from=Fall.Start;
             for(int i=0;i<floors.Length;i++)
             {
-                var f=floors[i];double y=-Fall.Spacing*i;
+                var f=floors[i];double y=Fall.SlabY(i);
                 if(f.TouchesFixture(x))
                 {
                     double surface=y+Fall.Desk;
