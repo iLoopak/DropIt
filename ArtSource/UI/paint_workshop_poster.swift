@@ -241,3 +241,47 @@ if FileManager.default.fileExists(atPath:wit.path), let poster=readImage(assets.
     type(wip,"Esc / P: zpět",902,780,18,bright)
     png(wip,wit.appendingPathComponent("Workshop-Poster-WIP.png"))
 }
+
+// A second torn sheet over the same cobalt stock. No text or extra slots are
+// baked here; the actual current branch supplies the connector and leaf set.
+func foldout(_ c: CGContext) {
+    rng=30112217
+    rect(c,0,0,renderW,renderH,cobalt)
+    let deck=[(31.0,210.0),(126,166),(390,134),(704,155),(752,218),(724,524),(658,585),
+              (336,608),(82,582),(38,521)]
+    fill(c,deck.map{($0.0+9,$0.1+10)},0x0C196D,0.84)
+    let paper=ragged(deck)
+    fill(c,paper,linen)
+    c.saveGState();c.addPath(path(paper));c.clip()
+    fill(c,[(280,626),(772,372),(813,536),(495,659)],orange,0.70)
+    for i in 0..<1070 {
+        let x=25+730*rand(),y=131+490*rand()
+        if x>514||y>511||y<215||x<125 {rect(c,x,y,0.7+1.6*rand(),0.45+1.1*rand(),rust,0.11+0.12*Double(i%3))}
+    }
+    for x in stride(from:47.0,to:732.0,by:34) {
+        line(c,[(x,133),(x,604)],rust,0.65,0.13)
+    }
+    for y in stride(from:147.0,to:598.0,by:34) {
+        line(c,[(27,y),(755,y)],rust,0.65,0.13)
+    }
+    for i in 0..<12 {
+        let x=51.0+Double(i)*15
+        line(c,[(x,566),(x,566+(i%4==0 ? 13 : 7))],rust,1.0,0.35)
+    }
+    c.restoreGState()
+    let strip=[(28.0,625.0),(87,622),(204,624),(323,622),(492,624),(637,622),(802,624),(961,622),
+               (1172,625),(1170,742),(1140,745),(981,742),(812,747),(673,744),(512,746),(321,744),(170,745),(28,741)]
+    fill(c,strip.map{($0.0+4,$0.1+6)},0x0B1551,0.66)
+    fill(c,strip,linen)
+    rect(c,45,641,2.5,89,rust,0.80)
+    for i in 0..<8 {rect(c,919,635+Double(i)*14,2,6,rust,0.48)}
+    line(c,[(40,774),(119,774)],orange,2.1,0.87)
+    line(c,[(1080,774),(1158,774)],orange,2.1,0.87)
+    for (x,y) in [(751.0,133.0),(782,585),(1143,162),(1169,593)] {
+        line(c,[(x-9,y),(x+9,y)],bright,1.4,0.51)
+        line(c,[(x,y-9),(x,y+9)],bright,1.4,0.51)
+    }
+    line(c,[(43,145),(180,145)],bright,1.5,0.65)
+    line(c,[(43,151),(126,151)],orange,2.4,0.73)
+}
+let leaf=canvas(1.35);foldout(leaf);png(leaf,assets.appendingPathComponent("Workshop-Foldout.png"))

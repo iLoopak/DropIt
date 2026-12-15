@@ -220,16 +220,27 @@ namespace DropIt
             Assert(workshop.Selected==WorkshopNode.Insight&&workshop.InspectorStatus.Contains("ZAMČENO")&&
                 !workshop.CanBuy,"first unlock not gated");
             game.InputStep(Vector2.zero,workshop:WorkshopCommand.Confirm);
+            Assert(workshop.BranchOpen&&workshop.SelectedPartId=="read.prusvit"&&!workshop.CanBuy,"first Enter did not open a locked service leaf");
+            game.InputStep(Vector2.zero,workshop:WorkshopCommand.Confirm);
             Assert(flow.Profile.Revision==0&&!flow.Profile.Insight&&flow.Profile.Balance==0,
                 "confirmation before receipt spent money");
+            game.InputStep(Vector2.zero,workshop:WorkshopCommand.Next);
+            Assert(workshop.SelectedPartId=="read.support"&&!workshop.CanBuy,
+                "planned optical preview offered a purchase");
+            WorkshopFit(workshop);
+            Capture(game,"Workshop01b-cteni-rentgen-plan",Screen.width,Screen.height);
+            game.InputStep(Vector2.zero,workshop:WorkshopCommand.Previous);
+            Assert(workshop.SelectedPartId=="read.prusvit","reverse Tab stranded leaf focus");
+            game.InputStep(Vector2.zero,workshop:WorkshopCommand.Back);
+            Assert(workshop.Visible&&!workshop.BranchOpen&&workshop.Selected==WorkshopNode.Insight,"Escape lost overview focus");
             game.InputStep(Vector2.zero,workshop:WorkshopCommand.Right);
             game.InputStep(Vector2.zero,workshop:WorkshopCommand.Right);
             Assert(workshop.Selected==WorkshopNode.Nudge,"keyboard did not enter Manévry");
             game.InputStep(Vector2.zero,workshop:WorkshopCommand.Next);
             Assert(workshop.Selected==WorkshopNode.Transfer,"Tab did not follow Manévry");
             game.InputStep(workshop.NodeCentre(WorkshopNode.Bounce),press:true);
-            Assert(workshop.Selected==WorkshopNode.Bounce&&!workshop.CanBuy&&
-                workshop.InspectorStatus=="V PLÁNU","planned Ráz not visibly inert");
+            Assert(workshop.BranchOpen&&workshop.Selected==WorkshopNode.Bounce&&workshop.SelectedPartId=="cross.pad"&&
+                !workshop.CanBuy&&workshop.InspectorStatus=="V PLÁNU","planned Ráz not visibly inert");
             WorkshopFit(workshop);
             Capture(game,"Workshop02-planovany-odraz",Screen.width,Screen.height);
             game.InputStep(Vector2.zero,workshop:WorkshopCommand.Confirm,space:true,retry:true);
@@ -239,6 +250,10 @@ namespace DropIt
             var hitPause=fall.HitPause;
             game.Step(20);
             Assert(fall.Count==0&&fall.Time==0&&!game.NewLayout(),"modal stepped or rerolled the aimed drop");
+            game.InputStep(Vector2.zero,workshop:WorkshopCommand.Back,press:true,dx:1,
+                space:true,retry:true,shake:true,freeze:true);
+            Assert(workshop.Visible&&!workshop.BranchOpen&&workshop.Selected==WorkshopNode.Bounce&&fall.Time==0,
+                "first Escape did not go to overview");
             game.InputStep(Vector2.zero,workshop:WorkshopCommand.Back,press:true,dx:1,
                 space:true,retry:true,shake:true,freeze:true);
             game.InputStep(Vector2.zero,up:true);
@@ -277,11 +292,21 @@ namespace DropIt
                 !flow.Profile.Insight&&fall.State==Fall.Phase.Stopped,"receipt opened directly into a purchase");
             Canvas.ForceUpdateCanvases();
             game.InputStep(workshop.NodeCentre(WorkshopNode.Nudge),press:true);
+            Assert(workshop.BranchOpen&&workshop.SelectedPartId=="steer.impulse","click didn't expand Manévry");
             game.InputStep(Vector2.zero,workshop:WorkshopCommand.Confirm);
             Assert(flow.Profile.Balance==8&&!flow.Profile.Insight,"planned action accepted Cr");
+            game.InputStep(workshop.BackCentre,press:true);
+            Assert(workshop.Visible&&!workshop.BranchOpen&&workshop.Selected==WorkshopNode.Nudge,
+                "mouse back didn't restore focused branch");
             game.InputStep(workshop.NodeCentre(WorkshopNode.Insight),press:true);
-            Assert(workshop.Selected==WorkshopNode.Insight&&workshop.CanBuy&&workshop.BalanceText=="8 Cr",
+            Assert(workshop.BranchOpen&&workshop.Selected==WorkshopNode.Insight&&workshop.CanBuy&&workshop.BalanceText=="8 Cr",
                 "actual upgrade missing or unavailable after first receipt");
+            game.InputStep(workshop.PartCentre(1),press:true,workshop:WorkshopCommand.Confirm);
+            Assert(workshop.SelectedPartId=="read.support"&&!workshop.CanBuy&&flow.Profile.Balance==8,
+                "click on another leaf during Enter triggered stale purchase");
+            game.InputStep(workshop.PartCentre(0),press:true);
+            Assert(workshop.SelectedPartId=="read.prusvit"&&workshop.CanBuy&&flow.Profile.Balance==8,
+                "selecting Průsvit directly spent Cr");
             WorkshopFit(workshop);
             Capture(game,"Workshop03-prusvit-ke-koupi",Screen.width,Screen.height);
             var buyAt=workshop.BuyCentre;
@@ -296,6 +321,10 @@ namespace DropIt
             WorkshopFit(workshop);
             Capture(game,"Workshop04-prusvit-odemcen",Screen.width,Screen.height);
             var backAt=workshop.BackCentre;
+            game.InputStep(backAt,press:true,retry:true);
+            Assert(workshop.Visible&&!workshop.BranchOpen&&workshop.Selected==WorkshopNode.Insight&&fall.State==Fall.Phase.Stopped,
+                "mouse back did not go one level to the owned branch");
+            game.InputStep(backAt,up:true);
             game.InputStep(backAt,press:true,retry:true);
             game.InputStep(backAt,up:true);
             Assert(!workshop.Visible&&fall.State==Fall.Phase.Stopped&&flow.Profile.Revision==revision&&
@@ -374,7 +403,10 @@ namespace DropIt
             yield return null;
             WorkshopFit(workshop);
             Capture(game,"Workshop05-nakres-wide",1440,900);
-            Debug.Log($"DROPIT WORKSHOP PASS open=key+receipt purchase=8 owned=true planned=inert font=SpaceMono-czech {Screen.width}x{Screen.height} back=mouse+key frozen=true");
+            game.InputStep(Vector2.zero,workshop:WorkshopCommand.Confirm);
+            WorkshopFit(workshop);
+            Capture(game,"Workshop06-list-wide",1440,900);
+            Debug.Log($"DROPIT WORKSHOP PASS open=key+receipt enter=branch back=two-level purchase=8 owned=true planned=inert font=SpaceMono-czech {Screen.width}x{Screen.height} back=mouse+key frozen=true");
             Debug.Log($"DROPIT PROOF PASS mode=economy seed={tower.Seed} receipt=8/0/deeper/target/target-repeat bypass=excluded abort=0 purchase=8 parity=true store=memory {Screen.width}x{Screen.height}");
         }
     }
