@@ -68,7 +68,7 @@ namespace DropIt
                 }
                 Assert(double.IsFinite(x),"no straight four-opened route outside pickup at seed "+seed);
                 game.Place(x);game.Step(0);
-                Assert(game.Controls.FastStartVisible&&q.Ready(s)==0,"new course can fast-forward");
+                Assert(game.Controls.FastStartVisible==!game.Controls.InkPilot&&q.Ready(s)==0,"new course can fast-forward");
                 if(seed==41)
                 {
                     Capture(game,"FR01-not-yet-qualified-at-the-roof",Screen.width,Screen.height);

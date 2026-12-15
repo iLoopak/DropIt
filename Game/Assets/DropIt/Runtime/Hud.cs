@@ -4,7 +4,7 @@ using UnityEngine.UI;
 namespace DropIt
 {
     // All buttons share a single hit-test pass so a UI press can never drop the load.
-    internal sealed class Hud
+    internal sealed partial class Hud
     {
         public enum Action { None, Aim, Retry, Shake, Freeze, NewLayout, Charge, BoardOff, BoardLeft, BoardRight, FastStart }
         readonly Camera cam;
@@ -57,7 +57,8 @@ namespace DropIt
         readonly Color brassInk=new Color32(43,27,19,255);
         static readonly Vector2 TL=new Vector2(0,1),TR=Vector2.one,BL=Vector2.zero,BR=new Vector2(1,0);
 
-        public Hud(Camera lens,bool showBoardTools,bool developerMass,bool showUpperGuide,TowerSkyBackdrop skyline=null,bool showFastStart=false)
+        public Hud(Camera lens,bool showBoardTools,bool developerMass,bool showUpperGuide,TowerSkyBackdrop skyline=null,bool showFastStart=false,
+            bool inkHud=false,bool reducedMotion=false)
         {
             cam=lens;
             this.skyline=skyline;
@@ -175,6 +176,7 @@ namespace DropIt
                 badge.gameObject.AddComponent<Image>().color=paper;
                 Label(badge,"DEV · PRŮRAZ",0,0,115,28,13,ink,TextAnchor.MiddleCenter);
             }
+            if(inkHud)DressInk(parent,logo,reducedMotion);
         }
         RectTransform Panel(RectTransform parent,Vector2 anchor,float x,float y,float width,float height)
         {
@@ -275,7 +277,7 @@ namespace DropIt
                     int at=guideStoreys[i];
                     var f=tower[at];
                     bool catchFloor=f.Material==FloorMaterial.Terminal;
-                    towerLabels[i].text=at<2?"Volný průraz":mixed&&f.Section!=tower[at-1].Section&&
+                    towerLabels[i].text=at<2?(InkPilot?"Volný":"Volný průraz"):mixed&&f.Section!=tower[at-1].Section&&
                         !catchFloor?ZoneLabel(f.Section):f.Role switch
                     {
                         FloorRole.Workplace=>"Kancelář",FloorRole.Meeting=>"Jednání",FloorRole.Guest=>"Pokoj",
@@ -283,6 +285,14 @@ namespace DropIt
                         FloorRole.Leadership=>upperGuide?"Vedení":"Zázemí",
                         FloorRole.Lounge=>upperGuide?"Salonek":"Zázemí",_=>"Zázemí"
                     };
+                    if(InkPilot&&catchFloor)
+                    {
+                        towerLabels[i].text="TESTOVACÍ KONEC";
+                        towerLabels[i].rectTransform.sizeDelta=new Vector2(157,18);
+                        // The terminal has neither a breakable seam nor reinforcement.
+                        towerBars[i].gameObject.SetActive(false);
+                    }
+                    else if(InkPilot)towerLabels[i].rectTransform.sizeDelta=new Vector2(91,18);
                     if(upperGuide)
                     {
                         metres[i].text=$"{Fall.DepthAt(Fall.SlabY(at)):0}\u00a0m";
@@ -297,6 +307,7 @@ namespace DropIt
                 }
                 alignment.sizeDelta=new Vector2(2,RowStep*rows-3);
                 towerLegend.rectTransform.anchoredPosition=new Vector2(0,stripHeight-(upperGuide?65:54)-RowStep*rows);
+                InkGuideRows(rows);
             }
             alignment.anchoredPosition=new Vector2(144+(float)sim.X*16,-43);
             PlacePickupGuide(sim.PickupAt(0),pickupDot,pickupDotPaint,sim);
@@ -316,7 +327,8 @@ namespace DropIt
                 y=-45-RowStep*row;
             }
             dot.anchoredPosition=new Vector2(144+(float)pickup.X*16,y);
-            paint.color=pickup.LinesUp(sim.X)?paper:gold;
+            paint.color=InkPilot?(pickup.LinesUp(sim.X)?InkCyan:InkOrange):
+                (pickup.LinesUp(sim.X)?paper:gold);
         }
 
         void ChargeGuide(Fall sim)
@@ -333,7 +345,7 @@ namespace DropIt
                     sim.PickupCount==2?"Dvě závaží · dvě trasy":"Závaží +30 %";
                 pickupPreviewNote.text=onCourse?(mixed?"E po sebrání, před výztuhou.":"Střed sedí. Po sebrání stiskni E."):
                     "Srovnej střed s bodem v řezu.";
-                pickupPreviewTitle.color=onCourse?paper:gold;
+                pickupPreviewTitle.color=InkPilot?InkDark:(onCourse?paper:gold);
             }
             chargeClickable=sim.CanArm;
             bool show=(sim.State==Fall.Phase.Falling&&(state==Fall.ChargePhase.Ready||state==Fall.ChargePhase.Armed))||
@@ -384,12 +396,12 @@ namespace DropIt
         {
             if(fastPanel==null||mode==null)return;
             bool falling=sim.State==Fall.Phase.Falling;
-            bool shown=!falling||mode.Active;
+            int slabs=falling?0:mode.Ready(sim);
+            bool armed=slabs>0;
+            bool shown=falling?mode.Active:(!InkPilot||armed);
             if(fastPanel.gameObject.activeSelf!=shown)fastPanel.gameObject.SetActive(shown);
             if(!shown)return;
-            int slabs=mode.Ready(sim);
-            bool armed=slabs>0;
-            fastBack.color=armed&&!falling?gold:new Color32(14,32,89,222);
+            fastBack.color=armed&&!falling?(InkPilot?InkCyan:gold):(InkPilot?InkDark:new Color32(14,32,89,222));
             fastTitle.color=armed&&!falling?brassInk:paper;
             fastNote.color=armed&&!falling?brassInk:dim;
             if(falling)
@@ -406,7 +418,7 @@ namespace DropIt
             }
         }
 
-        public void Show(Fall sim,bool shakeEnabled)
+        public void Show(Fall sim,bool shakeEnabled,double visualRest=0)
         {
             var phase=sim.State;
             bool free=phase!=Fall.Phase.Falling, preparing=phase==Fall.Phase.Aiming;
@@ -425,9 +437,12 @@ namespace DropIt
             TowerGuide(sim,preparing);
             FlightGuide(sim);
             ChargeGuide(sim);
+            InkTick(sim,shakeEnabled,visualRest);
             if(!free)return;
-            shakeLabel.text=shakeEnabled?"F1   Otřesy   zap.":"F1   Otřesy   vyp.";
-            freezeLabel.text=sim.HitPause?"F2   Pauza při nárazu   zap.":"F2   Pauza při nárazu   vyp.";
+            shakeLabel.text=InkPilot?(shakeEnabled?"F1 · Otřesy zap.":"F1 · Otřesy vyp."):
+                (shakeEnabled?"F1   Otřesy   zap.":"F1   Otřesy   vyp.");
+            freezeLabel.text=InkPilot?(sim.HitPause?"F2 · Pauza při nárazu zap.":"F2 · Pauza při nárazu vyp."):
+                (sim.HitPause?"F2   Pauza při nárazu   zap.":"F2   Pauza při nárazu   vyp.");
             if(!preparing||!boardTools)return;
             var board=sim.Board;
             int active=board==Fall.BoardPlacement.Off?0:board==Fall.BoardPlacement.Left?1:2;

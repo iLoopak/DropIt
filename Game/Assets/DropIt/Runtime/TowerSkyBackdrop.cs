@@ -16,6 +16,7 @@ namespace DropIt
         static readonly int Near=Shader.PropertyToID("_NearHighrise");
         static readonly int Frame=Shader.PropertyToID("_PlateFrame");
         static readonly int Shift=Shader.PropertyToID("_CityPan");
+        static readonly int Ink=Shader.PropertyToID("_InkHour");
 
         readonly Camera camera;
         readonly GameObject plate;
@@ -28,7 +29,7 @@ namespace DropIt
         Vector3 focus;
         double towerDepth;
 
-        public static TowerSkyBackdrop Open(Camera lens)
+        public static TowerSkyBackdrop Open(Camera lens,bool ink=false)
         {
             var shader=Resources.Load<Shader>(Pack+"TowerSky");
             var sky=Resources.Load<Texture2D>(Pack+"DaySky");
@@ -40,10 +41,10 @@ namespace DropIt
                 Debug.LogWarning("DROPIT TOWER SKY unavailable; retaining the original cobalt background.");
                 return null;
             }
-            return new TowerSkyBackdrop(lens,shader,sky,far,near);
+            return new TowerSkyBackdrop(lens,shader,sky,far,near,ink);
         }
 
-        TowerSkyBackdrop(Camera lens,Shader shader,Texture2D sky,Texture2D far,Texture2D near)
+        TowerSkyBackdrop(Camera lens,Shader shader,Texture2D sky,Texture2D far,Texture2D near,bool ink)
         {
             camera=lens;
             plate=new GameObject("Tower skyline",typeof(MeshFilter),typeof(MeshRenderer));
@@ -62,6 +63,7 @@ namespace DropIt
             paint.SetTexture(Sky,sky);
             paint.SetTexture(Far,far);
             paint.SetTexture(Near,near);
+            if(ink)paint.SetFloat(Ink,1);
             renderer=plate.GetComponent<MeshRenderer>();
             renderer.sharedMaterial=paint;
             renderer.shadowCastingMode=ShadowCastingMode.Off;

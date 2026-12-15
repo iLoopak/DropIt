@@ -105,9 +105,11 @@ namespace DropIt
 
             // Old -towerSkyBackdrop invocations still get the default. Explicit
             // cobalt wins when both flags are present.
-            if(TowerSkyMotion.PreferSkyline(UsesUpper,Has("-cobaltBackdrop")))Skyline=TowerSkyBackdrop.Open(lens);
+            bool inkHud=Has("-inkHudPilot")&&UsesUpper&&!DeveloperMass&&!BoardFixture;
+            if(TowerSkyMotion.PreferSkyline(UsesUpper,Has("-cobaltBackdrop")))
+                Skyline=TowerSkyBackdrop.Open(lens,inkHud);
             Scene=new Miniature(Sim,this,BoardFixture,spinVisualPilot,reducedMotion);
-            Controls=new Hud(lens,BoardFixture,DeveloperMass,UsesUpper,Skyline,Quick!=null);
+            Controls=new Hud(lens,BoardFixture,DeveloperMass,UsesUpper,Skyline,Quick!=null,inkHud,reducedMotion);
             if(SideImpulsePilot)Loan=new SideLoanView(lens);
             if((pilot?1:0)+(bands?1:0)+(mixedFlat?1:0)+(mixedBands?1:0)>1)
                 Debug.LogWarning("DropIt: choose only one economy pilot; no account was opened.");
@@ -192,7 +194,7 @@ namespace DropIt
             Record.Cancel();
             Scene.Reset(preserveSpin);
             Record.Show(Sim,0);
-            Controls.Show(Sim,Scene.Shake);
+            Controls.Show(Sim,Scene.Shake,rest);
             Controls.ShowFastStart(Sim,Quick);
             Loan?.Show(Sim);
             Wallet?.Show(Sim,Economy);
@@ -429,7 +431,7 @@ namespace DropIt
             }
             Scene.Draw(rest,dt);
             Record.Show(Sim,dt);
-            Controls.Show(Sim,Scene.Shake);
+            Controls.Show(Sim,Scene.Shake,rest);
             Controls.ShowFastStart(Sim,Quick);
             Loan?.Show(Sim);
             Wallet?.Show(Sim,Economy);

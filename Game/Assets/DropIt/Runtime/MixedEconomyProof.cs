@@ -49,6 +49,27 @@ namespace DropIt
             // changing the rates. They are not a modification to live seeds.
             Assert(game.SeedForProof(41),"native low witness seed");
             game.Place(0);
+            if(game.Controls.InkPilot)
+            {
+                Canvas.ForceUpdateCanvases();
+                Assert(game.Controls.InkGlyphs&&game.Controls.GuideFits()&&!game.Controls.InkMotionActive,
+                    "Ink title glyphs or resting aim guide");
+                Assert(game.Controls.InkBounds(out string why),$"Ink aim bounds: {why}");
+                bool shake=game.Scene.Shake,freeze=fall.HitPause;
+                foreach(var option in new[]{Hud.Action.Shake,Hud.Action.Freeze})
+                {
+                    var centre=game.Controls.Centre(option);
+                    Assert(game.Controls.Click(centre)==option,"Ink stock option is not a real hit target");
+                    game.InputStep(centre,press:true);
+                }
+                Assert(shake!=game.Scene.Shake&&freeze!=fall.HitPause&&fall.State==Fall.Phase.Aiming,
+                    "Ink option press launched a run or failed to toggle");
+                game.InputStep(Vector2.zero,shake:true);
+                game.InputStep(Vector2.zero,freeze:true);
+                Assert(shake==game.Scene.Shake&&freeze==fall.HitPause,"Ink options lost the F1/F2 routes");
+                game.Step(0);
+                Capture(game,"Ink01-actual-aim",Screen.width,Screen.height);
+            }
             game.InputStep(Vector2.zero,workshop:WorkshopCommand.Toggle);
             Assert(game.Workshop.Visible&&!game.Workshop.CanBuy,"first-run gate skipped");
             game.InputStep(Vector2.zero,workshop:WorkshopCommand.Back);
@@ -126,6 +147,25 @@ namespace DropIt
                 var r=flow.Profile.Receipt;
                 Assert(hud.ReceiptVisible&&hud.Headline==ReceiptTypography.Added(r.Credited),
                     "actual weighted three-digit subtotal absent from receipt");
+                if(route.stop==23&&game.Controls.InkPilot)
+                {
+                    Canvas.ForceUpdateCanvases();
+                    Assert(game.Controls.InkBounds(out string why),$"Ink receipt bounds: {why}");
+                    var retry=game.Controls.Centre(Hud.Action.Retry);
+                    var aim=game.Controls.Centre(Hud.Action.Aim);
+                    var reroll=game.Controls.Centre(Hud.Action.NewLayout);
+                    Assert(game.Controls.Click(retry)==Hud.Action.Retry&&game.Controls.Click(aim)==Hud.Action.Aim&&
+                        game.Controls.Click(reroll)==Hud.Action.NewLayout&&
+                        !hud.Consume(retry,out _)&&!hud.Consume(aim,out _)&&!hud.Consume(reroll,out _),
+                        "Ink has a moved, obstructed, or duplicate HUD action");
+                    bool quiet=Array.IndexOf(Environment.GetCommandLineArgs(),"-reducedMotion")>=0;
+                    Assert(game.Controls.InkMotionActive==(!quiet&&game.Scene.Shake),"Ink reduced-motion policy");
+                    Capture(game,"Ink02-actual-receipt",Screen.width,Screen.height);
+                    game.Step(.42);
+                    Assert(!game.Controls.InkMotionActive&&hud.ReceiptVisible&&hud.Headline==ReceiptTypography.Added(r.Credited),
+                        "Ink effects never settled or changed receipt");
+                    Capture(game,"Ink03-settled-receipt",Screen.width,Screen.height);
+                }
                 Capture(game,$"M24-{policy}-{depth:0}m",Screen.width,Screen.height);
                 if(route.stop==23)Capture(game,$"M24-{policy}-144m-wide",1440,900);
                 Debug.Log($"DROPIT MIXED ECONOMY plan={policy} seed={route.seed} depth={depth:0} Cr={r.Credited} slabs={r.Slabs} fixtures={r.Fixtures} first={first.Credited} trace={ImpactFingerprint(fall):x16}");
