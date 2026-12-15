@@ -149,6 +149,7 @@ namespace DropIt
             bool available=flow?.Available==true;
             if(available&&profile.Warmup&&profile.Receipt.Attempt>0)now|=WorkshopReached.CompletedIntro;
             if(available&&profile.Risk&&profile.Receipt.Attempt>0)now|=WorkshopReached.FirstBraced;
+            if(available&&flow?.IsCampaignWallet==true&&profile.Catch)now|=WorkshopReached.Ground;
             return new WorkshopTreeContext(profile,available,flow?.CanBuy==true,false,now);
         }
         void DrawSkillTree(EconomyFlow flow,bool bought)

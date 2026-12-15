@@ -72,6 +72,7 @@ namespace DropIt
         static readonly Color32 Paper=new(255,239,206,255),Ink=new(28,31,42,255),
             LowInk=new(85,62,37,255),Rust=new(126,46,22,255),Rule=new(154,125,85,255);
         readonly float top;
+        readonly bool campaign;
         readonly CanvasGroup appear;
         readonly RectTransform shadow,perforation,footer,stamp,bars;
         readonly Text id,depth,total,note;
@@ -94,8 +95,9 @@ namespace DropIt
         public bool Visible=>Rect.gameObject.activeSelf;
         public string Total=>total.text;
 
-        public DamageReceiptView(RectTransform canvas,float x,float y,float width,Font regular,Font bold)
+        public DamageReceiptView(RectTransform canvas,float x,float y,float width,Font regular,Font bold,bool campaign=false)
         {
+            this.campaign=campaign;
             top=y;
             shadow=ReceiptUi.Box(canvas,ReceiptUi.TopRight,x+3,y-4,width,277,"Stín papíru");
             Stock(shadow,new Color32(11,15,54,130));
@@ -181,11 +183,11 @@ namespace DropIt
                 ReceiptUi.Set(id,"#"+caseId);
                 ReceiptUi.Set(depth,ReceiptTypography.Depth(metres));
                 line=0;
-                Row("Desky",r.Slabs);
+                Row(campaign?"Nové desky":"Desky",r.Slabs);
                 Row("Vybavení",r.Fixtures);
                 if(r.Warmup>0)Row("Úvodní prémie",r.Warmup);
                 if(r.Risk>0)Row("První výztuha",r.Risk);
-                if(r.Catch>0)Row("První záchyt",r.Catch);
+                if(r.Catch>0)Row(campaign?"První přízemí":"První záchyt",r.Catch);
                 if(r.Credited<r.Total)Row("Limit účtu",r.Total-r.Credited,true);
                 for(int i=line;i<entries.Length;i++)ReceiptUi.Visible(entries[i].Holder,false);
                 float y=RowY+line*RowStep+6;
@@ -194,7 +196,7 @@ namespace DropIt
                 ReceiptUi.Set(total,ReceiptTypography.Added(r.Credited));
                 bool noteVisible=r.Total==0;
                 ReceiptUi.Set(note,noteVisible
-                    ?introAlreadyPaid?"Úvodní odměna jen jednou.":"Bez bodovaných škod.":"");
+                    ?campaign?"Bez nové placené škody.":introAlreadyPaid?"Úvodní odměna jen jednou.":"Bez bodovaných škod.":"");
                 ReceiptUi.Visible(note.rectTransform,noteVisible);
                 // Pull the stamp and its opposing print bars up when there's no exception line.
                 float shorten=noteVisible?0:24;

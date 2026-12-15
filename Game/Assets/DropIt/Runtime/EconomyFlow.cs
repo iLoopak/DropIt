@@ -22,16 +22,33 @@ namespace DropIt
             =>Choose(flat||bands,proofMode,excluded||(flat==bands),desktopParticipant,mixed24);
     }
 
+    // UI sees the existing receipt and purchase contract, not the campaign
+    // storage. Keeps Trial12/Mixed24 pure checks independent of the pilot.
+    internal interface ICampaignEconomyFlow
+    {
+        EconomyProfile Profile {get;}
+        bool Available {get;}
+        bool CanBuy {get;}
+        bool CanPractice {get;}
+        long Begin(Fall sim);
+        void Cancel();
+        EconomyFinish Finish(long attempt,Fall sim);
+        EconomyPurchase BuyInsight();
+    }
+
     internal sealed class EconomyFlow
     {
         readonly RunEconomy ledger;
+        readonly ICampaignEconomyFlow campaign;
         readonly bool mixed24;
         long activeAttempt;
         Fall activeFall;
         int seenContacts;
-        public EconomyProfile Profile=>ledger.Profile;
-        public bool Available=>ledger.Available;
-        public bool CanBuy=>ledger.CanBuy;
+        public EconomyProfile Profile=>campaign?.Profile??ledger.Profile;
+        public bool Available=>campaign?.Available??ledger.Available;
+        public bool CanBuy=>campaign?.CanBuy??ledger.CanBuy;
+        public bool IsCampaignWallet=>campaign!=null;
+        public bool CanCampaignPractice=>campaign?.CanPractice==true;
         public EconomyFinish LastFinish {get; private set;}
 
         public EconomyFlow(IEconomyStore store,EconomyPricing pricing=EconomyPricing.FlatV1)
@@ -40,9 +57,18 @@ namespace DropIt
             ledger=new RunEconomy(store,pricing);
         }
 
+        public EconomyFlow(ICampaignEconomyFlow wallet)
+        {campaign=wallet??throw new ArgumentNullException(nameof(wallet));}
+
         public void Begin(Fall sim)
         {
             Cancel();
+            if(campaign!=null)
+            {
+                activeAttempt=campaign.Begin(sim);
+                if(activeAttempt!=0)activeFall=sim;
+                return;
+            }
             if(sim.State!=Fall.Phase.Falling||sim.Count!=0||sim.DeveloperMass||sim.Stack==null||
                 (mixed24&&!UpperTower.IsMixed(sim.Stack)))return;
             var gates=InsightGates.Read(sim.Stack);
@@ -55,12 +81,14 @@ namespace DropIt
             activeFall=null;
             seenContacts=0;
             LastFinish=EconomyFinish.None;
-            ledger.Cancel();
+            if(campaign!=null)campaign.Cancel();
+            else ledger.Cancel();
         }
         // A notification only wakes the reader. Credits come from the
         // chronological collision stream of this fall, not a copied payload
         // (which might be duplicated, late or from a visual effect).
-        public void Contact(Fall sim,Fall.Impact _)=>ReadContacts(sim);
+        public void Contact(Fall sim,Fall.Impact _)
+        {if(campaign==null)ReadContacts(sim);}
         void ReadContacts(Fall sim)
         {
             if(activeAttempt==0||!ReferenceEquals(sim,activeFall)||sim.Stack==null)return;
@@ -77,6 +105,14 @@ namespace DropIt
         public EconomyFinish Finish(Fall sim)
         {
             if(activeAttempt==0||!ReferenceEquals(sim,activeFall))return EconomyFinish.None;
+            if(campaign!=null)
+            {
+                if(sim.State!=Fall.Phase.Stopped)return EconomyFinish.None;
+                LastFinish=campaign.Finish(activeAttempt,sim);
+                activeAttempt=0;activeFall=null;
+                campaign.Cancel();
+                return LastFinish;
+            }
             if(sim.State==Fall.Phase.Stopped&&sim.StopFloor>=0&&sim.Count>0&&sim.Stack!=null)
             {
                 var last=sim.Events[sim.Count-1];
@@ -91,7 +127,7 @@ namespace DropIt
             }
             return EconomyFinish.None;
         }
-        public EconomyPurchase BuyInsight()=>ledger.BuyInsight();
+        public EconomyPurchase BuyInsight()=>campaign?.BuyInsight()??ledger.BuyInsight();
 
         static EconomySurface Surface(TowerStack tower,Fall.Impact i)
         {

@@ -182,7 +182,8 @@ namespace DropIt
             }
             if((pilot?1:0)+(bands?1:0)+(mixedFlat?1:0)+(mixedBands?1:0)>1)
                 Debug.LogWarning("DropIt: choose only one economy pilot; no account was opened.");
-            bool blocked=CampaignPilot||otherProof||DeveloperMass||BoardFixture||preserveSix||seedArg>=0||loanRequested||fastStartRequested||
+            bool wantsCampaignWallet=Has(CampaignWalletEntry.Flag);
+            bool blocked=wantsCampaignWallet||CampaignPilot||otherProof||DeveloperMass||BoardFixture||preserveSix||seedArg>=0||loanRequested||fastStartRequested||
                 (SpinVisualProof&&!MixedEconomyProof);
             bool desktop=!Application.isBatchMode&&!Application.isEditor&&!Debug.isDebugBuild;
             if(mixedEconomy)
@@ -205,8 +206,13 @@ namespace DropIt
                 Wallet=new EconomyView(lens,EconomyPlan);
                 Workshop=new WorkshopView(lens);
             }
+            if(CampaignWalletEntry.Allows(args,desktop,CampaignPilot,campaignDiagnostic||proof,Sim))
+            {
+                Economy=new EconomyFlow(new CampaignWallet(new CampaignWalletFile(Application.persistentDataPath)));
+                Wallet=new EconomyView(lens,EconomyPlan,campaign:true);
+            }
             // Neither account nor a shorter tower writes the regular depth record.
-            Record=new DepthMark(lens,proof||pilot||bands||mixedEconomy||seedArg>=0||preserveSix||shortTower||loanRequested,
+            Record=new DepthMark(lens,wantsCampaignWallet||proof||pilot||bands||mixedEconomy||seedArg>=0||preserveSix||shortTower||loanRequested,
                 DeveloperMass||BoardFixture||fastStartRequested||CampaignPilot,Skyline);
             if(CampaignPilot)
             {

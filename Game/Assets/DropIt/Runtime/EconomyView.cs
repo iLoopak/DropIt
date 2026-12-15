@@ -35,7 +35,7 @@ namespace DropIt
         Fall.Phase phase=(Fall.Phase)(-1);
         int match=-1;
 
-        public EconomyView(Camera lens,EconomyPricing pricing)
+        public EconomyView(Camera lens,EconomyPricing pricing,bool campaign=false)
         {
             var regular=ReceiptTypography.Regular();
             var bold=ReceiptTypography.Bold();
@@ -55,11 +55,11 @@ namespace DropIt
 
             // Both states share an upper-right rail. At 640×480 this uses less
             // than 27% of the width and stays well above both bottom controls.
-            receipt=new DamageReceiptView(root,Right,Top-BarHeight-12,Width,regular,bold);
+            receipt=new DamageReceiptView(root,Right,Top-BarHeight-12,Width,regular,bold,campaign);
             bar=ReceiptUi.Box(root,ReceiptUi.TopRight,Right,Top,Width,BarHeight,"Zůstatek a dílna");
             ReceiptUi.Paint(bar,Panel);
             ReceiptUi.Paint(ReceiptUi.Box(bar,ReceiptUi.TopLeft,0,0,3,BarHeight,"Dílenská linka"),Brass);
-            string account=pricing switch
+            string account=campaign?"KAMPAŇ / Cr":pricing switch
             {
                 EconomyPricing.Mixed24FlatV3=>"24P / JEDNOTNĚ",
                 EconomyPricing.Mixed24BandsV3=>"24P / PÁSMA",
