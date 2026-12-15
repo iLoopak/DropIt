@@ -452,6 +452,7 @@ MonoBehaviour:
   - {fileID: 0}
   - {fileID: 8144525851917134175, guid: 20e9b21726ab04262bdbe80a03734473, type: 3}
   - {fileID: 2488477992715703360, guid: c25486e222bb545b7a8ce45d78fa33e0, type: 3}
+  - {fileID: 8747039666212013340, guid: 2135c81c73f0a4e7791b98558982d545, type: 3}
   conferenceFixture: {fileID: 9026033041383608881, guid: ee953d301342e4a79bf98cde5152d10e, type: 3}
   bistroFixture: {fileID: 3728197876795662388, guid: 456f07dd2c98648f6abf182a6c2bcefc, type: 3}
   lens: {fileID: 1881263915}

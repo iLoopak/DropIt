@@ -10,6 +10,7 @@ namespace DropIt
         readonly Renderer[] loose=new Renderer[3];
         double foldedAt=-1;
         ImpactChoreography.Pattern motion;
+        public Transform Anchor=>frame;
         public float X => frame.localPosition.x;
         public bool Clean => foldedAt<0 && props[0].t.gameObject.activeSelf;
         public Table(GameObject prefab,Transform parent=null)

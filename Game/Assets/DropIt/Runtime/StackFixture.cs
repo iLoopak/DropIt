@@ -7,8 +7,8 @@ namespace DropIt
     // height as its mesh. The visual movement never redirects the simulation.
     internal sealed class StackFixture
     {
-        readonly FloorModule module;
-        readonly int storey;
+        FloorModule module;
+        int storey;
         readonly Table desk;
         readonly Part top, basePart;
         readonly Transform frame;
@@ -17,7 +17,8 @@ namespace DropIt
         float direction;
         public bool Clean=>hitTime<0&&(desk==null||desk.Clean);
         public float X=>desk!=null?desk.X:frame.localPosition.x;
-        public float SurfaceY=>-storey*(float)Fall.Spacing+(float)Fall.Desk;
+        public float SurfaceY=>(float)Fall.SlabY(storey)+(float)Fall.Desk;
+        public Transform Anchor=>desk!=null?desk.Anchor:frame;
         public StackFixture(DropGame art,Transform parent,int storey,FloorModule module)
         {
             this.storey=storey;this.module=module;
@@ -32,6 +33,13 @@ namespace DropIt
             top=new Part(frame,"Fixture_Top");
             basePart=new Part(frame,"Fixture_Base");
             topMesh=top.t.GetComponent<Renderer>();baseMesh=basePart.t.GetComponent<Renderer>();
+        }
+        public void Bind(int storey,FloorModule module)
+        {
+            if(module.Fixture!=this.module.Fixture)
+                throw new System.InvalidOperationException("Pool fixture type mismatch.");
+            this.storey=storey;this.module=module;
+            Reset();
         }
         public void Reset()
         {
@@ -75,7 +83,7 @@ namespace DropIt
         void ClearFloor(Part piece,Renderer r)
         {
             if(!r)return;
-            float lift=-storey*(float)Fall.Spacing+.008f-r.bounds.min.y;
+            float lift=(float)Fall.SlabY(storey)+.008f-r.bounds.min.y;
             if(lift>0)piece.t.position+=Vector3.up*lift;
         }
     }
