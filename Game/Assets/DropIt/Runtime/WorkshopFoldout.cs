@@ -48,7 +48,6 @@ namespace DropIt
             Ink(Panel(foldout,467,434,2,17,"Zářezy kóty"),Rust);
             Ink(Panel(foldout,675,434,2,17,"Zářezy kóty"),Rust);
             foldCaption=TextAt(foldout,462,449,226,32,21,"",mono,Navy,TextAnchor.MiddleCenter);
-            TextAt(foldout,53,508,364,42,19,"MONTÁŽNÍ NÁKRES",bold,Rust);
             foldSeries=TextAt(foldout,38,19,577,35,20,"",mono,Cream);
             foldTitle=TextAt(foldout,35,42,729,89,65,"",bold,Cream);
 
