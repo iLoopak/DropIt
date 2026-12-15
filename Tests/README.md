@@ -22,3 +22,11 @@ dotnet run --project Tests/ImpactMotion.csproj -c Release -p:NuGetAudit=false
 Test čte rozměry skutečných Blender modelů a ověřuje, že animace nezmění
 fyzikální kontakty. Ani jeden příkaz nezapíná grafiku. Pro nativní kontrolu
 viz `Game/verify-mac.command`.
+
+Nadzemní generátor kontroluje 15 skutečně odlišných kombinací,
+nedávná opakování, dosažitelnou spáru, průrazy i záchyty a pevnou
+spodní mez v režimu DEV. Pro izolovaný test uložení osobáku:
+
+```sh
+dotnet run --project Tests/Record.csproj -c Release -p:NuGetAudit=false
+```

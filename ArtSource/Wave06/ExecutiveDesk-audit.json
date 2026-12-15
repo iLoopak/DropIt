@@ -1,0 +1,197 @@
+[
+  {
+    "name": "Desk_Left",
+    "pivot": [
+      -1.022,
+      1.005,
+      0.0
+    ],
+    "slots": [
+      "ExecWalnut",
+      "ExecOakDark",
+      "ExecOak",
+      "ExecOakLight",
+      "ExecGlint",
+      "ExecLeather",
+      "ExecForest"
+    ],
+    "min": [
+      -1.25,
+      0.8635,
+      -0.644
+    ],
+    "max": [
+      0.0,
+      1.151,
+      0.635
+    ],
+    "tris": 1048,
+    "vertices": 536
+  },
+  {
+    "name": "Desk_LegLeft",
+    "pivot": [
+      -1.022,
+      1.005,
+      0.0
+    ],
+    "slots": [
+      "ExecBrass",
+      "ExecGlint",
+      "ExecWalnut",
+      "ExecBlack"
+    ],
+    "min": [
+      -1.178,
+      0.0,
+      -0.528
+    ],
+    "max": [
+      -0.939317,
+      1.063417,
+      0.530125
+    ],
+    "tris": 2276,
+    "vertices": 1156
+  },
+  {
+    "name": "Desk_Right",
+    "pivot": [
+      1.022,
+      1.005,
+      0.0
+    ],
+    "slots": [
+      "ExecWalnut",
+      "ExecOakDark",
+      "ExecOak",
+      "ExecOakLight",
+      "ExecGlint",
+      "ExecLeather",
+      "ExecForest",
+      "ExecBlack",
+      "ExecBrass"
+    ],
+    "min": [
+      0.0,
+      0.759,
+      -0.6605
+    ],
+    "max": [
+      1.25,
+      1.151,
+      0.635
+    ],
+    "tris": 2560,
+    "vertices": 1304
+  },
+  {
+    "name": "Desk_LegRight",
+    "pivot": [
+      1.022,
+      1.005,
+      0.0
+    ],
+    "slots": [
+      "ExecBrass",
+      "ExecGlint",
+      "ExecWalnut",
+      "ExecBlack"
+    ],
+    "min": [
+      0.939317,
+      0.0,
+      -0.528
+    ],
+    "max": [
+      1.178,
+      1.063417,
+      0.530125
+    ],
+    "tris": 2276,
+    "vertices": 1156
+  },
+  {
+    "name": "Desk_Lamp",
+    "pivot": [
+      -0.923,
+      1.15,
+      0.088
+    ],
+    "slots": [
+      "ExecBlack",
+      "ExecBrass",
+      "ExecGlint",
+      "ExecSlate",
+      "ExecForest",
+      "ExecLeather",
+      "ExecPorcelain"
+    ],
+    "min": [
+      -1.239,
+      1.15,
+      -0.255701
+    ],
+    "max": [
+      -0.534,
+      2.106,
+      0.325
+    ],
+    "tris": 2936,
+    "vertices": 1492
+  },
+  {
+    "name": "Desk_Mug",
+    "pivot": [
+      0.854,
+      1.15,
+      -0.308
+    ],
+    "slots": [
+      "ExecPorcelain",
+      "ExecBrass",
+      "ExecCrema",
+      "ExecForest",
+      "ExecEspresso"
+    ],
+    "min": [
+      0.649,
+      1.15,
+      -0.513
+    ],
+    "max": [
+      1.093,
+      1.408,
+      -0.103
+    ],
+    "tris": 2352,
+    "vertices": 1184
+  },
+  {
+    "name": "Desk_Papers",
+    "pivot": [
+      0.088,
+      1.15,
+      -0.142
+    ],
+    "slots": [
+      "ExecWalnut",
+      "ExecPaper",
+      "ExecForest",
+      "ExecCrema",
+      "ExecBrass"
+    ],
+    "min": [
+      -0.27614,
+      1.1515,
+      -0.507681
+    ],
+    "max": [
+      0.48237,
+      1.285109,
+      0.407681
+    ],
+    "tris": 1226,
+    "vertices": 629
+  }
+]

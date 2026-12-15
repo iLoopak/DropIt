@@ -1,0 +1,135 @@
+[
+  {
+    "name": "Office_Back",
+    "pivot": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "slots": [
+      "ExecOakDark",
+      "ExecWalnut",
+      "ExecBlack",
+      "ExecGlint",
+      "ExecOak",
+      "ExecFelt",
+      "ExecCutClay",
+      "ExecCutEdge",
+      "ExecSlate",
+      "ExecPorcelain",
+      "ExecBrass",
+      "ExecRib",
+      "ExecSky",
+      "ExecHaze",
+      "ExecSun",
+      "ExecDistant",
+      "ExecMidrise",
+      "ExecRoof",
+      "ExecCity",
+      "ExecWindow"
+    ],
+    "min": [
+      -6.0,
+      0.0,
+      -1.351
+    ],
+    "max": [
+      6.0,
+      5.35,
+      2.8495
+    ],
+    "tris": 27860,
+    "vertices": 14310
+  },
+  {
+    "name": "Office_Chair",
+    "pivot": [
+      -0.24,
+      0.0,
+      1.96
+    ],
+    "slots": [
+      "ExecBlack",
+      "ExecBrass",
+      "ExecSlate",
+      "ExecLeather",
+      "ExecLeatherEdge",
+      "ExecForest"
+    ],
+    "min": [
+      -0.939905,
+      0.0,
+      1.47123
+    ],
+    "max": [
+      0.428862,
+      1.715681,
+      2.258824
+    ],
+    "tris": 9986,
+    "vertices": 5087
+  },
+  {
+    "name": "Office_Plant",
+    "pivot": [
+      4.76,
+      0.0,
+      1.85
+    ],
+    "slots": [
+      "ExecSlate",
+      "ExecBrass",
+      "ExecSoil",
+      "ExecLeatherEdge",
+      "ExecOakDark",
+      "ExecLeafDark",
+      "ExecLeafLight",
+      "ExecLeaf"
+    ],
+    "min": [
+      4.105247,
+      0.0,
+      1.307918
+    ],
+    "max": [
+      5.558879,
+      3.021481,
+      2.323874
+    ],
+    "tris": 7392,
+    "vertices": 3798
+  },
+  {
+    "name": "Office_Cabinet",
+    "pivot": [
+      -4.65,
+      0.0,
+      1.51
+    ],
+    "slots": [
+      "ExecBlack",
+      "ExecWalnut",
+      "ExecOak",
+      "ExecBrass",
+      "ExecOakDark",
+      "ExecRib",
+      "ExecGlint",
+      "ExecCrema",
+      "ExecSlate",
+      "ExecPaper",
+      "ExecForest"
+    ],
+    "min": [
+      -5.5645,
+      0.0005,
+      1.185
+    ],
+    "max": [
+      -3.7355,
+      1.86149,
+      2.2265
+    ],
+    "tris": 10872,
+    "vertices": 5522
+  }
+]

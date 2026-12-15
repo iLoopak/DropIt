@@ -44,6 +44,9 @@ namespace DropIt
         readonly Table table;
         readonly PathRibbon trail;
         public BounceBoardView Board {get;}
+        public bool HasExecutive {get;}
+        public float TableX => table.X;
+        public float SeamX => rooms[1].VisibleSeamX;
         readonly LineRenderer rail, clamp;
         readonly SoftFootprint contact;
         readonly Camera cam;
@@ -56,13 +59,13 @@ namespace DropIt
         {
             get
             {
-                if(!trail.Clear || impacted || !table.Clean || !Board.Clean)return false;
+                if(!trail.Clear || impacted || !table.Clean || (Board!=null&&!Board.Clean))return false;
                 foreach(var room in rooms)if(!room.Clean)return false;
                 return true;
             }
         }
         public int Holes => (rooms[0].Broken?1:0)|(rooms[1].Broken?2:0)|(rooms[2].Broken?4:0);
-        public Miniature(Fall fall, DropGame assets)
+        public Miniature(Fall fall, DropGame assets,bool boardFixture)
         {
             sim=fall;
             cam=assets.lens;
@@ -70,30 +73,36 @@ namespace DropIt
             machine=Object.Instantiate(assets.washer).transform;
             sock=new Part(machine,"Sock");
             hatch=new Part(machine,"Washer_Door");
-            for(int i=0;i<3;i++)rooms[i]=new Bay(assets,i);
-            table=new Table(assets.desk);
+            HasExecutive=!boardFixture;
+            if(HasExecutive&&(!assets.penthouse||!assets.boardDesk))
+                throw new InvalidOperationException("Executive rooms are not bound. Run the standard Unity build once.");
+            for(int i=0;i<rooms.Length;i++)rooms[i]=new Bay(assets,i,HasExecutive&&i==0);
+            table=new Table(HasExecutive?assets.boardDesk:assets.desk);
             trail=new PathRibbon(sim,cam,assets.cream,assets.orange);
             rail=PathRibbon.Create("Overhead rail",assets.cream,.052f);
             clamp=PathRibbon.Create("Travelling clip",assets.orange,.135f);
             contact=new SoftFootprint();
-            Board=new BounceBoardView(sim,assets);
+            if(boardFixture)Board=new BounceBoardView(sim,assets);
             sim.Contact+=Hit;
         }
         public void BeginAttempt() { unchecked { attempt++; } }
         void Hit(Fall.Impact impact)
         {
             impacted=true;last=impact;
-            var pattern=ImpactChoreography.Make(attempt,impact);
-            if(impact.Floor<0)table.Fold(impact.Time,pattern);
-            else rooms[impact.Floor].Strike(impact,pattern);
+            if(impact.Floor<0)
+            {
+                var inTable=new Fall.Impact(-1,impact.X-sim.Layout.DeskX,impact.Time,impact.Speed,impact.Resistance);
+                table.Fold(impact.Time,ImpactChoreography.Make(attempt,inTable));
+            }
+            else rooms[impact.Floor].Strike(impact,ImpactChoreography.Make(attempt,impact));
         }
         public void Reset()
         {
             impacted=false;
             age=0;
-            table.Reset();
-            Board.Reset();
-            foreach(var room in rooms)room.Reset();
+            table.Reset((float)sim.Layout.DeskX);
+            Board?.Reset();
+            foreach(var room in rooms)room.Reset(sim.Layout);
             trail.Reset();
             Draw(0);
         }
@@ -121,7 +130,7 @@ namespace DropIt
             table.Update(now,b,sim.TouchesDesk);
             foreach(var room in rooms)room.Update(now);
             trail.Draw(rest);
-            Board.Draw(now);
+            Board?.Draw(now);
             DrawRail(aiming,x);
             float support=(sim.TouchesDesk&&b>=Fall.Desk)?(float)Fall.Desk:
                 b>=0?0:b>=-6?-6:-12;
@@ -164,12 +173,22 @@ namespace DropIt
         readonly Tile[] tiles=new Tile[5];
         readonly Part chair, plant;
         readonly Vector3 chairHome, plantHome;
+        Vector3 seated;
+        TowerLayout plan;
         readonly SoftFootprint seatShadow=new SoftFootprint();
         float shove;
         int target=-1;
         double hitTime;
         ImpactChoreography.Pattern motion;
         public bool Broken {get; private set;}
+        public float VisibleSeamX
+        {
+            get
+            {
+                foreach(var tile in tiles)if(tile.Marked)return tile.X;
+                return float.NaN;
+            }
+        }
         public bool Clean
         {
             get
@@ -178,12 +197,12 @@ namespace DropIt
                 return target<0&&!Broken;
             }
         }
-        public Bay(DropGame art,int index)
+        public Bay(DropGame art,int index,bool executive)
         {
             floor=index;
-            anchor=new GameObject("Office bay "+(floor+1)).transform;
+            anchor=new GameObject(executive?"Penthouse · executive":"Office bay "+(floor+1)).transform;
             anchor.position=Vector3.down*(float)Fall.Spacing*floor;
-            var office=Object.Instantiate(art.office,anchor,false).transform;
+            var office=Object.Instantiate(executive?art.penthouse:art.office,anchor,false).transform;
             chair=new Part(office,"Office_Chair");
             plant=new Part(office,"Office_Plant");
             var cabinet=new Part(office,"Office_Cabinet");
@@ -222,25 +241,49 @@ namespace DropIt
             for(int i=0;i<5;i++)
                 tiles[i]=new Tile(Object.Instantiate(art.slab,anchor,false).transform);
         }
-        public void Reset()
+        public void Reset(TowerLayout layout)
         {
+            plan=layout;
             target=-1; Broken=false; shove=0; motion=default;
-            for(int i=0;i<tiles.Length;i++)
-                tiles[i].Reset((i-2)*2.4f,2.4f,floor==1&&Mathf.Abs(i-2)==1);
-            chair.Pose(chairHome,new Vector3(0,-33*floor,0));
+            if(layout.Procedural&&floor==1)ArrangeGap((float)layout.SeamX,true);
+            else for(int i=0;i<tiles.Length;i++)
+                tiles[i].Reset((i-2)*2.4f,2.4f,!layout.Procedural&&floor==1&&Mathf.Abs(i-2)==1);
+            // Arrangement changes also dress the two regular offices. Props tuck
+            // against the back wall, clear of the actual falling silhouette.
+            seated=layout.Procedural&&floor!=0?
+                new Vector3(chairHome.x+((layout.SeamSlot+floor)%3-1)*.44f,0,2.02f-chair.p.z):chairHome;
+            chair.Pose(seated,new Vector3(0,-33*floor,0));
             seatShadow.Contact(chair.t.position,1.35f,1.35f);
             plant.Pose(plantHome,Vector3.zero);
+        }
+        void ArrangeGap(float x,bool mark)
+        {
+            float left=(x+4.8f)*.5f,right=(4.8f-x)*.5f;
+            for(int i=0;i<tiles.Length;i++)
+            {
+                float centre=i<2?-6+(i+.5f)*left:i>2?6-(4.5f-i)*right:x;
+                tiles[i].Reset(centre,i<2?left:i>2?right:2.4f,mark&&i==2);
+            }
         }
         public void Strike(Fall.Impact hit,ImpactChoreography.Pattern pattern)
         {
             hitTime=hit.Time; motion=pattern;
             float x=(float)hit.X;
             Broken=hit.Open;
-            float dx=chair.p.x+chairHome.x-x;
+            float dx=chair.p.x+seated.x-x;
             shove=Mathf.Sign(dx)*Mathf.Max(0,1.88f-Mathf.Abs(dx));
             if(!Broken)
             {
                 target=Mathf.Clamp(Mathf.RoundToInt(x/2.4f)+2,0,4);
+                if(plan.Procedural&&floor==1)
+                    for(int i=0;i<tiles.Length;i++)
+                        if(tiles[i].Covers(x)){target=i;break;}
+                return;
+            }
+            if(plan.Procedural)
+            {
+                target=2;
+                ArrangeGap(x,false);
                 return;
             }
             // Preserve the outer silhouette while localising the break under
@@ -256,12 +299,7 @@ namespace DropIt
                 return;
             }
             target=2;
-            float left=(x+4.8f)*.5f, right=(4.8f-x)*.5f;
-            for(int i=0;i<5;i++)
-            {
-                float centre=i<2?-6+(i+.5f)*left:i>2?6-(4.5f-i)*right:x;
-                tiles[i].Reset(centre,i<2?left:i>2?right:2.4f,false);
-            }
+            ArrangeGap(x,false);
         }
         public void Update(double now)
         {
@@ -269,9 +307,9 @@ namespace DropIt
             float t=(float)(now-hitTime);
             tiles[target].React(t,Broken,motion);
             var seat=motion.Furnishing(shove,t);
-            float origin=chair.p.x+chairHome.x;
+            float origin=chair.p.x+seated.x;
             float slide=Mathf.Clamp(origin+seat.X,-4.75f,4.75f)-origin;
-            chair.Pose(chairHome+Vector3.right*slide,new Vector3(0,-33*floor+seat.Yaw,0));
+            chair.Pose(seated+Vector3.right*slide,new Vector3(0,-33*floor+seat.Yaw,0));
             seatShadow.Contact(chair.t.position,1.35f,1.35f);
             plant.Pose(plantHome,new Vector3(0,0,1.8f*motion.Leaves(t)));
         }
@@ -281,6 +319,9 @@ namespace DropIt
             readonly Part intact, seam;
             readonly Part[] pieces=new Part[7];
             readonly Renderer[] skins=new Renderer[7];
+            public bool Marked => seam.t.gameObject.activeSelf;
+            public float X => frame.localPosition.x;
+            public bool Covers(float x)=>Mathf.Abs(X-x)<=1.2f*frame.localScale.x+1e-5f;
             public bool Clean
             {
                 get

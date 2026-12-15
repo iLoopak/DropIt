@@ -19,7 +19,7 @@ namespace DropIt
         }
         public static IEnumerator Run(DropGame game)
         {
-            var routine=Verify(game);
+            var routine=StartProof(game);
             for(;;)
             {
                 bool again;
@@ -35,18 +35,23 @@ namespace DropIt
             }
             Application.Quit(0);
         }
-        static IEnumerator Verify(DropGame game)
+        static IEnumerator StartProof(DropGame game)
         {
             var args=Environment.GetCommandLineArgs();
             int idx=Array.IndexOf(args,"-dropProofOut");
-            directory=idx>=0?args[idx+1]:Path.Combine(Application.temporaryCachePath,"DropItProof");
+            directory=idx>=0&&idx+1<args.Length?args[idx+1]:Path.Combine(Application.temporaryCachePath,"DropItProof");
             Directory.CreateDirectory(directory);
             for(int i=0;i<5;i++)yield return null;
+            Debug.Log($"DROPIT PLAYER {Application.unityVersion} GPU={SystemInfo.graphicsDeviceName} {Screen.width}x{Screen.height}");
+            var work=game.BoardFixture?VerifyLegacy(game):game.DeveloperMass?VerifyDeveloper(game):VerifyLayouts(game);
+            while(work.MoveNext())yield return work.Current;
+        }
+        static IEnumerator VerifyLegacy(DropGame game)
+        {
             var sim=game.Sim;
             var times=new List<double>();
             var frames=new List<double>();
             int count=0;
-            Debug.Log($"DROPIT PLAYER {Application.unityVersion} GPU={SystemInfo.graphicsDeviceName} {Screen.width}x{Screen.height}");
             const double afterBounce=.5*Fall.BoardKick*Fall.BoardKick+
                 Fall.G*(Fall.Spacing+Fall.BoardPlane);
             var routes=new (string name,double start,Fall.BoardPlacement setup,bool bounce,int floor,int mask,
@@ -208,6 +213,226 @@ namespace DropIt
             }
             Debug.Log($"DROPIT PROOF PASS runs={count} warmed={times.Count} actionToReleaseP95={latency:F3}ms nextUpdateP95={frames[percentile]:F3}ms captures={directory}");
         }
+        static int Finish(DropGame game,int rate)
+        {
+            var sim=game.Sim;
+            int samples=0;
+            while(sim.State==Fall.Phase.Falling&&samples++<rate*12)
+            {
+                game.Step(1d/rate);
+                Assert(sim.Bottom>=-Fall.Spacing*Fall.LowestFloor&&Math.Abs(sim.X)<=4.8&&
+                    double.IsFinite(sim.Velocity)&&sim.Velocity<=Fall.Limit,"trajectory left finite building bounds");
+            }
+            Assert(sim.State==Fall.Phase.Stopped,"trajectory did not stop");
+            return samples;
+        }
+        static void Ready(DropGame game,TowerLayout layout)
+        {
+            Assert(game.Sim.Layout.Seed==layout.Seed&&game.Scene.HasExecutive&&game.Scene.Board==null,
+                "wrong layout register or wrong art");
+            Assert(Math.Abs(game.Scene.TableX-layout.DeskX)<1e-5&&
+                Math.Abs(game.Scene.SeamX-layout.SeamX)<1e-5,"visible socket is not the physical socket");
+            Assert(game.Scene.Clean&&game.Contacts==0&&game.Sim.Board==Fall.BoardPlacement.Off,
+                "dirty new layout");
+        }
+        static IEnumerator VerifyLayouts(DropGame game)
+        {
+            var sim=game.Sim;
+            Assert(!game.Controls.DeveloperBadge&&!game.DeveloperMass,"DEV visible in normal game");
+            game.SeedForProof(0);
+            Canvas.ForceUpdateCanvases();
+            var hidden=new[]{Hud.Action.BoardOff,Hud.Action.BoardLeft,Hud.Action.BoardRight};
+            foreach(var button in hidden)
+            {
+                Vector2 pixel=game.Controls.Centre(button);
+                Assert(game.Controls.Click(pixel)<Hud.Action.BoardOff,"found a hidden board pointer action");
+                game.InputStep(pixel,press:true);
+                game.InputStep(pixel,up:true);
+                Assert(sim.Board==Fall.BoardPlacement.Off&&sim.State==Fall.Phase.Aiming,"hidden click selected board or launched");
+            }
+            uint unchanged=sim.Layout.Seed;
+            foreach(var board in new[]{Fall.BoardPlacement.Off,Fall.BoardPlacement.Left,Fall.BoardPlacement.Right})
+            {
+                game.InputStep(Vector2.zero,boardKey:board);
+                Assert(!sim.PlaceBoard(board)&&sim.Board==Fall.BoardPlacement.Off&&sim.Layout.Seed==unchanged,
+                    "hidden keys changed the board/layout");
+            }
+            game.SeedForProof(0);
+            var prior=new Queue<int>();
+            prior.Enqueue(sim.Layout.Signature);
+            int lastSeam=sim.Layout.SeamSlot;
+            for(int i=0;i<24;i++)
+            {
+                Canvas.ForceUpdateCanvases();
+                Vector2 newButton=game.Controls.Centre(Hud.Action.NewLayout);
+                Assert(game.Controls.Click(newButton)==Hud.Action.NewLayout,"New layout is not clickable");
+                game.InputStep(newButton,press:true);
+                game.InputStep(newButton,up:true);
+                Ready(game,sim.Layout);
+                Assert(sim.State==Fall.Phase.Aiming&&sim.AimX==0&&sim.Layout.SeamSlot!=lastSeam&&
+                    !prior.Contains(sim.Layout.Signature),"New layout repeated a recent physical plan");
+                lastSeam=sim.Layout.SeamSlot;
+                prior.Enqueue(sim.Layout.Signature);
+                if(prior.Count>3)prior.Dequeue();
+            }
+            var paths=new (uint seed,double x,bool weak)[]
+            {
+                (0,0,false),(0,-2.55,true),
+                (4,0,false),(4,2.55,true),
+                (7,0,true),(7,2.8,false),
+                (13,1.30,true),(13,-2.6,false),
+            };
+            int runs=0;
+            foreach(var p in paths)
+            foreach(int rate in new[]{30,60,144})
+            {
+                Assert(game.SeedForProof(p.seed),"select deterministic proof seed");
+                game.Place(p.x);
+                var layout=sim.Layout;
+                bool desk=layout.TouchesDesk(p.x);
+                Assert(p.weak==layout.AtSeam(p.x),"fixture aim did not match seeded seam");
+                var aim=game.lens.WorldToScreenPoint(new Vector3((float)p.x,7.05f,0));
+                var originalTrace=new Fall.Impact[4];
+                for(int rep=0;rep<20;rep++)
+                {
+                    if(rep==0)
+                    {
+                        if(rate==60)game.InputStep(Vector2.zero,space:true);
+                        else
+                        {
+                            game.InputStep(aim,press:true);
+                            game.InputStep(aim,up:true);
+                        }
+                    }
+                    else if(rep%2==0)game.InputStep(Vector2.zero,retry:true);
+                    else
+                    {
+                        Canvas.ForceUpdateCanvases();
+                        game.InputStep(game.Controls.Centre(Hud.Action.Retry),press:true);
+                    }
+                    Assert(sim.State==Fall.Phase.Falling&&Math.Abs(sim.AimX-p.x)<.001,
+                        "launch did not restore original aim");
+                    Ready(game,layout);
+                    game.InputStep(aim,press:true,dx:1,space:true,retry:true,boardKey:Fall.BoardPlacement.Left);
+                    Assert(!game.NewLayout()&&!sim.SetLayout(TowerLayout.FromSeed(p.seed+1)),"changed layout in flight");
+                    Finish(game,rate);
+                    int open=p.weak?3:1, contacts=(desk?1:0)+(p.weak?3:2);
+                    Assert(sim.StopFloor==(p.weak?2:1)&&sim.OpenMask==open&&game.Scene.Holes==open&&
+                        sim.Count==contacts&&game.Contacts==contacts&&Math.Abs(sim.X-p.x)<.001&&sim.Layout.Seed==p.seed,
+                        "wrong board-free seeded route");
+                    var terminal=sim.Events[sim.Count-1];
+                    double energy=(desk?22:24);
+                    if(p.weak)energy+=Fall.G*Fall.Spacing-TowerLayout.WeakResistance;
+                    Assert(Math.Abs(terminal.Energy-energy)<1e-6&&
+                        terminal.Resistance==(p.weak?34:TowerLayout.RegularResistance),"wrong seeded terminal energy");
+                    for(int i=0;i<sim.Count;i++)
+                    {
+                        var hit=sim.Events[i];
+                        if(rep==0)originalTrace[i]=hit;
+                        else
+                        {
+                            var saved=originalTrace[i];
+                            Assert(hit.Floor==saved.Floor&&hit.X==saved.X&&hit.Open==saved.Open&&
+                                hit.Time==saved.Time&&hit.Energy==saved.Energy&&hit.Resistance==saved.Resistance,
+                                "retry changed physics");
+                        }
+                    }
+                    runs++;
+                }
+                Debug.Log($"DROPIT ROUTE seed={p.seed} desk={layout.DeskX:F2} seam={layout.SeamX:F2} x={p.x:F2} hz={rate} runs=20 mask={sim.OpenMask} stop={sim.Bottom} terminal={sim.Events[sim.Count-1].Energy:F3}");
+                yield return null;
+            }
+
+            Capturing=true;
+            game.Record.ClearProof();
+            game.SeedForProof(0);
+            yield return null;
+            Capture(game,"P01-penthouse-layout-a");
+            Canvas.ForceUpdateCanvases();
+            var reroll=game.Controls.Centre(Hud.Action.NewLayout);
+            game.InputStep(reroll,press:true);
+            game.InputStep(reroll,up:true);
+            Assert(sim.Layout.SeamX!=TowerLayout.FromSeed(0).SeamX,"native second scene did not change");
+            Debug.Log($"DROPIT LAYOUTS captureA=0 captureB={sim.Layout.Seed} seamB={sim.Layout.SeamX:F2} deskB={sim.Layout.DeskX:F2}");
+            yield return null;
+            Capture(game,"P02-penthouse-layout-b");
+
+            game.SeedForProof(0);
+            game.InputStep(Vector2.zero,space:true);
+            Assert(!game.Record.MarkerVisible&&!game.Record.ToastVisible&&game.Record.BestMetres==0,
+                "first fall should have no record hint");
+            Finish(game,60);
+            Assert(game.Record.BestMetres==12&&!game.Record.Breaking&&!game.Record.ToastVisible,"first record commit");
+            game.Place(sim.Layout.SeamX);
+            game.InputStep(Vector2.zero,space:true);
+            for(int i=0;i<800&&sim.Bottom>-4;i++)game.Step(1d/120);
+            Assert(sim.State==Fall.Phase.Falling&&game.Record.PreviousMetres==12&&game.Record.MarkerVisible&&
+                !game.Record.ToastVisible,"record mark before passing old depth");
+            Capture(game,"P03-personal-best-mark");
+            for(int i=0;i<800&&sim.Bottom>-7;i++)game.Step(1d/120);
+            Assert(sim.State==Fall.Phase.Falling&&game.Record.Breaking&&!game.Record.MarkerVisible&&
+                game.Record.ToastVisible&&game.Record.BestMetres==12,"record crossover must not commit yet");
+            Capture(game,"P04-personal-best-ahead");
+            Finish(game,60);
+            Assert(game.Record.BestMetres==18,"landed record not committed");
+            game.Step(.76);
+            Capture(game,"P05-ordinary-office-bottom");
+            uint retrySeed=sim.Layout.Seed;
+            game.InputStep(Vector2.zero,retry:true);
+            Ready(game,TowerLayout.FromSeed(retrySeed));
+            Assert(Math.Abs(sim.AimX-TowerLayout.FromSeed(retrySeed).SeamX)<1e-6,
+                "same-layout retry lost its aim");
+            Finish(game,60);
+            game.Step(.76);
+            Capture(game,"P06-same-layout-retry");
+            Debug.Log($"DROPIT PROOF PASS mode=procedural runs={runs} distinctRoutes={paths.Length} newLayoutClicks=24 record=12-to-18");
+        }
+        static IEnumerator VerifyDeveloper(DropGame game)
+        {
+            var sim=game.Sim;
+            Assert(game.DeveloperMass&&sim.DeveloperMass&&game.Controls.DeveloperBadge&&game.Scene.Board==null,
+                "DEV flag missing or mixed with board fixture");
+            int runs=0;
+            foreach(int rate in new[]{30,60,144})
+            foreach(var setting in new[]{(seed:0u,x:0d),(seed:7u,x:2.8d),(seed:13u,x:-2.6d)})
+            {
+                game.SeedForProof(setting.seed);
+                game.Place(setting.x);
+                Assert(!sim.Layout.AtSeam(setting.x),"test must use the strongest route");
+                for(int rep=0;rep<20;rep++)
+                {
+                    if(rep==0)game.InputStep(Vector2.zero,space:true);
+                    else if(rep%2==0)game.InputStep(Vector2.zero,retry:true);
+                    else
+                    {
+                        Canvas.ForceUpdateCanvases();
+                        game.InputStep(game.Controls.Centre(Hud.Action.Retry),press:true);
+                    }
+                    Ready(game,sim.Layout);
+                    Finish(game,rate);
+                    var last=sim.Events[sim.Count-1];
+                    var strong=sim.Events[sim.Count-2];
+                    Assert(sim.OpenMask==3&&game.Scene.Holes==3&&sim.StopFloor==Fall.LowestFloor&&
+                        sim.Bottom==-Fall.Spacing*Fall.LowestFloor&&sim.Count<=4&&!last.Open&&!last.Bypassed&&
+                        last.Resistance==34&&last.Energy<=32&&strong.Bypassed&&strong.Resistance==26&&
+                        sim.Board==Fall.BoardPlacement.Off&&game.Record.BestMetres==0&&
+                        !game.Record.ToastVisible&&!game.Record.MarkerVisible,"DEV leaked beyond authored scope or record");
+                    for(int i=0;i<sim.Count-1;i++)
+                        Assert(sim.Events[i].Bypassed&&sim.Events[i].Energy==sim.Events[i].Left,
+                            "DEV used a non-finite multiplier or lost mass");
+                    runs++;
+                }
+                Debug.Log($"DROPIT ROUTE dev seed={setting.seed} x={setting.x:F1} hz={rate} runs=20 strong=26 stop={sim.Bottom} record=off");
+                yield return null;
+            }
+            Capturing=true;
+            game.SeedForProof(0);
+            game.InputStep(Vector2.zero,space:true);
+            Finish(game,60);
+            game.Step(.76);
+            Capture(game,"D01-dev-bottom");
+            Debug.Log($"DROPIT PROOF PASS mode=developer runs={runs} capped=8 stop=-12 record=off");
+        }
         static void Capture(DropGame game,string name)
         {
             const int w=1440,h=900;
@@ -219,6 +444,8 @@ namespace DropIt
             try
             {
                 camera.targetTexture=rt;
+                Canvas.ForceUpdateCanvases();
+                game.Record.Show(game.Sim,0);
                 Canvas.ForceUpdateCanvases();
                 camera.Render();
                 RenderTexture.active=rt;

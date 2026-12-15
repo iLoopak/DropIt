@@ -6,11 +6,13 @@ namespace DropIt
     // All buttons share a single hit-test pass so a UI press can never drop the load.
     internal sealed class Hud
     {
-        public enum Action { None, Aim, Retry, Shake, Freeze, BoardOff, BoardLeft, BoardRight }
+        public enum Action { None, Aim, Retry, Shake, Freeze, NewLayout, BoardOff, BoardLeft, BoardRight }
         readonly Camera cam;
         readonly Canvas canvas;
         readonly Font font;
-        readonly RectTransform aiming, stopped, title, shake, freeze, retry, aim, boardRoot;
+        readonly RectTransform aiming, stopped, title, shake, freeze, retry, aim, boardRoot, newLayout, layoutRoot;
+        readonly bool boardTools;
+        public bool DeveloperBadge {get;}
         readonly RectTransform[] boardButtons=new RectTransform[3];
         readonly Image[] boardBacks=new Image[3];
         readonly Text[] boardLabels=new Text[3];
@@ -21,9 +23,11 @@ namespace DropIt
         readonly Color tile=new Color32(40,54,211,255);
         static readonly Vector2 TL=new Vector2(0,1),TR=Vector2.one,BL=Vector2.zero,BR=new Vector2(1,0);
 
-        public Hud(Camera lens)
+        public Hud(Camera lens,bool showBoardTools,bool developerMass)
         {
             cam=lens;
+            boardTools=showBoardTools;
+            DeveloperBadge=developerMass;
             font=Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             var root=new GameObject("Controls",typeof(RectTransform),typeof(Canvas),typeof(CanvasScaler));
             canvas=root.GetComponent<Canvas>();
@@ -63,6 +67,17 @@ namespace DropIt
                 boardLabels[i]=Label(rect,options[i],0,0,84,38,16,paper,TextAnchor.MiddleCenter);
             }
             boardHint=Label(boardRoot,"",0,0,264,23,15,dim);
+            layoutRoot=Panel(parent,BR,-36,43,264,83);
+            newLayout=Panel(layoutRoot,BL,0,29,264,48);
+            newLayout.gameObject.AddComponent<Image>().color=paper;
+            Label(newLayout,"Nové rozložení",14,0,236,48,20,ink);
+            Label(layoutRoot,"Jiná spára a rozmístění kanceláří.",1,0,260,23,15,dim);
+            if(developerMass)
+            {
+                var badge=Panel(parent,TL,40,-114,115,28);
+                badge.gameObject.AddComponent<Image>().color=paper;
+                Label(badge,"DEV · PRŮRAZ",0,0,115,28,13,ink,TextAnchor.MiddleCenter);
+            }
         }
         RectTransform Panel(RectTransform parent,Vector2 anchor,float x,float y,float width,float height)
         {
@@ -103,7 +118,7 @@ namespace DropIt
         public Vector2 Centre(Action command)
         {
             var r=command==Action.Retry?retry:command==Action.Aim?aim:command==Action.Shake?shake:
-                command==Action.Freeze?freeze:boardButtons[(int)command-(int)Action.BoardOff];
+                command==Action.Freeze?freeze:command==Action.NewLayout?newLayout:boardButtons[(int)command-(int)Action.BoardOff];
             return RectTransformUtility.WorldToScreenPoint(cam,r.TransformPoint(r.rect.center));
         }
         public Action Click(Vector2 p)
@@ -112,6 +127,7 @@ namespace DropIt
             if(Over(freeze,p))return Action.Freeze;
             if(Over(retry,p))return Action.Retry;
             if(Over(aim,p))return Action.Aim;
+            if(Over(newLayout,p))return Action.NewLayout;
             for(int i=0;i<boardButtons.Length;i++)
                 if(Over(boardButtons[i],p))return (Action)((int)Action.BoardOff+i);
             return Action.None;
@@ -121,7 +137,8 @@ namespace DropIt
             var phase=sim.State;
             bool free=phase!=Fall.Phase.Falling, preparing=phase==Fall.Phase.Aiming;
             aiming.gameObject.SetActive(preparing);
-            boardRoot.gameObject.SetActive(preparing);
+            boardRoot.gameObject.SetActive(preparing&&boardTools);
+            layoutRoot.gameObject.SetActive(free&&!boardTools);
             stopped.gameObject.SetActive(phase==Fall.Phase.Stopped);
             shake.gameObject.SetActive(free);
             freeze.gameObject.SetActive(free);
@@ -129,7 +146,7 @@ namespace DropIt
             if(!free)return;
             shakeLabel.text=shakeEnabled?"F1   Otřesy   zap.":"F1   Otřesy   vyp.";
             freezeLabel.text=sim.HitPause?"F2   Pauza při nárazu   zap.":"F2   Pauza při nárazu   vyp.";
-            if(!preparing)return;
+            if(!preparing||!boardTools)return;
             var board=sim.Board;
             int active=board==Fall.BoardPlacement.Off?0:board==Fall.BoardPlacement.Left?1:2;
             for(int i=0;i<boardButtons.Length;i++)

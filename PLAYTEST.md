@@ -31,3 +31,14 @@ náhled a skutečný odraz. Zeptej se, co se stane při minutí desky a co má
 opakovat Znovu. Pak zopakujte odraz dvakrát: ověřte, že jiná animace rozbití
 nepůsobí jako náhodný výsledek. Záznam není automatický test ani diskuse
 o další ekonomice.
+
+## Doplněk Wave 0.6
+
+Nech člověka zopakovat dopad a potom zvolit **Nové rozložení**.
+Zeptej se, co se změnilo a kde čeká hlubší průraz. Zaznamenej,
+zda nové slabé místo našel bez vysvětlování a zda rozeznal opakování
+stejného rozložení od nového.
+
+Při prvním hlubším dopadu sleduj, jestli si všiml značky osobáku a
+nechápe ji jako body nebo odměnu. DEV a historickou desku v tomto
+slepém testu nespouštěj.

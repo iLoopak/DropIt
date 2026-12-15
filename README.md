@@ -1,12 +1,13 @@
-# DROP IT! · Wave 0.5
+# DROP IT! · Wave 0.6
 
-Dokáže samotný pád pračky přimět hráče, aby příště změnil místo vypuštění? Jediná hratelná scéna, tři podlaží, polohovatelný závěs, žádné skóre ani odměny. Hra funguje bez připojení k síti a bez Blenderu.
+Pusť pračku z penthousu do dvou kancelářských podlaží. Dům se skládá z malých ručně vymodelovaných částí; nový pád může vést jinou prasklinou. Hra funguje bez připojení k síti, bez Blenderu, bez skóre a odměn.
 
 ## Jak hrát
 
-- Podrž levé tlačítko myši, táhni do strany a pusť. Nebo použij **A / D** a **mezerník**.
-- Než pustíš pračku, vyber odrazovou desku vpravo dole: **1** vypnout, **2** vlevo, **3** vpravo. Výchozí je přímý pád. Když zamíříš na desku, tečkovaná dráha ukáže, kam ji odrazí.
-- Za letu už nesměruješ ani nepřepínáš desku. Po zastavení **R** nebo **Znovu** opakuje stejnou výchozí pozici i desku. **Zamířit** nebo **mezerník** vrací závěs; můžeš také rovnou začít táhnout myší.
+- Podrž levé tlačítko myši, táhni do strany a pusť. Nebo použij **A / D** a **mezerník**. Za letu už nesměruješ.
+- Tlačítko **Nové rozložení** přesune slabou spáru a přeskupí kancelář. Patnáct kombinací skládá pět míst spáry a tři pozice stolu. V každém rozložení vede jedna čitelná dráha až na poslední hotové podlaží.
+- **R** nebo **Znovu** ihned opakuje stejnou výchozí pozici i rozložení. **Zamířit** nebo **mezerník** vrací stejný závěs, můžeš pak mířit jinam.
+- Po prvním dokončeném pádu se v řezu při přiblížení ukáže tvoje dosavadní největší hloubka. Krátká hláška při překročení staré rysky nic nezapisuje; osobák se potvrdí až zastavením.
 - **F1** přepíná otřesy kamery a **F2** krátkou pauzu při průrazu. Obě volby fungují i kliknutím vpravo nahoře. **Esc** ukončí hru.
 
 ## Spuštění a sestavení
@@ -20,31 +21,40 @@ Na Macu s nainstalovaným editorem a podporou Mac Standalone spusť z kořene pr
 open Game/Build/DropIt.app
 ```
 
-Jestli už máš sestavenou aplikaci, stačí druhý příkaz. Pro jinou instalaci nastav proměnnou `UNITY_EDITOR` na cestu ke spustitelnému souboru v Unity.app. Jde o místní ad hoc sestavení, ne distribuční balíček pro App Store. Před sestavením i automatickým testem zavři editor a běžící hru.
+Jestli je hra už sestavená, stačí druhý příkaz. Pro jinou instalaci nastav proměnnou `UNITY_EDITOR`. Jde o místní ad hoc sestavení, ne distribuční balíček pro App Store. Před sestavením i dávkovým testem zavři editor a běžící hru.
+
+### Pouze pro vývoj
+
+Průrazný test do nejnižšího hotového patra:
+
+```sh
+open -n Game/Build/DropIt.app --args -devInfiniteMass
+```
+
+Poznáš ho podle značky **DEV · PRŮRAZ**. Průraz ponechává krok simulace a rychlostní strop, jen nižší překážky neodeberou energii. Poslední podlaha zůstává dnem. V režimu DEV se osobák nečte ani neukládá. Po zkoušce aplikaci zavři; spuštění bez parametru vrátí běžné hraní.
+
+Odrazová deska v běžné hře není. Pro starou izolovanou zkoušku ji otevře parametr `-devBoard`; osobák je v ní vypnutý. K reprodukci známého nadzemního rozložení použij `-layoutSeed <číslo>`, i to je zkouška bez uložení osobáku.
 
 ## Jak ověřit změnu
 
 ```sh
 ./Game/verify-mac.command
+./Game/verify-mac.command -noShake -noFreeze
+./Game/verify-mac.command -legacyProof
+./Game/verify-mac.command -devInfiniteMass
 ```
 
-Test používá tentýž přehrávač jako hra. Bez okna předává simulované vstupy společnému ovladači, včetně myši, voleb desky, mezerníku, tlačítka Znovu a klávesy R. Testuje osm tras (původní tři, oba odrazy, dvě minutí desky a minutí spáry po odrazu), každou 20× při snímkování 30, 60 a 144 Hz. Kontroluje kontakty, otvory v podlaze, čistý restart, polohu i energii. Měří čas uvnitř ovladače od vstupu k uvolnění tělesa, ne fyzickou odezvu myši nebo displeje. Výsledky: `Game/Logs/proof.log` a snímky v `Game/Logs/Proof`. Pro kontrolu bez obou efektů použij `./Game/verify-mac.command -noShake -noFreeze`. Samostatné testy bez Unity jsou v [Tests](Tests/README.md).
+Jde o skutečný přehrávač v režimu bez okna. Dostává simulované vstupy stejným ovladačem jako běžná hra. Nadzemní test drží rozložení při Retry a mění ho jen tlačítkem, kontroluje vypnuté ovládání desky, kontakty, otvor, dno a osobák. V každém z režimů zkouší stejné trasy opakovaně při simulovaném snímkování 30, 60 a 144 Hz. Testy neukládají uživatelský rekord. Výsledky: `Game/Logs/proof.log` a snímky v `Game/Logs/Proof` (každý příkaz přepíše log). Testy bez Unity jsou v [Tests](Tests/README.md).
 
-Modely a přesný export popisuje [ArtSource/Wave0](ArtSource/Wave0/README.md). Po vyexportování testovací pračky do `Proof/Reexport/Washer.fbx` spusť ve **zkušební kopii**:
+Modely a přesný export popisuje [ArtSource/Wave0](ArtSource/Wave0/README.md) a složka `ArtSource/Wave06`. Po vyexportování testovací pračky do `Proof/Reexport/Washer.fbx` spusť ve **zkušební kopii**:
 
 ```sh
 ./Game/build-mac.command Reimport
 ./Game/verify-mac.command
 ```
 
-Reimport přepíše cílový FBX pračky, ale ne jeho `.meta`. Bez nové tvorby prefabů porovná odkazy scény, identifikátory sítí a materiálů i výsledek tras. Následně sestaví hru. Běžný build naproti tomu obnoví vygenerovanou scénu i prefaby. Ruční úpravy ukládej do zdrojů, nikoli do výstupů generátoru.
+Reimport přepíše FBX pračky, ale ne jeho `.meta`. Bez nové tvorby prefabů porovná odkazy scény, identifikátory sítí a materiálů i výsledek tras. Běžný build naproti tomu obnoví vygenerovanou scénu i prefaby. Ruční úpravy ukládej do zdrojů, nikoli do výstupů generátoru.
 
-## Co rozhoduje o pádu
-
-`Fall.cs` počítá jedno těleso s pevným krokem 1/120 s. Kontakty uvnitř kroku řeší v okamžiku skutečného průchodu, se zrychlením 3 m/s², stropem 8 m/s a energií v²/2. Po průrazu znovu vypočte rychlost ze zbylé energie. Animace nábytku ani klíny výsledek nemění.
-
-- Střed sklopí stůl za 2, prorazí první desku za 12 a zastaví na druhé s energií 22 proti 24.
-- Okraj mine stůl, prorazí první desku i oslabené místo na druhé za 18 a zastaví se na třetí s energií 24 proti 34.
-- Odrazová deska dává v druhé kanceláři krátký odraz vzhůru a stejný boční impuls pro daný směr. Ze středu dosáhne na vnější spáru za hranou závěsu. Když desku mineš, průběh je totožný s přímým pádem. Když mineš spáru, zastavíš na druhém patře. Při dalším pokusu se mohou měnit pózy a odlet stejných úlomků; výsledek pádu zůstává stejný.
+Simulace má pevný krok 1/120 s a ověřuje překážky uvnitř kroku v okamžiku skutečného průchodu. Viditelná prasklina, půdorys stolu a fyzické kontakty čtou shodné rozložení. Animace střepů, nábytku ani osobák výsledek nemění.
 
 [Plán krátkého slepého testu](PLAYTEST.md) je oddělený od technických kontrol.

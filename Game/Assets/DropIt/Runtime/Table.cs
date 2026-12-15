@@ -6,12 +6,14 @@ namespace DropIt
     internal sealed class Table
     {
         readonly Part[] leaves=new Part[2], legs=new Part[2], props=new Part[3];
+        readonly Transform frame;
         double foldedAt=-1;
         ImpactChoreography.Pattern motion;
+        public float X => frame.localPosition.x;
         public bool Clean => foldedAt<0 && props[0].t.gameObject.activeSelf;
         public Table(GameObject prefab)
         {
-            var desk=Object.Instantiate(prefab).transform;
+            var desk=frame=Object.Instantiate(prefab).transform;
             for(int i=0;i<2;i++)
             {
                 string side=i==0?"Left":"Right";
@@ -23,8 +25,9 @@ namespace DropIt
             props[2]=new Part(desk,"Desk_Papers");
         }
         public void Fold(double time,ImpactChoreography.Pattern pattern){foldedAt=time;motion=pattern;}
-        public void Reset()
+        public void Reset(float x)
         {
+            frame.localPosition=Vector3.right*x;
             foldedAt=-1; motion=default;
             foreach(var p in leaves)p.Pose(Vector3.zero,Vector3.zero);
             foreach(var p in legs)p.Pose(Vector3.zero,Vector3.zero);

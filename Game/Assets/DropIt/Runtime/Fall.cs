@@ -20,15 +20,16 @@ namespace DropIt
         {
             public readonly int Floor; // -1 is the folding tabletop, 0..2 are slabs
             public readonly double X, Time, Speed, Energy, Resistance;
-            public readonly bool Open;
-            public double Left => Open ? Math.Max(0, Energy - Resistance) : 0;
-            public Impact(int floor,double x,double time,double speed,double resistance)
+            public readonly bool Open, Bypassed;
+            public double Left => Open ? Bypassed?Energy:Math.Max(0,Energy-Resistance) : 0;
+            public Impact(int floor,double x,double time,double speed,double resistance,bool bypass=false)
             {
                 Floor=floor; X=x; Time=time; Speed=speed; Energy=.5*speed*speed;
-                Resistance=resistance; Open=Energy+1e-8 >= resistance;
+                Resistance=resistance; Bypassed=bypass; Open=bypass||Energy+1e-8>=resistance;
             }
         }
 
+        public const int LowestFloor=2;
         public const double G=3, Limit=8, Step=1d/120, Start=6, Spacing=6, Desk=1.15;
         public const float AimLimit=3.0f, Edge=2.25f, Side=2.4f, BodyHalfHeight=1.05f;
         public const double BoardPlane=-3.42, BoardKick=1.57, BoardTravel=3.60;
@@ -40,6 +41,8 @@ namespace DropIt
         public static double BoardPreviewX(BoardPlacement board,double x)=>x+(int)board*BoardTravel;
         public static bool IsOuterSeam(double x)=>Math.Abs(Math.Abs(x)-BoardTravel)<=OuterSeamHalf;
 
+        public TowerLayout Layout { get; private set; }
+        public bool DeveloperMass { get; private set; }
         public Phase State { get; private set; }
         public BoardPlacement Board { get; private set; }
         public bool Bounced { get; private set; }
@@ -52,7 +55,7 @@ namespace DropIt
         public int Count { get; private set; }
         public int OpenMask { get; private set; }
         public int StopFloor { get; private set; }
-        public bool TouchesDesk => Math.Abs(X) < Edge;
+        public bool TouchesDesk => Layout.TouchesDesk(X);
         public bool HitPause=true;
         public readonly Impact[] Events=new Impact[4];
         public event Action<Impact> Contact;
@@ -62,6 +65,14 @@ namespace DropIt
         double remainder, lateral;
 
         public Fall() { Aim(0); }
+        public bool SetLayout(TowerLayout layout, bool developerMass=false)
+        {
+            if(State==Phase.Falling)return false;
+            Layout=layout;DeveloperMass=developerMass;
+            Board=BoardPlacement.Off;
+            Aim(0);
+            return true;
+        }
         public void Aim(double x)
         {
             if (State==Phase.Falling) return; // no steering and no in-air reset
@@ -74,7 +85,7 @@ namespace DropIt
         }
         public bool PlaceBoard(BoardPlacement board)
         {
-            if(State!=Phase.Aiming || (int)board < -1 || (int)board > 1)return false;
+            if(State!=Phase.Aiming||Layout.Procedural||DeveloperMass||(int)board < -1||(int)board > 1)return false;
             Board=board;
             return true;
         }
@@ -115,8 +126,9 @@ namespace DropIt
             return d<=coast ? (Math.Sqrt(v*v+2*G*d)-v)/G : toCap+(d-coast)/Limit;
         }
 
-        static double SecondSlabResistance(double x)
+        double SecondSlabResistance(double x)
         {
+            if(Layout.Procedural)return Layout.AtSeam(x)?TowerLayout.WeakResistance:TowerLayout.RegularResistance;
             if(IsOuterSeam(x))return OuterSeamResistance;
             double offset=Math.Abs(x);
             return offset>=Edge&&offset<=AimLimit?18:24;
@@ -155,7 +167,9 @@ namespace DropIt
                 }
                 if(next==1)lateral=0;
                 double resistance=next<0?2:next==0?12:next==1?SecondSlabResistance(X):34;
-                var hit=new Impact(next,X,Time,Velocity,resistance);
+                // Even in the debug run, stop at the lowest authored surface.
+                // Bypassing the intermediate obstacle conserves finite kinetic energy.
+                var hit=new Impact(next,X,Time,Velocity,resistance,DeveloperMass&&next<LowestFloor);
                 Events[Count++]=hit;
                 if(hit.Open)
                 {

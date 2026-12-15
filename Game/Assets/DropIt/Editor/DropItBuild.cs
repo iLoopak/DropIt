@@ -17,6 +17,7 @@ public static class DropItBuild
 {
     const string Root="Assets/DropIt/";
     const string Art=Root+"Art/Wave0/";
+    const string Art06=Root+"Art/Wave06/";
     const string Out=Root+"Generated/";
     const string ScenePath=Root+"Scenes/Wave0.unity";
     [Serializable] sealed class Swatch { public string name="",hex=""; public float smoothness=0,metallic=0; }
@@ -92,10 +93,10 @@ public static class DropItBuild
         EditorUtility.SetDirty(mat);
         return mat;
     }
-    static GameObject Bind(string name,Dictionary<string,Material> palette)
+    static GameObject Bind(string name,Dictionary<string,Material> palette,string folder=Art,string source=null)
     {
-        var model=AssetDatabase.LoadAssetAtPath<GameObject>(Art+name+".fbx");
-        Check(model!=null,"missing Blender FBX: "+name);
+        var model=AssetDatabase.LoadAssetAtPath<GameObject>(folder+(source??name)+".fbx");
+        Check(model!=null,"missing Blender FBX: "+folder+(source??name));
         var wrapper=new GameObject(name+" Rig");
         try
         {
@@ -173,7 +174,16 @@ public static class DropItBuild
                 Near(shards.max,intact.max,.025f,"fracture max");
                 Check(B("Slab_Seam").min.z< -1.35f && B("Slab_Seam").max.y>=0f,"seam must face camera");
             }
-            if(src.name.StartsWith("Desk"))
+            if(src.name.StartsWith("Penthouse"))
+            {
+                var b=B("Office_Back");
+                Check(Math.Abs(b.size.x-12)<.025f&&b.max.y<=5.38f&&b.min.y>=-.025f&&b.max.z<=2.88f,
+                    "penthouse does not fit the cutaway envelope");
+                Check(B("Office_Chair").min.z>1.17f,"executive chair crosses swept body depth");
+                Check(B("Office_Plant").min.x>3.64f&&B("Office_Cabinet").max.x< -3.64f,
+                    "penthouse furniture is in a drop lane");
+            }
+            if(src.name.StartsWith("Desk")||src.name.StartsWith("BoardDesk"))
             {
                 foreach(string side in new[]{"Left","Right"})
                 {
@@ -186,10 +196,26 @@ public static class DropItBuild
         }
         finally { Object.DestroyImmediate(obj); }
     }
-    static Dictionary<string,Material> PaletteFromArt()
+    static Dictionary<string,Material> PaletteFromArt(string folder=Art)
     {
-        var palette=JsonUtility.FromJson<Palette>(File.ReadAllText(Art+"palette.json"));
+        var path=folder+"palette.json";
+        Check(File.Exists(path),"missing material palette: "+path);
+        var palette=JsonUtility.FromJson<Palette>(File.ReadAllText(path));
         return palette.materials.ToDictionary(p=>p.name,p=>Paint(p.name,p.hex,p.smoothness,p.metallic));
+    }
+    static void ExecutiveRooms(DropGame game)
+    {
+        var paint=PaletteFromArt(Art06);
+        var penthouse=Bind("Penthouse",paint,Art06,
+            File.Exists(Art06+"Executive.fbx")?"Executive":"Penthouse");
+        var desk=Bind("BoardDesk",paint,Art06,
+            File.Exists(Art06+"ExecutiveDesk.fbx")?"ExecutiveDesk":"BoardDesk");
+        Inventory(penthouse); Inventory(desk);
+        if(game)
+        {
+            game.penthouse=penthouse;
+            game.boardDesk=desk;
+        }
     }
     public static void Warm()
     {
@@ -197,6 +223,7 @@ public static class DropItBuild
         var paint=PaletteFromArt();
         foreach(string name in new[]{"Washer","Office","Slab","Desk"})
             if(File.Exists(Art+name+".fbx"))Inventory(Bind(name,paint));
+        if(File.Exists(Art06+"palette.json"))ExecutiveRooms(null);
         AssetDatabase.SaveAssets();
         Debug.Log("DROPIT WARM PASS");
     }
@@ -211,6 +238,7 @@ public static class DropItBuild
         game.office=Bind("Office",paint);
         game.desk=Bind("Desk",paint);
         foreach(var prefab in new[]{game.washer,game.slab,game.office,game.desk})Inventory(prefab);
+        ExecutiveRooms(game);
         game.cream=Paint("RibbonCream","#FFF4DC",lit:false);
         game.orange=Paint("RibbonOrange","#FF6008",lit:false);
 
@@ -258,14 +286,14 @@ public static class DropItBuild
     {
         EditorSceneManager.OpenScene(ScenePath);
         var game=GameObject.Find("DROP IT!").GetComponent<DropGame>();
-        Check(game && game.washer && game.slab && game.desk && game.office,"scene binding");
+        Check(game && game.washer && game.slab && game.desk && game.office && game.penthouse && game.boardDesk,"scene binding");
         Inventory(game.washer);
         string ID(Object a)
         {
             Check(AssetDatabase.TryGetGUIDAndLocalFileIdentifier(a,out string guid,out long id),"not persistent: "+a.name);
             return guid+":"+id;
         }
-        var result=new List<string>{ID(game.washer),ID(game.slab),ID(game.office),ID(game.desk)};
+        var result=new List<string>{ID(game.washer),ID(game.slab),ID(game.office),ID(game.desk),ID(game.penthouse),ID(game.boardDesk)};
         foreach(var renderer in game.washer.GetComponentsInChildren<MeshRenderer>(true))
         {
             result.Add(renderer.name+" "+ID(renderer.GetComponent<MeshFilter>().sharedMesh));

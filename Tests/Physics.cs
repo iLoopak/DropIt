@@ -40,5 +40,6 @@ class Verify {
         }
         Console.WriteLine($"DROPIT PHYSICS PASS runs={runs}; assertions={checks}");
         BoardProof.Verify();
+        TowerProof.Verify();
     }
 }
