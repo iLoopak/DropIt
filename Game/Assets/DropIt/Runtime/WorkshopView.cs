@@ -15,7 +15,14 @@ namespace DropIt
             Orange=new(255,156,84,255),Hover=new(255,192,123,255),Amber=new(255,207,129,255),
             Mint=new(156,241,199,255),Rust=new(126,46,22,255),Field=new(49,32,55,255);
         readonly Canvas canvas;
-        readonly RectTransform sheet,back,buy;
+        readonly RectTransform sheet,back,buy,curtain,heroArt,skipHint;
+        readonly Camera lens;
+        readonly WorkshopPaperBreak paper;
+        readonly Vector2 heroHome;
+        Vector3 cameraHome,cameraFocus;
+        float startingSize;
+        double started;
+        bool heldCamera;
         readonly Font mono,bold,body;
         readonly Text purse,inspectorSection,inspectorName,inspectorStatus,inspectorDescription,tip,buyLabel,confirmHint;
         readonly Image buyPaint;
@@ -34,6 +41,7 @@ namespace DropIt
 
         public bool Visible=>canvas&&canvas.gameObject.activeSelf;
         public bool DisplayFontLoaded {get;}
+        public bool Entering {get; private set;}
         public bool PosterAssetsLoaded {get;}
         public bool CanBuy=>canBuy;
         public WorkshopNode Selected {get; private set;}
@@ -42,6 +50,7 @@ namespace DropIt
 
         public WorkshopView(Camera camera)
         {
+            lens=camera;
             body=Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             mono=Resources.Load<Font>(ReceiptTypography.RegularKey);
             bold=Resources.Load<Font>(ReceiptTypography.BoldKey);
@@ -60,7 +69,7 @@ namespace DropIt
             scale.referenceResolution=new Vector2(W,H);
             scale.screenMatchMode=CanvasScaler.ScreenMatchMode.Expand;
             var screen=(RectTransform)root.transform;
-            var curtain=Panel(screen,0,0,0,0,"Kobalt");
+            curtain=Panel(screen,0,0,0,0,"Kobalt");
             curtain.anchorMin=Vector2.zero;curtain.anchorMax=Vector2.one;
             Ink(curtain,Cobalt);
             sheet=Panel(screen,0,0,W,H,"Servisní plakát");
@@ -80,9 +89,16 @@ namespace DropIt
             Route(WorkshopNode.Bounce,new(827,507),new(787,460),new(771,474),new(713,484));
 
             if(hero)
-                TextureAt(Panel(sheet,346,107,533,533,"Studio · herní pračka"),hero);
+            {
+                heroArt=Panel(sheet,346,107,533,533,"Studio · herní pračka");
+                TextureAt(heroArt,hero);
+            }
             else
-                Panel(sheet,402,198,394,335,"Záložní kresba").gameObject.AddComponent<WorkshopWasher>().raycastTarget=false;
+            {
+                heroArt=Panel(sheet,402,198,394,335,"Záložní kresba");
+                heroArt.gameObject.AddComponent<WorkshopWasher>().raycastTarget=false;
+            }
+            heroHome=heroArt.anchoredPosition;
 
             var washer=Panel(sheet,401,165,406,433,"Výchozí pračka");
             rootPlate=MarkAt(sheet,497,551,231,39,"Štítek stroje",WorkshopInk.Mark.Nameplate,Navy);
@@ -116,6 +132,17 @@ namespace DropIt
             TextAt(sheet,140,756,330,38,21,"Šipky / Tab: výběr",mono,Cream);
             confirmHint=TextAt(sheet,493,756,291,38,20,"Enter: potvrdit",mono,Note,TextAnchor.MiddleCenter);
             TextAt(sheet,901,756,171,38,19,"Esc / P: zpět",mono,Cream);
+            var paperRect=Panel(screen,0,0,0,0,"Protržení výkresu");
+            paperRect.anchorMin=Vector2.zero;paperRect.anchorMax=Vector2.one;
+            paper=paperRect.gameObject.AddComponent<WorkshopPaperBreak>();
+            paper.raycastTarget=false;paperRect.gameObject.SetActive(false);
+            skipHint=Panel(screen,-120,18,240,40,"Přeskočení vstupu");
+            skipHint.anchorMin=skipHint.anchorMax=new Vector2(.5f,0);
+            skipHint.anchoredPosition=new Vector2(-120,56);
+            Ink(skipHint,Navy);
+            // Separate from the laid-out poster; it is only visible mid-entry.
+            var hint=TextAt(skipHint,0,0,240,40,19,"Esc / P: přeskočit",mono,Cream,TextAnchor.MiddleCenter);
+            labels.Remove(hint);skipHint.gameObject.SetActive(false);
             Close();
         }
 
@@ -182,19 +209,83 @@ namespace DropIt
             WorkshopStatus.Unavailable=>"NEDOSTUPNÉ",
             _=>""
         };
-        public void Open(EconomyFlow flow)
+        public void Open(EconomyFlow flow,bool animate=false,Vector3 focus=default)
         {
             Selected=WorkshopNode.Washer;
             canvas.gameObject.SetActive(true);
             Refresh(flow);
+            if(!animate||!lens||!lens.orthographic||!PosterAssetsLoaded)return;
+
+            // Visible is already true here, so all gameplay input and sim ticks
+            // are fenced before even the first camera-only frame.
+            cameraHome=lens.transform.position;
+            startingSize=lens.orthographicSize;
+            var forward=lens.transform.forward;
+            float distance=Vector3.Dot(focus-cameraHome,forward);
+            cameraFocus=focus-forward*distance;
+            started=Time.unscaledTimeAsDouble;
+            Entering=heldCamera=true;
+            curtain.gameObject.SetActive(false);
+            sheet.gameObject.SetActive(false);
+            skipHint.gameObject.SetActive(true);
+        }
+        void ReleaseLens()
+        {
+            if(!heldCamera)return;
+            heldCamera=false;
+            if(!lens)return;
+            lens.transform.position=cameraHome;
+            lens.orthographicSize=startingSize;
+        }
+        void SetPortrait(float extra)
+        {
+            heroArt.localScale=Vector3.one*(1+extra);
+            var size=heroArt.sizeDelta;
+            heroArt.anchoredPosition=heroHome+new Vector2(-size.x,size.y)*(.5f*extra);
+        }
+        void StepEntry()
+        {
+            var frame=WorkshopEntryTiming.At(Time.unscaledTimeAsDouble-started);
+            if(frame.Stage==EntryStage.Approach)
+            {
+                if(!lens){FinishEntry();return;}
+                lens.transform.position=Vector3.Lerp(cameraHome,cameraFocus,frame.Magnification);
+                // Zoom, without rotating, changing target, or re-simulating the washer.
+                lens.orthographicSize=Mathf.Lerp(startingSize,2.38f,frame.Magnification);
+            }
+            else if(frame.Stage==EntryStage.Tear)
+            {
+                curtain.gameObject.SetActive(true);
+                sheet.gameObject.SetActive(true);
+                ReleaseLens(); // fully behind the poster from this frame onward
+                paper.gameObject.SetActive(true);
+                paper.Reveal(frame.Aperture,frame.Debris);
+                float settle=1-frame.Aperture;
+                SetPortrait(.18f*settle*settle);
+            }
+            else FinishEntry();
+        }
+        void FinishEntry()
+        {
+            if(!Entering)return;
+            Entering=false;
+            ReleaseLens();
+            curtain.gameObject.SetActive(true);
+            sheet.gameObject.SetActive(true);
+            paper.gameObject.SetActive(false);
+            skipHint.gameObject.SetActive(false);
+            SetPortrait(0);
         }
         public void Close()
         {
+            FinishEntry();
             canBuy=false;
             if(canvas)canvas.gameObject.SetActive(false);
         }
         public void Dispose()
         {
+            // If a playtest is closed mid-zoom, no camera property is left changed.
+            FinishEntry();
             if(canvas)Object.Destroy(canvas.gameObject);
         }
         public void Refresh(EconomyFlow flow,bool bought=false)
@@ -289,6 +380,14 @@ namespace DropIt
         public WorkshopIntent Input(EconomyFlow flow,WorkshopCommand command,Vector2 mouse,bool press)
         {
             if(!Visible)return WorkshopIntent.None;
+            if(Entering)
+            {
+                if(command==WorkshopCommand.Back||command==WorkshopCommand.Toggle)FinishEntry();
+                else StepEntry();
+                // Consume even the last animation frame, whether it finishes
+                // itself or the player pressed Esc/P. No early buy/drop/retry.
+                return WorkshopIntent.None;
+            }
             bool overBack=Pixels(back).Contains(mouse),overBuy=canBuy&&Pixels(buy).Contains(mouse);
             if(command==WorkshopCommand.Toggle||command==WorkshopCommand.Back||(press&&overBack))
                 return WorkshopIntent.Close;

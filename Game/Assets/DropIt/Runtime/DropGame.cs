@@ -43,7 +43,7 @@ namespace DropIt
         TowerDeck shortDeck;
         StackDeck deck;
         UpperDeck upperDeck;
-        bool dragging, proof;
+        bool dragging, proof, reducedMotion;
         double rest;
         int contacts;
         internal int Contacts=>contacts;
@@ -52,6 +52,7 @@ namespace DropIt
         {
             string[] args=Environment.GetCommandLineArgs();
             bool Has(string flag)=>Array.IndexOf(args,flag)>=0;
+            reducedMotion=Has("-reducedMotion");
             PickupProof=Has("-pickupProof")&&!Has("-devInfiniteMass")&&!Has("-legacyProof")&&!Has("-wave06Proof");
             CompactProof=Has("-compactProof");
             MixedProof=Has("-mixedProof");
@@ -281,7 +282,8 @@ namespace DropIt
                 if(openClick||workshop==WorkshopCommand.Toggle)
                 {
                     Wallet.Hide();
-                    Workshop.Open(Economy);
+                    bool intro=!proof&&!reducedMotion&&Sim.State==Fall.Phase.Aiming;
+                    Workshop.Open(Economy,intro,Scene.WasherWorkshopFocus);
                 }
                 return;
             }

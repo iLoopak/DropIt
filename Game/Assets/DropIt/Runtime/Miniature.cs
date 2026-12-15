@@ -248,6 +248,7 @@ namespace DropIt
             trail.Reset();
             Draw(0);
         }
+        internal Vector3 WasherWorkshopFocus=>machine.TransformPoint(new Vector3(-.10f,-.08f,-.68f));
         public float PointerX(Vector2 pos)
         {
             var ray=cam.ScreenPointToRay(pos);
