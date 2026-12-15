@@ -66,3 +66,13 @@ dotnet run --project Tests/ApartmentAudit.csproj -c Release -p:NuGetAudit=false 
 ```
 
 Definice profilu, syntetický test 108 a nativní příkazy jsou v [MixedTower.md](MixedTower.md).
+
+## Dvě sazby ve skutečném 24patrovém řezu
+
+```sh
+dotnet run --project Tests/MixedEconomyPilot.csproj -c Release -p:NuGetAudit=false
+```
+
+Ověří, že opakování, Dílna ani vyúčtování nemění dráhu pádu, a že fungují i
+třímístné a liché částky bez čtení starého profilu. Přehrávač, vstupy a
+příkazy pro A/B jsou v [ECONOMY-MIXED24-PILOT.md](../ECONOMY-MIXED24-PILOT.md).

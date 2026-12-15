@@ -20,6 +20,7 @@ namespace DropIt
 
         // Read-only UI signals used by the native playtest proof.
         public string BalanceText=>purse.text;
+        public string AccountText=>purseLabel.text;
         public string Headline=>receipt.Visible?receipt.Total:headline.text;
         public string FirstGate=>noteA.text;
         public string SecondGate=>noteB.text;
@@ -34,7 +35,7 @@ namespace DropIt
         Fall.Phase phase=(Fall.Phase)(-1);
         int match=-1;
 
-        public EconomyView(Camera lens)
+        public EconomyView(Camera lens,EconomyPricing pricing)
         {
             var regular=ReceiptTypography.Regular();
             var bold=ReceiptTypography.Bold();
@@ -58,7 +59,13 @@ namespace DropIt
             bar=ReceiptUi.Box(root,ReceiptUi.TopRight,Right,Top,Width,BarHeight,"Zůstatek a dílna");
             ReceiptUi.Paint(bar,Panel);
             ReceiptUi.Paint(ReceiptUi.Box(bar,ReceiptUi.TopLeft,0,0,3,BarHeight,"Dílenská linka"),Brass);
-            purseLabel=ReceiptUi.Text(bar,12,2,172,21,regular,16,"ZŮSTATEK",Muted);
+            string account=pricing switch
+            {
+                EconomyPricing.Mixed24FlatV3=>"24P / JEDNOTNĚ",
+                EconomyPricing.Mixed24BandsV3=>"24P / PÁSMA",
+                _=>"ZŮSTATEK"
+            };
+            purseLabel=ReceiptUi.Text(bar,12,2,172,21,regular,16,account,Muted);
             purse=ReceiptUi.Text(bar,12,21,186,29,bold,22,"",Cream);
             workshop=ReceiptUi.Box(bar,ReceiptUi.TopRight,-5,-5,130,43,"Otevřít dílnu");
             workshopPaint=ReceiptUi.Paint(workshop,Brass);

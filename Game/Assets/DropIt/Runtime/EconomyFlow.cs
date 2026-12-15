@@ -14,11 +14,18 @@ namespace DropIt
         public static EconomyMode ChoosePricing(bool flat,bool bands,bool proofMode,bool excluded,
             bool desktopParticipant,bool upper,bool trial12)
             =>Choose(flat||bands,proofMode,excluded||(flat&&bands)||(bands&&!trial12),desktopParticipant,upper);
+
+        // These flags never choose a tower; accept only the unforced, actual
+        // Mixed24 recipe. A 24-proof must name exactly one variant too.
+        public static EconomyMode ChooseMixed24(bool flat,bool bands,bool proofMode,bool excluded,
+            bool desktopParticipant,bool mixed24)
+            =>Choose(flat||bands,proofMode,excluded||(flat==bands),desktopParticipant,mixed24);
     }
 
     internal sealed class EconomyFlow
     {
         readonly RunEconomy ledger;
+        readonly bool mixed24;
         long activeAttempt;
         Fall activeFall;
         int seenContacts;
@@ -28,12 +35,16 @@ namespace DropIt
         public EconomyFinish LastFinish {get; private set;}
 
         public EconomyFlow(IEconomyStore store,EconomyPricing pricing=EconomyPricing.FlatV1)
-            =>ledger=new RunEconomy(store,pricing);
+        {
+            mixed24=Mixed24Credits.IsPilot(pricing);
+            ledger=new RunEconomy(store,pricing);
+        }
 
         public void Begin(Fall sim)
         {
             Cancel();
-            if(sim.State!=Fall.Phase.Falling||sim.Count!=0||sim.DeveloperMass||sim.Stack==null)return;
+            if(sim.State!=Fall.Phase.Falling||sim.Count!=0||sim.DeveloperMass||sim.Stack==null||
+                (mixed24&&!UpperTower.IsMixed(sim.Stack)))return;
             var gates=InsightGates.Read(sim.Stack);
             activeAttempt=ledger.Begin(sim.LowestAuthoredFloor,gates.First);
             if(activeAttempt!=0)activeFall=sim;

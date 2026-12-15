@@ -9,14 +9,23 @@ namespace DropIt
     {
         public const string Filename="dropit-economy-pilot-v1.dat";
         public const string Trial12BandsFilename="dropit-economy-bands-pilot-v2.dat";
-        const string Schema="DROPIT-ECO-1",Trial12BandsSchema="DROPIT-ECO-BANDS-2";
-        readonly string file;
+        public const string Mixed24FlatFilename="dropit-economy-mixed24-flat-pilot-v3.dat";
+        public const string Mixed24BandsFilename="dropit-economy-mixed24-bands-pilot-v3.dat";
+        readonly string file, schema;
         readonly EconomyPricing pricing;
-        string ActiveSchema=>pricing==EconomyPricing.Trial12BandsV2?Trial12BandsSchema:Schema;
         public EconomyFile(string directory,EconomyPricing pricing=EconomyPricing.FlatV1)
         {
             this.pricing=pricing;
-            file=Path.Combine(directory,pricing==EconomyPricing.Trial12BandsV2?Trial12BandsFilename:Filename);
+            var (filename,format)=pricing switch
+            {
+                EconomyPricing.FlatV1=>(Filename,"DROPIT-ECO-1"),
+                EconomyPricing.Trial12BandsV2=>(Trial12BandsFilename,"DROPIT-ECO-BANDS-2"),
+                EconomyPricing.Mixed24FlatV3=>(Mixed24FlatFilename,"DROPIT-ECO-M24-FLAT-3"),
+                EconomyPricing.Mixed24BandsV3=>(Mixed24BandsFilename,"DROPIT-ECO-M24-BANDS-3"),
+                _=>throw new ArgumentOutOfRangeException(nameof(pricing))
+            };
+            file=Path.Combine(directory,filename);
+            schema=format;
         }
         public static EconomyFlow OpenBandedTrial(string directory)
             =>new EconomyFlow(new EconomyFile(directory,EconomyPricing.Trial12BandsV2),EconomyPricing.Trial12BandsV2);
@@ -47,7 +56,7 @@ namespace DropIt
                 if(!TryLoad(out var found)||Encode(found)!=Encode(expected)||
                     replacement.Revision!=expected.Revision+1)return false;
                 string encoded=Encode(replacement);
-                if(pricing==EconomyPricing.Trial12BandsV2&&!TryDecode(encoded,out _))return false;
+                if(pricing!=EconomyPricing.FlatV1&&!TryDecode(encoded,out _))return false;
                 pending=file+"."+Guid.NewGuid().ToString("N")+".tmp";
                 using(var stream=new FileStream(pending,FileMode.CreateNew,FileAccess.Write,FileShare.None))
                 {
@@ -76,13 +85,13 @@ namespace DropIt
             var r=p.Receipt;
             int flags=(p.Warmup?1:0)|(p.Risk?2:0)|(p.Catch?4:0)|(p.Insight?8:0);
             return FormattableString.Invariant(
-                $"{ActiveSchema}|{p.Revision}|{p.Balance}|{flags}|{r.Attempt}|{r.Slabs}|{r.Fixtures}|{r.Warmup}|{r.Risk}|{r.Catch}|{r.Credited}");
+                $"{schema}|{p.Revision}|{p.Balance}|{flags}|{r.Attempt}|{r.Slabs}|{r.Fixtures}|{r.Warmup}|{r.Risk}|{r.Catch}|{r.Credited}");
         }
         bool TryDecode(string data,out EconomyProfile profile)
         {
             profile=default;
             var cells=data.Split('|');
-            if(cells.Length!=11||cells[0]!=ActiveSchema)return false;
+            if(cells.Length!=11||cells[0]!=schema)return false;
             var n=new long[10];
             for(int i=0;i<n.Length;i++)
                 if(!long.TryParse(cells[i+1],NumberStyles.None,CultureInfo.InvariantCulture,out n[i]))return false;
@@ -100,6 +109,7 @@ namespace DropIt
         bool ValidTotals(long slabs,long fixtures)
         {
             if(pricing==EconomyPricing.Trial12BandsV2)return Trial12Bands.AllowsTotals(slabs,fixtures);
+            if(Mixed24Credits.IsPilot(pricing))return Mixed24Credits.AllowsTotals(pricing,slabs,fixtures);
             return slabs<=RunEconomy.MaxRank*RunEconomy.SlabReward&&slabs%RunEconomy.SlabReward==0&&
                    fixtures<=RunEconomy.MaxRank*RunEconomy.FixtureReward&&fixtures%RunEconomy.FixtureReward==0;
         }

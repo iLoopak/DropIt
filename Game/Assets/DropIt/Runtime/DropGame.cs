@@ -26,6 +26,7 @@ namespace DropIt
         internal bool UsesMixed {get; private set;}
         internal ulong Availability {get; private set;}
         internal bool EconomyProof {get; private set;}
+        internal bool MixedEconomyProof {get; private set;}
         internal EconomyMode EconomyAccess {get; private set;}
         internal EconomyPricing EconomyPlan {get; private set;}
         internal EconomyFlow Economy {get; private set;}
@@ -58,7 +59,8 @@ namespace DropIt
             MixedProof=Has("-mixedProof");
             bool otherProof=Has("-dropProof")||Has("-legacyProof")||Has("-wave06Proof")||PickupProof||CompactProof||MixedProof;
             EconomyProof=Has("-economyProof");
-            proof=otherProof||EconomyProof;
+            MixedEconomyProof=Has("-economy24Proof");
+            proof=otherProof||EconomyProof||MixedEconomyProof;
             ShortFixture=Has("-wave06Proof")&&!Has("-legacyProof");
             DeveloperMass=Has("-devInfiniteMass");
             BoardFixture=!DeveloperMass&&(Has("-legacyProof")||Has("-devBoard"));
@@ -73,8 +75,10 @@ namespace DropIt
             UsesUpper=!BoardFixture&&!ShortFixture&&!preserveSix&&UpperTower.CanBuild(Availability,
                 desk,boardDesk,conferenceFixture,bistroFixture);
             bool pilot=Has("-economyPilot"), bands=Has("-economyBandsPilot"), shortTower=Has("-shortTower");
-            // Both economies are tuned and audited only on Trial12. Merely
-            // expanding the regular tower must never activate unknown prices.
+            bool mixedFlat=Has("-economyFlat24Pilot"), mixedBands=Has("-economyBands24Pilot");
+            bool mixedEconomy=mixedFlat||mixedBands||MixedEconomyProof;
+            // Keep the 12-storey pilots on Trial12. The two new rates only
+            // observe the normal Mixed24 profile: they never force a tower.
             UsesMixed=UsesUpper&&!shortTower&&!pilot&&!bands&&!EconomyProof&&(!otherProof||MixedProof)
                 &&UpperTower.CanBuild(Availability,desk,boardDesk,conferenceFixture,bistroFixture,UpperProfile.Mixed24);
             InitDeck(entropy,explicitSeed?seed:(uint?)null);
@@ -82,21 +86,33 @@ namespace DropIt
             if(UsesUpper&&Has("-towerSkyBackdrop"))Skyline=TowerSkyBackdrop.Open(lens);
             Scene=new Miniature(Sim,this,BoardFixture);
             Controls=new Hud(lens,BoardFixture,DeveloperMass,UsesUpper);
-            if(pilot&&bands)Debug.LogWarning("DropIt: choose either -economyPilot or -economyBandsPilot; no account was opened.");
-            EconomyPlan=bands?EconomyPricing.Trial12BandsV2:EconomyPricing.FlatV1;
-            EconomyAccess=EconomyEntry.ChoosePricing(pilot,bands,EconomyProof,otherProof||DeveloperMass||BoardFixture||
-                preserveSix||seedArg>=0,!Application.isBatchMode&&!Application.isEditor&&!Debug.isDebugBuild,
-                UsesUpper&&!UsesMixed,Sim.Stack?.FloorCount==Trial12Bands.FinalRank+1);
+            if((pilot?1:0)+(bands?1:0)+(mixedFlat?1:0)+(mixedBands?1:0)>1)
+                Debug.LogWarning("DropIt: choose only one economy pilot; no account was opened.");
+            bool blocked=otherProof||DeveloperMass||BoardFixture||preserveSix||seedArg>=0;
+            bool desktop=!Application.isBatchMode&&!Application.isEditor&&!Debug.isDebugBuild;
+            if(mixedEconomy)
+            {
+                EconomyPlan=mixedBands?EconomyPricing.Mixed24BandsV3:EconomyPricing.Mixed24FlatV3;
+                EconomyAccess=EconomyEntry.ChooseMixed24(mixedFlat,mixedBands,MixedEconomyProof,
+                    blocked||pilot||bands||EconomyProof||shortTower,desktop,UsesMixed&&UpperTower.IsMixed(Sim.Stack));
+            }
+            else
+            {
+                EconomyPlan=bands?EconomyPricing.Trial12BandsV2:EconomyPricing.FlatV1;
+                EconomyAccess=EconomyEntry.ChoosePricing(pilot,bands,EconomyProof,blocked,
+                    desktop,UsesUpper&&!UsesMixed,Sim.Stack?.FloorCount==Trial12Bands.FinalRank+1);
+            }
             if(EconomyAccess!=EconomyMode.Off)
             {
-                Economy=EconomyAccess==EconomyMode.TestMemory?new EconomyFlow(new MemoryEconomyStore(),EconomyPlan):
-                    bands?EconomyFile.OpenBandedTrial(Application.persistentDataPath):
-                    new EconomyFlow(new EconomyFile(Application.persistentDataPath));
-                Wallet=new EconomyView(lens);
+                IEconomyStore store=EconomyAccess==EconomyMode.TestMemory?new MemoryEconomyStore():
+                    new EconomyFile(Application.persistentDataPath,EconomyPlan);
+                Economy=new EconomyFlow(store,EconomyPlan);
+                Wallet=new EconomyView(lens,EconomyPlan);
                 Workshop=new WorkshopView(lens);
             }
             // Neither account nor a shorter tower writes the regular depth record.
-            Record=new DepthMark(lens,proof||pilot||bands||seedArg>=0||preserveSix||shortTower,DeveloperMass||BoardFixture);
+            Record=new DepthMark(lens,proof||pilot||bands||mixedEconomy||seedArg>=0||preserveSix||shortTower,
+                DeveloperMass||BoardFixture);
             sound=new Foley(gameObject);
             Sim.Contact+=OnContact;
             if(BoardFixture)Sim.Rebounded+=OnBounce;
