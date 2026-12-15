@@ -22,6 +22,8 @@ namespace DropIt
         internal bool PickupProof {get; private set;}
         internal bool UsesUpper {get; private set;}
         internal bool CompactProof {get; private set;}
+        internal bool MixedProof {get; private set;}
+        internal bool UsesMixed {get; private set;}
         internal ulong Availability {get; private set;}
         internal bool EconomyProof {get; private set;}
         internal EconomyMode EconomyAccess {get; private set;}
@@ -49,7 +51,8 @@ namespace DropIt
             bool Has(string flag)=>Array.IndexOf(args,flag)>=0;
             PickupProof=Has("-pickupProof")&&!Has("-devInfiniteMass")&&!Has("-legacyProof")&&!Has("-wave06Proof");
             CompactProof=Has("-compactProof");
-            bool otherProof=Has("-dropProof")||Has("-legacyProof")||Has("-wave06Proof")||PickupProof||CompactProof;
+            MixedProof=Has("-mixedProof");
+            bool otherProof=Has("-dropProof")||Has("-legacyProof")||Has("-wave06Proof")||PickupProof||CompactProof||MixedProof;
             EconomyProof=Has("-economyProof");
             proof=otherProof||EconomyProof;
             ShortFixture=Has("-wave06Proof")&&!Has("-legacyProof");
@@ -65,11 +68,13 @@ namespace DropIt
             bool preserveSix=Has("-sixFloorTower");
             UsesUpper=!BoardFixture&&!ShortFixture&&!preserveSix&&UpperTower.CanBuild(Availability,
                 desk,boardDesk,conferenceFixture,bistroFixture);
+            bool pilot=Has("-economyPilot");
+            UsesMixed=UsesUpper&&!Has("-shortTower")&&!pilot&&!EconomyProof&&(!otherProof||MixedProof)
+                &&UpperTower.CanBuild(Availability,desk,boardDesk,conferenceFixture,bistroFixture,UpperProfile.Mixed24);
             InitDeck(entropy,explicitSeed?seed:(uint?)null);
 
             Scene=new Miniature(Sim,this,BoardFixture);
             Controls=new Hud(lens,BoardFixture,DeveloperMass,UsesUpper);
-            bool pilot=Has("-economyPilot");
             EconomyAccess=EconomyEntry.Choose(pilot,EconomyProof,otherProof||DeveloperMass||BoardFixture||
                 preserveSix||seedArg>=0,!Application.isBatchMode&&!Application.isEditor&&!Debug.isDebugBuild,UsesUpper);
             if(EconomyAccess!=EconomyMode.Off)
@@ -80,7 +85,7 @@ namespace DropIt
                 Wallet=new EconomyView(lens);
             }
             // Pilot files don't share credits OR a high-water mark with normal releases.
-            Record=new DepthMark(lens,proof||pilot||seedArg>=0||preserveSix,DeveloperMass||BoardFixture);
+            Record=new DepthMark(lens,proof||pilot||seedArg>=0||preserveSix||Has("-shortTower"),DeveloperMass||BoardFixture);
             sound=new Foley(gameObject);
             Sim.Contact+=OnContact;
             if(BoardFixture)Sim.Rebounded+=OnBounce;
@@ -100,7 +105,7 @@ namespace DropIt
             TowerStack initial;
             if(UsesUpper)
             {
-                upperDeck=new UpperDeck(entropy,UpperProfile.Trial12,Availability,
+                upperDeck=new UpperDeck(entropy,UsesMixed?UpperProfile.Mixed24:UpperProfile.Trial12,Availability,
                     desk,boardDesk,conferenceFixture,bistroFixture);
                 initial=explicitSeed.HasValue?upperDeck.First(explicitSeed.Value):
                     DeveloperMass?upperDeck.Next():upperDeck.First(UpperTower.Starter(entropy));

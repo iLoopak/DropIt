@@ -9,6 +9,7 @@
   <ItemGroup>
     <Compile Include="UpperTowerAudit.cs"/>
     <Compile Include="../Game/Assets/DropIt/Runtime/UpperTower.cs"/>
+    <Compile Include="$(DropItRuntimeDir)/ApartmentSockets.cs"/>
     <Compile Include="$(DropItRuntimeDir)/TowerLayout.cs"/>
     <Compile Include="$(DropItRuntimeDir)/TowerStack.cs"/>
     <Compile Include="$(DropItRuntimeDir)/Fall.cs"/>
