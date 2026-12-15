@@ -133,6 +133,22 @@ def save_render(s,f):
     s.render.filepath=str(f)
     bpy.ops.render.render(write_still=True,scene=s.name)
 
+# Narrow source-only rebuild of the distant visual Archive shelves. Same
+# original atlas camera and 1024×672 resources, no current game file edits.
+if "--archive-far" in sys.argv:
+    from plates import under
+    out=HERE/"Optional/ArchiveRead"
+    out.mkdir(parents=True,exist_ok=True)
+    scene=bpy.data.scenes.new("Archive · distant shelf tiers")
+    settings(scene,True)
+    scene.render.resolution_x,scene.render.resolution_y=(1024,672)
+    camera(scene,"Camera · same atlas registration")
+    mesh_ink("Archive / Far",collection(scene,"Far"),under(True)[1])
+    save_render(scene,out/"Archive-Far.png")
+    print("PASS: only the Archive far study was baked; no gameplay or resource files written.")
+    sys.exit(0)
+
+
 def pack_images():
     atlas = {}
     manifest = {}

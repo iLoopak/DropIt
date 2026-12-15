@@ -303,6 +303,49 @@ def portal(p,x,y,w,h,body,shade,rim,rim2):
         p.rect(x-w*.18,y+.017,w*.36,.008,interpolate(shade,body,.50))
 
 
+def archive_stacks(p):
+    """Far printed silhouette: tall frame and shelf dividers, not props."""
+    ink="#373931"; back="#4c473b"; dull="#655c4a"; end="#574f43"
+    rail="#797059"; light="#8a7b5c"; shade="#585548"
+    # Slightly staggered rung heights keep the morphology distinct from
+    # the garage portals even when the nearby arch covers the lower bays.
+    for rank,(x,z,w,h,aisles) in enumerate([
+        (-2.57,-1.18,.48,1.44,2),(-2.01,-.96,.42,1.50,2),(-1.51,-.83,.56,1.43,2),
+        (.829,-.79,.49,1.46,2),(1.366,-.94,.44,1.51,2),(1.85,-1.08,.56,1.56,2),(2.47,-1.21,.21,1.50,1),
+    ]):
+        # Tangible sidewall depth, but subdued enough to read as far scenery.
+        rise=.032 if rank<3 else .018
+        skew=.052 if rank<3 else -.037
+        y=z+h
+        p.add(((x,z),(x+w,z),(x+w,y),(x,y)),ink)
+        t=x+w if skew>0 else x
+        p.add(((t,z),(t+skew,z+rise),(t+skew,y+rise),(t,y)),end)
+        p.add(((x,y),(x+w,y),(x+w+skew,y+rise),(x+skew,y+rise)),rail,.83)
+        p.rect(x+.026,z+.028,w-.052,h-.056,back)
+        p.rect(x+.024,z+.027,.014,h-.055,dull,.77)
+        p.rect(x+w-.038,z+.03,.016,h-.055,dull,.95)
+        if aisles==2:
+            p.rect(x+w*.51,z+.027,.018,h-.066,dull)
+        dz=h/6.1
+        for row in range(1,7):
+            yy=z+row*dz
+            if yy>=y-.036:continue
+            p.rect(x+.014,yy-.019,w-.028,.026,rail)
+            if row%3!=1:p.rect(x+.036,yy+.005,w-.077,.008,light,.61)
+            # Negative gaps and a handful of offset record spines only;
+            # never bright book labels, text or organized loot-like markers.
+            for k in range(aisles):
+                slot=x+.060+(w/aisles)*k
+                run=w/aisles-.111
+                if run<=.018:continue
+                fill=((rank*5+row*3+k*3)%11)/10
+                bar=dz*(.27+.29*fill)
+                p.rect(slot+.004*row,yy+.014,run*(.73+.23*fill),bar,shade if row%3==2 else dull)
+                if fill>.30:
+                    p.rect(slot+.008+run*.49,yy+.019,run*.10,max(.011,bar-.013),light,.57)
+        p.rect(x+.009,y-.024,w-.015,.028,rail)
+
+
 def under(archive: bool):
     # Both rely on the same broad room atmosphere, but use different tones and
     # distinctive facing structures. No actual playable garage/archives are shown.
@@ -332,11 +375,15 @@ def under(archive: bool):
         (1.03,-.31,.27,.31),(1.35,-.36,.298,.36),(1.74,-.41,.295,.408),(2.15,-.48,.351,.48),
         (2.49,-.50,.33,.51)]):
         y+=.102 if archive else .0
+        # Preserve small central registration, not another full arcade
+        # on the Archive sides where the background must identify the phase.
+        if archive and abs(x)>.80:continue
         portal(far,x,y,w,h,s["dark"],s["bend"],s["support"],s["brace"])
         f=s["dist"]
         far.rect(x-w*.632,y+.008,.012,h*.65,f)
         if k%3==1:
             far.rect(x-w*.607,y+h*.54,.020,.008,s["lamp"])
+    if archive:archive_stacks(far)
     for j in (0,1,2):
         y=.354-j*.068+(0.10 if archive else 0)
         far.seam([(-2.59,y-.111),(-2.13,y-.06),(-1.39,y-.034),(-.652,y),(.12,y+.01),
