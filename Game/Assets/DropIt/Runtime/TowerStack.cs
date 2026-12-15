@@ -6,9 +6,10 @@ namespace DropIt
     // Recipe families describe authored usage, independently of slab material
     // and future transitions. A family without its real core assets cannot run.
     public enum TowerRecipe { OfficeLed, HotelLed, MixedResidential }
-    public enum RoomShell { Executive, ExecutiveKit, Office, Workbench, Dispatch, Meeting, CopyRoom, HotelRoom, HotelTwin, Bistro, Breakfast }
-    public enum FloorRole { Leadership, Meeting, Workplace, Service, Lounge, Guest, Dining, Arrival }
+    public enum RoomShell { Executive, ExecutiveKit, Office, Workbench, Dispatch, Meeting, CopyRoom, HotelRoom, HotelTwin, Bistro, Breakfast, Apartment }
+    public enum FloorRole { Leadership, Meeting, Workplace, Service, Lounge, Guest, Dining, Arrival, Residential }
     public enum FloorMaterial { Plaster, Braced, Terminal }
+    public enum FloorSection { None, Business, Hospitality, Homes, Events, Service, Catch }
     public enum FloorFixture { None, Desk, ExecutiveDesk, Conference, Bistro }
 
     public readonly struct FloorModule
@@ -17,15 +18,20 @@ namespace DropIt
         public readonly FloorRole Role;
         public readonly FloorMaterial Material;
         public readonly FloorFixture Fixture;
+        public readonly FloorSection Section;
+        // zero is the default imported arrangement. Variants are validated by the content pack.
+        public readonly byte Style;
         public readonly double FixtureX, FixtureResistance, Strong, Weak;
         public readonly int SupportLane;
         public double SupportX=>Supported?TowerStack.LaneX(SupportLane):0;
         public readonly int WeakMask;
         public bool Supported=>SupportLane>=0;
         internal FloorModule(RoomShell shell,FloorRole role,FloorMaterial material,FloorFixture fixture,
-            double fixtureX,double fixtureResistance,double strong,double weak,int weakMask,int supportLane)
+            double fixtureX,double fixtureResistance,double strong,double weak,int weakMask,int supportLane,
+            FloorSection section=FloorSection.None,byte style=0)
         {
             Shell=shell;Role=role;Material=material;Fixture=fixture;
+            Section=section;Style=style;
             FixtureX=fixtureX;FixtureResistance=fixtureResistance;Strong=strong;Weak=weak;
             WeakMask=weakMask;SupportLane=supportLane;
         }
@@ -57,6 +63,8 @@ namespace DropIt
         public static double LaneX(int lane)=>(lane-2)*1.20;
         public static ulong ShellBit(RoomShell id)=>1UL<<(int)id;
         public static bool Has(ulong mask,RoomShell id)=>(mask&ShellBit(id))!=0;
+        // Legacy short-recipe catalogue, including the optional HotelTwin.
+        // Mixed24 checks the apartment binding separately and keeps these IDs.
         public const ulong AllShells=(1UL<<11)-1;
         public static bool HasHotel(ulong mask)=>Has(mask,RoomShell.HotelRoom)&&Has(mask,RoomShell.Bistro);
 
@@ -181,6 +189,8 @@ namespace DropIt
         }
 
         internal static TowerStack ComposeForDryRun(uint seed,TowerRecipe recipe,FloorModule[] floors,double certifiedX)
+            => Compose(seed,recipe,floors,certifiedX);
+        internal static TowerStack Compose(uint seed,TowerRecipe recipe,FloorModule[] floors,double certifiedX)
         {
             var tower=new TowerStack(seed,recipe,(FloorModule[])floors.Clone(),certifiedX);
             tower.Validate();
@@ -200,6 +210,11 @@ namespace DropIt
                 hash=Mix(hash,(uint)f.Strong);hash=Mix(hash,(uint)f.Weak);
                 hash=Mix(hash,(uint)((f.FixtureX+3)*100));hash=Mix(hash,(uint)(f.FixtureResistance*2));
                 hash=Mix(hash,f.Supported?(uint)((f.SupportX+3)*100):999u);
+                if(f.Section!=FloorSection.None||f.Style!=0)
+                {
+                    seq=Mix(seq,(uint)f.Section);
+                    hash=Mix(Mix(hash,(uint)f.Section),f.Style);
+                }
             }
             Fingerprint=Mix(hash,(uint)recipe);SequenceKey=Mix(seq,(uint)recipe);
             ulong route=(uint)floors.Length;
@@ -222,7 +237,7 @@ namespace DropIt
             double e=0,from=Fall.Start;
             for(int i=0;i<floors.Length;i++)
             {
-                var f=floors[i];double y=-Fall.Spacing*i;
+                var f=floors[i];double y=Fall.SlabY(i);
                 if(f.TouchesFixture(x))
                 {
                     double surface=y+Fall.Desk;

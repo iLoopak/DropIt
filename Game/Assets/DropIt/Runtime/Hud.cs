@@ -11,13 +11,24 @@ namespace DropIt
         readonly Canvas canvas;
         readonly Font font;
         readonly RectTransform aiming, stopped, title, shake, freeze, retry, aim, boardRoot, newLayout, layoutRoot;
-        readonly bool boardTools;
+        readonly bool boardTools,upperGuide;
         readonly RectTransform towerStrip;
-        readonly Text towerTitle,towerLegend;
-        readonly Text[] towerLabels=new Text[12];
-        readonly RectTransform[] towerBars=new RectTransform[12];
-        readonly Image[,] towerSeams=new Image[12,TowerStack.Lanes];
-        readonly RectTransform[] supports=new RectTransform[12];
+        readonly Text towerTitle,towerLegend,depthResult,flightPlace,flightZone;
+        const int VisibleRows=UpperTower.TrialCount;
+        const int RowStep=21;
+        readonly Text[] towerLabels=new Text[VisibleRows], metres=new Text[VisibleRows];
+        readonly RectTransform[] towerBars=new RectTransform[VisibleRows];
+        readonly Image[] towerDecks=new Image[VisibleRows];
+        readonly Image[,] towerSeams=new Image[VisibleRows,TowerStack.Lanes];
+        readonly RectTransform[] supports=new RectTransform[VisibleRows];
+        readonly int stripHeight;
+        readonly int[] guideStoreys=new int[VisibleRows];
+        int flightStorey=-1;
+        public int GuideStorey(int row)=>guideStoreys[row];
+        public string FlightLabel=>flightPlace.gameObject.activeSelf?flightPlace.text:"";
+        public int GuideRows {get; private set;}
+        public string FloorDepthLabel(int row)=>metres[row].text;
+        public string StopLabel=>depthResult.text;
         readonly RectTransform alignment, pickupDot, pickupPreview, chargePanel;
         readonly Text pickupPreviewTitle,pickupPreviewNote,chargeTitle,chargeNote;
         readonly Image pickupDotPaint,chargePaper;
@@ -38,9 +49,11 @@ namespace DropIt
         readonly Color brassInk=new Color32(43,27,19,255);
         static readonly Vector2 TL=new Vector2(0,1),TR=Vector2.one,BL=Vector2.zero,BR=new Vector2(1,0);
 
-        public Hud(Camera lens,bool showBoardTools,bool developerMass)
+        public Hud(Camera lens,bool showBoardTools,bool developerMass,bool showUpperGuide)
         {
             cam=lens;
+            upperGuide=showUpperGuide;
+            stripHeight=upperGuide?64+VisibleRows*RowStep:238;
             boardTools=showBoardTools;
             DeveloperBadge=developerMass;
             font=Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
@@ -56,6 +69,9 @@ namespace DropIt
             scale.matchWidthOrHeight=.4f;
             var parent=(RectTransform)root.transform;
             title=Panel(parent,TL,40,-34,235,65);
+            var position=Panel(parent,TL,40,-35,235,65);
+            flightPlace=Label(position,"",0,28,235,35,23,paper);
+            flightZone=Label(position,"",0,2,235,28,16,dim);
             var logo=Label(title,"DROP IT!",0,0,234,64,43,paper);
             logo.fontStyle=FontStyle.BoldAndItalic;
             var bar=Panel(title,BL,2,-1,174,4);
@@ -67,6 +83,8 @@ namespace DropIt
             stopped=Panel(parent,BL,40,44,238,140);
             retry=Button(stopped,"Znovu","R",69);
             aim=Button(stopped,"Zamířit","Mezerník",0);
+            depthResult=Label(stopped,"",1,132,260,34,19,paper);
+            depthResult.gameObject.SetActive(upperGuide);
             shake=Panel(parent,TR,-36,-34,235,38);
             freeze=Panel(parent,TR,-36,-72,235,38);
             shakeLabel=Label(shake,"",0,0,235,38,16,paper,TextAnchor.MiddleRight);
@@ -87,14 +105,17 @@ namespace DropIt
             newLayout.gameObject.AddComponent<Image>().color=paper;
             Label(newLayout,"Nové rozložení",14,0,236,48,20,ink);
             Label(layoutRoot,"Jiné spáry a rozmístění pater.",1,0,260,23,15,dim);
-            towerStrip=Panel(parent,TL,40,-153,204,238);
-            towerTitle=Label(towerStrip,"",0,202,204,28,17,paper);
+            towerStrip=Panel(parent,TL,40,-153,upperGuide?248:204,stripHeight);
+            towerTitle=Label(towerStrip,"",0,stripHeight-36,204,28,upperGuide?19:17,paper);
             for(int i=0;i<towerLabels.Length;i++)
             {
-                int y=-46-i*21;
+                int y=-46-i*RowStep;
                 towerBars[i]=Panel(towerStrip,TL,93,y,102,18);
-                Panel(towerBars[i],BL,0,7,102,3).gameObject.AddComponent<Image>().color=dim;
-                towerLabels[i]=Label(towerStrip,"",0,238+y-18,90,18,14,paper);
+                towerDecks[i]=Panel(towerBars[i],BL,0,7,102,3).gameObject.AddComponent<Image>();
+                towerDecks[i].color=dim;
+                towerLabels[i]=Label(towerStrip,"",0,stripHeight+y-18,91,18,upperGuide?15:14,paper);
+                metres[i]=Label(towerStrip,"",199,stripHeight+y-18,49,18,14,dim,TextAnchor.MiddleRight);
+                metres[i].gameObject.SetActive(upperGuide);
                 supports[i]=Panel(towerBars[i],BL,0,5,16,7);
                 supports[i].gameObject.AddComponent<Image>().color=ink;
                 for(int lane=0;lane<TowerStack.Lanes;lane++)
@@ -105,7 +126,8 @@ namespace DropIt
                     towerSeams[i,lane]=mark;
                 }
             }
-            towerLegend=Label(towerStrip,"Žlutá: spára  •  Tmavá: výztuha",0,25,206,18,12,dim);
+            towerLegend=Label(towerStrip,upperGuide?"Žlutá: spára   ·   Tmavá: výztuha":
+                "Žlutá: spára  •  Tmavá: výztuha",0,25,upperGuide?248:206,19,upperGuide?14:12,dim);
             alignment=Panel(towerStrip,TL,144,-43,2,125);
             alignment.gameObject.AddComponent<Image>().color=new Color32(255,112,38,195);
             pickupDot=Panel(towerStrip,TL,144,-84,8,8);
@@ -181,11 +203,27 @@ namespace DropIt
                 if(Over(boardButtons[i],p))return (Action)((int)Action.BoardOff+i);
             return Action.None;
         }
+        public bool GuideFits()
+        {
+            // For a fixed 12-row proof the bottom legend and deepest label
+            // must both be on screen, left of the central cutaway.
+            if(!towerStrip.gameObject.activeSelf||GuideRows<=0)return false;
+            var legend=towerLegend.rectTransform;
+            var row=metres[GuideRows-1].rectTransform;
+            var l=RectTransformUtility.WorldToScreenPoint(cam,legend.TransformPoint(legend.rect.min));
+            var r=RectTransformUtility.WorldToScreenPoint(cam,row.TransformPoint(row.rect.max));
+            var top=RectTransformUtility.WorldToScreenPoint(cam,towerStrip.TransformPoint(towerStrip.rect.max));
+            return l.x>=0&&l.y>=0&&top.y<=Screen.height&&r.x<=Screen.width*.28f&&r.y>l.y;
+        }
         void TowerGuide(Fall sim,bool active)
         {
             var tower=sim.Stack;
             towerStrip.gameObject.SetActive(active&&tower!=null);
             if(tower==null||!active)return;
+            // Keep the 12-row legend readable down to 640×480; avoid growing
+            // the rest of the HUD over the washer when the window is small.
+            float scale=upperGuide?Mathf.Max(1f,Mathf.Min(1.30f,.58f/Mathf.Max(.01f,canvas.scaleFactor))):1f;
+            towerStrip.localScale=Vector3.one*scale;
             var pickup=sim.Pickup;
             pickupDot.gameObject.SetActive(pickup.Enabled);
             if(pickup.Enabled)
@@ -196,27 +234,46 @@ namespace DropIt
             if(!ReferenceEquals(tower,diagrammed))
             {
                 diagrammed=tower;
-                towerTitle.text=tower.Recipe==TowerRecipe.HotelLed?"ŘEZ HOTELEM":"ŘEZ KANCELÁŘEMI";
-                int rows=Mathf.Min(towerBars.Length,tower.FloorCount);
+                bool mixed=UpperTower.IsMixed(tower);
+                towerTitle.text=mixed?"ŘEZ · 24 PATER":upperGuide?"ŘEZ VĚŽÍ":
+                    tower.Recipe==TowerRecipe.HotelLed?"ŘEZ HOTELEM":"ŘEZ KANCELÁŘEMI";
+                int rows=0;
+                for(int at=0;at<tower.FloorCount&&rows<guideStoreys.Length;at++)
+                    if(!mixed||at<2||tower[at].Material!=FloorMaterial.Plaster||
+                        tower[at].Section!=tower[at-1].Section)guideStoreys[rows++]=at;
+                GuideRows=rows;
                 for(int i=0;i<towerBars.Length;i++)
                 {
                     bool show=i<rows;
                     towerLabels[i].gameObject.SetActive(show);
                     towerBars[i].gameObject.SetActive(show);
+                    metres[i].gameObject.SetActive(show&&upperGuide);
                     if(!show)continue;
-                    var f=tower[i];
-                    towerLabels[i].text=i<2?"Volný průraz":f.Role switch
+                    int at=guideStoreys[i];
+                    var f=tower[at];
+                    bool catchFloor=f.Material==FloorMaterial.Terminal;
+                    towerLabels[i].text=at<2?"Volný průraz":mixed&&f.Section!=tower[at-1].Section&&
+                        !catchFloor?ZoneLabel(f.Section):f.Role switch
                     {
                         FloorRole.Workplace=>"Kancelář",FloorRole.Meeting=>"Jednání",FloorRole.Guest=>"Pokoj",
-                        FloorRole.Dining=>"Restaurace",FloorRole.Arrival=>"Přízemí",_=>"Zázemí"
+                        FloorRole.Dining=>"Restaurace",FloorRole.Residential=>"Byt",FloorRole.Arrival=>upperGuide?"Záchyt":"Přízemí",
+                        FloorRole.Leadership=>upperGuide?"Vedení":"Zázemí",
+                        FloorRole.Lounge=>upperGuide?"Salonek":"Zázemí",_=>"Zázemí"
                     };
+                    if(upperGuide)
+                    {
+                        metres[i].text=$"{Fall.DepthAt(Fall.SlabY(at)):0}\u00a0m";
+                        metres[i].color=catchFloor?paper:dim;
+                        towerDecks[i].color=catchFloor?paper:f.Material==FloorMaterial.Braced?
+                            new Color32(125,170,213,255):dim;
+                    }
                     supports[i].gameObject.SetActive(f.Supported);
                     supports[i].anchoredPosition=new Vector2(43+(float)f.SupportX*16,5);
                     for(int lane=0;lane<TowerStack.Lanes;lane++)
                         towerSeams[i,lane].gameObject.SetActive(f.HasWeakLane(lane));
                 }
-                alignment.sizeDelta=new Vector2(2,21*rows-3);
-                towerLegend.rectTransform.anchoredPosition=new Vector2(0,238-54-21*rows);
+                alignment.sizeDelta=new Vector2(2,RowStep*rows-3);
+                towerLegend.rectTransform.anchoredPosition=new Vector2(0,stripHeight-(upperGuide?65:54)-RowStep*rows);
             }
             alignment.anchoredPosition=new Vector2(144+(float)sim.X*16,-43);
         }
@@ -257,6 +314,25 @@ namespace DropIt
             }
         }
 
+        static string ZoneLabel(FloorSection zone)=>zone switch
+        {
+            FloorSection.Business=>"Kanceláře",FloorSection.Hospitality=>"Hotel",
+            FloorSection.Homes=>"Rezidence",FloorSection.Events=>"Restaurace",
+            FloorSection.Service=>"Zázemí",_=>"Záchyt"
+        };
+        void FlightGuide(Fall sim)
+        {
+            bool visible=sim.State==Fall.Phase.Falling&&UpperTower.IsMixed(sim.Stack);
+            flightPlace.gameObject.SetActive(visible);
+            flightZone.gameObject.SetActive(visible);
+            if(!visible){flightStorey=-1;return;}
+            int next=sim.OpenedCount;
+            if(next==flightStorey)return;
+            flightStorey=next;
+            flightPlace.text=$"Patro {next+1} z {sim.Stack.FloorCount}";
+            flightZone.text=ZoneLabel(sim.Stack[next].Section);
+        }
+
         public void Show(Fall sim,bool shakeEnabled)
         {
             var phase=sim.State;
@@ -265,10 +341,16 @@ namespace DropIt
             boardRoot.gameObject.SetActive(preparing&&boardTools);
             layoutRoot.gameObject.SetActive(free&&!boardTools);
             stopped.gameObject.SetActive(phase==Fall.Phase.Stopped);
+            if(upperGuide&&phase==Fall.Phase.Stopped)
+            {
+                bool atCatch=sim.StopFloor==sim.LowestAuthoredFloor&&sim.Depth==sim.MaxDepth;
+                depthResult.text=atCatch?$"Záchyt · {sim.Depth:0.##}\u00a0m":$"Dopad · {sim.Depth:0.##}\u00a0m";
+            }
             shake.gameObject.SetActive(free);
             freeze.gameObject.SetActive(free);
             title.gameObject.SetActive(free);
             TowerGuide(sim,preparing);
+            FlightGuide(sim);
             ChargeGuide(sim);
             if(!free)return;
             shakeLabel.text=shakeEnabled?"F1   Otřesy   zap.":"F1   Otřesy   vyp.";

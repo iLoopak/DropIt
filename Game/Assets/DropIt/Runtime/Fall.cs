@@ -36,6 +36,11 @@ namespace DropIt
 
         public const int LowestFloor=2;
         public const double G=3, Limit=8, Step=1d/120, Start=6, Spacing=6, Desk=1.15;
+        public static double SlabY(int storey)=>-Spacing*storey;
+        public static double DepthAt(double bottom)=>Start-bottom;
+        public static double BottomAt(double depth)=>Start-depth;
+        public double Depth=>DepthAt(Bottom);
+        public double MaxDepth=>DepthAt(SlabY(LowestAuthoredFloor));
         public const float AimLimit=3.0f, Edge=2.25f, Side=2.4f, BodyHalfHeight=1.05f;
         public const double BoardPlane=-3.42, BoardKick=1.57, BoardTravel=3.60;
         public const double BoardReach=.80, OuterSeamHalf=.34, OuterSeamResistance=8.30;
@@ -49,7 +54,7 @@ namespace DropIt
         public TowerLayout Layout { get; private set; }
         public TowerStack Stack { get; private set; }
         public int LowestAuthoredFloor=>Stack?.LowestAuthoredFloor??LowestFloor;
-        public double NextSurface=>State==Phase.Stopped?Bottom:-Spacing*stackFloor+(stackFixture?Desk:0);
+        public double NextSurface=>State==Phase.Stopped?Bottom:SlabY(stackFloor)+(stackFixture?Desk:0);
         public bool DeveloperMass { get; private set; }
         public MassPickup Pickup { get; private set; }
         public ChargePhase Charge { get; private set; }
@@ -211,7 +216,7 @@ namespace DropIt
                 bool fixture=stackFixture;
                 var module=Stack[bay];
                 double before=Bottom;
-                bool reached=AdvanceTo(-Spacing*bay+(fixture?Desk:0),ref t);
+                bool reached=AdvanceTo(SlabY(bay)+(fixture?Desk:0),ref t);
                 // Observe the actual swept segment. No extra physics step, no
                 // rounding change, and no contact inserted for passing the pickup.
                 if(Charge==ChargePhase.Ahead&&OpenedCount>=MassPickup.WarmupSlabs&&

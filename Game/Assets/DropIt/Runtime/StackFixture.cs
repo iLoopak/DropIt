@@ -7,16 +7,18 @@ namespace DropIt
     // height as its mesh. The visual movement never redirects the simulation.
     internal sealed class StackFixture
     {
-        readonly FloorModule module;
-        readonly int storey;
+        FloorModule module;
+        int storey;
         readonly Table desk;
         readonly Part top, basePart;
         readonly Transform frame;
+        readonly Renderer topMesh,baseMesh;
         double hitTime=-1;
         float direction;
         public bool Clean=>hitTime<0&&(desk==null||desk.Clean);
         public float X=>desk!=null?desk.X:frame.localPosition.x;
-        public float SurfaceY=>-storey*(float)Fall.Spacing+(float)Fall.Desk;
+        public float SurfaceY=>(float)Fall.SlabY(storey)+(float)Fall.Desk;
+        public Transform Anchor=>desk!=null?desk.Anchor:frame;
         public StackFixture(DropGame art,Transform parent,int storey,FloorModule module)
         {
             this.storey=storey;this.module=module;
@@ -30,6 +32,14 @@ namespace DropIt
             frame=Object.Instantiate(template,parent,false).transform;
             top=new Part(frame,"Fixture_Top");
             basePart=new Part(frame,"Fixture_Base");
+            topMesh=top.t.GetComponent<Renderer>();baseMesh=basePart.t.GetComponent<Renderer>();
+        }
+        public void Bind(int storey,FloorModule module)
+        {
+            if(module.Fixture!=this.module.Fixture)
+                throw new System.InvalidOperationException("Pool fixture type mismatch.");
+            this.storey=storey;this.module=module;
+            Reset();
         }
         public void Reset()
         {
@@ -52,9 +62,9 @@ namespace DropIt
                 desk.Fold(hit.Time,ImpactChoreography.Make(attempt,inTable));
             }
         }
-        public void Draw(double now,float bottom,bool coming)
+        public void Draw(double now,float bottom,bool coming,RubbleCourse.Surfaces rubble)
         {
-            if(desk!=null){desk.Update(now,bottom+storey*(float)Fall.Spacing,coming);return;}
+            if(desk!=null){desk.Update(now,bottom+storey*(float)Fall.Spacing,coming,rubble,storey);return;}
             if(hitTime<0)return;
             float t=(float)(now-hitTime);
             float open=Mathf.SmoothStep(0,1,t/.21f);
@@ -65,14 +75,15 @@ namespace DropIt
                 new Vector3(-35*open,18*direction*open,-71*direction*open));
             basePart.Pose(new Vector3(direction*.42f*open,-.33f*open,.89f*settle),
                 new Vector3(-21*open,13*direction*open,23*direction*open));
-            ClearFloor(top);
-            ClearFloor(basePart);
+            ClearFloor(top,topMesh);
+            ClearFloor(basePart,baseMesh);
+            RubbleView.Settle(top,topMesh,rubble,storey,now,t);
+            RubbleView.Settle(basePart,baseMesh,rubble,storey,now,t);
         }
-        void ClearFloor(Part piece)
+        void ClearFloor(Part piece,Renderer r)
         {
-            var r=piece.t.GetComponent<Renderer>();
             if(!r)return;
-            float lift=-storey*(float)Fall.Spacing+.008f-r.bounds.min.y;
+            float lift=(float)Fall.SlabY(storey)+.008f-r.bounds.min.y;
             if(lift>0)piece.t.position+=Vector3.up*lift;
         }
     }

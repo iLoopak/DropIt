@@ -1,0 +1,134 @@
+{
+  "blender": "4.5.17 LTS",
+  "contracts": "metres, Y-up, -Z camera, separate named pivots",
+  "Apartment": {
+    "meshes": {
+      "Apartment_Back": {
+        "orderedSlots": [
+          "HomePeach",
+          "HomeMint",
+          "HomeSpruce",
+          "HomeCream",
+          "HomeBirch",
+          "HomeOak"
+        ],
+        "triangles": 3784,
+        "closedOrientedComponents": 46,
+        "meshDigest": "d0f7b6bb301dd7b8d4298a513ecfd88b27be873cc34d104e749ac43eef3c5e41"
+      },
+      "Apartment_Bookcase": {
+        "orderedSlots": [
+          "HomeOak",
+          "HomeWalnut",
+          "HomeBirch",
+          "HomeCream",
+          "HomeLake",
+          "HomeHoney",
+          "HomeClay",
+          "HomeBerry",
+          "HomeSage",
+          "HomeSpruce"
+        ],
+        "triangles": 5064,
+        "closedOrientedComponents": 64,
+        "meshDigest": "e64fc6d985cd1651160277725d7b666d14212c5917a0504a54bfb87aa381a098"
+      },
+      "Apartment_Gallery": {
+        "orderedSlots": [
+          "HomeWalnut",
+          "HomeCream",
+          "HomeMint",
+          "HomeHoney",
+          "HomeHill",
+          "HomeSpruce",
+          "HomeBerry",
+          "HomePeach",
+          "HomeClay"
+        ],
+        "triangles": 1180,
+        "closedOrientedComponents": 19,
+        "meshDigest": "4909d7b379b869f3e6fd487fa90a3ee95f8d662e9129a9555813578d3e11f00c"
+      },
+      "Apartment_Lamp": {
+        "orderedSlots": [
+          "HomeWalnut",
+          "HomeBirch",
+          "HomeOak",
+          "HomeCream"
+        ],
+        "triangles": 1776,
+        "closedOrientedComponents": 30,
+        "meshDigest": "cb8004546c6c8ab7f7aa86d8fbe78ebff6fa3bf670f60c95e293b4a065810c8a"
+      },
+      "Apartment_Settee": {
+        "orderedSlots": [
+          "HomeWalnut",
+          "HomeOak",
+          "HomeSpruce",
+          "HomeLake",
+          "HomeClay",
+          "HomeCream",
+          "HomeHoney",
+          "HomeBerry",
+          "HomeInk"
+        ],
+        "triangles": 8122,
+        "closedOrientedComponents": 45,
+        "meshDigest": "a2dd99f8170e3337630dc708f712baaa248a6a33892bfb9b4a8d7687e88ea0c9"
+      },
+      "Apartment_Tea": {
+        "orderedSlots": [
+          "HomeWalnut",
+          "HomeOak",
+          "HomeBirch",
+          "HomeLake",
+          "HomeCream",
+          "HomeBerry",
+          "HomeClay"
+        ],
+        "triangles": 1340,
+        "closedOrientedComponents": 11,
+        "meshDigest": "7d13e1da861ef041fec67b94ed319515e8455b0c3ae58ee0ab9e7859230b42d9"
+      },
+      "Apartment_Window": {
+        "orderedSlots": [
+          "HomeSky",
+          "HomeCream",
+          "HomeHill",
+          "HomeClay",
+          "HomeMint",
+          "HomeBirch",
+          "HomeWalnut",
+          "HomeOak",
+          "HomeSage",
+          "HomeHoney"
+        ],
+        "triangles": 4120,
+        "closedOrientedComponents": 49,
+        "meshDigest": "a7096f087e13d7153660cc5b421895dd0c2d37dc0321ceb4cc09d23ef863eedd"
+      }
+    },
+    "sha256": "0a9f3dd096a990a7ac9a98d9a29baecc33be2e6da993331289f1aea114e7112c",
+    "stableFreshReexport": true,
+    "layouts": {
+      "reader": {
+        "movableParts": 6,
+        "minDepth": 1.258165,
+        "disjointPairs": 15,
+        "grounded": 4
+      },
+      "lookout": {
+        "movableParts": 6,
+        "minDepth": 1.258165,
+        "disjointPairs": 15,
+        "grounded": 4
+      },
+      "quiet": {
+        "movableParts": 6,
+        "minDepth": 1.258165,
+        "disjointPairs": 15,
+        "grounded": 4
+      }
+    }
+  }
+}

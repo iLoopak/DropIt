@@ -1,0 +1,273 @@
+using System;
+using UnityEngine;
+using Object=UnityEngine.Object;
+
+namespace DropIt
+{
+    internal sealed class StreamedCutaway
+    {
+        sealed class Frame
+        {
+            public readonly Bay Bay;
+            public UpperWindow.Binding Binding;
+            public StreamedRoom Room;
+            public StackFixture Fixture;
+            public Frame(Bay bay){Bay=bay;}
+        }
+
+        readonly DropGame art;
+        readonly Transform reserve;
+        readonly UpperWindow window=new UpperWindow(true);
+        readonly Frame[] frames=new Frame[UpperWindow.Slots];
+        readonly StreamedRoom[,] rooms=new StreamedRoom[UpperPoolDemand.Kinds,UpperWindow.Slots];
+        readonly StackFixture[,] fixtures=new StackFixture[UpperPoolDemand.Fixtures,UpperWindow.Slots];
+        readonly int[] warmShells=new int[UpperPoolDemand.Kinds], warmFixtures=new int[UpperPoolDemand.Fixtures];
+        readonly int[] neededShells=new int[UpperPoolDemand.Kinds], neededFixtures=new int[UpperPoolDemand.Fixtures];
+        public int NumShells {get; private set;}
+        public int NumFixtures {get; private set;}
+        public int Bindings {get; private set;}
+        public int Active
+        {
+            get
+            {
+                int count=0;
+                foreach(var frame in frames)
+                    if(frame.Room!=null&&frame.Room.Anchor.gameObject.activeInHierarchy&&
+                        frame.Bay.Anchor.gameObject.activeInHierarchy)count++;
+                return count;
+            }
+        }
+        public int First=>window.First;
+        public int Last=>window.Last;
+        public StreamedCutaway(DropGame art,Transform parent)
+        {
+            this.art=art;
+            reserve=new GameObject("Hidden shell and fixture stock").transform;
+            reserve.SetParent(parent,false);reserve.gameObject.SetActive(false);
+            for(int i=0;i<frames.Length;i++)frames[i]=new Frame(new Bay(art,i,parent));
+        }
+        public void Begin(Fall simulation)
+        {
+            foreach(var frame in frames)Unbind(frame);
+            if(!ReferenceEquals(window.Plan,simulation.Stack))Warm(simulation.Stack);
+            window.Begin(simulation.Stack);
+            Bindings=0;
+            Sync(simulation);
+        }
+        void Warm(TowerStack tower)
+        {
+            UpperPoolDemand.Read(tower,neededShells,neededFixtures);
+            for(int i=0;i<warmShells.Length;i++)neededShells[i]=Math.Max(neededShells[i],warmShells[i]);
+            for(int i=0;i<warmFixtures.Length;i++)neededFixtures[i]=Math.Max(neededFixtures[i],warmFixtures[i]);
+            UpperPoolDemand.Validate(neededShells,neededFixtures);
+            for(int i=0;i<neededShells.Length;i++)
+                while(warmShells[i]<neededShells[i])
+                {
+                    rooms[i,warmShells[i]++]=new StreamedRoom(art,(RoomShell)i,reserve);
+                    NumShells++;
+                }
+            for(int i=1;i<neededFixtures.Length;i++)
+                while(warmFixtures[i]<neededFixtures[i])
+                {
+                    fixtures[i,warmFixtures[i]++]=new StackFixture(art,reserve,0,
+                        new FloorModule(default,default,default,(FloorFixture)i,0,0,0,0,0,-1));
+                    NumFixtures++;
+                }
+        }
+        void Unbind(Frame frame)
+        {
+            if(frame.Room==null)return;
+            frame.Bay.Anchor.gameObject.SetActive(false);
+            frame.Room.Park(reserve);
+            if(frame.Fixture!=null)frame.Fixture.Anchor.SetParent(reserve,false);
+            frame.Binding=default;frame.Room=null;frame.Fixture=null;
+        }
+        public void Sync(Fall simulation)
+        {
+            int cursor=window.Cursor;
+            window.Sync(simulation);
+            if(cursor==window.Cursor&&frames[window.First%frames.Length].Room!=null)return;
+            // Release every retired shell/fixture before claiming any incoming
+            // ones. This is what makes a per-type peak *simultaneous* bound valid.
+            for(int slot=0;slot<frames.Length;slot++)
+                if(!window.Current(frames[slot].Binding))Unbind(frames[slot]);
+            for(int slot=0;slot<frames.Length;slot++)
+            {
+                var frame=frames[slot];
+                if(frame.Room!=null||!window.TryRead(slot,out var row))continue;
+                var floor=window.Plan[row.Storey];
+                frame.Binding=row;
+                frame.Bay.Bind(row.Storey,floor);
+                int shell=(int)floor.Shell;
+                for(int i=0;i<warmShells[shell];i++)
+                {
+                    var candidate=rooms[shell,i];
+                    if(candidate.Anchor.parent!=reserve)continue;
+                    frame.Room=candidate;
+                    candidate.Bind(frame.Bay.Anchor,floor,window.Plan.Dressing(row.Storey));
+                    break;
+                }
+                if(frame.Room==null)throw new InvalidOperationException("No pooled shell for visible storey.");
+                int kind=(int)floor.Fixture;
+                if(kind!=0)
+                {
+                    for(int i=0;i<warmFixtures[kind];i++)
+                    {
+                        var candidate=fixtures[kind,i];
+                        if(candidate.Anchor.parent!=reserve)continue;
+                        frame.Fixture=candidate;
+                        candidate.Anchor.SetParent(frame.Bay.Anchor,false);
+                        candidate.Bind(row.Storey,floor);
+                        break;
+                    }
+                    if(frame.Fixture==null)throw new InvalidOperationException("No pooled fixture for visible storey.");
+                }
+                Bindings++;
+            }
+        }
+        public void Strike(Fall.Impact hit,uint take)
+        {
+            var frame=At(hit.Storey);
+            if(hit.IsFixture)frame.Fixture.Strike(hit,take);
+            else
+            {
+                var motion=ImpactChoreography.Make(take,hit);
+                frame.Bay.Strike(hit,motion);
+                frame.Room.Strike(hit,motion);
+            }
+        }
+        public void Draw(double now,float bottom,double x,RubbleCourse.Surfaces rubble)
+        {
+            for(int storey=First;storey<=Last;storey++)
+            {
+                var frame=At(storey);
+                frame.Fixture?.Draw(now,bottom,window.Plan[storey].TouchesFixture(x),rubble);
+                frame.Bay.Update(now,rubble);
+                frame.Room.Update(now);
+            }
+        }
+        Frame At(int floor)
+        {
+            int slot=window.SlotFor(floor);
+            if(slot<0||!window.Current(frames[slot].Binding))
+                throw new ArgumentOutOfRangeException(nameof(floor),"Requested storey is not in the live cutaway.");
+            return frames[slot];
+        }
+        public Bay BayAt(int floor)=>At(floor).Bay;
+        public StackFixture FixtureAt(int floor)=>At(floor).Fixture;
+        public int StyleAt(int floor)=>At(floor).Room.ActiveStyle;
+        public bool Clean
+        {
+            get
+            {
+                foreach(var frame in frames)
+                    if(frame.Room!=null&&(!frame.Bay.Clean||!frame.Room.Clean||
+                        frame.Fixture!=null&&!frame.Fixture.Clean))return false;
+                return true;
+            }
+        }
+        public void RubbleSnapshot(ref int total,ref int visible,ref int followed,ref ulong pose,ref float error)
+        {
+            for(int floor=First;floor<=Last;floor++)
+                At(floor).Bay.RubbleSnapshot(ref total,ref visible,ref followed,ref pose,ref error);
+        }
+    }
+
+    // Four approved alternate X coordinates from the executive art kit.
+    // Unity Editor validates the same table used by the recycled room.
+    public static class HotelGuestSockets
+    {
+        public const int Count=4;
+        static readonly string[] Names={"Hotel_Bed","Hotel_Console","Hotel_Luggage","Hotel_Lamp"};
+        static readonly float[] OtherX={-2.59f,3.72f,2.03f,-4.38f};
+        public static string PartName(int index)=>Names[index];
+        public static float Alternate(int index)=>OtherX[index];
+    }
+
+    // One instance per hot demand, never a cloned layout. Move only known
+    // sockets; the shell has no influence on the swept fall.
+    internal sealed class StreamedRoom
+    {
+        public readonly Transform Anchor;
+        readonly Part chair,plant,cabinet;
+        readonly Vector3 chairHome,plantHome;
+        readonly SoftFootprint seatShadow, plantShadow, cabinetShadow;
+        readonly ApartmentDressing apartment;
+        readonly Part[] guest;
+
+        Vector3 seated,potted;
+        ImpactChoreography.Pattern motion;
+        double hitTime=-1;
+        float shove;
+        public bool Clean=>hitTime<0;
+        public int ActiveStyle {get; private set;}
+        public StreamedRoom(DropGame art,RoomShell shell,Transform reserve)
+        {
+            var prefab=art.Room(shell);
+            if(!prefab)throw new InvalidOperationException("Missing streamed room "+shell);
+            Anchor=Object.Instantiate(prefab,reserve,false).transform;
+            chair=new Part(Anchor,"Office_Chair",false);
+            plant=new Part(Anchor,"Office_Plant",false);
+            cabinet=new Part(Anchor,"Office_Cabinet",false);
+            if(shell==RoomShell.Office)
+            {
+                chairHome=new Vector3(3,0,2.01f-chair.p.z);
+                plantHome=new Vector3(0,0,1.82f);
+                cabinet.Pose(new Vector3(0,0,.98f),Vector3.zero);
+            }
+            if(chair.t)seatShadow=new SoftFootprint(Anchor);
+            if(plant.t)plantShadow=new SoftFootprint(Anchor);
+            if(cabinet.t)cabinetShadow=new SoftFootprint(Anchor);
+            if(shell==RoomShell.Apartment)apartment=new ApartmentDressing(Anchor);
+            if(shell==RoomShell.HotelRoom)
+            {
+                guest=new Part[HotelGuestSockets.Count];
+                for(int i=0;i<guest.Length;i++)guest[i]=new Part(Anchor,HotelGuestSockets.PartName(i));
+            }
+        }
+        public void Park(Transform reserve)=>Anchor.SetParent(reserve,false);
+        public void Bind(Transform target,FloorModule floor,FloorDressing dress)
+        {
+            Anchor.SetParent(target,false);
+            Anchor.localPosition=Vector3.zero;
+            if(apartment!=null)
+            {
+                apartment.Apply(floor.Style);
+                ActiveStyle=apartment.ActiveLayout;
+            }
+            else if(guest!=null)
+            {
+                // Both A/B placements match the authored room's checked recipe.
+                for(int i=0;i<guest.Length;i++)
+                    guest[i].Pose(floor.Style==0?Vector3.zero:Vector3.right*(HotelGuestSockets.Alternate(i)-guest[i].p.x),Vector3.zero);
+                ActiveStyle=floor.Style;
+            }
+            else ActiveStyle=0;
+            chair.Pose(Vector3.zero,Vector3.zero);
+            plant.Pose(Vector3.zero,Vector3.zero);
+            seated=chairHome+Vector3.right*Bay.SafeNudge(chair,chairHome,(float)dress.OffsetA);
+            potted=plantHome+Vector3.right*Bay.SafeNudge(plant,plantHome,(float)dress.OffsetB);
+            chair.Pose(seated,Vector3.zero);plant.Pose(potted,Vector3.zero);
+            if(chair.t)seatShadow.Contact(chair.t.position,1.35f,1.35f);
+            if(plant.t)plantShadow.Contact(plant.t.position,1.35f,1.35f);
+            if(cabinet.t)cabinetShadow.Contact(cabinet.t.position,1.88f,1.70f);
+            hitTime=-1;shove=0;motion=default;
+        }
+        public void Strike(Fall.Impact hit,ImpactChoreography.Pattern pattern)
+        {
+            if(!chair.t)return;
+            hitTime=hit.Time;motion=pattern;
+            float dx=chair.p.x+seated.x-(float)hit.X;
+            shove=Mathf.Sign(dx)*Mathf.Max(0,1.88f-Mathf.Abs(dx));
+        }
+        public void Update(double now)
+        {
+            if(hitTime<0)return;
+            float t=(float)(now-hitTime);
+            var seat=motion.Furnishing(shove,t);
+            chair.Pose(seated+Vector3.right*(seat.X*.18f),new Vector3(0,seat.Yaw*.26f,0));
+            seatShadow.Contact(chair.t.position,1.35f,1.35f);
+            plant.Pose(potted,new Vector3(0,0,1.8f*motion.Leaves(t)));
+        }
+    }
+}

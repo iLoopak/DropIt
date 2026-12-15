@@ -9,7 +9,7 @@ namespace DropIt
 {
     // Explicit, offline test mode in the actual player. Same scene, prefabs, input
     // action handlers and fall solver as play. The human blind trial stays separate.
-    internal static class PlayerProof
+    internal static partial class PlayerProof
     {
         public static bool Capturing {get; private set;}
         static string directory;
@@ -43,8 +43,11 @@ namespace DropIt
             Directory.CreateDirectory(directory);
             for(int i=0;i<5;i++)yield return null;
             Debug.Log($"DROPIT PLAYER {Application.unityVersion} GPU={SystemInfo.graphicsDeviceName} {Screen.width}x{Screen.height}");
-            var work=game.PickupProof?VerifyCharge(game):game.BoardFixture?VerifyLegacy(game):
-                game.ShortFixture?(game.DeveloperMass?VerifyDeveloper(game):VerifyLayouts(game)):VerifyStack(game);
+            var work=game.EconomyProof?VerifyEconomy(game):game.BoardFixture?VerifyLegacy(game):
+                game.ShortFixture?(game.DeveloperMass?VerifyDeveloper(game):VerifyLayouts(game)):
+                game.MixedProof?VerifyMixed(game):
+                game.UsesUpper?(game.CompactProof?VerifyCompact(game):VerifyUpper(game)):
+                game.PickupProof?VerifyCharge(game):VerifyStack(game);
             while(work.MoveNext())yield return work.Current;
         }
         static IEnumerator VerifyLegacy(DropGame game)
@@ -818,9 +821,8 @@ namespace DropIt
                 "terminal used or broke from the charge");
             Debug.Log($"DROPIT PROOF PASS mode=mass-charge paired={paired} misses={missRuns} keyboard={keyboard} click={click} surfaceControls={controls} terminal=protected");
         }
-        static void Capture(DropGame game,string name)
+        static void Capture(DropGame game,string name,int w=1440,int h=900)
         {
-            const int w=1440,h=900;
             var camera=game.lens;
             var prior=camera.targetTexture;
             var active=RenderTexture.active;

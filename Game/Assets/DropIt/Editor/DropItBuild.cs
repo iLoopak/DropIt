@@ -21,6 +21,7 @@ public static class DropItBuild
     const string ArtExec=Root+"Art/Wave07Executive/";
     const string ArtOffice=Root+"Art/Wave07Office/";
     const string ArtBistro=Root+"Art/Wave07Bistro/";
+    const string ArtApartment=Root+"Art/Wave07Apartment/";
     const string Out=Root+"Generated/";
     const string ScenePath=Root+"Scenes/Wave0.unity";
     [Serializable] sealed class Swatch { public string name="",hex=""; public float smoothness=0,metallic=0; }
@@ -204,6 +205,54 @@ public static class DropItBuild
                 Check(!first&&box.min.x>=-6.03f&&box.max.x<=6.03f&&box.min.y>=-.025f&&box.max.y<=5.4f&&
                     box.min.z>=-1.42f&&box.max.z<=2.90f,"shell outside bay envelope: "+src.name);
             }
+            if(src.name=="HotelRoom"||src.name=="HotelRoom Rig")
+            {
+                var layoutB=new Bounds[HotelGuestSockets.Count];
+                for(int i=0;i<layoutB.Length;i++)
+                {
+                    string name=HotelGuestSockets.PartName(i);
+                    var box=B(name);
+                    box.center+=Vector3.right*(HotelGuestSockets.Alternate(i)-Part(name).position.x);
+                    Check(box.min.x>=-5.62f&&box.max.x<=5.62f&&box.min.y>=-.008f&&box.max.y<=5.07f&&
+                        box.min.z>=1.17f&&box.max.z<=2.85f,name+" leaves its safe rear sockets in hotel B");
+                    for(int j=0;j<i;j++)
+                        Check(!box.Intersects(layoutB[j]),name+" collides with "+HotelGuestSockets.PartName(j)+" in hotel B");
+                    layoutB[i]=box;
+                }
+                Debug.Log("DROPIT HOTEL INVENTORY alternate rear sockets verified");
+            }
+            if(src.name=="Apartment"||src.name=="Apartment Rig")
+            {
+                Check(!obj.GetComponentsInChildren<Collider>(true).Any(),"apartment décor cannot enter the physical sweep");
+                Check(obj.GetComponentsInChildren<MeshRenderer>(true).Length==ApartmentSockets.PartCount+1,
+                    "apartment needs one shell and six individually movable named meshes");
+                var shell=B(ApartmentSockets.Back);
+                Near(shell.min,new Vector3(-6,0,-1.35f),.015f,"apartment front posts drifted");
+                Near(shell.max,new Vector3(6,5.35f,2.85f),.015f,"apartment rear wall drifted");
+                for(int layout=0;layout<ApartmentSockets.LayoutCount;layout++)
+                {
+                    var boxes=new Bounds[ApartmentSockets.PartCount];
+                    for(int i=0;i<boxes.Length;i++)
+                    {
+                        string name=ApartmentSockets.PartName(i);
+                        var (x,y,z)=ApartmentSockets.Position(layout,i);
+                        var home=new Vector3(x,y,z);
+                        var b=B(name);
+                        var origin=Part(name).position;
+                        if(layout==0)Near(origin,home,.012f,name+" default pivot");
+                        // The room root has identity TRS here. Translate the
+                        // actual imported bounds, not a fictional collision box.
+                        b.center+=home-origin;
+                        Check(b.min.x>=-5.62f&&b.max.x<=5.62f&&b.min.y>=-.008f&&b.max.y<=5.07f&&
+                            b.min.z>=1.17f&&b.max.z<=2.745f,name+" left its cosmetic room zone for layout "+layout);
+                        if(i<4)Check(Mathf.Abs(b.min.y)<.008f,name+" feet no longer meet the floor");
+                        for(int j=0;j<i;j++)
+                            Check(!b.Intersects(boxes[j]),name+" overlaps "+ApartmentSockets.PartName(j)+" in layout "+layout);
+                        boxes[i]=b;
+                    }
+                }
+                Debug.Log($"DROPIT APARTMENT INVENTORY {ApartmentSockets.LayoutCount} layouts; 7 pivots; static meshes, no colliders");
+            }
             if(src.name.StartsWith("Desk")||src.name.StartsWith("BoardDesk"))
             {
                 foreach(string side in new[]{"Left","Right"})
@@ -241,7 +290,7 @@ public static class DropItBuild
     static void StackRooms(DropGame game)
     {
         var palette=PaletteFromArt();
-        foreach(var folder in new[]{Art06,ArtExec,ArtOffice,ArtBistro})
+        foreach(var folder in new[]{Art06,ArtExec,ArtOffice,ArtBistro,ArtApartment})
         {
             if(!File.Exists(folder+"palette.json"))continue;
             foreach(var pair in PaletteFromArt(folder))palette[pair.Key]=pair.Value;
@@ -253,6 +302,7 @@ public static class DropItBuild
             (RoomShell.Meeting,ArtOffice,"Meeting"),(RoomShell.CopyRoom,ArtOffice,"CopyRoom"),
             (RoomShell.HotelRoom,ArtExec,"HotelRoom"),(RoomShell.HotelTwin,ArtExec,"HotelTwin"),
             (RoomShell.Bistro,ArtBistro,"Bistro"),(RoomShell.Breakfast,ArtBistro,"Breakfast"),
+            (RoomShell.Apartment,ArtApartment,"Apartment"),
         };
         var rooms=new GameObject[Enum.GetValues(typeof(RoomShell)).Length];
         foreach(var e in entries)

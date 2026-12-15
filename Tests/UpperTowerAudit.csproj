@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <TargetFramework>net8.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <DropItRuntimeDir Condition="'$(DropItRuntimeDir)' == ''">../Game/Assets/DropIt/Runtime</DropItRuntimeDir>
+    <DefineConstants Condition="Exists('$(DropItRuntimeDir)/MassPickup.cs')">$(DefineConstants);WAVE08_PICKUP</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="UpperTowerAudit.cs"/>
+    <Compile Include="../Game/Assets/DropIt/Runtime/UpperTower.cs"/>
+    <Compile Include="$(DropItRuntimeDir)/ApartmentSockets.cs"/>
+    <Compile Include="$(DropItRuntimeDir)/TowerLayout.cs"/>
+    <Compile Include="$(DropItRuntimeDir)/TowerStack.cs"/>
+    <Compile Include="$(DropItRuntimeDir)/Fall.cs"/>
+    <Compile Include="$(DropItRuntimeDir)/DepthRecord.cs"/>
+    <Compile Include="$(DropItRuntimeDir)/MassPickup.cs" Condition="Exists('$(DropItRuntimeDir)/MassPickup.cs')"/>
+  </ItemGroup>
+</Project>
