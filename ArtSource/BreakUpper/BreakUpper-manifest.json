@@ -1,0 +1,390 @@
+{
+  "baseline": "254390a",
+  "unit": "m",
+  "axisConvention": "game XYZ; Blender XZY; stock +180Y prefab wrapper",
+  "stage": "source only, not loaded by game",
+  "activate": "hide intact and show existing preallocated pieces only after a real contact",
+  "optionalReviewNativeStillRequired": true,
+  "noGameplayChanges": true,
+  "breakables": [
+    {
+      "file": "BB_Bistro.fbx",
+      "compatibleRoomTypes": [
+        "Bistro",
+        "Breakfast"
+      ],
+      "localPose": {
+        "pivot": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "yaw": 0
+      },
+      "intact": {
+        "mesh": "BB_Bistro_Intact",
+        "role": "ambient break candidate",
+        "bounds": [
+          [
+            -0.54,
+            -0.0,
+            -0.339
+          ],
+          [
+            0.54,
+            1.15,
+            0.399
+          ]
+        ],
+        "triangleCount": 4240,
+        "existingPaintIds": [
+          "BistroWood",
+          "BistroLagoon",
+          "BistroBrass",
+          "BistroOak",
+          "BistroBerry",
+          "BistroJam",
+          "BistroTin",
+          "BistroMilk",
+          "BistroBlue",
+          "BistroOat"
+        ],
+        "approxSpinCentre": [
+          0.0,
+          0.575,
+          0.03
+        ]
+      },
+      "pieces": [
+        {
+          "mesh": "BB_Bistro_Piece01",
+          "role": "stand",
+          "bounds": [
+            [
+              -0.54,
+              -0.0,
+              -0.339
+            ],
+            [
+              0.54,
+              0.60202,
+              0.399
+            ]
+          ],
+          "triangleCount": 1372,
+          "existingPaintIds": [
+            "BistroWood",
+            "BistroLagoon",
+            "BistroBrass",
+            "BistroOak",
+            "BistroBerry"
+          ],
+          "approxSpinCentre": [
+            0.0,
+            0.30101,
+            0.03
+          ]
+        },
+        {
+          "mesh": "BB_Bistro_Piece02",
+          "role": "liftout rack",
+          "bounds": [
+            [
+              -0.476,
+              0.6025,
+              -0.2715
+            ],
+            [
+              0.476,
+              0.808,
+              0.299
+            ]
+          ],
+          "triangleCount": 624,
+          "existingPaintIds": [
+            "BistroBerry",
+            "BistroJam",
+            "BistroTin"
+          ],
+          "approxSpinCentre": [
+            0.0,
+            0.70525,
+            0.01375
+          ]
+        },
+        {
+          "mesh": "BB_Bistro_Piece03",
+          "role": "porcelain plates",
+          "bounds": [
+            [
+              -0.417,
+              0.664,
+              -0.168
+            ],
+            [
+              0.081,
+              1.15,
+              0.197
+            ]
+          ],
+          "triangleCount": 1236,
+          "existingPaintIds": [
+            "BistroLagoon",
+            "BistroMilk",
+            "BistroBlue",
+            "BistroOat"
+          ],
+          "approxSpinCentre": [
+            -0.168,
+            0.907,
+            0.0145
+          ]
+        },
+        {
+          "mesh": "BB_Bistro_Piece04",
+          "role": "cups",
+          "bounds": [
+            [
+              0.102,
+              0.664,
+              -0.24689
+            ],
+            [
+              0.44747,
+              0.869,
+              0.25989
+            ]
+          ],
+          "triangleCount": 1008,
+          "existingPaintIds": [
+            "BistroLagoon",
+            "BistroBrass",
+            "BistroMilk",
+            "BistroOat"
+          ],
+          "approxSpinCentre": [
+            0.274735,
+            0.7665,
+            0.0065
+          ]
+        }
+      ],
+      "measuredTop6cmEnvelope": [
+        [
+          -0.317105,
+          1.09,
+          -0.142529
+        ],
+        [
+          -0.006895,
+          1.15,
+          0.197
+        ]
+      ],
+      "approvedRestCandidateX": [
+        -3.64,
+        -2.7,
+        -2.4,
+        -1.8,
+        0,
+        1.8,
+        2.4,
+        2.7,
+        3.64
+      ],
+      "sourceFbxSha256": "1be99e6131fc2fa2152dada2c4a766dfe7b3aee3f81d66f647844241b63290d4"
+    },
+    {
+      "file": "BB_Apartment.fbx",
+      "compatibleRoomTypes": [
+        "Apartment"
+      ],
+      "localPose": {
+        "pivot": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "yaw": 0
+      },
+      "intact": {
+        "mesh": "BB_Apartment_Intact",
+        "role": "ambient break candidate",
+        "bounds": [
+          [
+            -0.53883,
+            -0.0,
+            -0.349
+          ],
+          [
+            0.53867,
+            1.15,
+            0.383
+          ]
+        ],
+        "triangleCount": 3604,
+        "existingPaintIds": [
+          "HomeBirch",
+          "HomeOak",
+          "HomeWalnut",
+          "HomeSage",
+          "HomeMint",
+          "HomeLake",
+          "HomeCream"
+        ],
+        "approxSpinCentre": [
+          -8e-05,
+          0.575,
+          0.017
+        ]
+      },
+      "pieces": [
+        {
+          "mesh": "BB_Apartment_Piece01",
+          "role": "left wicker",
+          "bounds": [
+            [
+              -0.51184,
+              -0.0,
+              -0.29198
+            ],
+            [
+              -0.00439,
+              0.93781,
+              0.34798
+            ]
+          ],
+          "triangleCount": 1170,
+          "existingPaintIds": [
+            "HomeBirch",
+            "HomeOak",
+            "HomeWalnut",
+            "HomeSage",
+            "HomeMint"
+          ],
+          "approxSpinCentre": [
+            -0.258115,
+            0.468905,
+            0.028
+          ]
+        },
+        {
+          "mesh": "BB_Apartment_Piece02",
+          "role": "right wicker",
+          "bounds": [
+            [
+              0.00439,
+              -0.0,
+              -0.29198
+            ],
+            [
+              0.50849,
+              0.93788,
+              0.34798
+            ]
+          ],
+          "triangleCount": 1170,
+          "existingPaintIds": [
+            "HomeBirch",
+            "HomeOak",
+            "HomeWalnut",
+            "HomeSage",
+            "HomeMint"
+          ],
+          "approxSpinCentre": [
+            0.25644,
+            0.46894,
+            0.028
+          ]
+        },
+        {
+          "mesh": "BB_Apartment_Piece03",
+          "role": "rim",
+          "bounds": [
+            [
+              -0.53883,
+              0.903,
+              -0.327
+            ],
+            [
+              0.53867,
+              1.04899,
+              0.383
+            ]
+          ],
+          "triangleCount": 508,
+          "existingPaintIds": [
+            "HomeBirch",
+            "HomeWalnut"
+          ],
+          "approxSpinCentre": [
+            -8e-05,
+            0.975995,
+            0.028
+          ]
+        },
+        {
+          "mesh": "BB_Apartment_Piece04",
+          "role": "linen",
+          "bounds": [
+            [
+              -0.4113,
+              0.76807,
+              -0.349
+            ],
+            [
+              0.3753,
+              1.15,
+              0.31
+            ]
+          ],
+          "triangleCount": 756,
+          "existingPaintIds": [
+            "HomeMint",
+            "HomeLake",
+            "HomeCream"
+          ],
+          "approxSpinCentre": [
+            -0.018,
+            0.959035,
+            -0.0195
+          ]
+        }
+      ],
+      "measuredTop6cmEnvelope": [
+        [
+          -0.322,
+          1.09,
+          -0.297798
+        ],
+        [
+          0.37393,
+          1.15,
+          0.31
+        ]
+      ],
+      "approvedRestCandidateX": [
+        -3.64,
+        -2.7,
+        -2.4,
+        -1.8,
+        0,
+        1.8,
+        2.4,
+        2.7,
+        3.64
+      ],
+      "sourceFbxSha256": "5b6ac486a6e35968eb408bce4fd2329b2faecc2c6584940c396d2a38d691fa41"
+    }
+  ]
+}
