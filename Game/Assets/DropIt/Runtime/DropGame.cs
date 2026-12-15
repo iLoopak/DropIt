@@ -29,6 +29,7 @@ namespace DropIt
         internal EconomyMode EconomyAccess {get; private set;}
         internal EconomyPricing EconomyPlan {get; private set;}
         internal EconomyFlow Economy {get; private set;}
+        internal TowerSkyBackdrop Skyline {get; private set;}
         internal EconomyView Wallet {get; private set;}
         internal WorkshopView Workshop {get; private set;}
         internal GameObject Room(RoomShell shell)
@@ -77,6 +78,7 @@ namespace DropIt
                 &&UpperTower.CanBuild(Availability,desk,boardDesk,conferenceFixture,bistroFixture,UpperProfile.Mixed24);
             InitDeck(entropy,explicitSeed?seed:(uint?)null);
 
+            if(UsesUpper&&Has("-towerSkyBackdrop"))Skyline=TowerSkyBackdrop.Open(lens);
             Scene=new Miniature(Sim,this,BoardFixture);
             Controls=new Hud(lens,BoardFixture,DeveloperMass,UsesUpper);
             if(pilot&&bands)Debug.LogWarning("DropIt: choose either -economyPilot or -economyBandsPilot; no account was opened.");
@@ -185,6 +187,7 @@ namespace DropIt
         void OnDestroy()
         {
             CancelEconomy();
+            Skyline?.Dispose();
             Wallet?.Dispose();
             Workshop?.Dispose();
         }

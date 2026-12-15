@@ -310,6 +310,7 @@ namespace DropIt
             cam.orthographicSize=Mathf.Clamp(Mathf.Max(size,7.4f/Mathf.Max(.85f,cam.aspect)),6.5f,sim.Stack==null?9f:10.72f);
             var focus=new Vector3(.055f*sh,centre+.096f*sh,0);
             cam.transform.position=focus-cam.transform.forward*34;
+            art.Skyline?.Draw(focus,sim.MaxDepth);
         }
         void DrawRail(bool aiming,float x)
         {
