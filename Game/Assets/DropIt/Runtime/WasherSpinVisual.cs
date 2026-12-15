@@ -169,7 +169,7 @@ namespace DropIt
             string label=mode switch
             {
                 WasherSpinTiming.Mode.Powered=>reduced?"F · BĚŽÍ BEZ POHYBU":"F  ·  BUBEN BĚŽÍ",
-                WasherSpinTiming.Mode.Coasting=>"ODPOJENO · BUBEN DOBÍHÁ",
+                WasherSpinTiming.Mode.Coasting=>"BUBEN DOBÍHÁ",
                 _=>"F  ·  ROZTOČIT BUBEN"
             };
             if(status.text!=label)status.text=label;

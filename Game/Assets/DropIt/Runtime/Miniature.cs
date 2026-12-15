@@ -146,7 +146,7 @@ namespace DropIt
                 table=new Table(HasExecutive?assets.boardDesk:assets.desk);
             }
             else Refit(sim.Stack);
-            cord=new PowerCordView(machine);
+            cord=new PowerCordView(machine,cam);
             rail=PathRibbon.Create("Overhead rail",assets.cream,.052f);
             clamp=PathRibbon.Create("Travelling clip",assets.orange,.135f);
             contact=new SoftFootprint();
@@ -304,7 +304,6 @@ namespace DropIt
                 if(i<fixtures.Length)fixtures[i]?.Draw(now,b,sim.Stack[i].TouchesFixture(sim.X),rubble);
                 rooms[i].Update(now,sim.Stack==null?null:rubble);
             }
-            cord.Draw(sim,rest,!Shake,impacted?(float)last.Speed:0);
             Board?.Draw(now);
             MassView?.Draw(now);
             DrawRail(aiming,x);
@@ -338,14 +337,15 @@ namespace DropIt
             var focus=new Vector3(.055f*sh,centre+.096f*sh,0);
             cam.transform.position=focus-cam.transform.forward*34;
             art.Skyline?.Draw(focus,sim.MaxDepth);
+            cord.Draw(sim,rest,!Shake);
         }
         void DrawRail(bool aiming,float x)
         {
             bool near=aiming||sim.Depth<17;
             rail.positionCount=clamp.positionCount=near?2:0;
             if(!near)return;
-            // The hoist carries the appliance, not the cable. The dangling
-            // cable unplugs while this clamp retracts locally at the roof.
+            // The hoist releases the washer, not the cable. The roof
+            // outlet stays seated while this separate latch retracts.
             float position=aiming?x:(float)sim.AimX;
             float release=aiming?0:Mathf.SmoothStep(0,1,(float)(sim.Time/.22));
             rail.SetPosition(0,new Vector3(-3.1f,8.52f,.04f));

@@ -7,7 +7,7 @@ open -n "/cesta/DropIt.app" --args -spinVisualPilot
 open -n "/cesta/DropIt.app" --args -spinVisualPilot -reducedMotion
 ```
 
-Omezený pohyb nechá viditelný stav napájení a statický buben, ale bez rolování, kývnutí a rotačního efektu. Nezvyšuj sílu základního camera shake. Po zapracování souběžného originálního kabelu spustit oba vizuální piloty společně: kabel je při míření v zásuvce, po puštění se vytáhne a vizuální motor pouze doběhne. Tento změnový balík neobsahuje kabel, ceník, katalog padesáti vylepšení ani zvuk.
+Omezený pohyb nechá viditelný stav napájení a statický buben, ale bez rolování, kývnutí a rotačního efektu. Nezvyšuj sílu základního camera shake. Kabel zůstává v zásuvce i za pádu; dobíhání motoru je jiný výtvarný stav a nehlásí odpojení. Pilot nemění ceník, schopnosti ani zvuk.
 
 ## Čím se skutečně hýbe
 
@@ -37,4 +37,4 @@ app="$PWD/Build/DropIt.app/Contents/MacOS/DropIt"
 
 Pokud chceš účtenku i v nativním důkazu, přidej **-economy24Proof -economyBands24Pilot** pro oddělený výhradně paměťový účet. -spinVisualProof nijak neotevírá běžný účet; bez této explicitní kombinace je vypnutý. Běh musí skončit **DROPIT PROOF PASS mode=spin-visual** a vytvořit W01–W05. Volá stejnou akci, která obsluhuje obyčejné F. V témže binárním buildu přidej standardní **-mixedProof** kontrolu a samostatný již ověřený běh vodiče, pokud má jiný přepínač. Žádný druhý Unity build kvůli měření.
 
-Při vizuální kontrole otevřít W01/W02 pro čitelnost skutečně roztočeného středu (čelo zůstává stejné), W03/W04 pro odpojení kabelu a opačné loby při stejné pozici kořene a kamery a W05 po odeznění. Zkontrolovat, jestli glint zůstává neotáčený, žádná retuš ve tvaru knoflíku nenapodobuje pohyb kliky, vizuální natočení není hluboko v desce a horní popisek nezasahuje do jiných nápověd ani u 640×480. U redukovaného pohybu je model statický, zůstává čitelný stav. Pokud původní sklo vložku kompletně zakryje nebo naopak vyplave před odlesk jako samolepka, nejprve doladit hloubku a barvu v této funkci, ne měnit prefaby, pád, ekonomiku nebo kameru.
+Při vizuální kontrole otevřít W01/W02 pro čitelnost skutečně roztočeného středu (čelo zůstává stejné), W03/W04 pro krátké zhoupnutí s stále zapojeným kabelem a opačné výchylky při stejné pozici kořene a kamery a W05 po odeznění. Zkontrolovat, jestli glint zůstává neotáčený, žádná retuš ve tvaru knoflíku nenapodobuje pohyb kliky, vizuální natočení není hluboko v desce a horní popisek nezasahuje do jiných nápověd ani u 640×480. U redukovaného pohybu je model statický, zůstává čitelný stav. Pokud původní sklo vložku kompletně zakryje nebo naopak vyplave před odlesk jako samolepka, nejprve doladit hloubku a barvu v této funkci, ne měnit prefaby, pád, ekonomiku nebo kameru.

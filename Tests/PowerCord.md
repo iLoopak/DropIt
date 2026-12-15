@@ -1,49 +1,39 @@
-# Vodič pračky · výtvarná vrstva
+# Vodič pračky · stálá zásuvka, výtvarná vrstva
 
-Oranžová a bílá stopa podle historie letu zmizela. Oddělený nosný jezdec
-stále drží pračku pod lištou; tmavý ohebný vodič jde z průchodky na boku
-pračky do zásuvky u jezdce. Při shozu se vyvlékne stylizovaná vidlice,
-nosný jezdec se stáhne a prázdná zásuvka zůstane nahoře. Vidlice si drží
-krátký odstup a po dopadu se položí vedle pláště. Nejde o napodobení
-skutečného elektrického zařízení a nic v dráze není collider.
+Černá šňůra je při míření krátká. Při shozu se odjistí pouze samostatný
+nosný jezdec; vidlice zůstává nahoře v zásuvce, zatímco vodič plynule
+přibývá až dolů k pračce. Nad střechou ani u dna nevznikají nová kování,
+živé vodiče, jiskry ani kolidery. Při Retry / novém rozložení se šňůra vrátí
+ke krátké startovní pozici. `F1` i `-reducedMotion` uberou boční vlnění,
+ale nemění stálé uchycení ani průběh pádu.
 
-## Otvory v deskách
+## Neřeže geometrii
 
-Vodič má nejvýš 2,48 m (běžně okolo 2,28 m), žádná z jeho částí se netvoří
-z historie pohybu jako nekonečná stopa. Z běžící simulace čte jen polohu
-pračky, skutečné kontakty a časy otevřených desek. Teprve po
-ukončení prvního vizuálního průrazu vloží body na obě strany tloušťky
-desky do mezery se středem z neměněného kontaktu. Slabá spára sama o sobě
-nestačí. Koncovku plynule přitahuje ke skutečnému otvoru, ne k nové poloze pračky.
-U zavřené desky drží celou koncovku na straně pračky; pokud se krátká smyčka
-nevejde, schová konec i vodič, místo aby je protáhl skrz stěnu. Žádné jiskry
-ani záblesky. `F1` i `-reducedMotion` vypínají jemné boční vlnění, pohyb kování zůstává jednoduchý.
-Opakování i nové rozložení vždy znovu ukážou zapojenou vidlici, bez staré stopy.
+Otvor si vodič nepůjčuje z dekorace ani cíle bočního pohybu. Použije původní
+`Impact.X` skutečně otevřené desky, až po jejím viditelném rozevření, a vede
+vodič po obou stranách tloušťky daného prvku. Při neověřené / zavřené desce
+zůstává horní úsek před překážkou. Pod ní se nic nekreslí, dokud není skutečný
+průchod. Stejná logika funguje při testovaném bočním impulsu.
 
-Vodič nepřidává nový zásah, simulaci, měnu, časový limit, odezvu motoru,
-sílu ani změnu polohy pračky. Výtvarný rozběh bubnu může běžet stejným
-časem, ale engine z kabelu nebo motoru neodvozuje fyziku. Části se vytvoří
-jednou a trubice vyměňuje body; v průletu se nevytvářejí nové objekty.
+Průběh po výšce se počítá od pevné zásuvky. Mesh obsahuje jen oříznutý souvislý
+úsek v pásmu kamery, s okrajem mimo obraz. U hlubokého pádu tedy nevzniká celá
+lano-věž plná rendererů: geometrie používá jeden opakovaně využívaný objekt
+s pevným stropem 128 prstenců. Choreografie bubnu je nezávislá; opt-in stav
+„BUBEN DOBÍHÁ“ už netvrdí, že byl kabel odpojen.
 
-## Kontrola
+## Ověření
 
 ```sh
 dotnet run --project Tests/PowerCordAudit.csproj -c Release -p:NuGetAudit=false
 ./Game/verify-mac.command -mixedProof
 ./Game/verify-mac.command -mixedProof -compactProof -noShake -noFreeze
+./Game/verify-mac.command -sideImpulseProof
+./Game/verify-mac.command -spinVisualProof
 ```
 
-Audit dat: 192 skutečných 24patrových pádů a 40 starších/odrazových.
-132 038 bezpečných zobrazených vzorků, 151 krátkých smyček místo rizikové
-trasy, dva bezpečně schované extrémní vzorky. Modelová příčná změna přes dvě
-různě posunuté desky ověřila obě hrany každé díry. Tentýž test s uzavřenou
-deskou průchod zablokoval; příliš dlouhý zdroj se nevykreslil přes dvě patra.
-Rozsah je skutečný test těchto drah, nikoli slib, že budoucí jiná trasa
-nebo nové překážky nikdy nekolidují.
-
-Na společném, podepsaném macOS buildu s rozběhem bubnu a novou panoramou
-prošel skutečný Mixed24 při 1440 × 900 a 640 × 480. Testovaný pád po skutečné
-středové trase do záchytu na 144 m ukázal zapojení, vytažení, omezený volný
-vodič i znovuzapojení po Retry a novém rozložení. Ve 2 561 viditelných
-kontrolách přirozeného pádu nebylo nutné vodič schovat. Boční vychýlení je
-zatím pokryté samostatnou geometrickou zkouškou, není součástí tohoto buildu.
+C# audit: **196 skutečných Mixed24 pádů** (4 s levým/pravým impulsem),
+40 starších/odrazových, umělé dvě různé díry, záměrně nedostupný otvor a
+121 umělých desek pro dlouhé okno. 138 381 vzorků mělo viditelný průběh až
+k pračce, maximum 28 viditelných prstenců. Proti zavřené desce byl testovaný
+horní úsek zachován a spodní správně schován. 121 desek je zátěžová geometrie,
+nikoli zvětšení hratelného rozsahu ani slib pro neověřené budoucí typy zdí.

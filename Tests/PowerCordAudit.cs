@@ -6,17 +6,16 @@ using Path=DropIt.PowerCordShape;
 
 internal static class PowerCordAudit
 {
-    static int checks, on, off, coiled, stacked, legacy;
-    static float highest;
-    static readonly Slab[] bands=new Slab[24];
-    static readonly V[] raw=new V[Path.Knots], rope=new V[Path.RouteCapacity];
+    static int checks, shown, stoppedSafe, clipped, stacked, legacy, moved, peak;
+    static readonly Slab[] bands=new Slab[123];
+    static readonly V[] rope=new V[Path.RouteCapacity], complete=new V[2048], partial=new V[Path.RouteCapacity];
     static string context;
     static void Check(bool success,string error)
     {
         checks++;
         if(!success)throw new InvalidOperationException($"{error} [{context}]");
     }
-    static bool Near(V a,V b)=> (a-b).Size<.0002f;
+    static bool Near(V a,V b)=>(a-b).Size<.0002f;
     static V Rot(V p,float z)
     {
         float a=z*MathF.PI/180;
@@ -39,48 +38,77 @@ internal static class PowerCordAudit
             var hit=f.Events[j];
             if(hit.IsFixture||!hit.Open||!f.IsOpen(hit.Floor)||hit.Time+ImpactChoreography.OpenAt>now)continue;
             var old=bands[hit.Floor];
-            bands[hit.Floor]=new Slab(old.Low,old.High,(float)hit.X,old.Half,true);
+            if(!old.Open)bands[hit.Floor]=new Slab(old.Low,old.High,(float)hit.X,old.Half,true);
         }
         return n;
     }
-    static void Validate(V start,Path.Pose actual,int n,Slab[] slabs,int count,bool enforceLength=true)
+    static void Validate(Path.Path shot,V[] view,Slab[] slabs,int count,float lo,float hi)
     {
-        Check(n>1&&Near(start,rope[0])&&Near(actual.Tail,rope[n-1]),"unattached tube or trailing plug");
-        var length=Path.Arc(rope,n);
-        if(enforceLength)Check(length<=Path.MaxLength,"unbounded cable");
-        Check(Path.Clear(actual.Tail,actual.Tail+actual.Forward*Path.PlugReach,slabs,count,Path.PlugRadius),
-            "plug cannot hang clear");
-        for(int i=1;i<n;i++)
-            Check(rope[i].Finite&&Path.Clear(rope[i-1],rope[i],slabs,count,Path.TubeRadius+.028f),
-                "routed tube violates slab or enclosing room");
+        Check(shot.Metres>0&&shot.Rings!=1,"partial path could not describe visible prefix");
+        for(int i=0;i<shot.Rings;i++)
+        {
+            var p=view[i];
+            Check(p.Finite&&p.Y>=lo-1e-4f&&p.Y<=hi+1e-4f,"tube outside visible upload band");
+            if(i>0)Check(Path.Clear(view[i-1],p,slabs,count,.075f),"closed/shifted slab or rear wall clipped");
+        }
     }
     static void ForcedLateral()
     {
-        context="forced lateral across two independent slabs";
-        var a=new V(.1f,1.45f,-.3f);
-        var b=new V(.15f,-8.25f,-.44f);
+        context="roof prefix through multiple independent offset holes";
+        var a=Path.SocketTail(.1f);
+        var b=new V(.15f,-8.25f,-.21f);
         var cases=new[]{new Slab(-.65f,0,-1.47f,.83f,true),new Slab(-6.65f,-6,1.64f,.81f,true)};
-        Check(!Path.Clear(a,b,cases,2,.07f),"bad synthetic setup");
-        raw[0]=a;raw[1]=b;
-        int n=Path.Route(raw,2,cases,2,rope);
-        Check(n==6,"two differently centred apertures did not get four actual pins");
-        Validate(a,new Path.Pose(b,new V(0,-1,0)),n,cases,2,enforceLength:false);
-        Check(rope[1].X<-.6f&&rope[2].X<-.6f&&rope[3].X>.7f&&rope[4].X>.7f,"pin order or old aperture reused");
-        int finite=Path.Build(a,new V(1,0,0),new Path.Pose(b,new V(0,-1,0)),cases,2,raw,rope,out var real,out var reeled);
-        Check(finite==0||reeled||(real.Tail-b).Size>3,"held the plug across two whole storeys by stretching");
-        if(finite>0)Validate(a,real,finite,cases,2);
-        raw[0]=a;raw[1]=b;
+        Check(!Path.Clear(a,b,cases,2,.07f),"synthetic line would already be clear");
+        var p=Path.Build(a,b,new V(1,0,0),0,true,cases,2,-20,20,rope);
+        Check(p.Attached&&p.OpenPasses==2&&Near(a,rope[0])&&Near(b,p.Tip),"roof and washer not attached through both real gaps");
+        Validate(p,rope,cases,2,-20,20);
+        int first=0,second=0;
+        for(int i=0;i<p.Rings;i++)
+        {
+            if(rope[i].Y>.08f&&rope[i].Y<.11f||rope[i].Y<-.70f&&rope[i].Y>-.76f)
+                if(rope[i].X<-1.46f)first++;
+            if(rope[i].Y>-5.92f&&rope[i].Y<-5.88f||rope[i].Y<-6.70f&&rope[i].Y>-6.76f)
+                if(rope[i].X>1.63f)second++;
+        }
+        Check(first>=2&&second>=2,"did not pin both padded faces to actual two distinct X values");
         cases[1]=new Slab(-6.65f,-6,1.64f,.81f,false);
-        Check(Path.Route(raw,2,cases,2,rope)==0,"a nonexistent lower opening admitted a visible cord");
-        raw[0]=new V(-4,-.3f,-.4f);
-        raw[1]=new V(-4,1.9f,-.4f);
-        Check(Path.Route(raw,2,cases,2,rope)==0,"clamped the actual washer port instead of retracting");
-        raw[0]=new V(5.89f,.8f,-.4f);
-        raw[1]=new V(6.7f,1.3f,-.4f);
-        Check(Path.Route(raw,2,cases,2,rope)==0,"line outside world limits");
+        p=Path.Build(a,b,new V(1,0,0),0,true,cases,2,-20,20,rope);
+        Validate(p,rope,cases,2,-20,20);
+        Check(!p.Attached&&p.OpenPasses==1&&p.BlockedBy==1&&p.Tip.Y>-6&&Near(rope[0],a),
+            "lost valid upper line or crossed a missing lower aperture");
+        var below=Path.Build(a,b,new V(1,0,0),0,true,cases,2,-10,-6.1f,rope);
+        Check(!below.Attached&&below.Rings==0,"ordinary fallback pretends a downstream disconnected cable exists");
+        var outside=Path.Build(a,new V(6.7f,-3,-.4f),new V(1,0,0),0,true,cases,2,-20,20,rope);
+        Check(!outside.Attached&&outside.Rings>2&&outside.OpenPasses==1,
+            "out-of-bounds port caused entire top prefix to vanish or clipped wall");
     }
-
-    static void Sample(Fall f,float rest,bool still,bool strict=false)
+    static void LongWindow()
+    {
+        context="121 synthetic 6m floors alternating real aperture centres (no more game floors claimed)";
+        for(int i=0;i<121;i++)bands[i]=new Slab(-6*i-.69f,-6*i,(i%3-1)*1.77f,1.2f,true);
+        V top=Path.SocketTail(-.41f),port=new V(1.11f,-726.4f,.18f);
+        var all=Path.Build(top,port,new V(1,0,0),71,false,bands,121,port.Y-5,top.Y+5,complete);
+        Check(all.Attached&&all.OpenPasses==121&&all.Metres>735&&Near(top,complete[0])&&Near(port,all.Tip),"virtual spool lost its long roof-to-port path");
+        Validate(all,complete,bands,121,port.Y-5,top.Y+5);
+        for(int j=0;j<=121;j++)
+        {
+            float low=j*-6-11.34f, high=j*-6+10.3f;
+            var shown=Path.Build(top,port,new V(1,0,0),71,false,bands,121,low,high,partial);
+            Check(shown.Attached&&shown.Metres==all.Metres&&shown.OpenPasses==all.OpenPasses&&
+                shown.Rings>1&&shown.Rings<=60,"camera position changed underlying path or uploaded distant geometry");
+            Validate(shown,partial,bands,121,low,high);
+            int idx=1;
+            for(int i=0;i<shown.Rings;i++)
+            {
+                while(idx<all.Rings-1&&complete[idx].Y>partial[i].Y+1e-4f)idx++;
+                V a=complete[idx-1], b=complete[idx];
+                float d=b.Y-a.Y;
+                V expected=Math.Abs(d)<1e-5f?b:a+(b-a)*Math.Clamp((partial[i].Y-a.Y)/d,0,1);
+                Check(Near(expected,partial[i]),"camera window teleported or reshaped prior cable");
+            }
+        }
+    }
+    static Path.Path Sample(Fall f,float rest,bool still,bool strict=false)
     {
         bool aiming=f.State==Fall.Phase.Aiming,landed=f.State==Fall.Phase.Stopped;
         var last=f.Count>0?f.Events[f.Count-1]:default;
@@ -91,67 +119,71 @@ internal static class PowerCordAudit
         float tilt=(aiming?0:MathF.Sin(((float)f.Time+rest)*3.1f)*(float)f.Velocity*1.25f)+
             jolt*9*MathF.Sin(age*30);
         V port=new V((float)f.X,(float)f.Bottom+Fall.BodyHalfHeight+bounce-flex,0)+Rot(new V(1.026f,.32f,.11f),tilt);
+        V top=Path.SocketTail((float)f.AimX);
         var normal=Rot(new V(1,0,0),tilt);
-        var asked=Path.Plug(port,normal,(float)f.AimX,(float)f.Time,aiming,landed,rest,
-            landed?(float)last.Speed:(float)f.Velocity,still);
         int n=Bands(f,f.Time+rest);
-        int used=Path.Build(port,normal,asked,bands,n,raw,rope,out var actual,out var reeled);
-        float length=Path.Arc(rope,used);
-        if(aiming||strict)
-            Check(used>1&&(!aiming||actual.Seated&&Near(actual.Tail,Path.SocketTail((float)f.AimX)))&&
-                (!landed||!actual.Seated),"obvious plugged/detached pose missing");
-        if(used>1)
-        {
-            Validate(port,actual,used,bands,n);
-            if(reeled)coiled++;
-            highest=Math.Max(highest,length);
-            if(!aiming&&f.Time>.08)
-                Check(!actual.Seated && (!landed||rest<.85f||actual.Tail.Y<port.Y+.40f),
-                    "kept the plug latched in flight or final rest");
-            on++;
-        }
-        else off++;
+        float lo=port.Y-13.72f,hi=port.Y+13.72f;
+        var p=Path.Build(top,port,normal,(float)f.Time+rest,aiming||still,bands,n,lo,hi,rope);
+        if(strict||aiming)Check(p.Rings>1&&p.Attached&&Near(p.Tip,port),"normal pose lacks seated continuous cord");
+        Validate(p,rope,bands,n,lo,hi);
+        if(p.Rings>1&&p.Attached)shown++;else clipped++;
+        peak=Math.Max(p.Rings,peak);
+        return p;
     }
-
-    static void Run(TowerStack tower, double aim,bool still,bool board=false)
+    static void Run(TowerStack tower,double aim,bool still,bool board=false,int impulse=0)
     {
         var f=new Fall();
-        if(tower!=null)f.SetStack(tower);
+        if(tower!=null)f.SetStack(tower,allowPickup:false,allowSideLoan:impulse!=0);
         else if(board)f.PlaceBoard(Fall.BoardPlacement.Right);
         else f.SetLayout(TowerLayout.FromSeed(13));
-        context=$"seed={tower?.Seed} aim={aim} reduced={still} board={board}";
+        context=$"seed={tower?.Seed} aim={aim} reduced={still} board={board} impulse={impulse}";
         f.HitPause=!still;
-        f.Aim(aim);Sample(f,0,still);
+        f.Aim(aim);var initial=Sample(f,0,still);
         double initialAim=f.AimX;
         f.Release();Sample(f,0,still,true);
         int i=0;
+        bool pushed=false;
+        double ready=-1;
         while(f.State==Fall.Phase.Falling&&i++<5000)
         {
-            f.Tick(i%41==2?.101:1d/60);
+            if(impulse!=0&&f.SideLoan==Fall.SideLoanPhase.Ready&&ready<0)ready=f.Time;
+            if(impulse!=0&&!pushed&&ready>=0&&f.Time>=ready+.33&&f.TryPushSide(impulse))pushed=true;
+            f.Tick(impulse!=0?Fall.Step:i%41==2?.101:1d/60);
             Sample(f,0,still);
         }
-        Check(f.State==Fall.Phase.Stopped&&(tower==null||f.StopFloor==tower.PredictStopFloor(initialAim)),
-            "changed solver from input/art");
-        Sample(f,.88f,still,tower!=null);
+        Check(f.State==Fall.Phase.Stopped&&(tower==null||impulse!=0||f.StopFloor==tower.PredictStopFloor(initialAim)),
+            "unchanged solver did not reach same stop after viewing cord");
+        if(impulse!=0)
+        {
+            Check(pushed&&f.X==initialAim+impulse*Fall.SideTravel&&f.AimX==initialAim&&
+                f.Depth==(impulse==-1?144:24),$"borrowed side impulse never completed documented witness depth={f.Depth}");
+            moved++;
+        }
+        var late=Sample(f,.88f,still,tower!=null);
+        Check(late.Metres>initial.Metres+f.Depth-1.6f,"virtual pay-out shorter than real drop");
+        if(late.Attached)stoppedSafe++;
         f.Retry();
         Check(f.Count==0&&f.Depth==0,"dirty retry");
-        Sample(f,0,still,true);
+        var retry=Sample(f,0,still,true);
+        Check(Math.Abs(retry.Metres-initial.Metres)<1e-4f&&retry.OpenPasses==0,"retry inherited long path");
         if(tower==null)legacy++;else stacked++;
     }
     static void Main()
     {
-        ForcedLateral();
+        ForcedLateral();LongWindow();
         for(uint i=0;i<32;i++)
         {
             var t=UpperTower.Compose(unchecked(i*0x9e3779b9u),UpperProfile.Mixed24,3839,true,true,true,true);
-            foreach(double x in new[]{-3,TowerStack.LaneX(1),0,TowerStack.LaneX(3),3,t.CertifiedX})
-                Run(t,x,i%2==1);
+            foreach(double x in new[]{-3,TowerStack.LaneX(1),0,TowerStack.LaneX(3),3,t.CertifiedX})Run(t,x,i%2==1);
         }
+        var witness=UpperTower.Compose(42,UpperProfile.Mixed24,3839,true,true,true,true);
+        for(int dir=-1;dir<=1;dir+=2)for(int mode=0;mode<2;mode++)Run(witness,-2,mode!=0,impulse:dir);
         for(int j=0;j<20;j++)
         {
             Run(null,-.6+j*.065,j%2==1,board:true);
             Run(null,-3+j*6.0/19,j%2==1);
         }
-        Console.WriteLine($"PASS cord: {stacked} true Mixed24 drops, {legacy} legacy/board drops; 2-slab synthetic route, withheld aperture and wall proofs; {on} safe visible, {coiled} reeled, {off} safely withheld; max {highest:F3}m; checks={checks}");
+        Check(peak<64&&clipped/(double)(shown+clipped)<.02,"bounded visible mesh or safe-prefix frequency is unreasonable");
+        Console.WriteLine($"PASS seated cord: {stacked} true Mixed24 drops ({moved} real +/- loan), {legacy} legacy/board; 121 offset synthetic decks; {shown} visible+attached, {clipped} safe prefixes, {stoppedSafe} attached rests, peak {peak} rings; checks={checks}");
     }
 }

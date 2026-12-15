@@ -3,7 +3,6 @@ using UnityEngine;
 using UnityEngine.Rendering;
 using V=DropIt.PowerCordShape.V;
 using Slab=DropIt.PowerCordShape.Slab;
-using Object=UnityEngine.Object;
 
 namespace DropIt
 {
@@ -12,36 +11,42 @@ namespace DropIt
         const int Sides=8;
         static readonly Vector3 LocalPort=new Vector3(1.026f,.32f,.11f);
         readonly Transform machine,socket,plug;
+        readonly Camera lens;
         readonly Mesh tube;
         readonly MeshRenderer rubber;
-        readonly Slab[] bands=new Slab[8]; // finite 2.48m tail can only need nearby slabs
-        readonly V[] samples=new V[PowerCordShape.Knots], route=new V[PowerCordShape.RouteCapacity];
+        Slab[] bands=Array.Empty<Slab>();
+        float[] apertureX=Array.Empty<float>();
+        double[] opensAt=Array.Empty<double>();
+        readonly V[] route=new V[PowerCordShape.RouteCapacity];
         readonly Vector3[] vertices=new Vector3[PowerCordShape.RouteCapacity*Sides],
             normals=new Vector3[PowerCordShape.RouteCapacity*Sides];
         readonly float[] c=new float[Sides],s=new float[Sides];
         readonly bool quietCord=Array.IndexOf(Environment.GetCommandLineArgs(),"-reducedMotion")>=0;
-        int live, bandCount;
+        int live, bandCount, seenContacts;
         public bool Seated {get; private set;}
-        public bool Reeled {get; private set;}
+        public bool Attached {get; private set;}
         public bool Visible=>live>1;
+        public int Rings=>live;
+        public int OpenPasses {get; private set;}
+        public int BlockedBy {get; private set;}
         public Vector3 Socket=>socket.position;
         public Vector3 Plug=>plug.position;
         public Vector3 Port=>machine.TransformPoint(LocalPort);
-        public float Length=>PowerCordShape.Arc(route,live);
+        public float Length {get; private set;}
+        public float Payout {get; private set;}
         public bool AllClear
         {
             get
             {
                 for(int i=1;i<live;i++)
                     if(!PowerCordShape.Clear(route[i-1],route[i],bands,bandCount,.075f))return false;
-                return !Visible||PowerCordShape.Clear(From(plug.position),
-                    From(plug.position+plug.forward*PowerCordShape.PlugReach),bands,bandCount,PowerCordShape.PlugRadius);
+                return true;
             }
         }
 
-        public PowerCordView(Transform washer)
+        public PowerCordView(Transform washer,Camera camera)
         {
-            machine=washer;
+            machine=washer;lens=camera;
             var shell=Part.Find(machine,"Washer_Body").GetComponent<Renderer>().sharedMaterial;
             var black=Paint(shell,"Matte black cable",new Color32(24,25,27,255),.17f);
             var grip=Paint(shell,"Moulded strain relief",new Color32(43,47,51,255),.14f);
@@ -60,14 +65,18 @@ namespace DropIt
             for(int j=-1;j<=1;j+=2)
                 Piece(socket,block,"Dark contact recess",new Vector3(j*.060f,.011f,-.105f),new Vector3(.039f,.063f,.014f),black);
 
-            plug=new GameObject("Detached two-pin toy plug").transform;
+            plug=new GameObject("Seated roof connector · set dressing").transform;
             Piece(plug,block,"Moulded plug",new Vector3(0,0,.107f),new Vector3(.247f,.187f,.154f),black);
             Piece(plug,block,"Quiet grip stripe",new Vector3(0,.067f,.109f),new Vector3(.255f,.044f,.100f),grip);
             Piece(plug,block,"Plug tail boot",new Vector3(0,0,.025f),new Vector3(.120f,.114f,.077f),grip);
             for(int j=-1;j<=1;j+=2)
                 Piece(plug,block,"Blunt toy pin",new Vector3(j*.060f,.010f,.218f),new Vector3(.024f,.041f,.097f),brass);
 
-            var hose=new GameObject("Finite black power cord",typeof(MeshFilter),typeof(MeshRenderer));
+            // The plugged connector stays at the outlet. Two graphics-only
+            // cheeks suggest a compact pay-out guide on the launch beam.
+            Piece(socket,block,"Pay-out guide base",new Vector3(.199f,-.129f,-.01f),new Vector3(.25f,.19f,.17f),metal);
+            Piece(socket,block,"Pay-out guide cheek",new Vector3(.228f,-.15f,-.071f),new Vector3(.091f,.152f,.136f),grip);
+            var hose=new GameObject("Windowed continuous black power cord",typeof(MeshFilter),typeof(MeshRenderer));
             tube=new Mesh{name="Pooled cord sleeve"};
             tube.MarkDynamic();
             var indices=new int[(PowerCordShape.RouteCapacity-1)*Sides*6];
@@ -93,60 +102,54 @@ namespace DropIt
         }
         public void Reset()
         {
-            live=bandCount=0;Seated=Reeled=false;
-            rubber.enabled=false;plug.gameObject.SetActive(false);
+            live=bandCount=seenContacts=OpenPasses=0;BlockedBy=-1;Seated=Attached=false;
+            Payout=Length=0;
+            Array.Fill(opensAt,double.PositiveInfinity);
+            rubber.enabled=false;
         }
 
-        public void Draw(Fall sim,double rest,bool still,float lastSpeed)
+        public void Draw(Fall sim,double rest,bool still)
         {
-            bool aiming=sim.State==Fall.Phase.Aiming, stopped=sim.State==Fall.Phase.Stopped;
-            float aim=(float)sim.AimX;
-            var home=To(PowerCordShape.SocketTail(aim));
-            socket.position=home+Vector3.forward*.294f;
-            // Keep the socket on the rail after release; the camera leaves
-            // it behind. Never drag a second plug/socket down with the washer.
-            socket.gameObject.SetActive(aiming||sim.Depth<17);
-            Vector3 at=Port;
-            V start=From(at), normal=From(machine.right);
-            var wanted=PowerCordShape.Plug(start,normal,aim,(float)sim.Time,aiming,stopped,(float)rest,
-                stopped?lastSpeed:(float)sim.Velocity,still||quietCord);
+            bool aiming=sim.State==Fall.Phase.Aiming;
             double now=sim.Time+rest;
-            FindBands(sim,at.y,now);
-            live=PowerCordShape.Build(start,normal,wanted,bands,bandCount,samples,route,
-                out var actual,out bool reeled);
-            Seated=Visible&&actual.Seated;
-            Reeled=reeled;
-            rubber.enabled=Visible;plug.gameObject.SetActive(Visible);
-            if(!Visible)return;
-            plug.SetPositionAndRotation(To(actual.Tail),
-                Quaternion.LookRotation(To(actual.Forward),new Vector3(0,.89f,.45f)));
-            DrawTube();
+            var home=To(PowerCordShape.SocketTail((float)sim.AimX));
+            socket.position=home+Vector3.forward*.294f;
+            plug.SetPositionAndRotation(home,Quaternion.identity);
+            Seated=true;
+            // Top hardware never moves below the top rail. Frustum culling
+            // handles the two roof pieces; the tube only uploads a local band.
+            float centre=(lens.transform.position+lens.transform.forward*34).y;
+            float range=lens.orthographicSize+3.0f;
+            FindBands(sim,now);
+            var plan=PowerCordShape.Build(From(home),From(Port),From(machine.right),(float)now,aiming||still||quietCord,
+                bands,bandCount,centre-range,centre+range,route);
+            live=plan.Rings;Length=plan.Metres;Attached=plan.Attached;OpenPasses=plan.OpenPasses;BlockedBy=plan.BlockedBy;
+            Payout=aiming?Length:Math.Max(Payout,Length);
+            rubber.enabled=Visible;
+            if(Visible)DrawTube();
         }
-        void FindBands(Fall sim,float portY,double now)
+        void FindBands(Fall sim,double now)
         {
-            bandCount=0;
-            // This tail cannot structurally span 2×6m. Limit reads to the
-            // actually reachable Y band, not global vertices/scene counts.
-            const float horizon=PowerCordShape.MaxLength+PowerCordShape.PlugReach+.85f;
-            int first=Math.Max(0,(int)Math.Floor((-portY-horizon)/Fall.Spacing));
-            int last=Math.Min(sim.LowestAuthoredFloor,(int)Math.Ceiling((-portY+horizon)/Fall.Spacing));
-            for(int floor=first;floor<=last;floor++)
+            int count=sim.LowestAuthoredFloor+1;
+            if(bands.Length!=count)
             {
-                bool open=false;float x=0;
-                if(sim.IsOpen(floor))
-                    for(int i=sim.Count-1;i>=0;i--)
-                    {
-                        var hit=sim.Events[i];
-                        if(hit.IsFixture)continue;
-                        if(hit.Storey<floor)break;
-                        if(hit.Storey!=floor)continue;
-                        // The solver opens first; the visible intact tile
-                        // falls just after. Do not thread anything before then.
-                        if(hit.Open&&hit.Time+ImpactChoreography.OpenAt<=now){open=true;x=(float)hit.X;}
-                        break;
-                    }
-                float top=(float)Fall.SlabY(floor);
-                bands[bandCount++]=new Slab(top-.71f,top+.018f,x,RubbleCourse.HalfHole,open);
+                bands=new Slab[count];opensAt=new double[count];apertureX=new float[count];
+                Array.Fill(opensAt,double.PositiveInfinity);seenContacts=0;
+            }
+            if(seenContacts>sim.Count){Array.Fill(opensAt,double.PositiveInfinity);seenContacts=0;}
+            while(seenContacts<sim.Count)
+            {
+                var hit=sim.Events[seenContacts++];
+                if(hit.IsFixture||!hit.Open||!sim.IsOpen(hit.Floor)||hit.Floor<0||hit.Floor>=count)continue;
+                if(double.IsFinite(opensAt[hit.Floor]))continue; // first geometrical opening owns the hole
+                opensAt[hit.Floor]=hit.Time+ImpactChoreography.OpenAt;
+                apertureX[hit.Floor]=(float)hit.X;
+            }
+            bandCount=count;
+            for(int i=0;i<count;i++)
+            {
+                float top=(float)Fall.SlabY(i);
+                bands[i]=new Slab(top-.71f,top+.018f,apertureX[i],RubbleCourse.HalfHole,opensAt[i]<=now);
             }
         }
         void DrawTube()

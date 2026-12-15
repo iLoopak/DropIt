@@ -35,6 +35,7 @@ namespace DropIt
             yield return null;
             Canvas.ForceUpdateCanvases();
             var outlet=game.Scene.Cord.Socket;
+            var fixedPlug=game.Scene.Cord.Plug;
             Assert(hint.Visible&&hint.Stock=="1×"&&hint.Fits(out var reason),"aiming hint is clipped or missing");
             var card=hint.Centre(1);
             Assert(hint.Consumes(card)&&hint.Click(card)==0,"inactive borrowing card looks interactive");
@@ -89,9 +90,9 @@ namespace DropIt
                         }
                     }
                     var wire=game.Scene.Cord;
-                    if(wire.Visible)covered++;else absent++;
-                    Assert(wire.AllClear&&wire.Length<=PowerCordShape.MaxLength+1e-4f&&
-                        (wire.Socket-outlet).sqrMagnitude<1e-6f,"moved washer pulled the outlet or cable through a solid slab");
+                    if(wire.Visible&&wire.Attached)covered++;else absent++;
+                    Assert(wire.AllClear&&wire.Seated&&wire.Rings<64&&
+                        (wire.Plug-fixedPlug).sqrMagnitude<1e-6f&&(wire.Socket-outlet).sqrMagnitude<1e-6f,"moved washer pulled the outlet or cable through a solid slab");
                     if(f.Charge==Fall.ChargePhase.Ready&&collectible<0)collectible=f.Time;
                     if(charge&&collectible>=0&&f.Time-collectible>=.22&&f.CanArm)
                     {game.InputStep(Vector2.zero,charge:true);armed=true;}

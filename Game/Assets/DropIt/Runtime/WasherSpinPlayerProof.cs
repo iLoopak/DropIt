@@ -63,7 +63,7 @@ namespace DropIt
                         Assert(!view.Powered&&view.NoticeDrawn&&view.InlayDrawn&&
                             (view.Reduced?view.Displayed.Roll==0&&view.Displayed.Drum==0:Math.Abs(view.Displayed.Roll)>10),
                             "coast tilt or quiet visual state missing");
-                        if(n==1)Capture(game,"W03-detached-coast",w,h);
+                        if(n==1)Capture(game,"W03-coasting-still-plugged",w,h);
                     }
                     game.Step(.359);
                     if(armed&&n==1)Capture(game,"W04-opposite-coast-lobe",w,h);

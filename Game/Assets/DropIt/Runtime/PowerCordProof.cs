@@ -1,4 +1,3 @@
-using System;
 using System.Collections;
 using UnityEngine;
 
@@ -17,47 +16,54 @@ namespace DropIt
             var plugged=view.Plug;
             float initial=view.Length;
             yield return null;
-            Assert(view.Visible&&view.Seated&&view.AllClear&&initial>1.8f&&initial<=PowerCordShape.MaxLength,
-                "neutral state lacks the real finite plugged cable");
-            Capture(game,"C01-plug-in-the-launcher",width,height);
+            Assert(view.Visible&&view.Seated&&view.Attached&&view.AllClear&&initial>1.3f&&initial<2.6f,
+                "neutral state lacks the real short plugged cable");
+            Capture(game,"C01-roof-plug-and-sleeve",width,height);
             game.InputStep(Vector2.zero,space:true);
-            Assert(f.State==Fall.Phase.Falling&&f.Time==0&&view.Seated&&
-                (view.Plug-plugged).sqrMagnitude<.000001f,"launch jumps to a disconnected or unrelated pose before the release");
-            int safe=0,limit=0,hidden=0;
-            bool detached=false,fall=false;
+            Assert(f.State==Fall.Phase.Falling&&f.Time==0&&view.Seated&&view.Attached&&
+                (view.Plug-plugged).sqrMagnitude<.000001f,"launch changed the connector or pulled the plug from the roof");
+            int safe=0,limit=0,blocked=0,peakRings=0,maxPasses=0;
+            bool roofPath=false,mid=false;
+            float paid=view.Payout;
             while(f.State==Fall.Phase.Falling&&limit++<4000)
             {
                 game.Step(1d/60);
-                Assert(view.AllClear&&view.Length<=PowerCordShape.MaxLength+1e-4f&&
-                    (view.Socket-socket).sqrMagnitude<.000001f,"cord got through an opaque slab or dragged the wall outlet along");
-                if(view.Visible)safe++;else hidden++;
-                if(!detached&&f.Time>=.17)
+                Assert(view.AllClear&&view.Seated&&(view.Socket-socket).sqrMagnitude<.000001f&&
+                    (view.Plug-plugged).sqrMagnitude<.000001f&&view.Payout>=paid-1e-5f,
+                    "cord crossed a solid slab, moved its roof plug or reeled itself back during a fall");
+                paid=view.Payout;
+                peakRings=Mathf.Max(peakRings,view.Rings);
+                maxPasses=Mathf.Max(maxPasses,view.OpenPasses);
+                if(view.Visible&&view.Attached)safe++;else blocked++;
+                if(!roofPath&&f.Depth>=5.2)
                 {
-                    Assert(view.Visible&&!view.Seated&&(view.Plug-plugged).magnitude>.20f,
-                        "plug didn't visibly pull clear on release");
-                    Capture(game,"C02-pins-clear-of-outlet",width,height);
-                    detached=true;
+                    Assert(view.Attached&&view.Length>initial+4,"the roof paid out no visibly longer cord");
+                    Capture(game,"C02-cable-pays-out-from-roof",width,height);
+                    roofPath=true;
                 }
-                if(!fall&&f.OpenedCount>=2&&f.Velocity>4)
+                if(!mid&&f.Depth>31)
                 {
-                    Assert(!view.Seated,"cable stayed mechanically tethered below roof");
-                    Capture(game,"C03-finite-follow-through",width,height);
-                    fall=true;
+                    Assert(view.Attached&&view.OpenPasses>=4&&view.Length>31,
+                        "below roof the cord stopped being fed through prior holes");
+                    Capture(game,"C03-through-opened-floors",width,height);
+                    mid=true;
                 }
             }
             Assert(f.State==Fall.Phase.Stopped&&f.Depth==144&&game.Contacts==f.Count&&safe>250&&
-                (float)hidden/limit<.035f&&detached&&fall,"cord or unchanged physical drop did not reach the authored catch");
+                (float)blocked/limit<.035f&&roofPath&&mid&&maxPasses>=23&&peakRings<64,
+                $"cord or unchanged physical drop missed catch: blocked={blocked} frames={limit} passes={maxPasses} rings={peakRings}");
             game.Step(.95);
-            Assert(view.Visible&&!view.Seated&&view.AllClear&&view.Plug.y<view.Port.y+.35f,"dropped cord did not settle into a pocket");
-            Capture(game,"C04-loose-at-the-catch",width,height);
+            Assert(view.Visible&&view.Seated&&view.Attached&&view.AllClear&&view.Length>141,
+                "landed washer is not still connected and routed from launch ceiling");
+            Capture(game,"C04-still-connected-at-catch",width,height);
             game.InputStep(Vector2.zero,retry:true);
-            Assert(f.Time==0&&f.Depth==0&&f.AimX==tower.CertifiedX&&view.Seated&&view.Visible&&
-                (view.Plug-plugged).sqrMagnitude<.000001f&&Mathf.Abs(view.Length-initial)<1e-4f,
-                "retry inherited the old cable route or lost the electrical-looking seat");
+            Assert(f.Time==0&&f.Depth==0&&f.AimX==tower.CertifiedX&&view.Seated&&view.Attached&&view.Visible&&
+                (view.Plug-plugged).sqrMagnitude<.000001f&&Mathf.Abs(view.Length-initial)<1e-4f&&view.Payout<2.6f,
+                "retry failed to return the pay-out guide and cord to their short start pose");
             game.Step(50);
-            Assert(f.State==Fall.Phase.Stopped&&game.NewLayout()&&view.Seated&&view.AllClear&&f.Depth==0,
-                "new layout kept an unplugged tail");
-            Debug.Log($"DROPIT POWER CORD PASS samples={safe} withheld={hidden} paired=144m seated=yes detached=yes retry=yes layout=yes bounds={PowerCordShape.MaxLength:0.00}");
+            Assert(f.State==Fall.Phase.Stopped&&game.NewLayout()&&view.Seated&&view.AllClear&&view.Attached&&f.Depth==0,
+                "new layout inherited a previous fall's cable");
+            Debug.Log($"DROPIT POWER CORD PASS connected={safe} blocked={blocked} depth=144m pins={maxPasses} peakRings={peakRings} plug=fixed retry=yes layout=yes");
         }
     }
 }
