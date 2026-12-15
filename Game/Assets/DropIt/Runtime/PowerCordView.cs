@@ -11,7 +11,8 @@ namespace DropIt
         const int Sides=8;
         readonly Transform casing,socket,plug;
         readonly Camera lens;
-        readonly Mesh tube;
+        readonly Mesh tube,block;
+        readonly Material[] paint;
         readonly MeshRenderer rubber;
         Slab[] bands=Array.Empty<Slab>();
         float[] apertureX=Array.Empty<float>();
@@ -46,7 +47,7 @@ namespace DropIt
             }
         }
 
-        public PowerCordView(Transform washerArtFrame,Camera camera)
+        public PowerCordView(Transform washerArtFrame,Camera camera,bool releaseWithView=false)
         {
             casing=washerArtFrame;lens=camera;
             var shell=Part.Find(casing,"Washer_Body").GetComponent<Renderer>().sharedMaterial;
@@ -55,7 +56,8 @@ namespace DropIt
             var ceramic=Paint(shell,"Launcher socket face",new Color32(235,220,192,255),.29f);
             var metal=Paint(shell,"Launcher mount",new Color32(99,104,111,255),.16f);
             var brass=Paint(shell,"Toy plug contacts",new Color32(193,162,100,255),.32f);
-            var block=ChamferedBox();
+            block=ChamferedBox();
+            if(releaseWithView)paint=new[]{black,grip,ceramic,metal,brass};
 
             var port=To(PowerCordShape.Rear.PortLocal);
             Piece(casing,block,"Rear casing grommet",new Vector3(port.x,port.y,.813f),new Vector3(.159f,.166f,.094f),black);
@@ -103,6 +105,13 @@ namespace DropIt
             }
             Reset();
         }
+        internal void Dispose()
+        {
+            if(paint==null)return;
+            UnityEngine.Object.Destroy(tube);UnityEngine.Object.Destroy(block);
+            foreach(var material in paint)UnityEngine.Object.Destroy(material);
+        }
+
         public void Reset()
         {
             live=bandCount=seenContacts=OpenPasses=0;BlockedBy=-1;Seated=Attached=false;

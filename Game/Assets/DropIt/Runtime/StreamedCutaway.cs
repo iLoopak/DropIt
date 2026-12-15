@@ -53,19 +53,23 @@ namespace DropIt
         }
         public int First=>window.First;
         public int Last=>window.Last;
-        public StreamedCutaway(DropGame art,Transform parent)
+        // The rehearsal is allowed to borrow prefabs but never the mutable
+        // live campaign art plan or its phase placement bindings.
+        readonly CampaignArt campaignModels;
+        public StreamedCutaway(DropGame art,Transform parent,bool isolatedPractice=false)
         {
             this.art=art;
+            campaignModels=isolatedPractice?null:art.CampaignModels;
             reserve=new GameObject("Hidden shell and fixture stock").transform;
             reserve.SetParent(parent,false);reserve.gameObject.SetActive(false);
-            for(int i=0;i<frames.Length;i++)frames[i]=new Frame(new Bay(art,i,parent),art.CampaignPilot);
+            for(int i=0;i<frames.Length;i++)frames[i]=new Frame(new Bay(art,i,parent),campaignModels!=null);
         }
         public void Begin(Fall simulation)
         {
             foreach(var frame in frames)Unbind(frame);
             if(!ReferenceEquals(window.Plan,simulation.Stack))
             {
-                art.CampaignModels?.Plan(simulation.Stack);
+                if(simulation.Stack?.Campaign!=null)campaignModels?.Plan(simulation.Stack);
                 Warm(simulation.Stack);
             }
             window.Begin(simulation.Stack);
@@ -118,8 +122,8 @@ namespace DropIt
                 frame.Binding=row;
                 var practice=window.Plan.Fork;
                 frame.Bay.Bind(row.Storey,floor,practice.Enabled&&row.Storey==practice.Gate?art.cream:null);
-                if(frame.Campaign!=null&&!window.Plan.Campaign.IsUpper(row.Storey))
-                    frame.Campaign.Bind(art.CampaignModels.At(row.Storey));
+                if(frame.Campaign!=null&&window.Plan.Campaign!=null&&!window.Plan.Campaign.IsUpper(row.Storey))
+                    frame.Campaign.Bind(campaignModels.At(row.Storey));
                 else
                 {
                     int shell=(int)floor.Shell;

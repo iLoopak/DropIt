@@ -183,6 +183,13 @@ namespace DropIt
             stackFloor=0; stackFixture=Stack!=null&&Stack[0].TouchesFixture(X);
             Count=OpenedCount=0;Array.Clear(opened,0,opened.Length);
         }
+        internal bool ResetWorkshopFork()
+        {
+            if(DeveloperMass||Stack?.Fork.IsShort!=true||Stack.FloorCount!=3)return false;
+            State=Phase.Aiming;
+            Aim(Stack.Fork.SafeX);
+            return true;
+        }
         public bool PlaceBoard(BoardPlacement board)
         {
             if(State!=Phase.Aiming||Stack!=null||Layout.Procedural||DeveloperMass||(int)board < -1||(int)board > 1)return false;

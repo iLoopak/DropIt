@@ -210,6 +210,7 @@ namespace DropIt
             {
                 Economy=new EconomyFlow(new CampaignWallet(new CampaignWalletFile(Application.persistentDataPath)));
                 Wallet=new EconomyView(lens,EconomyPlan,campaign:true);
+                tryWorkshopFork=Has("-campaignWorkshopPractice");
             }
             // Neither account nor a shorter tower writes the regular depth record.
             Record=new DepthMark(lens,wantsCampaignWallet||proof||pilot||bands||mixedEconomy||seedArg>=0||preserveSix||shortTower||loanRequested,
@@ -386,6 +387,7 @@ namespace DropIt
             Scene?.DisposeSpinVisual();
             Scene?.DisposePractice();
             Scene?.DisposeLandingView();
+            workshopFork?.Dispose();
             Wallet?.Dispose();
             Workshop?.Dispose();
             Loan?.Dispose();
@@ -413,6 +415,14 @@ namespace DropIt
             }
             if(Workshop?.Visible==true)
             {
+                if(InWorkshopPractice)
+                {
+                    int arrow=(Input.GetKeyDown(KeyCode.RightArrow)?1:0)-(Input.GetKeyDown(KeyCode.LeftArrow)?1:0);
+                    InputStep(Input.mousePosition,press:Input.GetMouseButtonDown(0),space:Input.GetKeyDown(KeyCode.Space),
+                        retry:Input.GetKeyDown(KeyCode.R),workshop:ReadWorkshopInput(),impulse:arrow,forkLane:ReadForkInput());
+                    Step(Time.unscaledDeltaTime);
+                    return;
+                }
                 InputStep(Input.mousePosition,press:Input.GetMouseButtonDown(0),workshop:ReadWorkshopInput());
                 return;
             }
@@ -485,6 +495,7 @@ namespace DropIt
                 // Capture all controls, including the frame that closes the
                 // screen. Releasing the same click cannot launch or reroll.
                 dragging=false;
+                if(InWorkshopPractice){InputWorkshopFork(mouse,press,workshop,space,retry,impulse,forkLane);return;}
                 var intent=Workshop.Input(Economy,workshop,mouse,press);
                 if(intent==WorkshopIntent.Close)
                 {
@@ -492,6 +503,7 @@ namespace DropIt
                     Wallet?.Show(Sim,Economy);
                     ShowJourneyStudy();
                 }
+                else if(intent==WorkshopIntent.Practice)EnterWorkshopFork();
                 else if(intent==WorkshopIntent.Buy)
                     Workshop.Refresh(Economy,Economy?.BuyInsight()==EconomyPurchase.Bought);
                 return;
@@ -535,6 +547,7 @@ namespace DropIt
                     Wallet?.Hide();
                     // The preceding modal guard already rules out a falling washer.
                     bool intro=!proof&&!reducedMotion&&Scene.WorkshopFocusVisible;
+                    Workshop.SetPracticeOffer(OfferWorkshopFork());
                     Workshop.Open(Economy,intro,Scene.WasherWorkshopFocus);
                 }
                 return;
@@ -600,7 +613,8 @@ namespace DropIt
             if(PresentationBlocks)return;
             if(Workshop?.Visible==true)
             {
-                if(spinVisualPilot)Scene.HideSpinNotice();
+                if(InWorkshopPractice)StepWorkshopFork(dt);
+                else if(spinVisualPilot)Scene.HideSpinNotice();
                 return;
             }
             if(Sim.State==Fall.Phase.Stopped)rest+=dt;

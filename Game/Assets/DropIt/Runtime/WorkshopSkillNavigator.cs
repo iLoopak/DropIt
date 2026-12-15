@@ -10,12 +10,14 @@ namespace DropIt
         internal readonly EconomyProfile Profile;
         internal readonly bool WalletAvailable, CanBuy, CanTry;
         internal readonly WorkshopReached Reached;
-        internal WorkshopTreeContext(in EconomyProfile profile,bool wallet,bool buy,bool trial,WorkshopReached reached)
-        {Profile=profile;WalletAvailable=wallet;CanBuy=wallet&&buy;CanTry=false;Reached=reached;}
+        internal WorkshopTreeContext(in EconomyProfile profile,bool wallet,bool buy,bool trial,WorkshopReached reached,
+            bool campaignPractice=false)
+        {Profile=profile;WalletAvailable=wallet;CanBuy=wallet&&buy;CanTry=campaignPractice&&wallet&&trial&&profile.Warmup&&profile.Receipt.Attempt>0;Reached=reached;}
         internal WorkshopIntent For(string node)
         {
             if(node=="read.prusvit"&&CanBuy&&WorkshopModel.Status(WorkshopNode.Insight,Profile,WalletAvailable)==WorkshopStatus.Ready)
                 return WorkshopIntent.Buy;
+            if(node=="steer.impulse"&&CanTry)return WorkshopIntent.Practice;
             return WorkshopIntent.None;
         }
         internal bool Has(WorkshopReached flag)=>flag!=WorkshopReached.None&&(Reached&flag)==flag;

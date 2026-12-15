@@ -79,6 +79,14 @@ namespace DropIt
         public (int first,int last) VisibleRange=>(visibleFirst,visibleLast);
         internal PracticeBeam PracticeFace(int storey)=>streamed?.PracticeFace(storey);
         internal void DisposePractice()=>streamed?.DisposePractice();
+        internal void DisposeWorkshopView()
+        {
+            if(!isolatedPractice)return;
+            sim.Contact-=Hit;
+            DisposePractice();
+            cord.Dispose();
+        }
+        readonly bool isolatedPractice;
         readonly Table table;
         readonly PowerCordView cord;
         internal PowerCordView Cord=>cord;
@@ -132,14 +140,16 @@ namespace DropIt
             }
         }
         public int Holes => streamed!=null?sim.OpenMask&7:(rooms[0].Broken?1:0)|(rooms[1].Broken?2:0)|(rooms[2].Broken?4:0);
-        public Miniature(Fall fall, DropGame assets,bool boardFixture,bool spinPreview=false,bool reducedMotion=false)
+        public Miniature(Fall fall, DropGame assets,bool boardFixture,bool spinPreview=false,bool reducedMotion=false,
+            Camera practiceLens=null)
         {
             sim=fall;
             art=assets;
+            isolatedPractice=practiceLens!=null;
             if(art.UsesUpper)upperWindow=new UpperWindow();
-            cam=assets.lens;
+            cam=isolatedPractice?practiceLens:assets.lens;
             cam.transform.rotation=Quaternion.Euler(4,-9,0);
-            landingPilot=art.LandingViewPilot;
+            landingPilot=!isolatedPractice&&art.LandingViewPilot;
             landingReducedMotion=reducedMotion;
             if(landingPilot)shaft=new TechnicalShaftView(cam,art.cream);
             machine=Object.Instantiate(assets.washer).transform;
@@ -158,12 +168,12 @@ namespace DropIt
                 table=new Table(HasExecutive?assets.boardDesk:assets.desk);
             }
             else Refit(sim.Stack);
-            cord=new PowerCordView(artFrame,cam);
+            cord=new PowerCordView(artFrame,cam,releaseWithView:isolatedPractice);
             rail=PathRibbon.Create("Overhead rail",assets.cream,.052f);
             clamp=PathRibbon.Create("Travelling clip",assets.orange,.135f);
             contact=new SoftFootprint();
             if(boardFixture)Board=new BounceBoardView(sim,assets);
-            if(sim.Stack!=null&&!sim.DeveloperMass)MassView=new MassChargeView(sim,assets);
+            if(sim.Stack!=null&&!sim.DeveloperMass&&!isolatedPractice)MassView=new MassChargeView(sim,assets);
             sim.Contact+=Hit;
         }
         void Refit(TowerStack tower)
@@ -174,7 +184,7 @@ namespace DropIt
                 {
                     if(stage){stage.gameObject.SetActive(false);Object.Destroy(stage.gameObject);}
                     stage=new GameObject("Streamed mixed-use cutaway").transform;
-                    streamed=new StreamedCutaway(art,stage);
+                    streamed=new StreamedCutaway(art,stage,isolatedPractice);
                     rooms=Array.Empty<Bay>();fixtures=Array.Empty<StackFixture>();
                 }
                 displayed=tower;
@@ -394,7 +404,7 @@ namespace DropIt
                 6.5f,sim.Stack==null?9f:10.72f);
             LandingPlan=default;
             LandingBlend=0;
-            if(stopped&&(landingPilot||art.CampaignPilot)&&streamed!=null&&!sim.Stack.Fork.IsShort)
+            if(stopped&&!isolatedPractice&&(landingPilot||art.CampaignPilot)&&streamed!=null&&!sim.Stack.Fork.IsShort)
             {
                 int stop=sim.StopFloor,last=sim.Stack.LowestAuthoredFloor;
                 var module=sim.Stack[last];
@@ -413,12 +423,15 @@ namespace DropIt
             }
             cam.orthographicSize=ortho;
             cam.transform.position=focus-cam.transform.forward*34;
-            if(art.CampaignPilot)
+            if(!isolatedPractice)
             {
-                var shade=sim.Stack.Campaign.Sample(focus.y);
-                art.Skyline?.DrawCampaign(shade.Active,shade.Next,shade.Blend,focus);
+                if(art.CampaignPilot&&sim.Stack?.Campaign!=null)
+                {
+                    var shade=sim.Stack.Campaign.Sample(focus.y);
+                    art.Skyline?.DrawCampaign(shade.Active,shade.Next,shade.Blend,focus);
+                }
+                art.Skyline?.Draw(focus,sim.MaxDepth);
             }
-            art.Skyline?.Draw(focus,sim.MaxDepth);
             if(shaft!=null)
             {
                 bool tail=LandingPlan.Valid&&LandingPlan.Technical;

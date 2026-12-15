@@ -150,7 +150,8 @@ namespace DropIt
             if(available&&profile.Warmup&&profile.Receipt.Attempt>0)now|=WorkshopReached.CompletedIntro;
             if(available&&profile.Risk&&profile.Receipt.Attempt>0)now|=WorkshopReached.FirstBraced;
             if(available&&flow?.IsCampaignWallet==true&&profile.Catch)now|=WorkshopReached.Ground;
-            return new WorkshopTreeContext(profile,available,flow?.CanBuy==true,false,now);
+            return new WorkshopTreeContext(profile,available,flow?.CanBuy==true,
+                practiceOffer&&flow?.CanCampaignPractice==true,now,campaignPractice:flow?.IsCampaignWallet==true);
         }
         void DrawSkillTree(EconomyFlow flow,bool bought)
         {
@@ -185,9 +186,10 @@ namespace DropIt
 
             var action=pinned?view.For(fullTree.ItemId):WorkshopIntent.None;
             canBuy=action==WorkshopIntent.Buy;
-            treeInvoke.gameObject.SetActive(canBuy);
-            treeCall.text=canBuy?$"Koupit za {RunEconomy.InsightCost} Cr":"";
-            treeNeeds.gameObject.SetActive(!canBuy);
+            bool canTry=action==WorkshopIntent.Practice;
+            treeInvoke.gameObject.SetActive(canBuy||canTry);
+            SetSized(treeCall,canBuy?$"Koupit za {RunEconomy.InsightCost} Cr":canTry?"Vyzkoušet zdarma":"",23,17);
+            treeNeeds.gameObject.SetActive(!canBuy&&!canTry);
             string extra="Šipky / Tab: vyber díl";
             string direction=pinned?"Esc: zavřít list":"Klik / Enter: otevřít list";
             string status=view.Has(WorkshopSkillCatalog.Milestone(skill.Zone))?"PLÁNOVANÁ ÚPRAVA":"PLÁNOVANÁ ÚPRAVA · POZDĚJI";
@@ -209,6 +211,16 @@ namespace DropIt
                         state==WorkshopStatus.FirstDrop?"Nejprve dokonči normální pád.":state==WorkshopStatus.NotEnough?
                         $"Chybí {RunEconomy.InsightCost-view.Profile.Balance} Cr.":"Průchod úpravu nepotřebuje.";
                 if(canBuy)direction="Enter / klik: potvrdit nákup";
+            }
+            if(point.Id=="steer.impulse"&&pinned)
+            {
+                if(practiceUnavailable)extra="Zkoušku tady nelze otevřít.";
+                if(canTry)
+                {
+                    status="ZKOUŠKA · TŘI PATRA";
+                    direction=practiceResult==ForkPracticeResult.None?"Enter / klik: spustit cvičný pád":
+                        ForkPracticeFeedback.Copy(practiceResult).Outcome;
+                }
             }
             SetSized(treeState,status,20,17);
             SetSized(treeInstruction,direction,20,18);
