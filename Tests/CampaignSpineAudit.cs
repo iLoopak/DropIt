@@ -20,7 +20,7 @@ internal static class CampaignSpineAudit
             h=unchecked((h^(ulong)BitConverter.DoubleToInt64Bits(a.X))*1099511628211);
             h=unchecked((h^(ulong)BitConverter.DoubleToInt64Bits(a.Energy))*1099511628211);
             h=unchecked((h^(ulong)BitConverter.DoubleToInt64Bits(a.Resistance))*1099511628211);
-            h=unchecked((h^(uint)(a.Storey*8+(a.Open?1:0)+(a.IsFixture?2:0)+(a.Bypassed?4:0)))*1099511628211);
+            h=unchecked((h^(uint)(a.Storey*16+(a.Open?1:0)+(a.IsFixture?2:0)+(a.Bypassed?4:0)+(a.IsCoreTarget?8:0)))*1099511628211);
         }
         return h;
     }
@@ -42,15 +42,23 @@ internal static class CampaignSpineAudit
         wallet.Begin(f);
         Check(f.Depth==0&&f.Velocity==0&&f.OpenedCount==0&&f.Count==0&&f.Charge==Fall.ChargePhase.Off,
               "launch/retry teleported or kept previous state");
+        bool alreadyCompleted=ledger.Milestones.Completed;
         ledger.Begin(f,proof);
         stream.Begin(tower);
-        int stock=0,frames=0,phases=0;
+        int stock=0,frames=0,phases=0,clearFrames=0;
+        bool prematureCore=false;
         double dt=1d/hz;
         int budget=(int)Math.Ceiling((40+f.MaxDepth*.35)*hz);
         while(f.State==Fall.Phase.Falling&&frames++<budget)
         {
             f.Tick(dt);
             ledger.Observe(f);
+            if(plan.DetachedCore&&f.IsOpen(plan.CoreCeiling)&&f.State==Fall.Phase.Falling)
+            {
+                clearFrames++;
+                prematureCore|=ledger.AtCore||ledger.Milestones.Completed&&!alreadyCompleted||f.Bottom>Fall.SlabY(plan.CoreCeiling)||
+                    f.Bottom<plan.SurfaceY(plan.Core,aim);
+            }
             stream.Sync(f);
             var (low,high)=UpperWindow.StreamRange(stream.Cursor,plan.Count);
             Check(low==stream.First&&high==stream.Last&&stream.Active<=7,"nonconstant physical window");
@@ -71,9 +79,18 @@ internal static class CampaignSpineAudit
         {
             terminations++;
             Check(hit.Storey==plan.Core&&hit.Seed==tower.Seed&&hit.X==aim&&
-                hit.DepthMetres==f.MaxDepth&&hit.DebugOrProof==(dev||proof)&&!end.IsFixture&&
-                f.OpenedCount==plan.Count-1&&!f.IsOpen(plan.Core)&&
-                f.Bottom==Fall.SlabY(plan.Core),"core was ordinary depth flag rather than an actual closed slab");
+                hit.DepthMetres==Fall.DepthAt(plan.SurfaceY(plan.Core,aim))&&hit.DepthMetres<=f.MaxDepth&&
+                hit.DebugOrProof==(dev||proof)&&!end.IsFixture&&f.OpenedCount==plan.Count-1&&!f.IsOpen(plan.Core)&&
+                f.Bottom==plan.SurfaceY(plan.Core,aim)&&end.IsCoreTarget==plan.DetachedCore,
+                "core was ordinary depth flag rather than an actual closed swept contact");
+            if(plan.DetachedCore)
+            {
+                var cap=f.Events[f.Count-2];
+                Check(!prematureCore&&clearFrames>=hz*.43&&cap.Open&&cap.Storey==plan.CoreCeiling&&
+                    f.IsOpen(plan.CoreCeiling)&&!cap.IsCoreTarget&&!cap.IsFixture&&end.Time-cap.Time>=.46&&
+                    end.Time-cap.Time<=1.20&&Fall.SlabY(plan.CoreCeiling)-f.Bottom>3.9,
+                    "no visible real fall between breaking the last slab and touching the round core");
+            }
             for(int i=0;i<plan.Core;i++)Check(f.IsOpen(i),"hole in achieved physical course");
         }
         for(int i=0;i<=(int)CampaignPhase.Core;i++)
@@ -97,8 +114,9 @@ internal static class CampaignSpineAudit
     {
         var full=Whole(CampaignComposer.StarterSeed);
         var plan=full.Campaign;
-        Check(full.FloorCount==381&&plan.Ground==150&&plan.Core==380&&
-            plan.At(CampaignPhase.Plant).Last==222,"whole 381 course split changed");
+        Check(full.FloorCount==382&&plan.Ground==150&&plan.CoreCeiling==380&&plan.Core==381&&
+            plan.SurfaceY(plan.Core,3)<plan.SurfaceY(plan.Core,0)&&
+            plan.At(CampaignPhase.Plant).Last==222,"whole 381-slab course plus one round core changed");
         // Ground has its own real index after the tower. Nonfinite space
         // can't be treated as one of the ten actual bands.
         for(int i=0;i<plan.Count;i++)
@@ -138,7 +156,7 @@ internal static class CampaignSpineAudit
                 double x=TowerStack.LaneX(lane);
                 int expect=t.PredictStopFloor(x);
                 var actual=Cast(t,x,hz:20);
-                Check(actual.depth==Fall.DepthAt(Fall.SlabY(expect))||Math.Abs(actual.depth-
+                Check(actual.depth==Fall.DepthAt(t.SurfaceY(expect,x))||Math.Abs(actual.depth-
                     Fall.DepthAt(Fall.SlabY(expect)+Fall.Desk))<1e-8,"whole route differs from real contact");
                 if(expect==map.Core)fullCores++;
                 else stops++;
@@ -150,18 +168,26 @@ internal static class CampaignSpineAudit
             var settled=new Fall();var memory=new CampaignRun();
             var a=Cast(t,t.CertifiedX,30,f:settled,ledger:memory);
             var b=Cast(t,t.CertifiedX,60,retry:true,f:settled,ledger:memory);
-            Check(a.depth==2286&&a.trace==b.trace&&a.progress==10&&peak==7,
+            Check(a.depth==Fall.DepthAt(t.SurfaceY(map.Core,t.CertifiedX))&&a.trace==b.trace&&a.progress==10&&peak==7,
                 "whole normal and Retry do not finish actual complete route");
             Cast(t,t.CertifiedX-.20,hz:20);Cast(t,t.CertifiedX+.20,hz:20);
-            Check(Cast(t,0,20,dev:true).depth==a.depth,"debug stopped in a different location");
+            Check(Cast(t,0,20,dev:true).depth==Fall.DepthAt(t.SurfaceY(map.Core,0))&&
+                Cast(t,t.CertifiedX,20,dev:true).depth==a.depth,"debug did not contact the same core surface at the same X");
             if(i==0)
             {
                 var actualproof=Cast(t,t.CertifiedX,60,proof:true);
                 Check(actualproof.trace==a.trace&&actualproof.progress==0,"whole proof awarded progression");
+                var noHold=new Fall { HitPause=false };
+                var withoutPause=Cast(t,t.CertifiedX,60,f:noHold);
+                Check(withoutPause.trace==a.trace&&withoutPause.depth==a.depth&&withoutPause.elapsed<a.elapsed,
+                    "turning off a presentation hold changed the physical target/path");
                 regular=(a.depth,a.elapsed);
+                var cap=settled.Events[settled.Count-2];var sphere=settled.Events[settled.Count-1];
+                Console.WriteLine($"Starter two real contacts: cap {cap.Storey} opened, target {sphere.Storey} stopped; "+
+                    $"space {Fall.SlabY(cap.Storey)-settled.Bottom:F3}m, physical air {sphere.Time-cap.Time:F3}s, +{CampaignCoreShape.CapHold:F2}s visible pause if enabled.");
             }
         }
-        Console.WriteLine($"PASS full {full.FloorCount} physically traversable slabs / ground {plan.Ground} core {plan.Core}; "+
+        Console.WriteLine($"PASS full {plan.Core} breakable slabs + curved target (ground {plan.Ground}, cap {plan.CoreCeiling}, target {plan.Core}); "+
             $"32 whole seeds, {casts-castsAtStart} actual swept falls, {checks-h0} checks, {fullCores} normal lane core vs {stops} genuine other stops; "+
             $"384 additional deck rerolls; live cap {peak}/7; cumulative warm stock {accumulated.Sum()} upper rooms/{accumulatedFixtures.Sum()} fixtures.");
         Console.WriteLine($"Natural starter seed {full.Seed} X={full.CertifiedX:F2}, {regular.depth:F0}m from roof in {regular.seconds:F2}s modeled physics + stock hold "+

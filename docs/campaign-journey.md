@@ -1,9 +1,10 @@
 # Drop It: cesta až k jádru
 
 Volitelná samostatná kampaň: **381 skutečných generovaných pater / desek**.
-Každá deska má skutečnou výšku, kontakt a odolnost. Na dně se pračka
-zastaví o skutečné jádro, nikoli o ilustrační horizont nebo zástupný
-konec testu. Před finálním dopadem nehýbe ukázkou kamera namísto solveru.
+Každá deska má skutečnou výšku, kontakt a odolnost. I poslední deska
+praskne. Teprve v odhalené šachtě o čtyři metry níž pračka narazí na
+zakřivený povrch žhavého jádra (samostatný fyzický cíl, nikoli další patro).
+Kamera nespouští výhru sama a žádný pád nepřeskočí; přepíná až pravý kontakt.
 
     open -n Game/Build/DropIt.app --args -campaignSlice
 
@@ -35,7 +36,7 @@ fyzické spáry; výchozí X zůstává neutrální a nic se neodemkne samo.
 | Cavern | 42 | 255–296 | Jeskyně a dutiny, malá ložiska |
 | Deep | 49 | 297–345 | Hluboké řezy a fosilie |
 | Mantle | 34 | 346–379 | Rozpálené vrstvy a konečný nálet |
-| Core | 1 | 380 | Skutečný neprůrazný terminální kontakt |
+| Core | 1 deska + 1 cíl | 380–381 | Průraz víka, viditelný vzduch a skutečný kontakt s kruhovým řezem jádra |
 
 381 desek neznamená 381 unikátních FBX. Znovu se používají ověřené
 autorské stavebnice; seed může měnit nájemce/pokoje, bloky, přesná
@@ -47,7 +48,11 @@ posledním patře Hlubin není klikací portál nebo další namodelovaný level
 Deska je široká, směrem dolů jsou stupně řezem po 6 m. Hlubiny a plášť
 se nezískají podle pozice kamery. Game state se mění jen z autentických
 kontaktů, které prošly v pořadí solverem. **CoreHit** vznikne jednou
-na zavřené skutečné nejnižší desce po průchodu všemi deskami. Intro a
+na zakřiveném povrchu cíle po průrazu úplně všech 381 desek včetně
+víka; samotný průraz nenastaví milník `Core`. Kontakt se počítá z
+nejvyššího bodu elipsoidu pod půdorysem pračky (ne podle času animace).
+Rozměr napadeného povrchu kontroluje při sestavení 45 vzorků ze
+skutečných importovaných trojúhelníků. Intro a
 kreslený výstřel pračky do prostoru a následná celoplanetární exploze
 modifikují jen obraz, kamera se vrátí ke skutečnému výsledku.
 
@@ -74,7 +79,8 @@ výkon řezu patří ověřit v pravém hráči, viz protokol níže.
 Stejný build otestujeme s běžnou fyzikou, omezeným pohybem, odděleným DEV
 a krátkou diagnostikou bez profilu. Odladit na skutečném stroji šířky
 640×480, 1440×900 a čtvercový konec; kontrola drží zvlášť skutečný sweep
-od střechy, záběry z jednotlivých fází, výstřel, celou planetu, explozi
+od střechy, otevřené víko nad žhavým jádrem ještě bez výsledku, záběry
+z jednotlivých fází, výstřel, celou planetu, explozi
 a přijetí výsledku bez falešné interakce ve hře.
 
     out=$(mktemp -d)

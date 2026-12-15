@@ -305,7 +305,7 @@ namespace DropIt
                     else if(InkPilot)towerLabels[i].rectTransform.sizeDelta=new Vector2(91,18);
                     if(upperGuide)
                     {
-                        metres[i].text=$"{Fall.DepthAt(Fall.SlabY(at)):0}\u00a0m";
+                        metres[i].text=$"{Fall.DepthAt(tower.SurfaceY(at,Fall.AimLimit)):0}\u00a0m";
                         metres[i].color=catchFloor?paper:dim;
                         towerDecks[i].color=catchFloor?paper:f.Material==FloorMaterial.Braced?
                             new Color32(125,170,213,255):dim;
@@ -444,7 +444,8 @@ namespace DropIt
             stopped.gameObject.SetActive(phase==Fall.Phase.Stopped);
             if(upperGuide&&phase==Fall.Phase.Stopped)
             {
-                bool atCatch=sim.StopFloor==sim.LowestAuthoredFloor&&sim.Depth==sim.MaxDepth;
+                bool atCatch=sim.StopFloor==sim.LowestAuthoredFloor&&(sim.Depth==sim.MaxDepth||
+                    sim.Count>0&&sim.Events[sim.Count-1].IsCoreTarget);
                 depthResult.text=atCatch?$"{(sim.Stack?.Campaign!=null?"Jádro":"Záchyt")} · {sim.Depth:0.##}\u00a0m":
                     $"Dopad · {sim.Depth:0.##}\u00a0m";
             }

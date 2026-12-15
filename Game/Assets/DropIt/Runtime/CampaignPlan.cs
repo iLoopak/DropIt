@@ -128,7 +128,9 @@ namespace DropIt
         internal void Slab(CampaignPlan layout,int rank,Fall sim)
         {
             var phase=layout.PhaseAt(rank);
-            reached|=1u<<(int)phase;
+            // The final cap is part of the core chamber, but puncturing it
+            // alone MUST NOT be credited as a genuine core contact.
+            if(phase!=CampaignPhase.Core)reached|=1u<<(int)phase;
             if(sim.IsOpen(0)&&sim.IsOpen(1))CompletedIntro=true;
             if(rank==layout.FirstBraced)FirstBraced=true;
             if(rank==layout.PreCore)PreCore=true;
@@ -173,7 +175,9 @@ namespace DropIt
                 }
                 if(reported||hit.Bypassed||hit.Boosted||hit.Storey!=plan.Core||sim.StopFloor!=plan.Core||
                     sim.State!=Fall.Phase.Stopped||layout[hit.Storey].Material!=FloorMaterial.Terminal||
-                    sim.OpenedCount!=plan.Core||Math.Abs(sim.Bottom-Fall.SlabY(plan.Core))>1e-8)
+                    hit.IsCoreTarget!=plan.DetachedCore||sim.OpenedCount!=plan.Core||
+                    plan.DetachedCore&&!sim.IsOpen(plan.CoreCeiling)||
+                    Math.Abs(sim.Bottom-plan.SurfaceY(plan.Core,hit.X))>1e-8)
                     continue;
                 AtCore=reported=true;
                 if(!excluded)Milestones.ClaimCore();

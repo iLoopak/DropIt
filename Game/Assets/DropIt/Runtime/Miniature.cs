@@ -52,6 +52,10 @@ namespace DropIt
         readonly UpperWindow upperWindow;
         public (int shell,int fixture,int binds) StreamStock=>(streamed?.NumShells??0,streamed?.NumFixtures??0,streamed?.Bindings??0);
         public int CampaignParts=>streamed?.CampaignParts??0;
+        internal bool HasStructuralSlab(int storey)=>LiveBay(storey)?.StructuralTilesVisible??false;
+        internal bool HasFracturedSlab(int storey)=>LiveBay(storey)?.Broken??false;
+        Bay LiveBay(int storey)=>streamed!=null&&storey>=streamed.First&&storey<=streamed.Last?
+            streamed.BayAt(storey):null;
         public int RoomStyle(int i)=>streamed?.StyleAt(i)??0;
         Bay BayAt(int i)=>streamed!=null?streamed.BayAt(i):rooms[i];
         StackFixture FixtureAt(int i)=>streamed!=null?streamed.FixtureAt(i):fixtures[i];
@@ -412,7 +416,7 @@ namespace DropIt
                 var target=cam.targetTexture;
                 float aspect=target?(float)target.width/target.height:cam.aspect;
                 LandingPlan=LandingFrame.Choose(stop,last,visibleFirst,visibleLast,technical&&stop==last,
-                    Fall.SlabY(stop),Fall.Spacing,aspect);
+                    sim.Stack.SurfaceY(stop,sim.X),Fall.Spacing,aspect);
             }
             if(LandingPlan.Valid)
             {
@@ -484,6 +488,7 @@ namespace DropIt
         ImpactChoreography.Pattern motion;
         public bool Broken {get; private set;}
         public Transform Anchor=>anchor;
+        internal bool StructuralTilesVisible {get; private set;}=true;
         public int VisibleWeakMask
         {
             get
@@ -670,7 +675,7 @@ namespace DropIt
             supportPlate.gameObject.SetActive(layout.Supported);
             supportPlate.localPosition=new Vector3((float)layout.SupportX,-.31f,-1.37f);
         }
-        public void Bind(int storey,FloorModule layout,Material lessonFacing=null)
+        public void Bind(int storey,FloorModule layout,Material lessonFacing=null,bool hideSlab=false)
         {
             floor=storey;
             if(lessonFacing&&layout.Material==FloorMaterial.Braced)
@@ -685,7 +690,9 @@ namespace DropIt
             {
                 tiles[i].Reset((i-2)*2.4f,2.4f,false);
                 tiles[i].Tone(layout.Material);
+                tiles[i].Show(!hideSlab);
             }
+            StructuralTilesVisible=!hideSlab;
             boundWeakShift=layout.WeakShift;
             for(int i=0;i<marks.Length;i++)
             {
@@ -842,6 +849,7 @@ namespace DropIt
             readonly int[] parkedOn=new int[3];
             int started, parked, followed;
 
+            public void Show(bool visible)=>frame.gameObject.SetActive(visible);
             public bool Marked => seam.t.gameObject.activeSelf;
             public float X => frame.localPosition.x;
             public bool Covers(float x)=>Mathf.Abs(X-x)<=1.2f*frame.localScale.x+1e-5f;

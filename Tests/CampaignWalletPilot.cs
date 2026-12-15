@@ -93,7 +93,9 @@ internal static class CampaignWalletPilot
             "aborted attempt ignored even after actual physically complete body");
 
         Check(f.Retry(),"deep again");long deep=candidate.Begin(f);Stop(f);
-        Check(f.Depth==2286&&candidate.Finish(aborted,f)==EconomyFinish.None,"stale token on same Fall and route rejected");
+        Check(Math.Round(f.Depth)==2290&&f.Depth==Fall.DepthAt(t.SurfaceY(t.Campaign.Core,f.X))&&
+            f.OpenedCount==381&&f.IsOpen(t.Campaign.CoreCeiling)&&f.Events[f.Count-1].IsCoreTarget&&
+            candidate.Finish(aborted,f)==EconomyFinish.None,"real curved contact, same stale token guard");
         Check(candidate.Finish(deep,f)==EconomyFinish.Paid&&w.Profile.Receipt.Total==121&&w.Profile.Receipt.Slabs==94&&
             w.Profile.Receipt.Fixtures==13&&w.Profile.Receipt.Risk==6&&w.Profile.Receipt.Catch==8&&
             w.Profile.Balance==121&&w.Profile.Risk&&w.Profile.Catch,"exact offline real deep payout, ground award (not old core)");
@@ -111,7 +113,11 @@ internal static class CampaignWalletPilot
         Check(CampaignCredits.Evidence(other,out int n,out ulong cabinets)&&n==380&&cabinets==m.State.Cabinets&&
             f.Count==other.Count&&Enumerable.Range(0,f.Count).All(i=>f.Events[i].X==other.Events[i].X&&
             f.Events[i].Time==other.Events[i].Time&&f.Events[i].Energy==other.Events[i].Energy),"readout never changes game");
-        Console.WriteLine("EXACT 41 x=-2.4 → +8/0, buy 8 once; x=+2.4 →+121/+0 at 2286 m, +8 real ground not closed core.");
+        var h=other.Events[other.Count-1];
+        other.Events[other.Count-1]=new Fall.Impact(h.Floor,h.X,h.Time,h.Speed,h.NominalResistance,storey:h.Storey);
+        Check(!CampaignCredits.Evidence(other,out _,out _),"obsolete flat terminal event cannot pay in curved target build");
+        other.Events[other.Count-1]=h;
+        Console.WriteLine("EXACT 41 x=-2.4 → +8/0, buy 8 once; x=+2.4 → +121/+0 at ~2290 m; same accounting, no cap/core award.");
     }
     static void ActualWorkshopContract()
     {

@@ -23,13 +23,13 @@ namespace DropIt
             public readonly int Floor, Storey; // Floor=-1 for a fixture; Storey always identifies its bay.
             public bool IsFixture=>Floor<0;
             public readonly double X, Time, Speed, Energy, Resistance, NominalResistance;
-            public readonly bool Open, Bypassed, Boosted;
+            public readonly bool Open, Bypassed, Boosted, IsCoreTarget;
             public double Left => Open ? Bypassed?Energy:Math.Max(0,Energy-Resistance) : 0;
-            public Impact(int floor,double x,double time,double speed,double resistance,bool bypass=false,int storey=-1,bool boost=false)
+            public Impact(int floor,double x,double time,double speed,double resistance,bool bypass=false,int storey=-1,bool boost=false,bool coreTarget=false)
             {
                 Floor=floor; Storey=storey>=0?storey:Math.Max(0,floor); X=x; Time=time; Speed=speed; Energy=.5*speed*speed;
                 NominalResistance=resistance;
-                Boosted=boost;
+                Boosted=boost;IsCoreTarget=coreTarget;
                 Resistance=boost?MassPickup.EffectiveResistance(resistance):resistance;
                 Bypassed=bypass; Open=bypass||Energy+1e-8>=Resistance;
             }
@@ -41,7 +41,7 @@ namespace DropIt
         public static double DepthAt(double bottom)=>Start-bottom;
         public static double BottomAt(double depth)=>Start-depth;
         public double Depth=>DepthAt(Bottom);
-        public double MaxDepth=>DepthAt(SlabY(LowestAuthoredFloor));
+        public double MaxDepth=>DepthAt(Stack?.SurfaceY(LowestAuthoredFloor,AimLimit)??SlabY(LowestAuthoredFloor));
         public const float AimLimit=3.0f, Edge=2.25f, Side=2.4f, BodyHalfHeight=1.05f;
         public const double BoardPlane=-3.42, BoardKick=1.57, BoardTravel=3.60;
         public const double BoardReach=.80, OuterSeamHalf=.34, OuterSeamResistance=8.30;
@@ -55,7 +55,7 @@ namespace DropIt
         public TowerLayout Layout { get; private set; }
         public TowerStack Stack { get; private set; }
         public int LowestAuthoredFloor=>Stack?.LowestAuthoredFloor??LowestFloor;
-        public double NextSurface=>State==Phase.Stopped?Bottom:SlabY(stackFloor)+
+        public double NextSurface=>State==Phase.Stopped?Bottom:(Stack?.SurfaceY(stackFloor,X)??SlabY(stackFloor))+
             ((Stack!=null&&NextFixture(Stack[stackFloor],stackFloor))?Desk:0);
         // Borrow one quick displacement in the isolated Mixed24 pilot.
         // This records a command, not a held-key input or a new lateral force
@@ -326,7 +326,9 @@ namespace DropIt
                 var module=Stack[bay];
                 bool fixture=NextFixture(module,bay);
                 double before=Bottom, speed=Velocity, time=Time;
-                bool reached=AdvanceTo(SlabY(bay)+(fixture?Desk:0),ref t);
+                bool core=Stack.Campaign?.IsCoreTarget(bay)==true;
+                double surface=Stack.SurfaceY(bay,X)+(fixture?Desk:0);
+                bool reached=AdvanceTo(surface,ref t);
                 // Observe the actual swept segment. No extra physics step, no
                 // rounding change, and no contact inserted for passing the pickup.
                 var fork=Stack.Fork;
@@ -348,7 +350,7 @@ namespace DropIt
                 if(charge)Charge=ChargePhase.Spent;
                 double resistance=fixture?module.FixtureResistance:module.Resistance(X);
                 var contact=new Impact(fixture?-1:bay,X,Time,Velocity,resistance,
-                    DeveloperMass&&bay<Stack.LowestAuthoredFloor,bay,charge);
+                    DeveloperMass&&bay<Stack.LowestAuthoredFloor,bay,charge,core);
                 Events[Count++]=contact;
                 if(contact.Open&&bay<Stack.LowestAuthoredFloor)
                 {
@@ -360,7 +362,7 @@ namespace DropIt
                         stackFloor++;
                         sweptFixture=false;
                         stackFixture=Stack[stackFloor].TouchesFixture(X);
-                        if(HitPause)Held=.022;
+                        if(HitPause)Held=Stack.Campaign?.CoreCeiling==bay?CampaignCoreShape.CapHold:.022;
                     }
                 }
                 else

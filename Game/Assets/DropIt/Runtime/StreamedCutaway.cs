@@ -121,7 +121,8 @@ namespace DropIt
                 var floor=window.Plan[row.Storey];
                 frame.Binding=row;
                 var practice=window.Plan.Fork;
-                frame.Bay.Bind(row.Storey,floor,practice.Enabled&&row.Storey==practice.Gate?art.cream:null);
+                bool target=window.Plan.Campaign?.IsCoreTarget(row.Storey)==true;
+                frame.Bay.Bind(row.Storey,floor,practice.Enabled&&row.Storey==practice.Gate?art.cream:null,hideSlab:target);
                 if(frame.Campaign!=null&&window.Plan.Campaign!=null&&!window.Plan.Campaign.IsUpper(row.Storey))
                     frame.Campaign.Bind(campaignModels.At(row.Storey));
                 else
@@ -159,6 +160,7 @@ namespace DropIt
         public void Strike(Fall.Impact hit,uint take)
         {
             var frame=At(hit.Storey);
+            if(hit.IsCoreTarget)return; // The impact is on the solid ellipsoid, never on a hidden slab.
             if(hit.IsFixture)frame.Fixture.Strike(hit,take);
             else
             {

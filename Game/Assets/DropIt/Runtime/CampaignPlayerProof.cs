@@ -84,6 +84,7 @@ namespace DropIt
             var gpu=new List<double>(128);
             ulong captured=0;
             int hot=0,parts=0;
+            bool seenGap=false;
             long baseline=Profiler.GetTotalAllocatedMemoryLong(), top=baseline;
             game.Place(game.DeveloperMass?0:trace.CertifiedX);
             game.InputStep(Vector2.zero,space:true);
@@ -103,6 +104,19 @@ namespace DropIt
                        "real rendered hot pool exceeded its bound");
                 if(f.State==Fall.Phase.Falling)
                 {
+                    if(journey.DetachedCore&&f.IsOpen(journey.CoreCeiling))
+                    {
+                        Assert(game.LastCore==null&&!game.Ending.Blocking&&!game.Journey.AtCore&&
+                            game.Scene.HasStructuralSlab(journey.CoreCeiling)&&
+                            game.Scene.HasFracturedSlab(journey.CoreCeiling)&&!game.Scene.HasStructuralSlab(core),
+                            "a broken ceiling ended play or a rectangle obscured the true target");
+                        if(!seenGap&&f.Bottom<Fall.SlabY(journey.CoreCeiling)-1.0&&
+                            f.Bottom>journey.SurfaceY(core,f.X)+1.2)
+                        {
+                            seenGap=true;
+                            Capture(game,"Journey09a-prorazeny-strop-a-zhave-jadro",1440,900);
+                        }
+                    }
                     int next=f.OpenedCount;
                     var phase=journey.PhaseAt(next);
                     ulong bit=1UL<<(int)phase;
@@ -125,6 +139,17 @@ namespace DropIt
                 !f.IsOpen(core)&&game.LastCore.HasValue&&game.Ending.Blocking&&game.Economy==null&&
                 game.LastCore.Value.DebugOrProof&&game.Journey.AtCore&&!game.Journey.Milestones.Completed&&
                 captured==((1UL<<10)-1),"missing authentic terminal lifecycle or presentation band");
+            if(journey.DetachedCore)
+            {
+                var opened=f.Events[f.Count-2];var target=f.Events[f.Count-1];
+                Assert(opened.Storey==journey.CoreCeiling&&opened.Open&&!opened.IsCoreTarget&&
+                    target.IsCoreTarget&&target.Time-opened.Time>=.46&&
+                    f.Bottom==journey.SurfaceY(core,f.X)&&seenGap,
+                    "last slab and real target were not separate visible collision events");
+                Debug.Log($"DROPIT CAMPAIGN terminal cap={opened.Storey} target={target.Storey} " +
+                    $"solid gap={Fall.SlabY(journey.CoreCeiling)-f.Bottom:F3}m dt={target.Time-opened.Time:F3}s " +
+                    $"x={f.X:F3} save=none");
+            }
             var terminal=Snapshot(f);
             double t=f.Time,d=f.Depth;
             var beforeEndingStack=f.Stack;

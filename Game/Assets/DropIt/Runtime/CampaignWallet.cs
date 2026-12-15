@@ -29,9 +29,11 @@ namespace DropIt
 
     internal static class CampaignCredits
     {
-        // This is the verified rooftop→closed cap revision. A later detached
-        // CoreTarget is intentionally NOT paid/revealed by this schema.
-        public const int Revision=1, FloorCount=381, FirstBrace=2, Ground=150, Terminal=380;
+        // Wallet schema and paid range deliberately remain the original 0..380
+        // opened slabs. Only its physical evidence recognizes the replacement
+        // ceiling and curved target; neither is additional paid content.
+        const int VerifiedGeometryRevision=2;
+        public const int FirstBrace=2, Ground=150, Terminal=380;
         public const int Warmup=8, Brace=6, Grade=8, DepthGroup=4, CabinetGroup=8;
         public const int CabinetCount=(Ground-FirstBrace+CabinetGroup-1)/CabinetGroup;
         public const ulong CabinetMask=(1UL<<CabinetCount)-1;
@@ -40,9 +42,10 @@ namespace DropIt
         {
             var tower=sim?.Stack;
             var map=tower?.Campaign;
-            return sim!=null&&!sim.DeveloperMass&&CampaignFull.Revision==Revision&&map!=null&&
-                tower.Recipe==TowerRecipe.CampaignSlice&&map.Count==FloorCount&&map.Core==Terminal&&
-                map.Ground==Ground&&map.FirstBraced==FirstBrace&&tower[FirstBrace].Material==FloorMaterial.Braced;
+            return sim!=null&&!sim.DeveloperMass&&CampaignFull.Revision==VerifiedGeometryRevision&&map?.DetachedCore==true&&
+                tower.Recipe==TowerRecipe.CampaignSlice&&map.Count==Terminal+2&&map.CoreCeiling==Terminal&&
+                map.Core==Terminal+1&&map.Ground==Ground&&map.FirstBraced==FirstBrace&&
+                tower[FirstBrace].Material==FloorMaterial.Braced;
         }
         public static int Blocks(int open)=>Math.Max(0,open-2)/DepthGroup;
         public static int Bits(ulong bits)
@@ -59,40 +62,45 @@ namespace DropIt
         public static bool Evidence(Fall sim,out int open,out ulong cabinet)
         {
             open=0;cabinet=0;
-            if(!IsFull(sim)||sim.State!=Fall.Phase.Stopped||sim.Count<=0||sim.Count>sim.Events.Length||
-                sim.StopFloor<0||sim.StopFloor>Terminal)return false;
-            var tower=sim.Stack;
-            int touchedFixture=-1;
+            if(!IsFull(sim)||sim.State!=Fall.Phase.Stopped||sim.Count<=0||sim.Count>sim.Events.Length)return false;
+            var tower=sim.Stack;var map=tower.Campaign;
+            if(sim.StopFloor<0||sim.StopFloor>map.Core)return false;
+            int physicalOpen=0,touchedFixture=-1;
+            ulong cabinets=0;
             double priorTime=0;
             for(int i=0;i<sim.Count;i++)
             {
                 var h=sim.Events[i];
-                if(h.Bypassed||h.Boosted||h.Storey!=open||h.Storey>Terminal||!double.IsFinite(h.Time)||h.Time<=priorTime||
+                if(h.Bypassed||h.Boosted||h.Storey!=physicalOpen||h.Storey>map.Core||
+                   h.IsCoreTarget!=map.IsCoreTarget(h.Storey)||h.X!=sim.X||!double.IsFinite(h.Time)||h.Time<=priorTime||
                    (!h.IsFixture&&h.Floor!=h.Storey))return false;
                 priorTime=h.Time;
                 if(h.IsFixture)
                 {
-                    if(touchedFixture==open||tower[open].Fixture==FloorFixture.None)return false;
-                    touchedFixture=open;
+                    if(touchedFixture==physicalOpen||tower[physicalOpen].Fixture==FloorFixture.None)return false;
+                    touchedFixture=physicalOpen;
                 }
                 if(!h.Open)
                 {
-                    if(i!=sim.Count-1||h.Storey!=sim.StopFloor||sim.IsOpen(open)||
-                        Math.Abs(sim.Bottom-(Fall.SlabY(open)+(h.IsFixture?Fall.Desk:0)))>1e-8)return false;
+                    if(i!=sim.Count-1||h.Storey!=sim.StopFloor||sim.IsOpen(physicalOpen)||
+                        Math.Abs(sim.Bottom-(tower.SurfaceY(physicalOpen,h.X)+(h.IsFixture?Fall.Desk:0)))>1e-8)return false;
                     continue;
                 }
                 if(h.IsFixture)
                 {
-                    if(open>=FirstBrace&&open<Ground&&RealFixture(tower[open].Fixture))
-                        cabinet|=1UL<<((open-FirstBrace)/CabinetGroup);
+                    if(physicalOpen>=FirstBrace&&physicalOpen<Ground&&RealFixture(tower[physicalOpen].Fixture))
+                        cabinets|=1UL<<((physicalOpen-FirstBrace)/CabinetGroup);
                 }
                 else
                 {
-                    if(open>=Terminal||!sim.IsOpen(open))return false;
-                    open++;
+                    if(physicalOpen>=map.Core||!sim.IsOpen(physicalOpen))return false;
+                    physicalOpen++;
                 }
             }
-            return !sim.Events[sim.Count-1].Open&&sim.StopFloor==open&&sim.OpenedCount==open;
+            if(sim.Events[sim.Count-1].Open||sim.StopFloor!=physicalOpen||sim.OpenedCount!=physicalOpen)return false;
+            open=Math.Min(physicalOpen,Terminal); // the new roof cap and the target do not pay
+            cabinet=cabinets;
+            return true;
         }
 
         public static CampaignWalletState Settle(in CampaignWalletState old,long attempt,int open,ulong cabinet)

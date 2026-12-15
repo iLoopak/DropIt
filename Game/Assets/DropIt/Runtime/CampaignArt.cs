@@ -47,7 +47,7 @@ namespace DropIt
             "DY_Ground","DY_Roots","DY_Cave","DY_Fossil","DY_Mantle","DY_Core"
         };
 
-        public static CampaignArt Open()
+        public static CampaignArt Open(bool requireCurvedCore=false)
         {
             var a=new CampaignArt();
             if(!a.Index(BelowDeckPrefabCheck.ResourceDirectory+"BelowDeck","UG_")||
@@ -70,6 +70,12 @@ namespace DropIt
             foreach(var variants in PlantPlacements)
                 foreach(var recipe in variants)
                     foreach(var part in recipe)if(!a.models.ContainsKey(part.Name))return null;
+            if(requireCurvedCore&&(!a.Index(CampaignResourceKeys.RoomDirectory+"CoreTarget","CT_")||
+                !a.models.ContainsKey("CT_Core")))
+            {
+                Debug.LogWarning("DROPIT CAMPAIGN unavailable: no verified curved core target mesh.");
+                return null;
+            }
             a.infernalOffice=a.Index(CampaignResourceKeys.RoomDirectory+"InfernalOffice","IF_");
             if(a.infernalOffice)
                 foreach(var m in InfernalOfficeMounts)if(!a.models.ContainsKey(m.Name))a.infernalOffice=false;
@@ -155,7 +161,10 @@ namespace DropIt
                         else if(part==2&&i>layout.At(phase).First+3)part=3;
                         else if(part==3&&i>layout.At(phase).First+2)part=2;
                     }
+                    if(i==layout.CoreCeiling)part=4; // actual cap is the bottom edge of the mantle before the opening
                     mounts.Add(new Mount(DeepShells[part]));
+                    if(layout.IsCoreTarget(i))
+                        mounts.Add(new Mount("CT_Core",0,(float)CampaignCoreShape.CentreY,0));
                     // Exact validated socket A or B from Blender; no
                     // procedural mesh intrudes into the shaft/colliders.
                     uint h=Hash(tower.Seed^DeepSalt[part]^unchecked((uint)i*0xb64c8f29u));

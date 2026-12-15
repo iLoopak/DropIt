@@ -4,9 +4,9 @@ namespace DropIt
 {
     internal static class CampaignFull
     {
-        public const int Revision=1, FloorCount=381;
+        public const int Revision=2, FloorCount=382; // 381 breakable slabs + 1 physical core target
         // An actual counted route, not a time or economy estimate.
-        static readonly int[] Lengths={150,1,22,22,28,32,42,49,34,1};
+        static readonly int[] Lengths={150,1,22,22,28,32,42,49,34,2};
         static readonly RoomShell[][] Choices={
             new[]{RoomShell.Executive,RoomShell.ExecutiveKit,RoomShell.Meeting,RoomShell.Dispatch,RoomShell.Workbench,RoomShell.CopyRoom,RoomShell.Office},
             new[]{RoomShell.HotelRoom,RoomShell.Breakfast,RoomShell.Bistro,RoomShell.ExecutiveKit,RoomShell.Apartment,RoomShell.Meeting},
@@ -19,7 +19,7 @@ namespace DropIt
         {
             if(!UpperTower.CanBuild(rooms,desk,executive,conference,bistro,UpperProfile.Mixed24))
                 throw new InvalidOperationException("The upper campaign must use all approved structures.");
-            var map=new CampaignPlan(Lengths,2);
+            var map=new CampaignPlan(Lengths,2,detachedCore:true);
             var floors=new FloorModule[map.Count];
             uint rng=seed^0x6a6b3443u;
             int Draw(int max)
@@ -40,7 +40,7 @@ namespace DropIt
             for(int i=0;i<map.Count;i++)
             {
                 var stage=map.PhaseAt(i);
-                bool upper=map.IsUpper(i),ultimate=i==map.Core;
+                bool upper=map.IsUpper(i),ultimate=i==map.Core,cap=i==map.CoreCeiling;
                 // The old two warmups remain ordinary clearable slabs.
                 // Four retirements introduce alternative legal outcomes;
                 // intervening shifted seams further split edge positions.
@@ -104,7 +104,7 @@ namespace DropIt
                 else if(stage==CampaignPhase.Ground)role=FloorRole.Arrival;
                 if(ultimate)section=FloorSection.Catch;
 
-                int weakMask=ultimate||i<2||stage==CampaignPhase.Ground?0:brace?mask:1<<Draw(TowerStack.Lanes);
+                int weakMask=ultimate||cap||i<2||stage==CampaignPhase.Ground?0:brace?mask:1<<Draw(TowerStack.Lanes);
                 int support=brace&&retired>0&&Draw(3)==0?lanes[Draw(retired)]:-1;
                 // Deterministic displacements reference the ACTUAL physics
                 // centres in both rendered slab and preview. The surviving
@@ -113,7 +113,7 @@ namespace DropIt
                 double left=fixture==FloorFixture.None?0:(Draw(3)-1)*(fixture==FloorFixture.ExecutiveDesk?.52:1.2);
                 double deskCost=fixture==FloorFixture.None?0:i<2?2:2+Draw(4)*.5;
                 floors[i]=new FloorModule(shell,role,ultimate?FloorMaterial.Terminal:brace?FloorMaterial.Braced:FloorMaterial.Plaster,
-                    fixture,left,deskCost,ultimate?48:brace?34:i<2?10:11+Draw(4),
+                    fixture,left,deskCost,ultimate?48:cap?CampaignCoreShape.CapResistance:brace?34:i<2?10:11+Draw(4),
                     weakMask==0?0:8+Draw(4),weakMask,support,section,look,weakShift);
             }
             return TowerStack.Compose(seed,TowerRecipe.CampaignSlice,floors,TowerStack.LaneX(lanes[4]),campaign:map);

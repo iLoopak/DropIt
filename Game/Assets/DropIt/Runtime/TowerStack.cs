@@ -8,6 +8,23 @@ namespace DropIt
     // Stable content IDs. These are phases, not floor numbers or price tiers.
     public enum CampaignPhase { Tower, Ground, Garage, Archive, Plant, Shallow, Cavern, Deep, Mantle, Core }
 
+    /// <summary>The authored core is a solid ellipsoid. It is not the final horizontal slab.</summary>
+    public static class CampaignCoreShape
+    {
+        public const double RadiusX=4.60,RadiusY=1.65,RadiusZ=1.85,CentreY=.38,WasherHalfWidth=1;
+        internal const double CapResistance=16,CapHold=.18;
+        public static double Surface(double washerX)
+        {
+            // Straight falling box footprint covers Z=0. Its first vertical
+            // contact is the highest point of the curved target under that
+            // footprint, not its centre and not a trigger at a set depth.
+            double closest=Math.Max(0,Math.Abs(washerX)-WasherHalfWidth);
+            return CentreY+PointY(closest,0);
+        }
+        public static double PointY(double x,double z)=>RadiusY*Math.Sqrt(Math.Max(0,
+            1-x*x/(RadiusX*RadiusX)-z*z/(RadiusZ*RadiusZ)));
+    }
+
     internal sealed class CampaignPlan
     {
         internal readonly struct Band
@@ -28,7 +45,11 @@ namespace DropIt
         public int Ground=>bands[(int)CampaignPhase.Ground].First;
         public int Core=>bands[(int)CampaignPhase.Core].Last;
         public int FirstBraced {get;}
-        public int PreCore=>bands[(int)CampaignPhase.Mantle].Last;
+        public bool DetachedCore {get;}
+        public int CoreCeiling=>DetachedCore?Core-1:-1;
+        public int PreCore=>DetachedCore?CoreCeiling:bands[(int)CampaignPhase.Mantle].Last;
+        public bool IsCoreTarget(int rank)=>DetachedCore&&rank==Core;
+        public double SurfaceY(int rank,double x)=>Fall.SlabY(rank)+(IsCoreTarget(rank)?CampaignCoreShape.Surface(x):0);
         public Band At(CampaignPhase phase)=>bands[(int)phase];
         public CampaignPhase PhaseAt(int rank)=>byRank[Math.Max(0,Math.Min(Count-1,rank))];
         public bool IsUpper(int rank)=>rank<Ground;
@@ -41,10 +62,10 @@ namespace DropIt
                 rank==At(CampaignPhase.Mantle).First||rank==At(CampaignPhase.Archive).First||
                 rank==At(CampaignPhase.Shallow).First;
         }
-        internal CampaignPlan(int[] bandLengths,int firstBraced)
+        internal CampaignPlan(int[] bandLengths,int firstBraced,bool detachedCore=false)
         {
             if(bandLengths==null||bandLengths.Length!=(int)CampaignPhase.Core+1||
-                bandLengths[(int)CampaignPhase.Ground]!=1||bandLengths[(int)CampaignPhase.Core]!=1||
+                bandLengths[(int)CampaignPhase.Ground]!=1||bandLengths[(int)CampaignPhase.Core]!=(detachedCore?2:1)||
                 firstBraced<2||firstBraced>=bandLengths[(int)CampaignPhase.Tower])
                 throw new ArgumentException("A real ground and termination are required in the journey.");
             int total=0;
@@ -57,7 +78,7 @@ namespace DropIt
             }
             byRank=new CampaignPhase[total];
             foreach(var b in bands)for(int i=b.First;i<=b.Last;i++)byRank[i]=b.Phase;
-            FirstBraced=firstBraced;
+            FirstBraced=firstBraced;DetachedCore=detachedCore;
         }
         // Physical grade is exactly the Ground slab, not the last upper
         // prototype floor nor a fraction of asset count. Blend high/low
@@ -380,12 +401,13 @@ namespace DropIt
 
         // Analytic energy check at real colliders, independent of fixed-step
         // scheduling. The released player still uses the normal swept solver.
+        internal double SurfaceY(int i,double x)=>Campaign?.SurfaceY(i,x)??Fall.SlabY(i);
         public int PredictStopFloor(double x)
         {
             double e=0,from=Fall.Start;
             for(int i=0;i<floors.Length;i++)
             {
-                var f=floors[i];double y=Fall.SlabY(i);
+                var f=floors[i];double y=SurfaceY(i,x);
                 if(f.TouchesFixture(x))
                 {
                     double surface=y+Fall.Desk;
@@ -403,6 +425,12 @@ namespace DropIt
         {
             if(floors.Length<4||floors[LowestAuthoredFloor].Material!=FloorMaterial.Terminal)
                 throw new InvalidOperationException("The authored recipe exceeds the solver bounds.");
+            if(Campaign?.DetachedCore==true&&(floors[Campaign.CoreCeiling].Material!=FloorMaterial.Plaster||
+                floors[Campaign.CoreCeiling].Fixture!=FloorFixture.None||floors[Campaign.CoreCeiling].WeakMask!=0||
+                floors[Campaign.CoreCeiling].Supported||floors[Campaign.CoreCeiling].Strong!=CampaignCoreShape.CapResistance||
+                floors[Campaign.Core].Fixture!=FloorFixture.None||floors[Campaign.Core].WeakMask!=0||
+                floors[Campaign.Core].Supported||floors[Campaign.Core].Strong<=.5*Fall.Limit*Fall.Limit))
+                throw new InvalidOperationException("Missing breakable ceiling or real curved target.");
             if(PredictStopFloor(CertifiedX-.14)!=LowestAuthoredFloor||PredictStopFloor(CertifiedX+.14)!=LowestAuthoredFloor)
                 throw new InvalidOperationException("No fair corridor in authored recipe "+Seed);
             var levels=new HashSet<int>();
