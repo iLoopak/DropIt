@@ -68,6 +68,70 @@ namespace DropIt
                 Assert(!sim.Events[sim.Count-1].Open&&game.Controls.StopLabel=="Záchyt · 144 m",
                     "landing is missing or measured from wrong datum");
         }
+        static IEnumerator VerifyMixedSupport(DropGame game,int width,int height)
+        {
+            const uint twoSockets=1013904242u;
+            var sim=game.Sim;
+            Assert(game.SeedForProof(twoSockets)&&sim.PickupCount==2,"failed to find seeded deep help");
+            var tower=sim.Stack;
+            yield return null;
+            Canvas.ForceUpdateCanvases();
+            VerifiedMixedGuide(game);
+            for(int i=0;i<sim.PickupCount;i++)
+            {
+                var socket=sim.PickupAt(i);
+                int row=0;
+                while(row<game.Controls.GuideRows&&game.Controls.GuideStorey(row)!=socket.Storey)row++;
+                Assert(row<game.Controls.GuideRows,"support gate was omitted from the guide");
+                var pin=game.Controls.PickupGuidePosition(i);
+                var token=game.Scene.MassView.MarkerPosition(i);
+                Assert(game.Controls.PickupGuideVisible(i)&&game.Scene.MassView.MarkerVisible(i)&&
+                    Mathf.Abs(pin.x-(144+(float)socket.X*16))<.001f&&Mathf.Abs(pin.y-(-45-row*21))<.001f&&
+                    Mathf.Abs(token.x-(float)socket.X)<.001f&&Mathf.Abs(token.y-(float)socket.WorldY)<.001f,
+                    "guide dot and physical authored socket disagree");
+            }
+            Capture(game,"S01-two-real-sockets",width,height);
+            for(int i=0;i<sim.PickupCount;i++)
+            {
+                var p=sim.PickupAt(i);
+                game.Place(p.X);game.InputStep(Vector2.zero,space:true);
+                FinishMixed(game,60,false);
+                var unspent=StackTrace(sim);
+                int baseline=sim.StopFloor;
+                Assert(baseline==p.Storey&&sim.Charge==Fall.ChargePhase.Ready,"without E cannot gain depth");
+                game.InputStep(Vector2.zero,retry:true);
+                bool pictured=false;
+                int n=0;
+                while(sim.State==Fall.Phase.Falling&&n++<9000)
+                {
+                    if(i==1&&!pictured&&sim.Charge==Fall.ChargePhase.Ahead&&sim.Depth>Fall.DepthAt(p.WorldY)-5&&
+                        sim.OpenedCount>=p.Storey-1)
+                    {
+                        Assert(!game.Scene.MassView.MarkerVisible(0)&&game.Scene.MassView.MarkerVisible(1),
+                            "missed shallow socket didn't leave the deep route active");
+                        Capture(game,"S02-deep-socket-in-its-bay",width,height);
+                        pictured=true;
+                    }
+                    if(sim.Charge==Fall.ChargePhase.Ready)break;
+                    game.Step(1d/60);
+                }
+                Assert(sim.CanArm&&sim.OpenedCount==p.Storey&&sim.Charge==Fall.ChargePhase.Ready,
+                    "charge cue is not waiting at the actual next slab");
+                double ready=sim.Time;
+                while(sim.State==Fall.Phase.Falling&&sim.Time-ready<.28)game.Step(1d/60);
+                Assert(sim.CanArm,"needed unrealistically early input in native proof");
+                if(i==1)Capture(game,"S03-press-E-before-the-wall",width,height);
+                game.InputStep(Vector2.zero,charge:true);
+                FinishMixed(game,60,false);
+                int at=BoostedIndex(sim);
+                Assert(at>=0&&sim.Events[at].Storey==p.Storey&&sim.StopFloor>baseline&&
+                    sim.StopFloor<sim.LowestAuthoredFloor&&!game.Scene.MassView.AvailableVisible&&
+                    (i==0||pictured),"pickup skipped a floor, missed its bay, or offered second stock");
+                AssertSameChargePrefix(unspent,sim,at);
+                Debug.Log($"DROPIT ROUTE support seed={twoSockets} slot={i+1} storey={p.Storey+1} depth={Fall.DepthAt(Fall.SlabY(baseline)):0}->{sim.Depth:0}m");
+            }
+        }
+
         static IEnumerator VerifyMixed(DropGame game)
         {
             var sim=game.Sim;
@@ -155,6 +219,8 @@ namespace DropIt
             }
             if(!game.DeveloperMass)
             {
+                var support=VerifyMixedSupport(game,width,height);
+                while(support.MoveNext())yield return support.Current;
                 game.Record.ClearProof();
                 double previous=0;
                 foreach(uint seed in new[]{41u,42u})

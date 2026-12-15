@@ -56,7 +56,14 @@ namespace DropIt
         public int LowestAuthoredFloor=>Stack?.LowestAuthoredFloor??LowestFloor;
         public double NextSurface=>State==Phase.Stopped?Bottom:SlabY(stackFloor)+(stackFixture?Desk:0);
         public bool DeveloperMass { get; private set; }
-        public MassPickup Pickup { get; private set; }
+        SupportSockets sockets;
+        int seenSockets;
+        internal bool ExtendedSupport {get; private set;}
+        public MassPickup Pickup=>sockets.First;
+        internal int PickupCount=>sockets.Count;
+        internal MassPickup PickupAt(int i)=>sockets.At(i);
+        internal bool PickupVisible(int i)=>sockets.At(i).Enabled&&Charge==ChargePhase.Ahead
+            &&State!=Phase.Stopped&&(seenSockets&(1<<i))==0;
         public ChargePhase Charge { get; private set; }
         public bool CanArm=>State==Phase.Falling&&Charge==ChargePhase.Ready&&stackFloor<LowestAuthoredFloor;
         public bool ArmCharge()
@@ -103,16 +110,18 @@ namespace DropIt
         public bool SetLayout(TowerLayout layout, bool developerMass=false)
         {
             if(State==Phase.Falling)return false;
-            Layout=layout;Stack=null;DeveloperMass=developerMass;Pickup=default;
+            Layout=layout;Stack=null;DeveloperMass=developerMass;sockets=default;
+            ExtendedSupport=false;
             Board=BoardPlacement.Off;
             Aim(0);
             return true;
         }
-        public bool SetStack(TowerStack stack,bool developerMass=false,bool allowPickup=false)
+        public bool SetStack(TowerStack stack,bool developerMass=false,bool allowPickup=false,bool allowExtendedSupport=true)
         {
             if(stack==null||State==Phase.Falling)return false;
             Stack=stack;Layout=default;DeveloperMass=developerMass;
-            Pickup=!developerMass&&allowPickup?stack.Pickup:default;
+            ExtendedSupport=allowExtendedSupport&&stack.Recipe==TowerRecipe.MixedResidential;
+            sockets=!developerMass&&allowPickup?(ExtendedSupport?stack.Support:stack.LegacySupport):default;
             Board=BoardPlacement.Off;
             if(Events.Length<stack.FloorCount*2)Events=new Impact[stack.FloorCount*2];
             if(opened.Length<stack.FloorCount)opened=new bool[stack.FloorCount];
@@ -122,7 +131,8 @@ namespace DropIt
         internal bool ForcePickupForProof(double x)
         {
             if(State!=Phase.Aiming||DeveloperMass||Stack==null||!double.IsFinite(x)||Math.Abs(x)>AimLimit)return false;
-            Pickup=MassPickup.AtProofSocket(x);
+            sockets=new SupportSockets(MassPickup.AtProofSocket(x),default);
+            seenSockets=0;
             Charge=ChargePhase.Ahead;
             return true;
         }
@@ -135,6 +145,7 @@ namespace DropIt
             Time=Velocity=remainder=Held=lateral=0; Bottom=Start;
             Bounced=false;
             Charge=Pickup.Enabled?ChargePhase.Ahead:ChargePhase.Off;
+            seenSockets=0;
             StopFloor=-1; next=TouchesDesk ? -1 : 0;
             stackFloor=0; stackFixture=Stack!=null&&Stack[0].TouchesFixture(X);
             Count=OpenedCount=0;Array.Clear(opened,0,opened.Length);
@@ -208,6 +219,24 @@ namespace DropIt
             return reached;
         }
 
+        void VisitSupport(int storey,double before)
+        {
+            // No fake collision or extra fixed-step split. One stock unit per
+            // fall, even if a future lateral ability moves between routes.
+            for(int i=0;i<sockets.Count;i++)
+            {
+                var socket=sockets.At(i);
+                int bit=1<<i;
+                if((seenSockets&bit)!=0||socket.Storey!=storey||
+                    before<socket.SweepY||Bottom>socket.SweepY)continue;
+                seenSockets|=bit;
+                if(!socket.LinesUp(X))continue;
+                Charge=ChargePhase.Ready;
+                return;
+            }
+            if(seenSockets==(1<<sockets.Count)-1)Charge=ChargePhase.Missed;
+        }
+
         void AdvanceStack(double t)
         {
             while(t>1e-12&&State==Phase.Falling)
@@ -219,9 +248,12 @@ namespace DropIt
                 bool reached=AdvanceTo(SlabY(bay)+(fixture?Desk:0),ref t);
                 // Observe the actual swept segment. No extra physics step, no
                 // rounding change, and no contact inserted for passing the pickup.
-                if(Charge==ChargePhase.Ahead&&OpenedCount>=MassPickup.WarmupSlabs&&
-                    before>=MassPickup.BottomPlane&&Bottom<=MassPickup.BottomPlane)
-                    Charge=Pickup.LinesUp(X)?ChargePhase.Ready:ChargePhase.Missed;
+                if(Charge==ChargePhase.Ahead&&OpenedCount>=MassPickup.WarmupSlabs)
+                {
+                    if(ExtendedSupport)VisitSupport(bay,before);
+                    else if(before>=MassPickup.BottomPlane&&Bottom<=MassPickup.BottomPlane)
+                        Charge=Pickup.LinesUp(X)?ChargePhase.Ready:ChargePhase.Missed;
+                }
                 if(!reached)continue;
                 bool charge=!fixture&&bay<LowestAuthoredFloor&&Charge==ChargePhase.Armed;
                 if(charge)Charge=ChargePhase.Spent;

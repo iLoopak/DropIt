@@ -29,12 +29,14 @@ namespace DropIt
         public int GuideRows {get; private set;}
         public string FloorDepthLabel(int row)=>metres[row].text;
         public string StopLabel=>depthResult.text;
-        readonly RectTransform alignment, pickupDot, pickupPreview, chargePanel;
+        readonly RectTransform alignment, pickupDot, deepPickupDot, pickupPreview, chargePanel;
         readonly Text pickupPreviewTitle,pickupPreviewNote,chargeTitle,chargeNote;
-        readonly Image pickupDotPaint,chargePaper;
+        readonly Image pickupDotPaint,deepPickupPaint,chargePaper;
         bool chargeClickable;
         public bool ChargeVisible=>chargePanel.gameObject.activeSelf;
         public bool PreviewVisible=>pickupPreview.gameObject.activeSelf;
+        internal bool PickupGuideVisible(int i)=>(i==0?pickupDot:deepPickupDot).gameObject.activeInHierarchy;
+        internal Vector2 PickupGuidePosition(int i)=>(i==0?pickupDot:deepPickupDot).anchoredPosition;
         TowerStack diagrammed;
         public bool DeveloperBadge {get;}
         readonly RectTransform[] boardButtons=new RectTransform[3];
@@ -134,6 +136,10 @@ namespace DropIt
             pickupDot.pivot=new Vector2(.5f,.5f);
             pickupDot.localRotation=Quaternion.Euler(0,0,45);
             pickupDotPaint=pickupDot.gameObject.AddComponent<Image>();
+            deepPickupDot=Panel(towerStrip,TL,144,-84,8,8);
+            deepPickupDot.pivot=pickupDot.pivot;
+            deepPickupDot.localRotation=pickupDot.localRotation;
+            deepPickupPaint=deepPickupDot.gameObject.AddComponent<Image>();
             pickupPreview=Panel(parent,BR,-36,139,264,57);
             pickupPreviewTitle=Label(pickupPreview,"Závaží +30 %",0,28,264,26,17,gold);
             pickupPreviewNote=Label(pickupPreview,"",0,-2,264,27,14,dim);
@@ -224,13 +230,6 @@ namespace DropIt
             // the rest of the HUD over the washer when the window is small.
             float scale=upperGuide?Mathf.Max(1f,Mathf.Min(1.30f,.58f/Mathf.Max(.01f,canvas.scaleFactor))):1f;
             towerStrip.localScale=Vector3.one*scale;
-            var pickup=sim.Pickup;
-            pickupDot.gameObject.SetActive(pickup.Enabled);
-            if(pickup.Enabled)
-            {
-                pickupDot.anchoredPosition=new Vector2(144+(float)pickup.X*16,-86);
-                pickupDotPaint.color=pickup.LinesUp(sim.X)?paper:gold;
-            }
             if(!ReferenceEquals(tower,diagrammed))
             {
                 diagrammed=tower;
@@ -276,6 +275,24 @@ namespace DropIt
                 towerLegend.rectTransform.anchoredPosition=new Vector2(0,stripHeight-(upperGuide?65:54)-RowStep*rows);
             }
             alignment.anchoredPosition=new Vector2(144+(float)sim.X*16,-43);
+            PlacePickupGuide(sim.PickupAt(0),pickupDot,pickupDotPaint,sim);
+            PlacePickupGuide(sim.PickupAt(1),deepPickupDot,deepPickupPaint,sim);
+        }
+
+        void PlacePickupGuide(MassPickup pickup,RectTransform dot,Image paint,Fall sim)
+        {
+            dot.gameObject.SetActive(pickup.Enabled);
+            if(!pickup.Enabled)return;
+            float y=-86;
+            if(sim.ExtendedSupport)
+            {
+                int row=0;
+                while(row<GuideRows&&guideStoreys[row]!=pickup.Storey)row++;
+                if(row==GuideRows){dot.gameObject.SetActive(false);return;}
+                y=-45-RowStep*row;
+            }
+            dot.anchoredPosition=new Vector2(144+(float)pickup.X*16,y);
+            paint.color=pickup.LinesUp(sim.X)?paper:gold;
         }
 
         void ChargeGuide(Fall sim)
@@ -285,8 +302,12 @@ namespace DropIt
             pickupPreview.gameObject.SetActive(preview);
             if(preview)
             {
-                bool onCourse=sim.Pickup.LinesUp(sim.X);
-                pickupPreviewNote.text=onCourse?"Střed sedí. Po sebrání stiskni E.":
+                bool mixed=sim.ExtendedSupport;
+                var pick=sim.PickupAt(1).LinesUp(sim.X)?sim.PickupAt(1):sim.Pickup;
+                bool onCourse=pick.LinesUp(sim.X);
+                pickupPreviewTitle.text=!mixed?"Závaží +30 %":onCourse?$"Závaží +30 % · {pick.Storey+1}. patro":
+                    sim.PickupCount==2?"Dvě závaží · dvě trasy":"Závaží +30 %";
+                pickupPreviewNote.text=onCourse?(mixed?"E po sebrání, před výztuhou.":"Střed sedí. Po sebrání stiskni E."):
                     "Srovnej střed s bodem v řezu.";
                 pickupPreviewTitle.color=onCourse?paper:gold;
             }
@@ -300,7 +321,9 @@ namespace DropIt
             if(state==Fall.ChargePhase.Ready)
             {
                 chargeTitle.text=chargeClickable?"Závaží sebráno · E":"Závaží nevyužito";
-                chargeNote.text=chargeClickable?"Aktivuj teď, nebo si ho nech níž.":"Dno průrazem nezměníš.";
+                chargeNote.text=chargeClickable?
+                    sim.ExtendedSupport&&sim.Stack[sim.OpenedCount].Material==FloorMaterial.Braced?
+                    "E teď, před výztuhou.":"Aktivuj teď, nebo si ho nech níž.":"Dno průrazem nezměníš.";
             }
             else if(state==Fall.ChargePhase.Armed)
             {

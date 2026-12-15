@@ -69,8 +69,12 @@ namespace DropIt
         public static bool HasHotel(ulong mask)=>Has(mask,RoomShell.HotelRoom)&&Has(mask,RoomShell.Bistro);
 
         readonly FloorModule[] floors;
-        MassPickup? pickup;
-        public MassPickup Pickup => pickup??=(MassPickup.Choose(this));
+        MassPickup? oldPickup;
+        SupportSockets? support;
+        internal SupportSockets LegacySupport => new SupportSockets(oldPickup??=MassPickup.Choose(this),default);
+        internal SupportSockets Support => Recipe==TowerRecipe.MixedResidential
+            ?support??=MassPickup.ChooseMixed(this):LegacySupport;
+        public MassPickup Pickup=>Support.First;
         public readonly uint Seed;
         public readonly TowerRecipe Recipe;
         public readonly ulong Fingerprint, SequenceKey, RouteKey;
