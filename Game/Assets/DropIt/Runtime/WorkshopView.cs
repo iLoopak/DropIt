@@ -4,35 +4,37 @@ using UnityEngine.UI;
 
 namespace DropIt
 {
-    // One top-level screen and one input owner. This is intentionally a field
-    // service diagram, not a row of shop cards over the falling washer.
+    // Same modal input owner and ledger contract; the service print is art,
+    // a large real washer, and only the four genuinely inspectable nodes.
     internal sealed class WorkshopView
     {
-        const float W=1200,H=760;
-        static readonly Vector2 TL=new Vector2(0,1),Centre=new Vector2(.5f,.5f);
-        static readonly Color32 Void=new Color32(11,15,27,255),Board=new Color32(23,31,48,255),
-            Tile=new Color32(35,47,69,255),Recess=new Color32(16,23,39,255),Trace=new Color32(68,86,118,255),
-            Grid=new Color32(31,42,61,255),Paper=new Color32(255,244,221,255),Note=new Color32(186,200,224,255),
-            Orange=new Color32(255,163,91,255),Mint=new Color32(137,224,185,255);
+        const float W=1200,H=800;
+        static readonly Vector2 TL=new(0,1),Centre=new(.5f,.5f);
+        static readonly Color32 Cobalt=new(17,40,192,255),Navy=new(18,14,57,255),
+            Cream=new(255,244,220,255),Linen=new(255,235,204,255),Note=new(213,218,245,255),
+            Orange=new(255,156,84,255),Hover=new(255,192,123,255),Amber=new(255,207,129,255),
+            Mint=new(156,241,199,255),Rust=new(126,46,22,255),Field=new(49,32,55,255);
         readonly Canvas canvas;
         readonly RectTransform sheet,back,buy;
         readonly Font mono,bold,body;
-        readonly Text purse,inspectorSection,inspectorName,inspectorStatus,inspectorDescription,tip,buyLabel;
-        readonly Image statusTile,buyTile;
+        readonly Text purse,inspectorSection,inspectorName,inspectorStatus,inspectorDescription,tip,buyLabel,confirmHint;
+        readonly Image buyPaint;
+        readonly WorkshopInk backEdge,rootPlate,rootFocus;
         readonly List<Text> labels=new();
-        readonly List<(Image image,WorkshopNode node)> traces=new();
         readonly Node[] nodes=new Node[WorkshopModel.NodeCount];
+        readonly WorkshopInk[] paths=new WorkshopInk[WorkshopModel.NodeCount];
         bool canBuy;
 
         sealed class Node
         {
-            public RectTransform Rect;
-            public Image Frame,Face;
-            public Text Status;
+            public RectTransform Target;
+            public Text Title,Status;
+            public WorkshopInk Halo,Focus;
         }
 
         public bool Visible=>canvas&&canvas.gameObject.activeSelf;
         public bool DisplayFontLoaded {get;}
+        public bool PosterAssetsLoaded {get;}
         public bool CanBuy=>canBuy;
         public WorkshopNode Selected {get; private set;}
         public string InspectorStatus=>inspectorStatus.text;
@@ -41,8 +43,8 @@ namespace DropIt
         public WorkshopView(Camera camera)
         {
             body=Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            mono=Resources.Load<Font>("DropIt/SpaceMono-Regular");
-            bold=Resources.Load<Font>("DropIt/SpaceMono-Bold");
+            mono=Resources.Load<Font>(ReceiptTypography.RegularKey);
+            bold=Resources.Load<Font>(ReceiptTypography.BoldKey);
             DisplayFontLoaded=mono&&bold;
             if(!mono)mono=body;
             if(!bold)bold=body;
@@ -58,68 +60,62 @@ namespace DropIt
             scale.referenceResolution=new Vector2(W,H);
             scale.screenMatchMode=CanvasScaler.ScreenMatchMode.Expand;
             var screen=(RectTransform)root.transform;
-            var curtain=Panel(screen,0,0,0,0,"Clona");
+            var curtain=Panel(screen,0,0,0,0,"Kobalt");
             curtain.anchorMin=Vector2.zero;curtain.anchorMax=Vector2.one;
-            Ink(curtain,Void);
-            sheet=Panel(screen,0,0,W,H,"Montážní list");
+            Ink(curtain,Cobalt);
+            sheet=Panel(screen,0,0,W,H,"Servisní plakát");
             sheet.anchorMin=sheet.anchorMax=sheet.pivot=Centre;
 
-            // Print marks and a large title, rather than a game-engine menu bar.
-            Ink(Panel(sheet,24,28,5,71,"Oranžová ryska"),Orange);
-            TextAt(sheet,40,22,322,24,18,"DROP IT / SERVISNÍ LIST",mono,Orange);
-            TextAt(sheet,38,47,192,60,54,"DÍLNA",bold,Paper);
-            TextAt(sheet,243,57,454,44,27,"Úpravy pračky mezi pády",body,Paper);
-            var balance=Panel(sheet,796,28,212,69,"Peníze");
-            Ink(balance,Tile);
-            TextAt(balance,12,8,198,23,18,"ZŮSTATEK",mono,Note);
-            purse=TextAt(balance,12,28,198,36,26,"",bold,Orange);
-            back=Panel(sheet,1021,28,155,69,"Zpět");
-            Ink(back,Tile);
-            TextAt(back,0,8,155,32,25,"Zpět",bold,Paper,TextAnchor.MiddleCenter);
-            TextAt(back,0,41,155,20,16,"Esc / P",mono,Note,TextAnchor.MiddleCenter);
+            var print=Resources.Load<Texture2D>("DropIt/Workshop-Poster");
+            var hero=Resources.Load<Texture2D>("DropIt/Workshop-Washer");
+            PosterAssetsLoaded=print&&hero;
+            if(print)
+                TextureAt(Panel(sheet,0,0,W,H,"Orientační tisk"),print);
+            else
+                Ink(Panel(sheet,28,625,1144,117,"Servisní pásek"),Linen);
 
-            var map=Panel(sheet,24,122,812,550,"Schéma");
-            Ink(map,Board);
-            var info=Panel(sheet,851,122,325,550,"Detail vybrané části");
-            Ink(info,Board);
-            Ink(Panel(map,0,0,812,2,"Horní okraj"),Trace);
-            Ink(Panel(info,0,0,325,2,"Horní okraj"),Trace);
-            for(int x=20;x<805;x+=32)Ink(Panel(map,x,63,1,469,"Svislý rastr"),Grid);
-            for(int y=66;y<533;y+=32)Ink(Panel(map,20,y,768,1,"Vodorovný rastr"),Grid);
-            TextAt(map,20,16,432,32,22,"SCHÉMA / 01",mono,Note);
-            TextAt(map,602,17,185,26,17,"SERVISNÍ SÍŤ",mono,Note,TextAnchor.MiddleRight);
-            TextAt(map,29,79,220,32,22,"A  MÍŘENÍ",bold,Orange);
-            TextAt(map,551,79,236,32,22,"B  MANÉVRY",bold,Orange);
-            TextAt(map,294,380,115,29,22,"C  RÁZ",bold,Orange);
+            Route(WorkshopNode.Insight,new(116,330),new(219,430),new(286,381),new(444,369));
+            Route(WorkshopNode.Nudge,new(866,235),new(813,204),new(800,228),new(741,267));
+            Route(WorkshopNode.Transfer,new(908,274),new(915,295),new(911,317),new(907,335));
+            Route(WorkshopNode.Bounce,new(827,507),new(787,460),new(771,474),new(713,484));
 
-            Wire(map,246,171,264,171,WorkshopNode.Insight);
-            Wire(map,264,171,264,233,WorkshopNode.Insight);
-            Wire(map,264,233,289,233,WorkshopNode.Insight);
-            Wire(map,517,233,538,233,WorkshopNode.Nudge);
-            Wire(map,538,155,538,233,WorkshopNode.Nudge);
-            Wire(map,538,155,551,155,WorkshopNode.Nudge);
-            Wire(map,667,204,667,232,WorkshopNode.Transfer,true);
-            Wire(map,403,320,403,420,WorkshopNode.Bounce,true);
+            if(hero)
+                TextureAt(Panel(sheet,346,107,533,533,"Studio · herní pračka"),hero);
+            else
+                Panel(sheet,402,198,394,335,"Záložní kresba").gameObject.AddComponent<WorkshopWasher>().raycastTarget=false;
 
-            AddNode(map,WorkshopNode.Insight,29,114,217,106);
-            AddNode(map,WorkshopNode.Nudge,551,108,236,96);
-            AddNode(map,WorkshopNode.Transfer,551,232,236,96);
-            AddNode(map,WorkshopNode.Bounce,285,420,236,96);
-            AddWasher(map,289,144,228,176);
+            var washer=Panel(sheet,401,165,406,433,"Výchozí pračka");
+            rootPlate=MarkAt(sheet,497,551,231,39,"Štítek stroje",WorkshopInk.Mark.Nameplate,Navy);
+            rootFocus=MarkAt(sheet,729,561,14,18,"Zaměření pračky",WorkshopInk.Mark.Notch,Orange);
+            var washerName=TextAt(sheet,509,552,203,37,25,"00 / PRAČKA",bold,Cream,TextAnchor.MiddleCenter);
+            nodes[(int)WorkshopNode.Washer]=new Node{Target=washer,Title=washerName};
+            AddNode(WorkshopNode.Insight,48,247,299,107,88,300,144,250,195);
+            AddNode(WorkshopNode.Nudge,862,181,313,107,904,235,954,192,221);
+            AddNode(WorkshopNode.Transfer,865,321,312,110,907,374,955,333,221);
+            AddNode(WorkshopNode.Bounce,814,476,359,108,858,529,908,490,255);
 
-            inspectorSection=TextAt(info,19,21,286,31,19,"",mono,Note);
-            inspectorName=TextAt(info,19,61,286,56,33,"",bold,Paper);
-            statusTile=Ink(Panel(info,19,131,287,36,"Stav úpravy"),Tile);
-            inspectorStatus=TextAt((RectTransform)statusTile.transform,10,1,267,34,19,"",bold,Paper);
-            inspectorDescription=TextAt(info,19,195,286,172,26,"",body,Paper,TextAnchor.UpperLeft,true);
-            Ink(Panel(info,19,390,287,1,"Dělítko účtu"),Trace);
-            buy=Panel(info,19,406,287,59,"Potvrdit úpravu");
-            buyTile=Ink(buy,Tile);
-            buyLabel=TextAt(buy,0,0,287,59,25,"",bold,Void,TextAnchor.MiddleCenter);
-            tip=TextAt(info,19,479,286,54,21,"",body,Note,TextAnchor.UpperLeft,true);
+            TextAt(sheet,37,19,351,35,19,"DROP IT / SERVISNÍ PLAKÁT",mono,Cream);
+            TextAt(sheet,33,49,258,84,76,"DÍLNA",bold,Cream);
+            TextAt(sheet,291,91,352,39,20,"ÚPRAVY PRO DALŠÍ PÁD",mono,Note);
+            TextAt(sheet,853,33,176,28,18,"ZŮSTATEK",mono,Note);
+            purse=TextAt(sheet,851,61,173,39,32,"",bold,Cream);
+            back=Panel(sheet,1036,40,136,59,"Zpět");
+            backEdge=MarkAt(back,0,0,136,59,"Tisková linka",WorkshopInk.Mark.Back,Note);
+            TextAt(back,12,0,68,59,25,"Zpět",bold,Cream);
+            TextAt(back,86,0,44,59,18,"Esc",bold,Amber);
 
-            TextAt(sheet,25,689,720,34,20,"Šipky / Tab   výběr      Enter   potvrdit",mono,Note);
-            TextAt(sheet,872,689,302,34,20,"Esc   zpět ke hře",mono,Note,TextAnchor.MiddleRight);
+            inspectorSection=TextAt(sheet,62,634,269,29,18,"",mono,Rust);
+            inspectorName=TextAt(sheet,61,660,282,45,36,"",bold,Navy);
+            inspectorStatus=TextAt(sheet,63,708,269,27,19,"",bold,Rust);
+            inspectorDescription=TextAt(sheet,357,641,546,91,25,"",body,Field,TextAnchor.MiddleLeft,true);
+
+            buy=Panel(sheet,940,641,212,62,"Potvrdit úpravu");
+            buyPaint=Ink(buy,Orange);
+            buyLabel=TextAt(buy,0,0,212,62,22,"",bold,Navy,TextAnchor.MiddleCenter);
+            tip=TextAt(sheet,940,637,212,92,23,"",body,Rust,TextAnchor.MiddleLeft,true);
+            TextAt(sheet,140,756,330,38,21,"Šipky / Tab: výběr",mono,Cream);
+            confirmHint=TextAt(sheet,493,756,291,38,20,"Enter: potvrdit",mono,Note,TextAnchor.MiddleCenter);
+            TextAt(sheet,901,756,171,38,19,"Esc / P: zpět",mono,Cream);
             Close();
         }
 
@@ -137,58 +133,44 @@ namespace DropIt
             var img=rect.gameObject.AddComponent<Image>();img.raycastTarget=false;img.color=paint;
             return img;
         }
+        static void TextureAt(RectTransform rect,Texture2D texture)
+        {
+            var img=rect.gameObject.AddComponent<RawImage>();
+            img.raycastTarget=false;img.texture=texture;
+        }
         Text TextAt(RectTransform parent,float x,float y,float width,float height,int px,string value,Font face,
             Color32 paint,TextAnchor align=TextAnchor.MiddleLeft,bool wrap=false)
         {
             var label=Panel(parent,x,y,width,height,value.Length>0?value:"Justovaný text").gameObject.AddComponent<Text>();
-            label.text=value;label.font=face;label.fontSize=px;label.fontStyle=FontStyle.Normal;
+            label.text=value;label.font=face;label.fontSize=px;label.fontStyle=FontStyle.Normal;label.supportRichText=false;
             label.alignment=align;label.color=paint;label.raycastTarget=false;
             label.horizontalOverflow=wrap?HorizontalWrapMode.Wrap:HorizontalWrapMode.Overflow;
             label.verticalOverflow=VerticalWrapMode.Overflow;
             labels.Add(label);
             return label;
         }
-        void Wire(RectTransform map,float x0,float y0,float x1,float y1,WorkshopNode id,bool dashed=false)
+        static WorkshopInk MarkAt(RectTransform parent,float x,float y,float w,float h,string name,
+            WorkshopInk.Mark kind,Color color,Vector2[] path=null)
         {
-            bool vertical=x0==x1;
-            float length=vertical?Mathf.Abs(y1-y0):Mathf.Abs(x1-x0);
-            float x=Mathf.Min(x0,x1),y=Mathf.Min(y0,y1);
-            if(!dashed)
-            {
-                traces.Add((Ink(Panel(map,x-(vertical?1:0),y-(vertical?0:1),
-                    vertical?3:length+1,vertical?length+1:3,"Vodič"),Trace),id));
-                return;
-            }
-            for(float q=0;q<length;q+=12)
-            {
-                float width=Mathf.Min(7,length-q);
-                traces.Add((Ink(Panel(map,x+(vertical?-1:q),y+(vertical?q:-1),
-                    vertical?3:width,vertical?width:3,"Přerušovaný vodič"),Trace),id));
-            }
+            var ink=Panel(parent,x,y,w,h,name).gameObject.AddComponent<WorkshopInk>();
+            ink.raycastTarget=false;ink.color=color;ink.SetMark(kind,path);
+            return ink;
         }
-        Node BuildNode(RectTransform map,WorkshopNode id,float left,float top,float width,float height)
+        void Route(WorkshopNode node,params Vector2[] points)
         {
-            var r=Panel(map,left,top,width,height,WorkshopModel.Name(id));
-            var frame=Ink(r,Trace);
-            var face=Ink(Panel(r,3,3,width-6,height-6,"Kryt"),Tile);
-            var n=new Node{Rect=r,Frame=frame,Face=face};
-            nodes[(int)id]=n;
-            return n;
+            var path=MarkAt(sheet,0,0,W,H,"Vybraná cesta",WorkshopInk.Mark.Route,Amber,points);
+            path.SetDash(true);path.gameObject.SetActive(false);
+            paths[(int)node]=path;
         }
-        void AddNode(RectTransform map,WorkshopNode id,float left,float top,float width,float height)
+        void AddNode(WorkshopNode id,float left,float top,float width,float height,float px,float py,float x,float y,float textWidth)
         {
-            var node=BuildNode(map,id,left,top,width,height);
-            TextAt(node.Rect,13,9,width-26,22,17,WorkshopModel.Code(id).Split('/')[0].Trim(),mono,Note);
-            TextAt(node.Rect,13,32,width-26,32,25,WorkshopModel.Name(id),bold,Paper);
-            node.Status=TextAt(node.Rect,13,65,width-26,20,17,"",mono,Note);
-        }
-        void AddWasher(RectTransform map,float left,float top,float width,float height)
-        {
-            var root=BuildNode(map,WorkshopNode.Washer,left,top,width,height);
-            var washer=Panel(root.Rect,38,19,152,119,"Oranžová pračka").gameObject.AddComponent<WorkshopWasher>();
-            washer.raycastTarget=false;
-            TextAt(root.Rect,0,134,width,34,27,"PRAČKA",bold,Paper,TextAnchor.MiddleCenter);
-            TextAt(root.Rect,12,10,35,24,17,"00",mono,Note);
+            var r=Panel(sheet,left,top,width,height,WorkshopModel.Name(id));
+            var halo=MarkAt(sheet,px-46,py-46,92,92,"Obrys",WorkshopInk.Mark.Halo,Note);
+            var focus=MarkAt(sheet,px-48,py-48,96,96,"Zaměření",WorkshopInk.Mark.Focus,Amber);
+            TextAt(sheet,x,y,textWidth,28,19,WorkshopModel.Code(id),mono,Note);
+            var title=TextAt(sheet,x,y+30,textWidth,43,29,WorkshopModel.Name(id),bold,Cream);
+            var status=TextAt(sheet,x,y+72,textWidth,26,19,"",mono,Note);
+            nodes[(int)id]=new Node{Target=r,Title=title,Status=status,Halo=halo,Focus=focus};
         }
         static string MiniState(WorkshopStatus status)=>status switch
         {
@@ -220,20 +202,11 @@ namespace DropIt
             var profile=flow.Profile;
             var status=WorkshopModel.Status(Selected,profile,flow.Available);
             canBuy=status==WorkshopStatus.Ready&&flow.CanBuy;
-            purse.text=$"{profile.Balance:N0} Cr";
-            foreach(var segment in traces)
-                segment.image.color=segment.node==Selected?Orange:Trace;
-            for(int i=0;i<nodes.Length;i++)
-            {
-                var node=nodes[i];
-                var id=(WorkshopNode)i;
-                node.Frame.color=id==Selected?Orange:Trace;
-                node.Face.color=id==Selected?Tile:Recess;
-                if(!node.Status)continue;
-                var state=WorkshopModel.Status(id,profile,flow.Available);
-                node.Status.text=MiniState(state);
-                node.Status.color=state==WorkshopStatus.Owned?Mint:state==WorkshopStatus.Ready?Orange:Note;
-            }
+            purse.text=ReceiptTypography.Credits(profile.Balance);
+            purse.fontSize=purse.text.Length>9?22:32;
+
+            previousHover=null;
+            VisualFocus(profile,flow.Available,null);
             inspectorSection.text=WorkshopModel.Code(Selected);
             inspectorName.text=WorkshopModel.Name(Selected);
             inspectorDescription.text=WorkshopModel.Description(Selected);
@@ -243,27 +216,58 @@ namespace DropIt
                 WorkshopStatus.FirstDrop or WorkshopStatus.NotEnough=>"ZAMČENO",
                 _=>MiniState(status)
             };
-            var active=status==WorkshopStatus.Ready;
-            var owned=status==WorkshopStatus.Owned;
-            statusTile.color=active?Orange:Tile;
-            inspectorStatus.color=active?Void:owned?Mint:Paper;
+            // The context strip's state stays truthful independent of mouse hover.
+            inspectorStatus.color=status==WorkshopStatus.Owned?new Color32(23,87,68,255):Rust;
             buy.gameObject.SetActive(canBuy);
-            buyTile.color=Orange;
+            confirmHint.gameObject.SetActive(canBuy);
+            buyPaint.color=Orange;
             buyLabel.text=$"Koupit za {RunEconomy.InsightCost} Cr";
             tip.text=status switch
             {
-                WorkshopStatus.Base=>"Pád začíná až po návratu ze schématu.",
-                WorkshopStatus.Planned=>"V tomto buildu nejde koupit.",
+                WorkshopStatus.Base=>"Vyber úpravu ve schématu.",
+                WorkshopStatus.Planned=>"Zatím není k dispozici.",
                 WorkshopStatus.FirstDrop=>"Nejdřív dokonči první pád.",
                 WorkshopStatus.NotEnough=>$"Chybí {RunEconomy.InsightCost-profile.Balance} Cr.",
-                WorkshopStatus.Owned=>bought?"Zaplaceno. Průsvit uvidíš při míření.":"Aktivní při míření.",
-                WorkshopStatus.Unavailable=>"Nelze načíst nebo zapsat účet.",
-                _=>"Trvalé odemčení pro další pády."
+                WorkshopStatus.Owned=>bought?"Zaplaceno. Zkus míření.":"Aktivní při míření.",
+                WorkshopStatus.Unavailable=>"Účet se nenačetl.",
+                _=>""
             };
+            tip.gameObject.SetActive(!canBuy);
+        }
+        void VisualFocus(EconomyProfile profile,bool available,WorkshopNode? hover)
+        {
+            bool washer=Selected==WorkshopNode.Washer;
+            Show(rootFocus,washer);
+            rootPlate.color=washer?Orange:hover==WorkshopNode.Washer?Hover:Navy;
+            nodes[0].Title.color=washer||hover==WorkshopNode.Washer?Navy:Cream;
+            for(int i=1;i<nodes.Length;i++)
+            {
+                var id=(WorkshopNode)i;
+                var node=nodes[i];
+                var status=WorkshopModel.Status(id,profile,available);
+                bool selected=Selected==id;
+                bool owned=status==WorkshopStatus.Owned;
+                bool linked=selected||(id==WorkshopNode.Nudge&&Selected==WorkshopNode.Transfer);
+                var path=paths[i];
+                Show(path,linked||owned);
+                path.SetDash(!owned);
+                path.color=owned?Mint:Amber;
+                Show(node.Focus,selected);
+                Show(node.Halo,owned||hover==id);
+                node.Halo.color=owned?Mint:Note;
+                node.Title.color=selected||hover==id||status!=WorkshopStatus.Planned?Cream:Note;
+                node.Status.color=owned?Mint:status==WorkshopStatus.Ready?Amber:Note;
+                var text=MiniState(status);
+                if(node.Status.text!=text)node.Status.text=text;
+            }
+        }
+        static void Show(Graphic item,bool visible)
+        {
+            if(item.gameObject.activeSelf!=visible)item.gameObject.SetActive(visible);
         }
 
-        // All nodes have fixed top-left anchors inside a fitted canvas. The
-        // transform is independent of the moving camera and offline captures.
+        // All targets have fixed anchors inside the fitted canvas. Input is
+        // independent of the scene camera's projection and offscreen captures.
         Rect Pixels(RectTransform item)
         {
             float scale=canvas.scaleFactor;
@@ -278,29 +282,40 @@ namespace DropIt
             var extent=item.sizeDelta*scale;
             return new Rect(left,top-extent.y,extent.x,extent.y);
         }
-        public Vector2 NodeCentre(WorkshopNode node)=>Pixels(nodes[(int)node].Rect).center;
+        public Vector2 NodeCentre(WorkshopNode node)=>Pixels(nodes[(int)node].Target).center;
         public Vector2 BuyCentre=>Pixels(buy).center;
         public Vector2 BackCentre=>Pixels(back).center;
 
         public WorkshopIntent Input(EconomyFlow flow,WorkshopCommand command,Vector2 mouse,bool press)
         {
             if(!Visible)return WorkshopIntent.None;
-            if(command==WorkshopCommand.Toggle||command==WorkshopCommand.Back||
-                (press&&Pixels(back).Contains(mouse)))return WorkshopIntent.Close;
-            if(command==WorkshopCommand.Confirm||(press&&canBuy&&Pixels(buy).Contains(mouse)))
+            bool overBack=Pixels(back).Contains(mouse),overBuy=canBuy&&Pixels(buy).Contains(mouse);
+            if(command==WorkshopCommand.Toggle||command==WorkshopCommand.Back||(press&&overBack))
+                return WorkshopIntent.Close;
+            if(command==WorkshopCommand.Confirm||(press&&overBuy))
                 return canBuy?WorkshopModel.Confirm(Selected,flow.Profile,flow.Available):WorkshopIntent.None;
             var target=WorkshopModel.Move(Selected,command);
-            if(press)
-                for(int i=0;i<nodes.Length;i++)
-                    if(Pixels(nodes[i].Rect).Contains(mouse)){target=(WorkshopNode)i;break;}
+            WorkshopNode? hover=null;
+            for(int i=0;i<nodes.Length;i++)
+                if(Pixels(nodes[i].Target).Contains(mouse)){hover=(WorkshopNode)i;break;}
+            if(press&&hover.HasValue)target=hover.Value;
             if(target!=Selected){Selected=target;Refresh(flow);}
+            if(hover!=previousHover)
+            {
+                previousHover=hover;
+                VisualFocus(flow.Profile,flow.Available,hover);
+            }
+            backEdge.color=overBack?Hover:Note;
+            buyPaint.color=overBuy?Hover:Orange;
             return WorkshopIntent.None;
         }
+        WorkshopNode? previousHover;
 
         public bool Fits(out string detail)
         {
             detail="";
             if(!Visible)return true;
+            if(!PosterAssetsLoaded){detail="Chybí tisk nebo render pračky.";return false;}
             var bounds=canvas.pixelRect;
             foreach(var label in labels)
             {
@@ -311,7 +326,8 @@ namespace DropIt
                 var pixels=Pixels(label.rectTransform);
                 if(need>have+.6f)
                 {detail=$"'{label.text}' {(wrapping?"height":"width")} {need:F1}>{have:F1}";return false;}
-                if(pixels.xMin<bounds.xMin||pixels.yMin<bounds.yMin||pixels.xMax>bounds.xMax||pixels.yMax>bounds.yMax)
+                if(pixels.xMin<bounds.xMin-.05f||pixels.yMin<bounds.yMin-.05f||
+                    pixels.xMax>bounds.xMax+.05f||pixels.yMax>bounds.yMax+.05f)
                 {detail=$"'{label.text}' rect {pixels}, bounds {bounds}";return false;}
             }
             return true;
@@ -322,7 +338,6 @@ namespace DropIt
             get
             {
                 const string Czech="ÁČĎÉĚÍŇÓŘŠŤÚŮÝŽáčďéěíňóřšťúůýž";
-                // Dynamic fonts may not yet have glyphs in the Unity atlas.
                 mono.RequestCharactersInTexture(Czech,24);
                 bold.RequestCharactersInTexture(Czech,24);
                 body.RequestCharactersInTexture(Czech,24);
