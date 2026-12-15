@@ -22,6 +22,8 @@ namespace DropIt
             spring=Make("Spring kick",.29f,4);
         }
         public void Clear() => source.Stop();
+        public void ChargeFound() => source.PlayOneShot(release,.5f);
+        public void ChargeArmed() => source.PlayOneShot(release,.31f);
         public void Drop() => source.PlayOneShot(release,.36f);
         public void Rebound() => source.PlayOneShot(spring,.73f);
         public void Hit(Fall.Impact i) => source.PlayOneShot(i.Floor<0?wood:i.Open?china:felt);

@@ -6,7 +6,7 @@ namespace DropIt
     // All buttons share a single hit-test pass so a UI press can never drop the load.
     internal sealed class Hud
     {
-        public enum Action { None, Aim, Retry, Shake, Freeze, NewLayout, BoardOff, BoardLeft, BoardRight }
+        public enum Action { None, Aim, Retry, Shake, Freeze, NewLayout, Charge, BoardOff, BoardLeft, BoardRight }
         readonly Camera cam;
         readonly Canvas canvas;
         readonly Font font;
@@ -18,7 +18,12 @@ namespace DropIt
         readonly RectTransform[] towerBars=new RectTransform[12];
         readonly Image[,] towerSeams=new Image[12,TowerStack.Lanes];
         readonly RectTransform[] supports=new RectTransform[12];
-        readonly RectTransform alignment;
+        readonly RectTransform alignment, pickupDot, pickupPreview, chargePanel;
+        readonly Text pickupPreviewTitle,pickupPreviewNote,chargeTitle,chargeNote;
+        readonly Image pickupDotPaint,chargePaper;
+        bool chargeClickable;
+        public bool ChargeVisible=>chargePanel.gameObject.activeSelf;
+        public bool PreviewVisible=>pickupPreview.gameObject.activeSelf;
         TowerStack diagrammed;
         public bool DeveloperBadge {get;}
         readonly RectTransform[] boardButtons=new RectTransform[3];
@@ -29,6 +34,8 @@ namespace DropIt
         readonly Color ink=new Color32(9,36,239,255), paper=new Color32(255,244,220,255);
         readonly Color dim=new Color32(194,210,255,255);
         readonly Color tile=new Color32(40,54,211,255);
+        readonly Color gold=new Color32(255,195,102,255);
+        readonly Color brassInk=new Color32(43,27,19,255);
         static readonly Vector2 TL=new Vector2(0,1),TR=Vector2.one,BL=Vector2.zero,BR=new Vector2(1,0);
 
         public Hud(Camera lens,bool showBoardTools,bool developerMass)
@@ -101,6 +108,17 @@ namespace DropIt
             towerLegend=Label(towerStrip,"Žlutá: spára  •  Tmavá: výztuha",0,25,206,18,12,dim);
             alignment=Panel(towerStrip,TL,144,-43,2,125);
             alignment.gameObject.AddComponent<Image>().color=new Color32(255,112,38,195);
+            pickupDot=Panel(towerStrip,TL,144,-84,8,8);
+            pickupDot.pivot=new Vector2(.5f,.5f);
+            pickupDot.localRotation=Quaternion.Euler(0,0,45);
+            pickupDotPaint=pickupDot.gameObject.AddComponent<Image>();
+            pickupPreview=Panel(parent,BR,-36,139,264,57);
+            pickupPreviewTitle=Label(pickupPreview,"Závaží +30 %",0,28,264,26,17,gold);
+            pickupPreviewNote=Label(pickupPreview,"",0,-2,264,27,14,dim);
+            chargePanel=Panel(parent,BR,-36,111,264,57);
+            chargePaper=chargePanel.gameObject.AddComponent<Image>();
+            chargeTitle=Label(chargePanel,"",14,24,237,29,18,brassInk);
+            chargeNote=Label(chargePanel,"",14,4,237,23,14,brassInk);
             if(developerMass)
             {
                 var badge=Panel(parent,TL,40,-114,115,28);
@@ -147,7 +165,8 @@ namespace DropIt
         public Vector2 Centre(Action command)
         {
             var r=command==Action.Retry?retry:command==Action.Aim?aim:command==Action.Shake?shake:
-                command==Action.Freeze?freeze:command==Action.NewLayout?newLayout:boardButtons[(int)command-(int)Action.BoardOff];
+                command==Action.Freeze?freeze:command==Action.NewLayout?newLayout:command==Action.Charge?chargePanel:
+                boardButtons[(int)command-(int)Action.BoardOff];
             return RectTransformUtility.WorldToScreenPoint(cam,r.TransformPoint(r.rect.center));
         }
         public Action Click(Vector2 p)
@@ -157,6 +176,7 @@ namespace DropIt
             if(Over(retry,p))return Action.Retry;
             if(Over(aim,p))return Action.Aim;
             if(Over(newLayout,p))return Action.NewLayout;
+            if(chargeClickable&&Over(chargePanel,p))return Action.Charge;
             for(int i=0;i<boardButtons.Length;i++)
                 if(Over(boardButtons[i],p))return (Action)((int)Action.BoardOff+i);
             return Action.None;
@@ -166,6 +186,13 @@ namespace DropIt
             var tower=sim.Stack;
             towerStrip.gameObject.SetActive(active&&tower!=null);
             if(tower==null||!active)return;
+            var pickup=sim.Pickup;
+            pickupDot.gameObject.SetActive(pickup.Enabled);
+            if(pickup.Enabled)
+            {
+                pickupDot.anchoredPosition=new Vector2(144+(float)pickup.X*16,-86);
+                pickupDotPaint.color=pickup.LinesUp(sim.X)?paper:gold;
+            }
             if(!ReferenceEquals(tower,diagrammed))
             {
                 diagrammed=tower;
@@ -194,6 +221,42 @@ namespace DropIt
             alignment.anchoredPosition=new Vector2(144+(float)sim.X*16,-43);
         }
 
+        void ChargeGuide(Fall sim)
+        {
+            var state=sim.Charge;
+            bool preview=sim.State==Fall.Phase.Aiming&&sim.Pickup.Enabled;
+            pickupPreview.gameObject.SetActive(preview);
+            if(preview)
+            {
+                bool onCourse=sim.Pickup.LinesUp(sim.X);
+                pickupPreviewNote.text=onCourse?"Střed sedí. Po sebrání stiskni E.":
+                    "Srovnej střed s bodem v řezu.";
+                pickupPreviewTitle.color=onCourse?paper:gold;
+            }
+            chargeClickable=sim.CanArm;
+            bool show=(sim.State==Fall.Phase.Falling&&(state==Fall.ChargePhase.Ready||state==Fall.ChargePhase.Armed))||
+                state==Fall.ChargePhase.Spent;
+            chargePanel.gameObject.SetActive(show);
+            if(!show)return;
+            chargePanel.anchoredPosition=new Vector2(-36,sim.State==Fall.Phase.Stopped?143:48);
+            chargePaper.color=state==Fall.ChargePhase.Armed?gold:paper;
+            if(state==Fall.ChargePhase.Ready)
+            {
+                chargeTitle.text=chargeClickable?"Závaží sebráno · E":"Závaží nevyužito";
+                chargeNote.text=chargeClickable?"Aktivuj teď, nebo si ho nech níž.":"Dno průrazem nezměníš.";
+            }
+            else if(state==Fall.ChargePhase.Armed)
+            {
+                chargeTitle.text="Připraveno na náraz";
+                chargeNote.text="+30 % hmotnost na příští desce.";
+            }
+            else
+            {
+                chargeTitle.text="Závaží spotřebováno";
+                chargeNote.text="Další dopady bez bonusu.";
+            }
+        }
+
         public void Show(Fall sim,bool shakeEnabled)
         {
             var phase=sim.State;
@@ -206,6 +269,7 @@ namespace DropIt
             freeze.gameObject.SetActive(free);
             title.gameObject.SetActive(free);
             TowerGuide(sim,preparing);
+            ChargeGuide(sim);
             if(!free)return;
             shakeLabel.text=shakeEnabled?"F1   Otřesy   zap.":"F1   Otřesy   vyp.";
             freezeLabel.text=sim.HitPause?"F2   Pauza při nárazu   zap.":"F2   Pauza při nárazu   vyp.";

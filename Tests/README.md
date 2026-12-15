@@ -39,3 +39,9 @@ dotnet run --project Tests/TowerRouteAudit.csproj -c Release -p:NuGetAudit=false
 
 Delší stohy v tomto testu nemají grafiku ani vydané místnosti. Ověřují výpočet,
 kapacitu zásahů, reset, mez DEV, obě úvodní desky a průchod skutečnou trasou.
+
+
+`Physics.csproj` navíc testuje závaží: opakování, dočasný náboj,
+okraje sběrného pásu, stejnou fyziku bez aktivace nebo mimo závaží,
+spotřebu na obyčejné, slabé i vyztužené desce a ochranu dna.
+Samostatný Unity test: `./Game/verify-mac.command -pickupProof`.

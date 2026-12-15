@@ -6,6 +6,7 @@ namespace DropIt
     public sealed class Fall
     {
         public enum Phase { Aiming, Falling, Stopped }
+        public enum ChargePhase { Off, Ahead, Missed, Ready, Armed, Spent }
         public enum BoardPlacement { Left = -1, Off = 0, Right = 1 }
         public readonly struct Bounce
         {
@@ -20,13 +21,16 @@ namespace DropIt
         {
             public readonly int Floor, Storey; // Floor=-1 for a fixture; Storey always identifies its bay.
             public bool IsFixture=>Floor<0;
-            public readonly double X, Time, Speed, Energy, Resistance;
-            public readonly bool Open, Bypassed;
+            public readonly double X, Time, Speed, Energy, Resistance, NominalResistance;
+            public readonly bool Open, Bypassed, Boosted;
             public double Left => Open ? Bypassed?Energy:Math.Max(0,Energy-Resistance) : 0;
-            public Impact(int floor,double x,double time,double speed,double resistance,bool bypass=false,int storey=-1)
+            public Impact(int floor,double x,double time,double speed,double resistance,bool bypass=false,int storey=-1,bool boost=false)
             {
                 Floor=floor; Storey=storey>=0?storey:Math.Max(0,floor); X=x; Time=time; Speed=speed; Energy=.5*speed*speed;
-                Resistance=resistance; Bypassed=bypass; Open=bypass||Energy+1e-8>=resistance;
+                NominalResistance=resistance;
+                Boosted=boost;
+                Resistance=boost?MassPickup.EffectiveResistance(resistance):resistance;
+                Bypassed=bypass; Open=bypass||Energy+1e-8>=Resistance;
             }
         }
 
@@ -47,6 +51,15 @@ namespace DropIt
         public int LowestAuthoredFloor=>Stack?.LowestAuthoredFloor??LowestFloor;
         public double NextSurface=>State==Phase.Stopped?Bottom:-Spacing*stackFloor+(stackFixture?Desk:0);
         public bool DeveloperMass { get; private set; }
+        public MassPickup Pickup { get; private set; }
+        public ChargePhase Charge { get; private set; }
+        public bool CanArm=>State==Phase.Falling&&Charge==ChargePhase.Ready&&stackFloor<LowestAuthoredFloor;
+        public bool ArmCharge()
+        {
+            if(!CanArm)return false;
+            Charge=ChargePhase.Armed;
+            return true;
+        }
         public Phase State { get; private set; }
         public BoardPlacement Board { get; private set; }
         public bool Bounced { get; private set; }
@@ -85,21 +98,30 @@ namespace DropIt
         public bool SetLayout(TowerLayout layout, bool developerMass=false)
         {
             if(State==Phase.Falling)return false;
-            Layout=layout;Stack=null;DeveloperMass=developerMass;
+            Layout=layout;Stack=null;DeveloperMass=developerMass;Pickup=default;
             Board=BoardPlacement.Off;
             Aim(0);
             return true;
         }
-        public bool SetStack(TowerStack stack,bool developerMass=false)
+        public bool SetStack(TowerStack stack,bool developerMass=false,bool allowPickup=false)
         {
             if(stack==null||State==Phase.Falling)return false;
             Stack=stack;Layout=default;DeveloperMass=developerMass;
+            Pickup=!developerMass&&allowPickup?stack.Pickup:default;
             Board=BoardPlacement.Off;
             if(Events.Length<stack.FloorCount*2)Events=new Impact[stack.FloorCount*2];
             if(opened.Length<stack.FloorCount)opened=new bool[stack.FloorCount];
             Aim(0);
             return true;
         }
+        internal bool ForcePickupForProof(double x)
+        {
+            if(State!=Phase.Aiming||DeveloperMass||Stack==null||!double.IsFinite(x)||Math.Abs(x)>AimLimit)return false;
+            Pickup=MassPickup.AtProofSocket(x);
+            Charge=ChargePhase.Ahead;
+            return true;
+        }
+
         public void Aim(double x)
         {
             if (State==Phase.Falling) return; // no steering and no in-air reset
@@ -107,6 +129,7 @@ namespace DropIt
             X=AimX=Math.Max(-AimLimit,Math.Min(AimLimit,x));
             Time=Velocity=remainder=Held=lateral=0; Bottom=Start;
             Bounced=false;
+            Charge=Pickup.Enabled?ChargePhase.Ahead:ChargePhase.Off;
             StopFloor=-1; next=TouchesDesk ? -1 : 0;
             stackFloor=0; stackFixture=Stack!=null&&Stack[0].TouchesFixture(X);
             Count=OpenedCount=0;Array.Clear(opened,0,opened.Length);
@@ -187,10 +210,19 @@ namespace DropIt
                 int bay=stackFloor;
                 bool fixture=stackFixture;
                 var module=Stack[bay];
-                if(!AdvanceTo(-Spacing*bay+(fixture?Desk:0),ref t))continue;
+                double before=Bottom;
+                bool reached=AdvanceTo(-Spacing*bay+(fixture?Desk:0),ref t);
+                // Observe the actual swept segment. No extra physics step, no
+                // rounding change, and no contact inserted for passing the pickup.
+                if(Charge==ChargePhase.Ahead&&OpenedCount>=MassPickup.WarmupSlabs&&
+                    before>=MassPickup.BottomPlane&&Bottom<=MassPickup.BottomPlane)
+                    Charge=Pickup.LinesUp(X)?ChargePhase.Ready:ChargePhase.Missed;
+                if(!reached)continue;
+                bool charge=!fixture&&bay<LowestAuthoredFloor&&Charge==ChargePhase.Armed;
+                if(charge)Charge=ChargePhase.Spent;
                 double resistance=fixture?module.FixtureResistance:module.Resistance(X);
                 var contact=new Impact(fixture?-1:bay,X,Time,Velocity,resistance,
-                    DeveloperMass&&bay<Stack.LowestAuthoredFloor,bay);
+                    DeveloperMass&&bay<Stack.LowestAuthoredFloor,bay,charge);
                 Events[Count++]=contact;
                 if(contact.Open&&bay<Stack.LowestAuthoredFloor)
                 {

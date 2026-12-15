@@ -19,6 +19,7 @@ namespace DropIt
         internal bool BoardFixture {get; private set;}
         internal bool DeveloperMass {get; private set;}
         internal bool ShortFixture {get; private set;}
+        internal bool PickupProof {get; private set;}
         internal ulong Availability {get; private set;}
         internal GameObject Room(RoomShell shell)
         {
@@ -39,7 +40,8 @@ namespace DropIt
         {
             string[] args=Environment.GetCommandLineArgs();
             bool Has(string flag)=>Array.IndexOf(args,flag)>=0;
-            proof=Has("-dropProof")||Has("-legacyProof")||Has("-wave06Proof");
+            PickupProof=Has("-pickupProof")&&!Has("-devInfiniteMass")&&!Has("-legacyProof")&&!Has("-wave06Proof");
+            proof=Has("-dropProof")||Has("-legacyProof")||Has("-wave06Proof")||PickupProof;
             ShortFixture=Has("-wave06Proof")&&!Has("-legacyProof");
             DeveloperMass=Has("-devInfiniteMass");
             BoardFixture=!DeveloperMass&&(Has("-legacyProof")||Has("-devBoard"));
@@ -60,7 +62,10 @@ namespace DropIt
                 else
                 {
                     deck=new StackDeck(entropy,Availability);
-                    Sim.SetStack(explicitSeed?deck.First(seed):deck.Next(),DeveloperMass);
+                    // Start a fresh playtest on one of two certified useful
+                    // layouts. New Layout still uses the normal shuffled deck.
+                    var initial=explicitSeed?deck.First(seed):DeveloperMass?deck.Next():deck.First(entropy&1u);
+                    Sim.SetStack(initial,DeveloperMass,allowPickup:true);
                 }
             }
 
@@ -106,7 +111,7 @@ namespace DropIt
         {
             if(BoardFixture||Sim.State==Fall.Phase.Falling)return false;
             if(ShortFixture)Sim.SetLayout(shortDeck.Next(),DeveloperMass);
-            else Sim.SetStack(deck.Next(),DeveloperMass);
+            else Sim.SetStack(deck.Next(),DeveloperMass,allowPickup:true);
             ResetView();
             return true;
         }
@@ -121,7 +126,7 @@ namespace DropIt
             else
             {
                 deck=new StackDeck(seed^95097u,Availability);
-                Sim.SetStack(deck.First(seed),DeveloperMass);
+                Sim.SetStack(deck.First(seed),DeveloperMass,allowPickup:true);
             }
             ResetView();
             return true;
@@ -151,7 +156,9 @@ namespace DropIt
 #endif
                 return;
             }
-            if(Sim.State!=Fall.Phase.Falling)
+            if(Sim.State==Fall.Phase.Falling)
+                InputStep(Input.mousePosition,press:Input.GetMouseButtonDown(0),charge:Input.GetKeyDown(KeyCode.E));
+            else
             {
                 int dx=(Input.GetKey(KeyCode.D)?1:0)-(Input.GetKey(KeyCode.A)?1:0);
                 Fall.BoardPlacement? boardKey=null;
@@ -167,9 +174,17 @@ namespace DropIt
             Step(frame);
         }
         internal void InputStep(Vector2 mouse,bool press=false,bool up=false,int dx=0,
-            bool space=false,bool retry=false,bool shake=false,bool freeze=false,Fall.BoardPlacement? boardKey=null)
+            bool space=false,bool retry=false,bool shake=false,bool freeze=false,Fall.BoardPlacement? boardKey=null,
+            bool charge=false)
         {
-            if(Sim.State==Fall.Phase.Falling)return;
+            if(Sim.State==Fall.Phase.Falling)
+            {
+                if(charge||(press&&Controls.Click(mouse)==Hud.Action.Charge))
+                {
+                    if(Sim.ArmCharge()&&(!proof||PlayerProof.Capturing))sound.ChargeArmed();
+                }
+                return;
+            }
             var action=press?Controls.Click(mouse):Hud.Action.None;
             if(action==Hud.Action.Shake || shake)
             {
@@ -219,7 +234,13 @@ namespace DropIt
         internal void Step(double dt)
         {
             if(Sim.State==Fall.Phase.Stopped)rest+=dt;
-            else Sim.Tick(dt);
+            else
+            {
+                var oldCharge=Sim.Charge;
+                Sim.Tick(dt);
+                if(oldCharge==Fall.ChargePhase.Ahead&&Sim.Charge==Fall.ChargePhase.Ready&&
+                    (!proof||PlayerProof.Capturing))sound.ChargeFound();
+            }
             Scene.Draw(rest);
             Record.Show(Sim,dt);
             Controls.Show(Sim,Scene.Shake);

@@ -50,3 +50,12 @@ dva snadné průrazy pochopil bez vysvětlení, jestli použil nízké spáry v 
 před vypuštěním a na které desce se rozhodl mířit jinam. Poznamenej si rozdíl
 mezi opakováním stejného rozložení a skutečně novým vyskládáním místností.
 Nevydávej automatický test za lidský dojem z tempa.
+
+
+## Doplněk Wave 0.8
+
+Nech hráče najít závaží podle značky v řezu. Sleduj, jestli chápe, že
+musí srovnat **střed** pračky a že po sebrání má sám rozhodnout, kdy
+stiskne E. Dva stejné starty porovnej bez použití a s použitím.
+Zapiš, jestli hráč nečekal automatický průraz výztuhy nebo jiný
+výsledek po minutí závaží. Ani jedna zkouška nic neukládá jako odměnu.

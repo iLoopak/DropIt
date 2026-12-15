@@ -49,6 +49,7 @@ namespace DropIt
         TowerStack displayed;
         readonly Table table;
         readonly PathRibbon trail;
+        public MassChargeView MassView {get;}
         public BounceBoardView Board {get;}
         public bool HasExecutive {get;}
         public float TableX => table!=null?table.X:fixtures[0].X;
@@ -113,6 +114,7 @@ namespace DropIt
             clamp=PathRibbon.Create("Travelling clip",assets.orange,.135f);
             contact=new SoftFootprint();
             if(boardFixture)Board=new BounceBoardView(sim,assets);
+            if(sim.Stack!=null&&!sim.DeveloperMass)MassView=new MassChargeView(sim,assets);
             sim.Contact+=Hit;
         }
         void Refit(TowerStack tower)
@@ -194,6 +196,7 @@ namespace DropIt
             foreach(var room in rooms)room.Update(now);
             trail.Draw(rest);
             Board?.Draw(now);
+            MassView?.Draw(now);
             DrawRail(aiming,x);
             float support=sim.Stack!=null?(float)sim.NextSurface:(sim.TouchesDesk&&b>=Fall.Desk)?(float)Fall.Desk:
                 b>=0?0:b>=-6?-6:-12;
