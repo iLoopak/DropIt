@@ -25,7 +25,8 @@ namespace DropIt
         {
             if(!IsFullTree)
             {
-                BuildSkillTree(Resources.Load<Texture2D>("DropIt/Workshop-Washer"));
+                BuildSkillTree();
+                curtain.GetComponent<Image>().color=WorkshopComicStock.Ink;
                 // The new page lives inside the same modal/canvas so Esc,
                 // practice, and camera entry animation use the existing fence.
                 foreach(Transform layer in sheet)
@@ -43,8 +44,8 @@ namespace DropIt
             scale.referenceResolution=new Vector2(1440,900);scale.matchWidthOrHeight=.4f;
             treeEntry=Panel((RectTransform)go.transform,-104,-84,208,51,"Dílna · klávesa P");
             treeEntry.anchorMin=treeEntry.anchorMax=new Vector2(.5f,0);
-            Ink(treeEntry,Navy);
-            labels.Remove(TextAt(treeEntry,0,0,208,51,25,"DÍLNA  ·  P",bold,Cream,TextAnchor.MiddleCenter));
+            ComicAt(treeEntry,WorkshopComicStock.Form.Roll);
+            labels.Remove(TextAt(treeEntry,37,1,125,44,23,"DÍLNA  ·  P",bold,WorkshopComicStock.Ink,TextAnchor.MiddleCenter));
             go.SetActive(false);
         }
         internal void ShowTreeEntry(bool inGame)

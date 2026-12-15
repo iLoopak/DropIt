@@ -46,7 +46,7 @@ namespace DropIt
         public bool PosterAssetsLoaded {get;}
         public bool CanBuy=>canBuy;
         public WorkshopNode Selected=>navigation.Branch;
-        public bool BranchOpen=>IsFullTree?fullTree.Page!=WorkshopTreePage.Overview:navigation.InDetail;
+        public bool BranchOpen=>IsFullTree?fullTree.Pinned:navigation.InDetail;
         public string SelectedPartId=>IsFullTree?fullTree.ItemId:navigation.ActivePart.Id;
         public string InspectorStatus=>IsFullTree?treeState.text:inspectorStatus.text;
         public string BalanceText=>IsFullTree?treePurse.text:purse.text;
@@ -220,7 +220,7 @@ namespace DropIt
         public void Open(EconomyFlow flow,bool animate=false,Vector3 focus=default)
         {
             navigation.Reset();
-            fullTree?.Reset();
+            ResetDiagramFocus();
             canvas.gameObject.SetActive(true);
             ShowTreeEntry(false);
             Refresh(flow);

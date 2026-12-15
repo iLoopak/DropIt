@@ -192,24 +192,52 @@ namespace DropIt
                 game.InputStep(Vector2.zero,workshop:WorkshopCommand.Toggle);
                 Assert(graph.Visible,"actual keyboard entry P didn't open the map");
                 Canvas.ForceUpdateCanvases();
+                CheckComicFit("full map");
+                Assert(graph.VisibleTreeNodeCount==50&&!graph.BranchOpen&&graph.BalanceText=="",
+                    "read-only map must initially show fifty nodes and no made-up credits");
                 Capture(game,"Workshop00-overview",640,480);
-                for(int i=0;i<WorkshopSkillCatalog.BranchCount;i++)
+                Capture(game,"Workshop00-overview-wide",1440,900);
+                game.InputStep(Vector2.zero);
+                var hovered=graph.TreeNodeCentre(17);
+                game.InputStep(hovered);
+                Assert(graph.TreePreviewId==WorkshopDagChart.Node(17).Id&&graph.SelectedPartId==WorkshopDagChart.Node(0).Id&&
+                    !graph.BranchOpen&&!graph.CanBuy,"hover stole keyboard selection, pinned or priced a skill");
+                game.InputStep(hovered,workshop:WorkshopCommand.Right);
+                Assert(graph.TreePreviewId==WorkshopDagChart.Node(1).Id&&graph.SelectedPartId==WorkshopDagChart.Node(1).Id,
+                    "stationary hover hid the newly keyboard-focused skill");
+                game.InputStep(hovered,workshop:WorkshopCommand.Down);
+                Assert(graph.SelectedPartId==WorkshopDagChart.Node(11).Id,"Down did not focus the nearest node below");
+                game.InputStep(hovered,workshop:WorkshopCommand.Confirm);
+                Assert(graph.BranchOpen&&graph.VisibleTreeNodeCount==50&&!graph.CanBuy,"pinned inspector hid the map or invented an action");
+                game.InputStep(hovered,workshop:WorkshopCommand.Back);
+                Assert(!graph.BranchOpen&&graph.Visible&&graph.SelectedPartId==WorkshopDagChart.Node(11).Id,"Escape lost focus instead of unpinning the list");
+                var seen=new HashSet<string>();
+                for(int i=0;i<WorkshopDagChart.Count;i++)
                 {
+                    var n=WorkshopDagChart.Node(i);
                     Canvas.ForceUpdateCanvases();
-                    game.InputStep(graph.TreeBranchCentre(i),press:true);
-                    Assert(graph.BranchOpen&&!graph.CanBuy&&graph.TreeBranchId==WorkshopSkillCatalog.Branch(i).Id,
-                        "branch row didn't respond to its pointer on the real map");
-                    Canvas.ForceUpdateCanvases();
-                    Capture(game,$"Workshop0{i+1}-branch",640,480);
-                    game.InputStep(graph.TreeTabCentre(1),press:true);
-                    Canvas.ForceUpdateCanvases();
-                    game.InputStep(graph.TreePartCentre(0),press:true);
-                    Assert(!graph.CanBuy&&game.Wallet==null,"optional item was priced or acquired");
-                    game.InputStep(Vector2.zero,workshop:WorkshopCommand.Back);
+                    game.InputStep(graph.TreeNodeCentre(i),press:true);
+                    Assert(graph.BranchOpen&&!graph.CanBuy&&(game.Wallet==null&&graph.VisibleTreeNodeCount==50)&&
+                        graph.SelectedPartId==n.Id&&graph.TreePreviewId==n.Id&&seen.Add(n.Id),
+                        "actual map node missing, hidden, priced or acquired");
+                    CheckComicFit(n.Id);
+                    if(i==0)Capture(game,"Workshop01-pinned-first",640,480);
+                    if(n.Id=="strike.mass_frame")
+                    {
+                        Capture(game,"Workshop02-pinned-mass",640,480);
+                        Capture(game,"Workshop02-pinned-mass-wide",1440,900);
+                    }
                     game.InputStep(Vector2.zero,workshop:WorkshopCommand.Back);
                     Assert(!graph.BranchOpen&&graph.Visible&&f.State==Fall.Phase.Aiming&&f.Count==0&&f.Depth==0,
-                        "navigating graph regressed into gameplay or left modal");
+                        "closing the details lost the original modal or changed the visible run");
                 }
+                Assert(seen.Count==50,"not all maintained workshop nodes rendered pristinely in the actual game");
+                game.InputStep(Vector2.zero,workshop:WorkshopCommand.Next);
+                Assert(graph.SelectedPartId==WorkshopDagChart.Node(0).Id&&graph.TreePreviewId==WorkshopDagChart.Node(0).Id,
+                    "Tab does not wrap across all five lanes");
+                game.InputStep(Vector2.zero,workshop:WorkshopCommand.Confirm);
+                Assert(graph.BranchOpen&&graph.VisibleTreeNodeCount==50,"Enter didn't pin the selected part on the same map");
+                game.InputStep(Vector2.zero,workshop:WorkshopCommand.Back);
                 game.InputStep(Vector2.zero,workshop:WorkshopCommand.Toggle);
                 Assert(!graph.Visible&&graph.TreeEntryVisible,"tree didn't return to the same plain game state");
                 Canvas.ForceUpdateCanvases();
@@ -217,6 +245,12 @@ namespace DropIt
                 Assert(graph.Visible&&f.State==Fall.Phase.Aiming,"actual visible link leaked into release");
                 game.InputStep(Vector2.zero,workshop:WorkshopCommand.Toggle);
                 Assert(!graph.Visible&&f.Depth==0&&f.Count==0&&!graph.CanBuy,"tree created an action in read-only campaign");
+                Debug.Log("DROPIT WORKSHOP: fifty simultaneous targets, pointer/keyboard inspection, text fit and read-only return checked");
+                void CheckComicFit(string page)
+                {
+                    Canvas.ForceUpdateCanvases();
+                    Assert(graph.Fits(out string detail),$"workshop typography {page}: {detail}");
+                }
             }
 
             void FinishShallow(int hz)
