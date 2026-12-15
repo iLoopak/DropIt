@@ -342,6 +342,22 @@ def write_metadata(moods,bake_bytes):
     return data
 
 
+# Narrow source-only rebuild of the Technika readability plate. We never
+# overwrite installed resources from the baker; inspect the file first.
+if "--plant-near" in sys.argv:
+    from deep_plates import plant
+    out=HERE/"Optional/PlantRead"
+    out.mkdir(parents=True,exist_ok=True)
+    scene=bpy.data.scenes.new("Plant · cooling cut paper")
+    settings(scene,True)
+    scene.render.resolution_x,scene.render.resolution_y=(768,504)
+    camera(scene,"Camera · same atlas registration")
+    mesh_ink("Plant / Near",collection(scene,"Near"),plant()[2])
+    save_render(scene,out/"Plant-Near.png")
+    print("PASS: only the Plant near study was baked; no gameplay or resource files written.")
+    sys.exit(0)
+
+
 atlas,moods,bake_bytes=pack_images()
 manifest=write_metadata(moods,bake_bytes)
 bake_context=bpy.context.window.scene

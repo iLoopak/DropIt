@@ -67,24 +67,64 @@ def plant():
         far.rect(x+w-.045,y,.028,1.29+(i%4)*.105,"#394a49")
         for j in range(3+(i%3)):
             far.rect(x+.031,-.58+.123*j,w-.095,.029,"#405551")
-    for x,y,w,h in [(-2.39,-1.47,.65,1.91),(-1.54,-1.37,.352,1.43),(1.27,-1.34,.426,1.46),
-                    (1.84,-1.54,.548,1.82)]:
-        near.rect(x,y,w,h,"#3d4d47")
-        near.rect(x+.022,y+.032,w-.048,h-.063,"#34413d")
-        for i in range(9):
-            near.rect(x+.036,y+h-.078-i*.052,w-.074,.013,"#607169",.83)
-        near.rect(x+.007,y+h-.012,w-.011,.016,"#617267")
-        near.rect(x+.047,y+h-.603,w-.104,.009,"#728273",.62)
-    for k in range(3):
-        q=[(-2.58,.646-k*.067),(-1.94,.671-k*.067),(-1.64,.58-k*.067),(-1.302,.59-k*.067),
-           (-1.20,.518-k*.067),(-1.20,.377-k*.067),(-1.155,.326-k*.067)]
-        near.seam(q,.032,"#4e6460")
-        near.seam([(x,y+.007) for x,y in q],.009,"#788c7d",.64)
-    near.seam([(2.57,.82),(1.63,.69),(1.58,.606),(1.58,.37),(1.43,.212),(1.43,.03)],.045,"#657467")
-    for x,y in [(-1.26,.36),(1.46,.17),(2.38,.40)]:
-        near.rect(x,y,.035,.020,"#9ba086",.48)
-    return base,far,near
+    # Archiv is vertical records. Technika reads at a glance as a cutaway
+    # cooling network: large asymmetric elbows on the left, bolted pressure
+    # vessel on the right. Only the near print plate changes; the base, far
+    # machinery and the room props stay exactly as they were.
+    cool=(-.04, .035)
+    def pipe(path,width,body,shade,rim):
+        def line(points,w,ink):
+            near.seam(points,w,ink)
+            for x,z in points[1:-1]:near.ellipse(x,z,w*.51,w*.51,ink,n=17)
+        line(path,width+.026,"#253c39")
+        line(path,width,shade)
+        # Broad offset planes read as cylindrical shading, not bright wires.
+        line([(x+cool[0],z+cool[1]) for x,z in path],width*.56,body)
+        line([(x+cool[0]*2,z+cool[1]*2) for x,z in path],width*.13,rim)
 
+    pipe([(-2.62,.77),(-1.67,.77),(-1.45,.75),(-1.28,.65),(-1.21,.51),(-1.21,.35)],
+         .143,"#4d6c61","#36554e","#6d8974")
+    pipe([(-2.62,.43),(-1.78,.43),(-1.56,.39),(-1.42,.27),(-1.32,.07),(-1.32,-1.72)],
+         .372,"#557968","#426355","#6b8d76")
+    for z in (-.11,-.62):
+        near.rect(-1.541,z,.418,.078,"#304641")
+        near.rect(-1.531,z+.055,.399,.025,"#687b66")
+        near.rect(-1.524,z+.031,.098,.021,"#928456")
+        near.rect(-1.158,z+.010,.018,.052,"#415448")
+    near.rect(-1.50,-.27,.082,.016,"#809278",.78)
+    near.rect(-1.50,-.321,.082,.016,"#809278",.63)
+    left_plates=len(near)
+
+    pipe([(2.62,.818),(1.921,.818),(1.75,.755),(1.63,.65),(1.61,.53),(1.61,.26)],
+        .186,"#526f61","#39574e","#708472")
+    # Closed silhouette: a round shoulder, flat flange, tapered end below
+    # the playable opening. No glow or sharp circular aim marker.
+    tank=[(1.05,-1.44),(1.03,.15),(1.085,.319),(1.195,.438),(1.346,.489),
+          (1.462,.483),(1.60,.402),(1.68,.289),(1.73,.14),(1.73,-1.42),
+          (1.58,-1.53),(1.18,-1.55)]
+    near.add(tank,"#263d39")
+    near.add([(1.085,-1.435),(1.073,.148),(1.119,.292),(1.215,.407),(1.349,.456),
+              (1.467,.445),(1.57,.375),(1.636,.27),(1.686,.136),(1.686,-1.417),
+              (1.553,-1.487),(1.20,-1.505)],"#395b52")
+    near.add([(1.116,-1.389),(1.104,.15),(1.151,.276),(1.246,.367),(1.365,.401),
+              (1.426,.389),(1.491,.329),(1.506,.19),(1.506,-1.443),(1.222,-1.472)],"#507466")
+    near.add([(1.13,-1.38),(1.12,.151),(1.168,.26),(1.23,.323),(1.274,.343),
+              (1.245,.19),(1.237,-1.409),(1.194,-1.428)],"#648574")
+    for z in (.054,-.481,-.829):
+        near.rect(1.01,z,.744,.072,"#293f3c")
+        near.rect(1.032,z+.055,.693,.022,"#71846f")
+        for x in (1.113,1.475,1.647):
+            near.ellipse(x,z+.027,.014,.014,"#8d8058",n=10)
+    near.rect(1.246,-.249,.188,.095,"#344e46")
+    near.rect(1.263,-.227,.150,.047,"#807956")
+    near.rect(1.276,-.213,.120,.012,"#9d8760")
+    # Bring the elbows and shoulder just inside 4:3 overscan while leaving
+    # the complete middle 1.55 atlas units free at all brush heights.
+    arranged=Plate()
+    for i,shape in enumerate(near):
+        xoffset=.205 if i<left_plates else -.155
+        arranged.add(((x+xoffset,z) for x,z in shape.points),shape.inks,shape.opacity)
+    return base,far,arranged
 
 def shallow():
     base=fog(("#342821","#594335","#6c5340","#594536","#352f29"),527)

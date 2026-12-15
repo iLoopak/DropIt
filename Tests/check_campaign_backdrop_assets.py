@@ -83,12 +83,22 @@ def main():
     for style in STYLES:
         for role in ROLES:
             name=f'{style}-{role}'
-            packed=(name in ('Cavern-Far','Deep-Far','Deep-Near'))
+            packed=(name in ('Plant-Near','Cavern-Far','Deep-Far','Deep-Near'))
             size,image=png(SKY/(name+'.png'),packed)
             assert size==((1024,672) if style in STYLES[:3] else (768,504)),name
             if packed:
                 alpha=image[3::4]
-                assert min(alpha)==0 and max(alpha)==255 and len(set(alpha))>64
+                assert min(alpha)==0 and max(alpha)==255
+                if name=='Plant-Near':
+                    # Solid matte shapes have fewer alpha levels than the
+                    # separate recessed fossil glazes; soften only their edges.
+                    assert len(set(alpha))>=16 and sum(0<a<255 for a in alpha)>2500
+                    # Side atmosphere only: no ink through the clear central
+                    # register behind the player and the next slab.
+                    w,h=size
+                    assert not any(alpha[y*w+x] for y in range(h) for x in range(268,500))
+                else:
+                    assert len(set(alpha))>64
             guides.add(export_settings(name,False))
     for name in PATHS:
         key=name+'-Flow'
