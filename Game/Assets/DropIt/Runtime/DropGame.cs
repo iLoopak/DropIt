@@ -25,6 +25,7 @@ namespace DropIt
         internal ulong Availability {get; private set;}
         internal bool EconomyProof {get; private set;}
         internal EconomyMode EconomyAccess {get; private set;}
+        internal EconomyPricing EconomyPlan {get; private set;}
         internal EconomyFlow Economy {get; private set;}
         internal EconomyView Wallet {get; private set;}
         internal WorkshopView Workshop {get; private set;}
@@ -70,19 +71,22 @@ namespace DropIt
 
             Scene=new Miniature(Sim,this,BoardFixture);
             Controls=new Hud(lens,BoardFixture,DeveloperMass,UsesUpper);
-            bool pilot=Has("-economyPilot");
-            EconomyAccess=EconomyEntry.Choose(pilot,EconomyProof,otherProof||DeveloperMass||BoardFixture||
-                preserveSix||seedArg>=0,!Application.isBatchMode&&!Application.isEditor&&!Debug.isDebugBuild,UsesUpper);
+            bool pilot=Has("-economyPilot"), bands=Has("-economyBandsPilot");
+            if(pilot&&bands)Debug.LogWarning("DropIt: choose either -economyPilot or -economyBandsPilot; no account was opened.");
+            EconomyPlan=bands?EconomyPricing.Trial12BandsV2:EconomyPricing.FlatV1;
+            EconomyAccess=EconomyEntry.ChoosePricing(pilot,bands,EconomyProof,otherProof||DeveloperMass||BoardFixture||
+                preserveSix||seedArg>=0,!Application.isBatchMode&&!Application.isEditor&&!Debug.isDebugBuild,
+                UsesUpper,Sim.Stack?.FloorCount==Trial12Bands.FinalRank+1);
             if(EconomyAccess!=EconomyMode.Off)
             {
-                IEconomyStore store=EconomyAccess==EconomyMode.TestMemory?
-                    new MemoryEconomyStore():new EconomyFile(Application.persistentDataPath);
-                Economy=new EconomyFlow(store);
+                Economy=EconomyAccess==EconomyMode.TestMemory?new EconomyFlow(new MemoryEconomyStore(),EconomyPlan):
+                    bands?EconomyFile.OpenBandedTrial(Application.persistentDataPath):
+                    new EconomyFlow(new EconomyFile(Application.persistentDataPath));
                 Wallet=new EconomyView(lens);
                 Workshop=new WorkshopView(lens);
             }
-            // Pilot files don't share credits OR a high-water mark with normal releases.
-            Record=new DepthMark(lens,proof||pilot||seedArg>=0||preserveSix,DeveloperMass||BoardFixture);
+            // Neither profile shares the live depth record or the other pilot's Cr.
+            Record=new DepthMark(lens,proof||pilot||bands||seedArg>=0||preserveSix,DeveloperMass||BoardFixture);
             sound=new Foley(gameObject);
             Sim.Contact+=OnContact;
             if(BoardFixture)Sim.Rebounded+=OnBounce;

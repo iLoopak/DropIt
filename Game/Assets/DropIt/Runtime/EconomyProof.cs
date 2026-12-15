@@ -7,13 +7,16 @@ namespace DropIt
 {
     internal static partial class PlayerProof
     {
-        static Fall Trial(TowerStack tower,double x)
+        static Fall Trial(TowerStack tower,double x,EconomyFlow flow=null)
         {
             var fall=new Fall();
             fall.SetStack(tower,allowPickup:true);
             fall.Aim(x);
+            if(flow!=null)fall.Contact+=i=>flow.Contact(fall,i);
             fall.Release();
+            flow?.Begin(fall);
             fall.Tick(20);
+            if(flow!=null)Assert(flow.Finish(fall)==EconomyFinish.Paid,"actual save probe did not settle");
             return fall;
         }
         static void EconomySame(Fall fall,Fall.Impact[] expected,double depth,double t)
@@ -49,7 +52,7 @@ namespace DropIt
 
         // A separate portable profile exercises the same file code under
         // Unity Mono, but never reads/copies the participant's actual wallet.
-        static void VerifyEconomyDisk()
+        static void VerifyEconomyDisk(ulong assets)
         {
             string path=Path.Combine(directory,"file-proof-"+Guid.NewGuid().ToString("N"));
             var store=new EconomyFile(path);
@@ -66,7 +69,98 @@ namespace DropIt
             Assert(reloaded.Profile.Balance==0&&reloaded.Profile.Insight&&
                 reloaded.Finish(run,2,EconomySurface.Slab)==EconomyFinish.Duplicate,
                 "native file reloaded half a transaction");
-            Debug.Log("DROPIT ECONOMY storage=native-isolated-create-replace-reload profile=not-player");
+            var flatPath=Path.Combine(path,EconomyFile.Filename);
+            var flatData=File.ReadAllText(flatPath);
+            var trial=EconomyFile.OpenBandedTrial(path);
+            Assert(trial.Available&&trial.Profile.Balance==0&&!trial.Profile.Insight,
+                "v2 loaded an existing v1 purchase");
+            var tower=UpperTower.Compose(42,UpperProfile.Trial12,assets,true,true,true,true);
+            var first=Trial(tower,-2.75,trial);
+            var near=Trial(tower,-.40,trial);
+            var banded=EconomyFile.OpenBandedTrial(path);
+            var r=banded.Profile.Receipt;
+            Assert(first.StopFloor==11&&near.StopFloor==9&&banded.Available&&banded.Profile.Balance==127&&
+                r.Credited==49&&r.Fixtures==13&&r.Bonus==0&&File.ReadAllText(flatPath)==flatData,
+                "v2 could not reload an authentic odd receipt without editing v1");
+            var bPath=Path.Combine(path,EconomyFile.Trial12BandsFilename);
+            var validBand=File.ReadAllText(bPath);
+            var rejected=Path.Combine(path,"wrong-schema");
+            Directory.CreateDirectory(rejected);
+            File.WriteAllText(Path.Combine(rejected,EconomyFile.Filename),validBand);
+            File.WriteAllText(Path.Combine(rejected,EconomyFile.Trial12BandsFilename),flatData);
+            Assert(!new EconomyFile(rejected).TryLoad(out _)&&!EconomyFile.OpenBandedTrial(rejected).Available,
+                "one pricing schema accepted the other account");
+            Assert(!new EconomyFile(rejected).TryLoad(out _)&&File.ReadAllText(flatPath)==flatData&&
+                File.ReadAllText(bPath)==validBand,"schema failure altered a valid profile");
+            Debug.Log("DROPIT ECONOMY storage=native-isolated-create-replace-reload profiles=v1+v2 odd-fixtures=13 cross-schema=blocked profile=not-player");
+        }
+
+        // Repeatable credits only; the parent proof has already exercised all
+        // three one-time milestones. These are native DropGame InputStep and
+        // swept callbacks, not a pure ledger fed with assumed encounters.
+        static IEnumerator VerifyRepeatableBands(DropGame game)
+        {
+            var fall=game.Sim;
+            var flow=game.Economy;
+            bool bands=game.EconomyPlan==EconomyPricing.Trial12BandsV2;
+            string policy=bands?"bands":"flat";
+            Assert(flow.Profile.Warmup&&flow.Profile.Risk&&flow.Profile.Catch,"missing A/B warm account");
+            foreach(var route in new[]{(x:-.40,depth:60,slabs:bands?36:28,fixtures:bands?13:12),
+                (x:-2.75,depth:72,slabs:bands?54:36,fixtures:4)})
+            {
+                Assert(game.SeedForProof(42),"native A/B seed not installed");
+                game.Place(route.x);
+                game.InputStep(Vector2.zero,space:true);
+                RunStack(game,60);
+                var r=flow.Profile.Receipt;
+                Assert(game.Contacts==fall.Count&&fall.Depth==route.depth&&r.Bonus==0&&
+                    r.Slabs==route.slabs&&r.Fixtures==route.fixtures&&r.Credited==r.Slabs+r.Fixtures,
+                    "seed42 actual callbacks or repeatable payout drift at "+route.depth);
+                var events=Snapshot(fall);
+                var t=fall.Time;
+                yield return new WaitForSecondsRealtime(.26f);
+                game.Step(0);
+                EconomyFit(game.Wallet);
+                Assert(game.Wallet.ReceiptVisible&&game.Wallet.Headline==ReceiptTypography.Added(r.Credited),
+                    "receipt doesn't show actual rank-aware credits");
+                Capture(game,$"Bands-{policy}-{route.depth}m",Screen.width,Screen.height);
+                game.InputStep(Vector2.zero,retry:true);
+                RunStack(game,60);
+                EconomySame(fall,events,route.depth,t);
+                Assert(flow.Profile.Receipt.Bonus==0&&flow.Profile.Receipt.Credited==r.Credited,
+                    "same real payout can't be repeated fairly");
+                Debug.Log($"DROPIT BANDS plan={policy} seed=42 depth={route.depth} Cr={r.Credited} slabs={r.Slabs} fixtures={r.Fixtures} bonus={r.Bonus} trace={ImpactFingerprint(fall):x16} contacts={fall.Count}");
+            }
+            Assert(game.SeedForProof(1728862910u),"zero-repeat witness not installed");
+            game.Place(0);
+            game.InputStep(Vector2.zero,space:true);
+            RunStack(game,60);
+            int balance=flow.Profile.Balance;
+            var first=flow.Profile.Receipt;
+            game.InputStep(Vector2.zero,retry:true);
+            RunStack(game,60);
+            Assert(fall.Depth==18&&first.Credited==0&&flow.Profile.Receipt.Credited==0&&
+                flow.Profile.Balance==balance&&flow.Profile.Receipt.Attempt>first.Attempt,
+                "a warm-up-only repeat minted credits");
+            EconomyFit(game.Wallet);
+            Assert(game.Wallet.Headline==ReceiptTypography.Added(0),"zero receipt missing");
+            Debug.Log($"DROPIT BANDS plan={policy} seed=1728862910 depth=18 Cr=0 retry=0 trace={ImpactFingerprint(fall):x16}");
+        }
+        // Two separate players must match the bits of the same sweep.
+        static ulong ImpactFingerprint(Fall fall)
+        {
+            ulong h=14695981039346656037UL;
+            void Add(long n)=>h=unchecked((h^(ulong)n)*1099511628211UL);
+            void Real(double x)=>Add(BitConverter.DoubleToInt64Bits(x));
+            Add(fall.Count);Add(fall.StopFloor);Real(fall.Depth);Real(fall.Time);
+            for(int i=0;i<fall.Count;i++)
+            {
+                var e=fall.Events[i];
+                Add(e.Floor);Add(e.Storey);
+                Add((e.Open?1:0)|(e.Bypassed?2:0)|(e.Boosted?4:0));
+                Real(e.X);Real(e.Time);Real(e.Speed);Real(e.Resistance);
+            }
+            return h;
         }
 
         static IEnumerator VerifyEconomy(DropGame game)
@@ -91,7 +185,7 @@ namespace DropIt
                 flow.Profile.Revision==0&&!flow.Profile.Insight&&flow.Profile.Balance==0,
                 "Economy proof must start with a clean memory-only account");
             Assert(game.UsesUpper&&fall.Stack.FloorCount==12&&!game.DeveloperMass,"wrong economy tower");
-            VerifyEconomyDisk();
+            VerifyEconomyDisk(game.Availability);
 
             // Find an actual generator seed with an unpaid warm-up-only route.
             // No fake collision or change to the deck/fixture layout.
@@ -253,8 +347,9 @@ namespace DropIt
             game.InputStep(Vector2.zero,retry:true);
             RunStack(game,60);
             r=flow.Profile.Receipt;
+            bool bands=game.EconomyPlan==EconomyPricing.Trial12BandsV2;
             Assert(fall.StopFloor==fall.LowestAuthoredFloor&&!fall.Events[fall.Count-1].Open&&
-                r.Catch==6&&r.Risk==0&&r.Slabs==4*(fall.OpenedCount-2)&&
+                r.Catch==6&&r.Risk==0&&r.Slabs==(bands?54:4*(fall.OpenedCount-2))&&
                 r.Credited==r.Slabs+r.Fixtures+6,"catch paid like an opened slab");
             double catchTime=fall.Time,catchDepth=fall.Depth;
             var catched=Snapshot(fall);
@@ -268,9 +363,8 @@ namespace DropIt
             game.Step(0);
             EconomyFit(hud);
             Capture(game,"Eco05-zachyt-repeat",Screen.width,Screen.height);
-            // Wide offscreen proof is deliberately last, as that render
-            // changes the camera pixel projection relative to default input.
-            Capture(game,"Eco05-zachyt-repeat-wide",1440,900);
+            var compare=VerifyRepeatableBands(game);
+            while(compare.MoveNext())yield return compare.Current;
             saved=flow.Profile;
             game.NewLayout();
             Assert(flow.Profile.Revision==saved.Revision&&flow.Profile.Balance==saved.Balance,
