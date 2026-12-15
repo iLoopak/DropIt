@@ -6,7 +6,7 @@ namespace DropIt
     // All buttons share a single hit-test pass so a UI press can never drop the load.
     internal sealed class Hud
     {
-        public enum Action { None, Aim, Retry, Shake, Freeze, NewLayout, Charge, BoardOff, BoardLeft, BoardRight }
+        public enum Action { None, Aim, Retry, Shake, Freeze, NewLayout, Charge, BoardOff, BoardLeft, BoardRight, FastStart }
         readonly Camera cam;
         readonly Canvas canvas;
         readonly Font font;
@@ -45,6 +45,11 @@ namespace DropIt
         readonly Text[] boardLabels=new Text[3];
         readonly Text boardHint;
         readonly Text shakeLabel, freezeLabel;
+        readonly RectTransform fastPanel;
+        readonly Text fastTitle,fastNote;
+        readonly Image fastBack;
+        internal bool FastStartVisible=>fastPanel&&fastPanel.gameObject.activeSelf;
+        internal string FastStartLabel=>fastTitle?fastTitle.text:"";
         readonly Color ink=new Color32(9,36,239,255), paper=new Color32(255,244,220,255);
         readonly Color dim=new Color32(194,210,255,255);
         readonly Color tile=new Color32(40,54,211,255);
@@ -52,7 +57,7 @@ namespace DropIt
         readonly Color brassInk=new Color32(43,27,19,255);
         static readonly Vector2 TL=new Vector2(0,1),TR=Vector2.one,BL=Vector2.zero,BR=new Vector2(1,0);
 
-        public Hud(Camera lens,bool showBoardTools,bool developerMass,bool showUpperGuide,TowerSkyBackdrop skyline=null)
+        public Hud(Camera lens,bool showBoardTools,bool developerMass,bool showUpperGuide,TowerSkyBackdrop skyline=null,bool showFastStart=false)
         {
             cam=lens;
             this.skyline=skyline;
@@ -155,6 +160,15 @@ namespace DropIt
             chargePaper=chargePanel.gameObject.AddComponent<Image>();
             chargeTitle=Label(chargePanel,"",14,24,237,29,18,brassInk);
             chargeNote=Label(chargePanel,"",14,4,237,23,14,brassInk);
+            if(showFastStart)
+            {
+                fastPanel=Panel(parent,TR,-36,-127,242,58);
+                fastBack=fastPanel.gameObject.AddComponent<Image>();
+                fastTitle=Label(fastPanel,"",12,29,220,25,18,paper);
+                fastTitle.fontStyle=FontStyle.Bold;
+                fastNote=Label(fastPanel,"",12,6,220,20,14,dim);
+                fastPanel.gameObject.SetActive(false);
+            }
             if(developerMass)
             {
                 var badge=Panel(parent,TL,40,-114,115,28);
@@ -202,7 +216,7 @@ namespace DropIt
         public Vector2 Centre(Action command)
         {
             var r=command==Action.Retry?retry:command==Action.Aim?aim:command==Action.Shake?shake:
-                command==Action.Freeze?freeze:command==Action.NewLayout?newLayout:command==Action.Charge?chargePanel:
+                command==Action.Freeze?freeze:command==Action.NewLayout?newLayout:command==Action.Charge?chargePanel:command==Action.FastStart?fastPanel:
                 boardButtons[(int)command-(int)Action.BoardOff];
             return RectTransformUtility.WorldToScreenPoint(cam,r.TransformPoint(r.rect.center));
         }
@@ -214,6 +228,7 @@ namespace DropIt
             if(Over(aim,p))return Action.Aim;
             if(Over(newLayout,p))return Action.NewLayout;
             if(chargeClickable&&Over(chargePanel,p))return Action.Charge;
+            if(FastStartVisible&&Over(fastPanel,p))return Action.FastStart;
             for(int i=0;i<boardButtons.Length;i++)
                 if(Over(boardButtons[i],p))return (Action)((int)Action.BoardOff+i);
             return Action.None;
@@ -363,6 +378,32 @@ namespace DropIt
             flightStorey=next;
             flightPlace.text=$"Patro {next+1} z {sim.Stack.FloorCount}";
             flightZone.text=ZoneLabel(sim.Stack[next].Section);
+        }
+
+        internal void ShowFastStart(Fall sim,FastStart mode)
+        {
+            if(fastPanel==null||mode==null)return;
+            bool falling=sim.State==Fall.Phase.Falling;
+            bool shown=!falling||mode.Active;
+            if(fastPanel.gameObject.activeSelf!=shown)fastPanel.gameObject.SetActive(shown);
+            if(!shown)return;
+            int slabs=mode.Ready(sim);
+            bool armed=slabs>0;
+            fastBack.color=armed&&!falling?gold:new Color32(14,32,89,222);
+            fastTitle.color=armed&&!falling?brassInk:paper;
+            fastNote.color=armed&&!falling?brassInk:dim;
+            if(falling)
+            {
+                fastTitle.text="Rychlý rozjezd · 2×";
+                fastNote.text="Jen ověřené průrazy · 0 Cr";
+            }
+            else
+            {
+                fastTitle.text=armed?"Rychlý rozjezd  [G]":"Rychlý rozjezd";
+                fastNote.text=armed?$"{slabs} ověřené desky · 0 Cr":
+                    !FastStart.ClearCourse(sim)?"Tahle trasa zůstává normální":
+                    mode.Progress(sim)==1?FastStart.AwaitSecond:FastStart.AwaitFirst;
+            }
         }
 
         public void Show(Fall sim,bool shakeEnabled)

@@ -43,7 +43,7 @@ namespace DropIt
             Directory.CreateDirectory(directory);
             for(int i=0;i<5;i++)yield return null;
             Debug.Log($"DROPIT PLAYER {Application.unityVersion} GPU={SystemInfo.graphicsDeviceName} {Screen.width}x{Screen.height}");
-            var work=game.SideImpulseProof?VerifySideImpulse(game):
+            var work=game.FastStartProof?VerifyFastStart(game):game.SideImpulseProof?VerifySideImpulse(game):
                 game.SpinVisualProof?VerifySpinVisual(game):
                 game.MixedEconomyProof?VerifyMixedEconomy(game):game.EconomyProof?VerifyEconomy(game):
                 game.BoardFixture?VerifyLegacy(game):

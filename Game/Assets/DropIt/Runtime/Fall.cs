@@ -198,10 +198,25 @@ namespace DropIt
 
         // A hold consumes wall time only. Splitting at a contact keeps old and new velocity
         // in their own intervals; a stall cannot skip even a thin obstruction.
-        public void Tick(double elapsed)
+        internal interface IEarlyClock
         {
-            if(State!=Phase.Falling || elapsed<=0 || double.IsNaN(elapsed)||double.IsInfinity(elapsed))return;
-            remainder+=elapsed;
+            double RateAtFrameStart(Fall s,double wall);
+            bool ContinueAfterStep(Fall s);
+            void InvalidElapsed();
+        }
+
+        public void Tick(double elapsed)=>TickCore(elapsed,null);
+        internal void TickWithEarlyClock(double wall,IEarlyClock pilot)=>TickCore(wall,pilot);
+        void TickCore(double elapsed,IEarlyClock pilot)
+        {
+            if(State!=Phase.Falling)return;
+            if(!double.IsFinite(elapsed)){pilot?.InvalidElapsed();return;}
+            if(elapsed<=0)return;
+            double rate=pilot?.RateAtFrameStart(this,elapsed)??1;
+            // Presentation budget only. The solver below still advances
+            // exactly one original fixed step per iteration.
+            if(!(rate>1&&rate<=2))rate=1;
+            remainder+=rate==1?elapsed:elapsed*rate;
             while(State==Phase.Falling)
             {
                 if(Held>0)
@@ -212,6 +227,14 @@ namespace DropIt
                 if(remainder+1e-12<Step) break;
                 remainder=Math.Max(0,remainder-Step);
                 Advance(Step);
+                if(rate>1&&!pilot.ContinueAfterStep(this))
+                {
+                    // A fixed step (and any hold before it) consumed the old
+                    // carry before this switch. Only the unused fraction of
+                    // *this* elapsed frame is still double-budgeted.
+                    remainder/=rate;
+                    rate=1;
+                }
             }
         }
         static double TimeToFall(double d,double v)
