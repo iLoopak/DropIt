@@ -106,6 +106,7 @@ public static partial class DropItBuild
     }
     static void CampaignDecorArtwork()
     {
+        ArchiveRareArtwork(includeCampaignDecor);
         var name=CampaignResourceKeys.DecorPack;
         var path=JourneyBindings+name+".prefab";
         if(!includeCampaignDecor)
@@ -140,6 +141,7 @@ public static partial class DropItBuild
         // gameplay mode. Missing source never gets a substitute prefab.
         if(!File.Exists(JourneyArt+"DeepJourney.fbx"))
         {
+            ArchiveRareArtwork(false);
             Check(!includeCampaignDecor,"campaign decor requires the existing campaign art");
             MediaRooms(false);
             foreach(var name in new[]{"PlantRooms","DeepJourney","InfernalOffice","CoreTarget",CampaignResourceKeys.DecorPack})

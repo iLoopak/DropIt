@@ -10,6 +10,37 @@ namespace DropIt
 {
     internal static partial class PlayerProof
     {
+        // Observe an existing rare mount, never force a card into the campaign.
+        // Called once in sample proofs only; no gameplay, prefab or RNG changes.
+        static void CaptureArchiveCase(DropGame game,TowerStack trace,int rank)
+        {
+            var band=trace.Campaign.At(CampaignPhase.Archive);
+            var card=BelowDeckCatalog.Compose(trace.Seed,true,rank-band.First,band.Last-band.First+1);
+            int slot=Array.FindIndex(card.Mounts,p=>p.Mesh==CampaignArchiveRare.Original);
+            var mounts=game.CampaignModels.At(rank);
+            Assert(slot>=0&&mounts.Length==card.Mounts.Length,"archive evidence slot changed");
+            var pose=card.Mounts[slot].Pose;var piece=mounts[slot].Source;
+            Assert(mounts[slot].Position==new Vector3(pose.X,pose.Y,pose.Z),"archive case moved");
+            var live=UnityEngine.Object.FindObjectsByType<MeshFilter>(FindObjectsInactive.Exclude,FindObjectsSortMode.None);
+            int visible=0;
+            foreach(var filter in live)
+            {
+                if(filter.sharedMesh!=piece.Geometry||!filter.TryGetComponent<MeshRenderer>(out var renderer)||
+                   !renderer.enabled)continue;
+                Assert(filter.transform.localPosition==piece.Origin+mounts[slot].Position&&
+                    renderer.sharedMaterials.Length==piece.Paint.Length,"archive case mount mismatch");
+                visible++;
+            }
+            Assert(visible==1,"expected one active mounted archive case");
+            uint indices=0;
+            for(int i=0;i<piece.Geometry.subMeshCount;i++)indices+=piece.Geometry.GetIndexCount(i);
+            Debug.Log($"DROPIT CAMPAIGN ARCHIVE WITNESS seed={trace.Seed} storey={rank+1} slot={slot} " +
+                $"tris={indices/3} paints={piece.Paint.Length} visible={visible}");
+            string label=$"Archive404-{trace.Seed}-{rank+1:000}";
+            Capture(game,label,1440,900);
+            Capture(game,label+"-compact",640,480);
+        }
+
         static IEnumerator VerifyCampaign(DropGame game)
         {
             var f=game.Sim;
@@ -92,6 +123,14 @@ namespace DropIt
             bool sampleDecor=Array.IndexOf(Environment.GetCommandLineArgs(),"-campaignDecorSamples")>=0;
             var offices=sampleDecor?CampaignOffice.Plan(trace):Array.Empty<CampaignOffice.Kind>();
             int decorWitnessed=0,officeSeen=0,officeAfter=0;
+            int rare=-1;
+            if(sampleDecor&&journey.DetachedCore)
+            {
+                var archive=journey.At(CampaignPhase.Archive);
+                int ordinal=BelowDeckCatalog.RareRank(trace.Seed,archive.Last-archive.First+1);
+                if(ordinal>=0)rare=archive.First+ordinal;
+            }
+            bool rareSeen=false;
             int steps=0;
             // Keep each 120 Hz physics subdivision; the automation issues
             // six at a time for the several minute physical long route.
@@ -127,6 +166,11 @@ namespace DropIt
                     ulong bit=1UL<<(int)phase;
                     if(sampleDecor&&f.Depth>Fall.DepthAt(Fall.SlabY(next))-3.2)
                     {
+                        if(next==rare&&!rareSeen)
+                        {
+                            rareSeen=true;
+                            CaptureArchiveCase(game,trace,next);
+                        }
                         var variant=CampaignDecor.Choose(trace,next,true);
                         int key=1<<(int)variant.Type;
                         if(variant.Active&&(decorWitnessed&key)==0)
@@ -181,6 +225,7 @@ namespace DropIt
             }
             if(sampleDecor)
             {
+                Assert(rareSeen==(rare>=0),"missed the live evidence case");
                 for(int rank=0;rank<journey.Count;rank++)
                     Assert(game.CampaignModels.VerifiedMount(rank)==
                         CampaignDecor.Choose(trace,rank,game.CampaignModels.HasDecor).Active,

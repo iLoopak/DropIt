@@ -119,6 +119,7 @@ namespace DropIt
                     a.verifyMounts=verifyDecor;
                     if(requireCurvedCore)
                     {
+                        a.TryArchiveRareSkin();
                         var meeting=MediaOfficeSkin.From(Resources.Load<GameObject>(
                             CampaignResourceKeys.RoomDirectory+CampaignResourceKeys.Board),CampaignOffice.Kind.BoardLink);
                         var edit=MediaOfficeSkin.From(Resources.Load<GameObject>(
