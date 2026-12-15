@@ -97,7 +97,8 @@ namespace DropIt
                 if(frame.Room!=null||!window.TryRead(slot,out var row))continue;
                 var floor=window.Plan[row.Storey];
                 frame.Binding=row;
-                frame.Bay.Bind(row.Storey,floor);
+                var practice=window.Plan.Fork;
+                frame.Bay.Bind(row.Storey,floor,practice.Enabled&&row.Storey==practice.Gate?art.cream:null);
                 int shell=(int)floor.Shell;
                 for(int i=0;i<warmShells[shell];i++)
                 {
@@ -125,6 +126,8 @@ namespace DropIt
                 Bindings++;
             }
         }
+        internal PracticeBeam PracticeFace(int storey)=>storey>=First&&storey<=Last?At(storey).Bay.PracticeFace:null;
+        internal void DisposePractice(){foreach(var f in frames)f.Bay.PracticeFace?.Dispose();}
         public void Strike(Fall.Impact hit,uint take)
         {
             var frame=At(hit.Storey);

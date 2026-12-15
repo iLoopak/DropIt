@@ -36,6 +36,7 @@ namespace DropIt
         internal bool FastStartProof {get; private set;}
         internal FastStart Quick {get; private set;}
         internal ForkTokenView LessonToken {get; private set;}
+        ForkPracticeClock forkClock;
         internal EconomyMode EconomyAccess {get; private set;}
         internal EconomyPricing EconomyPlan {get; private set;}
         internal EconomyFlow Economy {get; private set;}
@@ -127,8 +128,12 @@ namespace DropIt
             Scene=new Miniature(Sim,this,BoardFixture,spinVisualPilot,reducedMotion);
             Controls=new Hud(lens,BoardFixture,DeveloperMass,UsesUpper,Skyline,showFastStart:Quick!=null,
                 inkHud:inkHud,reducedMotion:reducedMotion,forkLesson:ForkLessonPilot);
-            if(SideImpulsePilot||ForkLessonPilot)Loan=new SideLoanView(lens);
-            if(ForkLessonPilot)LessonToken=new ForkTokenView(cream,orange);
+            if(SideImpulsePilot||ForkLessonPilot)Loan=new SideLoanView(lens,ForkLessonPilot);
+            if(ForkLessonPilot)
+            {
+                LessonToken=new ForkTokenView(cream,orange,reducedMotion);
+                forkClock=new ForkPracticeClock();
+            }
             if((pilot?1:0)+(bands?1:0)+(mixedFlat?1:0)+(mixedBands?1:0)>1)
                 Debug.LogWarning("DropIt: choose only one economy pilot; no account was opened.");
             bool blocked=otherProof||DeveloperMass||BoardFixture||preserveSix||seedArg>=0||loanRequested||fastStartRequested||
@@ -220,8 +225,14 @@ namespace DropIt
             Record.Show(Sim,0);
             Controls.Show(Sim,Scene.Shake,rest);
             Controls.ShowFastStart(Sim,Quick);
+            Loan?.ResetPractice();
             Loan?.Show(Sim);
-            LessonToken?.Show(Sim,Scene.VisibleRange.last);
+            if(ForkLessonPilot)
+            {
+                forkClock.Reset();
+                LessonToken.Reset();
+                LessonToken.Show(Sim,Scene.VisibleRange.last,Scene.WasherWorkshopFocus);
+            }
             Wallet?.Show(Sim,Economy);
         }
         internal void Place(double x)
@@ -265,6 +276,7 @@ namespace DropIt
             CancelEconomy();
             Skyline?.Dispose();
             Scene?.DisposeSpinVisual();
+            Scene?.DisposePractice();
             Wallet?.Dispose();
             Workshop?.Dispose();
             Loan?.Dispose();
@@ -294,10 +306,11 @@ namespace DropIt
 #endif
                 return;
             }
+            // KeyDown only: an early held key cannot spend a later loan.
+            int impulse=Loan==null?0:(Input.GetKeyDown(KeyCode.RightArrow)?1:0)-
+                (Input.GetKeyDown(KeyCode.LeftArrow)?1:0);
             if(Sim.State==Fall.Phase.Falling)
             {
-                int impulse=Loan==null?0:(Input.GetKeyDown(KeyCode.RightArrow)?1:0)-
-                    (Input.GetKeyDown(KeyCode.LeftArrow)?1:0);
                 InputStep(Input.mousePosition,press:Input.GetMouseButtonDown(0),charge:Input.GetKeyDown(KeyCode.E),
                     impulse:impulse);
             }
@@ -316,7 +329,8 @@ namespace DropIt
                     workshop:Workshop!=null&&Input.GetKeyDown(KeyCode.P)?WorkshopCommand.Toggle:WorkshopCommand.None,
                     spinPreview:spinVisualPilot&&Sim.State==Fall.Phase.Aiming&&Input.GetKeyDown(KeyCode.F),
                     fastStart:Quick!=null&&Input.GetKeyDown(KeyCode.G),
-                    forkLane:ForkLessonPilot?ReadForkInput():0);
+                    forkLane:ForkLessonPilot?ReadForkInput():0,
+                    impulse:ForkLessonPilot&&Sim.State==Fall.Phase.Stopped?impulse:0);
             }
             Step(frame);
         }
@@ -363,12 +377,22 @@ namespace DropIt
             {
                 if(press||charge||impulse!=0)Quick?.Input();
                 int direction=impulse!=0?impulse:(press?Loan?.Click(mouse)??0:0);
-                if(direction!=0&&Sim.TryPushSide(direction))Loan?.Show(Sim);
+                if(direction!=0)
+                {
+                    bool accepted=Sim.TryPushSide(direction);
+                    if(ForkLessonPilot)Loan.ObservePress(Sim,direction,accepted);
+                    if(accepted)Loan?.Show(Sim);
+                }
                 if(charge||(press&&Controls.Click(mouse)==Hud.Action.Charge))
                 {
                     if(Sim.ArmCharge()&&(!proof||PlayerProof.Capturing))sound.ChargeArmed();
                 }
                 return;
+            }
+            if(ForkLessonPilot&&Sim.State==Fall.Phase.Stopped&&impulse!=0)
+            {
+                Loan.ObservePress(Sim,impulse,false);
+                Loan.Show(Sim);
             }
             int lane=ForkLessonPilot?(forkLane!=0?forkLane:press?Loan.ClickFork(mouse):0):0;
             if(lane==1||lane==2)
@@ -461,21 +485,24 @@ namespace DropIt
                 var oldCharge=Sim.Charge;
                 bool oldLoan=Sim.ForkStock;
                 if(Quick?.Active==true)Sim.TickWithEarlyClock(dt,Quick);
+                else if(ForkLessonPilot&&Sim.ForkRisk)forkClock.Tick(Sim,dt);
                 else Sim.Tick(dt);
                 if(wasFalling&&Sim.State==Fall.Phase.Stopped)
                 {
                     Quick?.Finish(Sim);
                     Economy?.Finish(Sim);
                 }
-                if((oldCharge==Fall.ChargePhase.Ahead&&Sim.Charge==Fall.ChargePhase.Ready||
-                    !oldLoan&&Sim.ForkStock)&&(!proof||PlayerProof.Capturing))sound.ChargeFound();
+                bool newLoan=!oldLoan&&Sim.ForkStock;
+                if(newLoan)LessonToken?.Collect();
+                if((oldCharge==Fall.ChargePhase.Ahead&&Sim.Charge==Fall.ChargePhase.Ready||newLoan)&&
+                    (!proof||PlayerProof.Capturing))sound.ChargeFound();
             }
             Scene.Draw(rest,dt);
             Record.Show(Sim,dt);
             Controls.Show(Sim,Scene.Shake,rest);
             Controls.ShowFastStart(Sim,Quick);
             Loan?.Show(Sim);
-            LessonToken?.Show(Sim,Scene.VisibleRange.last);
+            LessonToken?.Show(Sim,Scene.VisibleRange.last,Scene.WasherWorkshopFocus,dt);
             Wallet?.Show(Sim,Economy);
         }
     }

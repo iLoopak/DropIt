@@ -23,6 +23,7 @@ namespace DropIt
                 yield break;
             }
             var token=game.LessonToken;
+            bool reduced=Array.IndexOf(Environment.GetCommandLineArgs(),"-reducedMotion")>=0;
             Assert(game.UsesMixed&&view!=null&&token!=null,"missing lesson view in the real tower");
             foreach(uint seed in new[]{41u,79u})
             {
@@ -31,68 +32,106 @@ namespace DropIt
                 Assert(f.AimX==fork.SafeX&&fork.Enabled&&f.SideLoan==Fall.SideLoanPhase.Off,"spawns in the wrong lesson lane");
                 yield return null;
                 Canvas.ForceUpdateCanvases();
-                Assert(view.Visible&&view.Fits(out var issue)&&view.ClickFork(view.Centre(-1))==1&&
-                    view.ClickFork(view.Centre(1))==2,"two selectable paths missing or outside the view");
+                Fits("start");
+                Assert(view.Visible&&view.ClickFork(view.Centre(-1))==1&&view.ClickFork(view.Centre(1))==2,
+                    "two selectable paths missing or outside the view");
                 Assert(game.Controls.GuideRows>=3&&game.Controls.GuideRows<=fork.Gate+1,
                     "the lesson preview lists hidden downstream choices");
                 if(game.Controls.InkPilot)
                     Assert(game.Controls.InkAimHint=="Dráha 1 / 2 nebo klik"&&!game.Controls.InkGuideMaxVisible&&
                         game.Controls.InkGlyphs&&game.Controls.InkBounds(out _),"Ink gave stock aim controls or exposed the general tower limit");
-                // A drag leaves the chosen lane unchanged; valid release
-                // still uses the normal key and swept stack hooks.
+
+                var beam=game.Scene.PracticeFace(fork.Gate);
+                Assert(beam!=null&&beam.Visible&&!beam.HasCollider&&beam.TriangleCount>20&&
+                    beam.WeakMask==f.Stack[fork.Gate].WeakMask&&beam.IsSteel((float)fork.RiskyX)&&
+                    !beam.IsSteel((float)(fork.RiskyX+fork.Direction*.25)),"real braced mesh doesn't line up with the solver");
+                for(int i=-47;i<=49;i++)
+                {
+                    float x=i*.061f;
+                    Assert(beam.IsSteel(x)!=f.Stack[fork.Gate].AtSeam(x),"paint covers a real seam or opens a solid path");
+                }
+
                 game.InputStep(Vector2.zero,dx:1);
                 Assert(f.AimX==fork.SafeX,"unlabelled aim let you leave the test rail");
                 if(seed==41)Capture(game,"Fork01-choose-visible-lane",Screen.width,Screen.height);
                 game.InputStep(Vector2.zero,fastStart:true);
                 Assert(f.State==Fall.Phase.Aiming&&f.Time==0,"G accidentally released the lesson");
-                // Even two identical genuine completions must not train G.
                 for(int trial=0;trial<2;trial++)
                 {
                     game.InputStep(Vector2.zero,space:true);
-                    SideStepUntil(game,()=>f.State==Fall.Phase.Stopped,"lesson replay didn't finish");
+                    End("lesson replay didn't finish");
                     game.InputStep(Vector2.zero,fastStart:true);
                     Assert(f.State==Fall.Phase.Stopped&&!game.Controls.FastStartVisible&&game.Quick==null,
                         "G learned a path in the lesson");
                     game.Place(fork.SafeX);
                 }
                 game.InputStep(Vector2.zero,space:true);
-                SideStepUntil(game,()=>f.State==Fall.Phase.Stopped,"safe lane never stopped");
+                End("safe lane never stopped");
                 double safe=f.Depth;
-                Assert(f.StopFloor==fork.SafeStop&&!f.ForkStock,"the straight lane isn't reliably moderate");
+                Assert(f.StopFloor==fork.SafeStop&&!f.ForkStock&&view.LessonResult=="Bezpečná dráha hotová.",
+                    "straight lane isn't moderate or it's diagnosed as missed");
 
                 if(seed==41)game.InputStep(view.Centre(1),press:true);
                 else game.InputStep(Vector2.zero,forkLane:2);
                 Assert(f.State==Fall.Phase.Aiming&&f.AimX==fork.RiskyX&&
-                    f.SideLoan==Fall.SideLoanPhase.Ahead&&!f.ForkStock,"selecting a lane also released or granted a loan");
+                    f.SideLoan==Fall.SideLoanPhase.Ahead&&!f.ForkStock&&view.Instruction=="Po kroužku se ukáže šipka.",
+                    "selecting a lane also released or didn't announce the charge cue");
+                Fits("risk");
                 game.InputStep(Vector2.zero,space:true);
+                if(seed==41)game.InputStep(Vector2.zero,impulse:fork.Direction); // one early edge; holding generates no more keydowns
                 bool pictured=false;
                 for(int n=0;n<2500&&!f.ForkPassed&&f.State==Fall.Phase.Falling;n++)
                 {
                     game.Step(Fall.Step);
-                    if(!token.Visible||pictured)continue;
-                    Assert(Math.Abs(token.Centre.x-fork.RiskyX)<1e-5&&Math.Abs(token.Centre.y-fork.WorldY)<1e-5,
-                        "the visible socket doesn't match the solver");
+                    if(!token.SocketVisible||pictured||!f.IsOpen(fork.Gate-1))continue;
+                    Assert(Math.Abs(token.Centre.x-fork.RiskyX)<1e-5&&Math.Abs(token.Centre.y-fork.WorldY)<1e-5&&
+                        token.DrawnRadius>=1.8*ForkLessonPlan.Reach&&token.DrawnRadius<=2*ForkLessonPlan.Reach,
+                        "visible socket doesn't match the solver or is too small");
+                    var ringPoint=game.lens.WorldToViewportPoint(token.Centre);
+                    var bracePoint=game.lens.WorldToViewportPoint(new Vector3((float)fork.RiskyX,(float)Fall.SlabY(fork.Gate),-1.38f));
+                    if(ringPoint.y<=.08f||ringPoint.y>=.92f||bracePoint.y<=.045f||bracePoint.y>=.92f)continue;
                     pictured=true;
-                    if(seed==41)Capture(game,"Fork02-real-world-socket",Screen.width,Screen.height);
+                    if(seed==41)Capture(game,"Fork02-visible-ring-and-steel",Screen.width,Screen.height);
                 }
-                Assert(pictured&&!token.Visible&&f.ForkStock&&f.SideLoan==Fall.SideLoanPhase.Ready,
-                    "risk lane didn't visibly cross its one physical loan");
-                SideStepUntil(game,()=>f.State==Fall.Phase.Stopped,"risk with no input never stopped");
+                Assert(pictured&&!token.SocketVisible&&token.PickupAnimating!=reduced&&f.ForkStock&&
+                    f.SideLoan==Fall.SideLoanPhase.Ready,"real socket didn't become visible, acquire one loan, or honor reduced motion");
+                Cue();
+                if(seed==41)
+                {
+                    Capture(game,"Fork03-live-arrow-compact",Screen.width,Screen.height);
+                    game.Step(.085);
+                    Capture(game,"Fork04-pulling-ring-wide",1440,900);
+                }
+                End("risk with no input never stopped");
                 double missed=f.Depth;
                 var m=Snapshot(f);
                 var missT=f.Time;
-                Assert(f.StopFloor==fork.Gate&&missed<safe,"failing branch had no physical downside");
+                Assert(f.StopFloor==fork.Gate&&missed<safe&&
+                    view.LessonResult==(seed==41?"Šipka přišla před nabitím.":"Impuls zůstal nevyužitý."),
+                    "early held arrow was spent or no-input got a fabricated diagnosis");
+                game.InputStep(Vector2.zero,impulse:fork.Direction);
+                Assert(view.LessonResult=="Posun výztuhu nestihl.","a real late key wasn't distinguished");
+                Fits("result");
+                if(seed==41)Capture(game,"Fork05-result-receipt",Screen.width,Screen.height);
 
                 game.InputStep(Vector2.zero,retry:true);
-                SideStepUntil(game,()=>f.ForkStock,"Retry forgot the same physical loan");
-                double time=f.Time;
-                SideStepUntil(game,()=>f.Time>=time+.28,"loan asks for implausibly fast input");
-                // Select by the visible seam caption, not an oracle of the final depth.
-                int direction=view.Choice(-1)=="Ke spáře"?-1:view.Choice(1)=="Ke spáře"?1:0;
-                Assert(direction!=0&&direction==fork.Direction&&view.Stock=="1×"&&view.Fits(out _),
-                    "visible cue didn't tell you which actual side is weak");
-                if(seed==41)Capture(game,"Fork03-arrow-before-wall",1440,900);
-                game.InputStep(Vector2.zero,impulse:direction);
+                SideStepUntil(game,()=>f.ForkStock,"Retry forgot the physical loan");
+                game.InputStep(Vector2.zero,impulse:-fork.Direction);
+                End("wrong arrow never stopped");
+                Assert(f.Depth==missed&&view.LessonResult=="Posun vedl mimo spáru.","wrong-way result wasn't supported by input");
+
+                game.InputStep(Vector2.zero,retry:true);
+                // Emulate a loaded remote desktop: acquisition while only 20Hz
+                // frames arrive, release the actual click/key 1.15 seconds after cue.
+                for(int n=0;n<300&&!f.ForkStock;n++)game.Step(.05);
+                Assert(f.ForkStock,"low-refresh run missed a swept socket");
+                double stockTime=f.Time;
+                for(int i=0;i<23;i++)game.Step(.05);
+                Assert(f.SideLoan==Fall.SideLoanPhase.Ready&&f.Time-stockTime<.31&&
+                    f.Time-stockTime>.26&&!token.PickupAnimating,"not a real readable practice window");
+                int direction=Cue();
+                if(seed==41)game.InputStep(view.Centre(direction),press:true);
+                else game.InputStep(Vector2.zero,impulse:direction);
                 game.InputStep(Vector2.zero,impulse:-direction);
                 Assert(f.SideLoan==Fall.SideLoanPhase.Moving&&view.Stock=="0×","not exactly one controllable action");
                 int cable=0;
@@ -103,18 +142,34 @@ namespace DropIt
                     if(game.Scene.Cord.Visible&&f.SideLoan==Fall.SideLoanPhase.Moving)cable++;
                 }
                 double timed=f.Depth;
-                Assert(f.State==Fall.Phase.Stopped&&f.StopFloor==fork.TimedStop&&timed>safe&&cable>10&&f.Charge==Fall.ChargePhase.Off,
-                    "timed lane has no true upside, saw a bad cord, or got multiple charges");
-                if(seed==41)Capture(game,"Fork04-different-stop",Screen.width,Screen.height);
+                Assert(f.State==Fall.Phase.Stopped&&f.StopFloor==fork.TimedStop&&timed>safe&&cable>10&&f.Charge==Fall.ChargePhase.Off&&
+                    view.LessonResult=="Spára projetá.","timed lane has no true upside, wrong result, bad cord or multiple charges");
+
                 game.InputStep(Vector2.zero,retry:true);
-                SideStepUntil(game,()=>f.State==Fall.Phase.Stopped,"missed repeat never stopped");
+                End("repeat never stopped");
                 EconomySame(f,m,missed,missT);
-                Debug.Log($"DROPIT FORK seed={seed} miss={missed:0} safe={safe:0} timed={timed:0} direction={direction} cord={cable} account=off");
+                Debug.Log($"DROPIT FORK seed={seed} miss={missed:0} safe={safe:0} timed={timed:0} direction={direction} cord={cable} readyAt=1.15s input={(seed==41?"click":"key")} account=off");
             }
             var last=f.Stack;
             Assert(game.NewLayout()&&!ReferenceEquals(last,f.Stack)&&f.Stack.Fork.Enabled&&f.AimX==f.Stack.Fork.SafeX,
                 "new layout lost the seeded lesson");
             Debug.Log($"DROPIT PROOF PASS mode=fork-lesson physical-order=strict arm=one profile=isolated ink={game.Controls.InkPilot} fast=off {Screen.width}x{Screen.height}");
+
+            void Fits(string point)
+            {
+                Canvas.ForceUpdateCanvases();
+                Assert(view.Fits(out var issue),point+": "+issue);
+            }
+            void End(string why)=>SideStepUntil(game,()=>f.State==Fall.Phase.Stopped,why);
+            int Cue()
+            {
+                int direction=ForkPracticeFeedback.SeamArrow(f);
+                Fits("ready");
+                Assert(direction!=0&&view.Stock=="1×"&&view.Key(direction)==(direction<0?"← TEĎ":"→ TEĎ")&&
+                    view.Choice(direction)=="Ke spáře"&&!view.Key(-direction).Contains("TEĎ"),
+                    "prompt isn't unique or directs the wrong physical seam");
+                return direction;
+            }
         }
     }
 }

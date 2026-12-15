@@ -76,6 +76,8 @@ namespace DropIt
             return (total,visible,followed,pose,error);
         }
         public (int first,int last) VisibleRange=>(visibleFirst,visibleLast);
+        internal PracticeBeam PracticeFace(int storey)=>streamed?.PracticeFace(storey);
+        internal void DisposePractice()=>streamed?.DisposePractice();
         readonly Table table;
         readonly PowerCordView cord;
         internal PowerCordView Cord=>cord;
@@ -363,6 +365,8 @@ namespace DropIt
         readonly FloorModule module;
         readonly Transform[] marks=new Transform[TowerStack.Lanes];
         Transform supportPlate;
+        internal PracticeBeam PracticeFace {get; private set;}
+        float strikeX;
         static Material supportPaint;
         readonly Tile[] tiles=new Tile[5];
         readonly Part chair, plant;
@@ -565,9 +569,15 @@ namespace DropIt
             supportPlate.gameObject.SetActive(layout.Supported);
             supportPlate.localPosition=new Vector3((float)layout.SupportX,-.31f,-1.37f);
         }
-        public void Bind(int storey,FloorModule layout)
+        public void Bind(int storey,FloorModule layout,Material lessonFacing=null)
         {
             floor=storey;
+            if(lessonFacing&&layout.Material==FloorMaterial.Braced)
+            {
+                PracticeFace??=new PracticeBeam(anchor,lessonFacing);
+                PracticeFace.Bind(layout);
+            }
+            else PracticeFace?.Hide();
             anchor.localPosition=Vector3.up*(float)Fall.SlabY(floor);
             target=-1; Broken=false; shove=0; motion=default;
             for(int i=0;i<tiles.Length;i++)
@@ -652,7 +662,7 @@ namespace DropIt
         public void Strike(Fall.Impact hit,ImpactChoreography.Pattern pattern)
         {
             hitTime=hit.Time; motion=pattern;
-            float x=(float)hit.X;
+            float x=strikeX=(float)hit.X;
             Broken=hit.Open;
             float dx=chair.p.x+seated.x-x;
             shove=Mathf.Sign(dx)*Mathf.Max(0,1.88f-Mathf.Abs(dx));
@@ -700,6 +710,7 @@ namespace DropIt
             if(target<0)return;
             float t=(float)(now-hitTime);
             tiles[target].React(t,Broken,motion,rubble,floor,hitTime,now);
+            if(Broken&&t>=ImpactChoreography.OpenAt)PracticeFace?.Open(strikeX);
             if(!chair.t)return;
             var seat=motion.Furnishing(shove,t);
             float origin=chair.p.x+seated.x;

@@ -209,6 +209,9 @@ namespace DropIt
             void InvalidElapsed();
         }
 
+        // Read-only clock boundary for the lesson presentation. The
+        // existing solver still consumes this budget through TickCore.
+        internal double BudgetToStep=>Held+Math.Max(0,Step-remainder);
         public void Tick(double elapsed)=>TickCore(elapsed,null);
         internal void TickWithEarlyClock(double wall,IEarlyClock pilot)=>TickCore(wall,pilot);
         void TickCore(double elapsed,IEarlyClock pilot)

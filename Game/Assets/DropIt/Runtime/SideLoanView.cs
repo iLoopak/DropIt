@@ -13,12 +13,14 @@ namespace DropIt
         const float Width=286;
         readonly Canvas canvas;
         readonly RectTransform root,card,left,right;
-        readonly Text title,stock,note,leftCue,rightCue,leftKey,rightKey;
+        readonly Text title,stock,note,leftCue,rightCue,leftKey,rightKey,receiptResult,receiptNext;
+        readonly RectTransform receipt;
+        readonly ForkPracticeFeedback practice;
         readonly Image leftPaint,rightPaint;
         readonly Text[] allText;
         bool canLeft,canRight,picking;
 
-        internal SideLoanView(Camera lens)
+        internal SideLoanView(Camera lens,bool lesson=false)
         {
             var surface=new GameObject("Zkouška Bočního impulsu",typeof(RectTransform),typeof(Canvas),typeof(CanvasScaler));
             root=(RectTransform)surface.transform;
@@ -48,11 +50,30 @@ namespace DropIt
             leftCue=ReceiptUi.Text(left,4,29,117,22,plain,17,"",Ink,TextAnchor.MiddleCenter);
             rightCue=ReceiptUi.Text(right,4,29,117,22,plain,17,"",Ink,TextAnchor.MiddleCenter);
             note=ReceiptUi.Text(card,12,40,Width-24,28,plain,17,"",Muted);
-            allText=new[]{title,stock,note,leftCue,rightCue,leftKey,rightKey};
+            if(lesson)
+            {
+                practice=new ForkPracticeFeedback();
+                receipt=ReceiptUi.Box(card,ReceiptUi.TopLeft,12,-103,Width-24,56,"Výsledkový lístek zkoušky");
+                ReceiptUi.Paint(receipt,Cream);
+                receiptResult=ReceiptUi.Text(receipt,8,2,246,24,plain,18,"",Ink);
+                receiptResult.fontStyle=FontStyle.Bold;
+                receiptNext=ReceiptUi.Text(receipt,8,28,246,23,plain,16,"",Ink);
+                ReceiptUi.Visible(receipt,false);
+                allText=new[]{title,stock,note,leftCue,rightCue,leftKey,rightKey,receiptResult,receiptNext};
+            }
+            else allText=new[]{title,stock,note,leftCue,rightCue,leftKey,rightKey};
         }
 
         static void Set(Text text,string value)
         {if(text.text!=value)text.text=value;}
+        static void SetKey(Text text,string value,bool cue=false)
+        {
+            Set(text,value);
+            int size=cue?29:20;
+            var style=cue?FontStyle.Bold:FontStyle.Normal;
+            if(text.fontSize!=size)text.fontSize=size;
+            if(text.fontStyle!=style)text.fontStyle=style;
+        }
 
         // Same screen-space rectangles for click and resize checks. The camera
         // tracks the washer, but neither a world ray nor frame delta moves UI.
@@ -67,6 +88,11 @@ namespace DropIt
         internal Vector2 Centre(int d)=>ScreenBox(d<0?left:right).center;
         internal string Choice(int d)=>(d<0?leftCue:rightCue).text;
         internal string Stock=>stock.text;
+        internal string Instruction=>note.text;
+        internal string Key(int d)=>(d<0?leftKey:rightKey).text;
+        internal string LessonResult=>receiptResult?receiptResult.text:"";
+        internal void ResetPractice()=>practice?.Reset();
+        internal void ObservePress(Fall f,int direction,bool accepted)=>practice?.Press(f,direction,accepted);
         internal bool Visible=>card.gameObject.activeSelf;
         bool Over(RectTransform r,Vector2 p)=>r.gameObject.activeInHierarchy&&ScreenBox(r).Contains(p);
         internal bool Consumes(Vector2 p)=>Over(card,p);
@@ -98,19 +124,30 @@ namespace DropIt
         {
             bool fork=f.Stack?.Fork.Enabled==true;
             picking=fork&&f.State!=Fall.Phase.Falling;
+            bool result=picking&&f.State==Fall.Phase.Stopped;
+            if(receipt)
+            {
+                ReceiptUi.Visible(receipt,result);
+                ReceiptUi.Visible((RectTransform)note.transform,!result);
+                if(result)
+                {
+                    var copy=ForkPracticeFeedback.Copy(practice.Result(f));
+                    Set(receiptResult,copy.Outcome);Set(receiptNext,copy.Next);
+                }
+            }
             if(picking)
             {
                 ReceiptUi.Visible(card,true);
                 ReceiptUi.Visible(left,true);ReceiptUi.Visible(right,true);
                 canLeft=canRight=false;
-                card.sizeDelta=new Vector2(Width,135);
+                card.sizeDelta=new Vector2(Width,result?172:135);
                 note.rectTransform.anchoredPosition=new Vector2(12,-100);
-                Set(title,"VYBER START");
+                Set(title,result?"VÝSLEDEK ZKOUŠKY":"VYBER START");
                 Set(stock,"");
-                Set(leftKey,"1  Spára");Set(rightKey,"2  Impuls");
+                SetKey(leftKey,"1  Spára");SetKey(rightKey,"2  Impuls");
                 Set(leftCue,"Bez zásahu");
-                Set(rightCue,"Na zkoušku");
-                Set(note,f.ForkRisk?"Po kruhu použij šipku.":"Přímá cesta, bez zkoušky.");
+                Set(rightCue,"Přes kroužek");
+                Set(note,f.ForkRisk?"Po kroužku se ukáže šipka.":"Pusť bez dalšího zásahu.");
                 leftPaint.color=f.ForkRisk?Inactive:Brass;
                 rightPaint.color=f.ForkRisk?Brass:Inactive;
                 leftKey.color=leftCue.color=f.ForkRisk?Muted:Ink;
@@ -119,25 +156,30 @@ namespace DropIt
             }
             var stage=f.SideLoan;
             Set(title,"PŮJČENÝ IMPULS");
-            Set(leftKey,"← Vlevo");Set(rightKey,"Vpravo →");
             bool ready=stage==Fall.SideLoanPhase.Ready;
+            int target=fork&&ready?ForkPracticeFeedback.SeamArrow(f):0;
+            SetKey(leftKey,target<0?"← TEĎ":"← Vlevo",target<0);
+            SetKey(rightKey,target>0?"→ TEĎ":"Vpravo →",target>0);
             bool spent=stage is Fall.SideLoanPhase.Moving or Fall.SideLoanPhase.Spent;
             ReceiptUi.Visible(card,stage!=Fall.SideLoanPhase.Off&&f.State!=Fall.Phase.Stopped);
             ReceiptUi.Visible(left,ready);ReceiptUi.Visible(right,ready);
             canLeft=f.CanPushSide(-1);canRight=f.CanPushSide(1);
             card.sizeDelta=new Vector2(Width,ready?135:81);
-            var text=ready?(fork?"Šipka před výztuhou.":"Cíl posunu, ne jistý průraz"):
-                spent?"Využito · nová svislice":fork?"Kruh nabije jeden posun.":"Po 2 deskách · šipky, až 25 cm";
+            var text=ready?(fork?"Stiskni šipku nebo klikni.":"Cíl posunu, ne jistý průraz"):
+                spent?"Využito · nová svislice":fork?"Šipka se ukáže po průletu.":"Po 2 deskách · šipky, až 25 cm";
+            if(fork)Set(title,ready?"NABITO":spent?"POUŽITO":"ČEKEJ NA KROUŽEK");
             var position=new Vector2(12,ready?-100:-39);
             note.rectTransform.anchoredPosition=position;
             Set(stock,spent?"0×":fork&&!ready?"":"1×");
             Set(note,text);
             if(!ready)return;
             Set(leftCue,Cue(f,-1));Set(rightCue,Cue(f,1));
-            leftPaint.color=canLeft?Brass:Inactive;
-            rightPaint.color=canRight?Brass:Inactive;
-            leftKey.color=leftCue.color=canLeft?Ink:Muted;
-            rightKey.color=rightCue.color=canRight?Ink:Muted;
+            bool litLeft=canLeft&&(!fork||target==-1);
+            bool litRight=canRight&&(!fork||target==1);
+            leftPaint.color=litLeft?Brass:Inactive;
+            rightPaint.color=litRight?Brass:Inactive;
+            leftKey.color=leftCue.color=litLeft?Ink:Muted;
+            rightKey.color=rightCue.color=litRight?Ink:Muted;
         }
 
         internal bool Fits(out string reason)
