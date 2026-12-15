@@ -6,7 +6,7 @@ Zvolená zkratka: **Cr** je herní měna, není nákup za skutečné peníze.
 - Pod nimi **+4 za skutečně prolomenou desku**, **+2 za zničený velký kus nábytku**. Každý typ výnosu může zaplatit nanejvýš jednou na stejné hloubce v daném pokusu. Skutečná další destrukce při opakovaném pádu se počítá. Střepy, pouhé doteky, přeskočení ani DEV režim neplatí.
 - **+6 první prolomená první vyztužená deska** (index 2 nebo 3 podle seedu), **+6 první dopad na záchyt** (72 m). Záchyt sám se neprolomí a neplatí jako deska. Prémie patří profilu, ne seedu ani rekordu.
 - **Průsvit za 8 Cr** je jedna volitelná položka, ne nový strom schopností. Koupením měníš pouze informace při míření: u prvních dvou vyztužených desek ukáže, jestli dráha pračky míří do spáry. Není to automatické míření ani záruka průrazu. Nemění pád, hmotnost, nábytek ani volitelné závaží +30 %.
-- Účtenka vpravo po dopadu; klávesou **R** okamžitě opakuješ, A/D posuneš pračku, mezerníkem ve fázi míření ji pustíš, **P** nebo tlačítkem koupíš, pokud je položka dostupná. Při pádu se účet schová.
+- Účtenka vpravo po dopadu; klávesou **R** okamžitě opakuješ, A/D posuneš pračku, mezerníkem ve fázi míření ji pustíš, **P** nebo tlačítkem otevřeš [Dílnu](WORKSHOP-PILOT.md), kde lze koupit dostupnou úpravu. Při pádu se účet schová.
 - Prémie i zůstatek tvoří jednu atomickou transakci po běžném dopadu. Přerušení před dopadem nic nezapíše. Opakované zpracování téhož pádu nepřidá Cr. Pilot ukládá vlastní `dropit-economy-pilot-v1.dat`, rekord běžného buildu nečte ani nepřepisuje. Neznámý formát nepřepíše. Fixture/proof/forced seed, editor a DEV nemají přístup k živému účtu.
 
 ## Spuštění na macOS

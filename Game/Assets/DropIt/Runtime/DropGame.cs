@@ -29,6 +29,7 @@ namespace DropIt
         internal EconomyMode EconomyAccess {get; private set;}
         internal EconomyFlow Economy {get; private set;}
         internal EconomyView Wallet {get; private set;}
+        internal WorkshopView Workshop {get; private set;}
         internal GameObject Room(RoomShell shell)
         {
             if(shell==RoomShell.Executive)return penthouse;
@@ -83,6 +84,7 @@ namespace DropIt
                     new MemoryEconomyStore():new EconomyFile(Application.persistentDataPath);
                 Economy=new EconomyFlow(store);
                 Wallet=new EconomyView(lens);
+                Workshop=new WorkshopView(lens);
             }
             // Pilot files don't share credits OR a high-water mark with normal releases.
             Record=new DepthMark(lens,proof||pilot||seedArg>=0||preserveSix||Has("-shortTower"),DeveloperMass||BoardFixture);
@@ -145,13 +147,13 @@ namespace DropIt
         }
         internal void Place(double x)
         {
-            if(Sim.State==Fall.Phase.Falling)return;
+            if(Sim.State==Fall.Phase.Falling||Workshop?.Visible==true)return;
             Sim.Aim(x);
             ResetView();
         }
         internal bool NewLayout()
         {
-            if(BoardFixture||Sim.State==Fall.Phase.Falling)return false;
+            if(BoardFixture||Sim.State==Fall.Phase.Falling||Workshop?.Visible==true)return false;
             if(ShortFixture)Sim.SetLayout(shortDeck.Next(),DeveloperMass);
             else Sim.SetStack(UsesUpper?upperDeck.Next():deck.Next(),DeveloperMass,allowPickup:true);
             ResetView();
@@ -166,7 +168,7 @@ namespace DropIt
         }
         internal void Launch(bool repeat)
         {
-            if(!(repeat?Sim.Retry():Sim.Release()))return;
+            if(Workshop?.Visible==true||!(repeat?Sim.Retry():Sim.Release()))return;
             ResetView();
             Economy?.Begin(Sim);
             Record.Begin();
@@ -178,6 +180,7 @@ namespace DropIt
         {
             CancelEconomy();
             Wallet?.Dispose();
+            Workshop?.Dispose();
         }
 
         void OnApplicationFocus(bool active)
@@ -187,6 +190,11 @@ namespace DropIt
         void Update()
         {
             if(proof)return;
+            if(Workshop?.Visible==true)
+            {
+                InputStep(Input.mousePosition,press:Input.GetMouseButtonDown(0),workshop:ReadWorkshopInput());
+                return;
+            }
             double frame=Time.unscaledDeltaTime;
             if(Input.GetKeyDown(KeyCode.Escape))
             {
@@ -212,14 +220,42 @@ namespace DropIt
                 InputStep(Input.mousePosition,Input.GetMouseButtonDown(0),Input.GetMouseButtonUp(0),dx,
                     Input.GetKeyDown(KeyCode.Space),Input.GetKeyDown(KeyCode.R),
                     Input.GetKeyDown(KeyCode.F1),Input.GetKeyDown(KeyCode.F2),boardKey,
-                    buyInsight:Wallet!=null&&Input.GetKeyDown(KeyCode.P));
+                    workshop:Workshop!=null&&Input.GetKeyDown(KeyCode.P)?WorkshopCommand.Toggle:WorkshopCommand.None);
             }
             Step(frame);
         }
+        static WorkshopCommand ReadWorkshopInput()
+        {
+            if(Input.GetKeyDown(KeyCode.Escape))return WorkshopCommand.Back;
+            if(Input.GetKeyDown(KeyCode.P))return WorkshopCommand.Toggle;
+            if(Input.GetKeyDown(KeyCode.Tab))return Input.GetKey(KeyCode.LeftShift)||Input.GetKey(KeyCode.RightShift)
+                ?WorkshopCommand.Previous:WorkshopCommand.Next;
+            if(Input.GetKeyDown(KeyCode.LeftArrow))return WorkshopCommand.Left;
+            if(Input.GetKeyDown(KeyCode.RightArrow))return WorkshopCommand.Right;
+            if(Input.GetKeyDown(KeyCode.UpArrow))return WorkshopCommand.Up;
+            if(Input.GetKeyDown(KeyCode.DownArrow))return WorkshopCommand.Down;
+            if(Input.GetKeyDown(KeyCode.Return)||Input.GetKeyDown(KeyCode.KeypadEnter))return WorkshopCommand.Confirm;
+            return WorkshopCommand.None;
+        }
         internal void InputStep(Vector2 mouse,bool press=false,bool up=false,int dx=0,
             bool space=false,bool retry=false,bool shake=false,bool freeze=false,Fall.BoardPlacement? boardKey=null,
-            bool charge=false,bool buyInsight=false)
+            bool charge=false,WorkshopCommand workshop=WorkshopCommand.None)
         {
+            if(Workshop?.Visible==true)
+            {
+                // Capture all controls, including the frame that closes the
+                // screen. Releasing the same click cannot launch or reroll.
+                dragging=false;
+                var intent=Workshop.Input(Economy,workshop,mouse,press);
+                if(intent==WorkshopIntent.Close)
+                {
+                    Workshop.Close();
+                    Wallet.Show(Sim,Economy);
+                }
+                else if(intent==WorkshopIntent.Buy)
+                    Workshop.Refresh(Economy,Economy.BuyInsight()==EconomyPurchase.Bought);
+                return;
+            }
             if(Sim.State==Fall.Phase.Falling)
             {
                 if(charge||(press&&Controls.Click(mouse)==Hud.Action.Charge))
@@ -228,13 +264,16 @@ namespace DropIt
                 }
                 return;
             }
-            bool buyClick=false;
-            bool walletClick=press&&Wallet!=null&&Wallet.Consume(mouse,out buyClick);
-            if(Wallet!=null&&(walletClick||buyInsight))
+            bool openClick=false;
+            bool walletClick=press&&Wallet!=null&&Wallet.Consume(mouse,out openClick);
+            if(Workshop!=null&&(walletClick||workshop==WorkshopCommand.Toggle))
             {
                 dragging=false;
-                if(buyClick||buyInsight)Economy.BuyInsight();
-                Wallet.Show(Sim,Economy);
+                if(openClick||workshop==WorkshopCommand.Toggle)
+                {
+                    Wallet.Hide();
+                    Workshop.Open(Economy);
+                }
                 return;
             }
             var action=press?Controls.Click(mouse):Hud.Action.None;
@@ -285,6 +324,7 @@ namespace DropIt
         }
         internal void Step(double dt)
         {
+            if(Workshop?.Visible==true)return;
             if(Sim.State==Fall.Phase.Stopped)rest+=dt;
             else
             {
