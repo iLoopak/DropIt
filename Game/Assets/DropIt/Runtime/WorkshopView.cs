@@ -290,6 +290,7 @@ namespace DropIt
         public void Close()
         {
             FinishEntry();
+            HideCore51();
             canBuy=false;
             ClearPractice();
             if(canvas)canvas.gameObject.SetActive(false);
@@ -303,7 +304,7 @@ namespace DropIt
         }
         public void Refresh(EconomyFlow flow,bool bought=false)
         {
-            if(IsFullTree){DrawSkillTree(flow,bought);return;}
+            if(IsFullTree){DrawSkillTree(flow,bought);RefreshCore51();return;}
             var profile=flow.Profile;
             var status=navigation.Status(profile,flow.Available);
             canBuy=navigation.CanBuy(profile,flow.Available,flow.CanBuy);
@@ -412,7 +413,8 @@ namespace DropIt
                 // itself or the player pressed Esc/P. No early buy/drop/retry.
                 return WorkshopIntent.None;
             }
-            if(IsFullTree)return SkillTreeInput(flow,command,mouse,press);
+            if(IsFullTree)
+                return Core51Input(flow,command,mouse,press)?WorkshopIntent.None:SkillTreeInput(flow,command,mouse,press);
             bool overBack=Pixels(back).Contains(mouse),overBuy=canBuy&&Pixels(buy).Contains(mouse);
             if(press&&overBack&&command!=WorkshopCommand.Toggle)command=WorkshopCommand.Back;
             bool wasDetail=BranchOpen;

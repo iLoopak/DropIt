@@ -55,6 +55,7 @@ namespace DropIt
         internal CampaignEnding Ending {get; private set;}
         internal CampaignCoreHit? LastCore {get; private set;}
         CampaignDeck campaignDeck;
+        Core51Pilot core51;
         bool campaignDiagnostic;
         bool PresentationBlocks=>startup?.Blocking==true||Ending?.Blocking==true;
         internal GameObject Room(RoomShell shell)
@@ -208,7 +209,15 @@ namespace DropIt
             }
             if(CampaignWalletEntry.Allows(args,desktop,CampaignPilot,campaignDiagnostic||proof,Sim))
             {
-                Economy=new EconomyFlow(new CampaignWallet(new CampaignWalletFile(Application.persistentDataPath)));
+                // Triple explicit gate: live campaign wallet, additional flag,
+                // and an offline asset not included in public builds. Never
+                // touch the pilot file for another mode/proof or absent quote.
+                core51=Core51Policy.Open(args,desktop,CampaignPilot,campaignDiagnostic||proof,Sim,
+                    ()=>Resources.Load<TextAsset>(Core51Policy.Resource)?.text,
+                    Core51OfflineRoot.Authorized);
+                ICampaignEconomyFlow authority=(ICampaignEconomyFlow)core51??new CampaignWallet(
+                    new CampaignWalletFile(Application.persistentDataPath));
+                Economy=new EconomyFlow(authority);
                 Wallet=new EconomyView(lens,EconomyPlan,campaign:true);
                 tryWorkshopFork=Has("-campaignWorkshopPractice");
                 tryWorkshopRaz=Has("-campaignRazPractice");
@@ -220,6 +229,7 @@ namespace DropIt
             {
                 Ending=new CampaignEnding(lens,reducedMotion);
                 EnableWorkshopTree();
+                Workshop?.SetCore51(core51);
                 ShowJourneyStudy();
             }
             sound=new Foley(gameObject);
@@ -324,6 +334,7 @@ namespace DropIt
             Journey?.Clear();
             Ending?.Reset();
             LastCore=null;
+            Wallet?.ClearCore51Note();
             contacts=0; rest=0; dragging=false;
             sound.Clear();
             Record.Cancel();
@@ -483,6 +494,7 @@ namespace DropIt
             if(Input.GetKeyDown(KeyCode.RightArrow))return WorkshopCommand.Right;
             if(Input.GetKeyDown(KeyCode.UpArrow))return WorkshopCommand.Up;
             if(Input.GetKeyDown(KeyCode.DownArrow))return WorkshopCommand.Down;
+            if(Input.GetKeyDown(KeyCode.K))return WorkshopCommand.Secret;
             if(Input.GetKeyDown(KeyCode.Return)||Input.GetKeyDown(KeyCode.KeypadEnter))return WorkshopCommand.Confirm;
             return WorkshopCommand.None;
         }
@@ -625,6 +637,7 @@ namespace DropIt
                 else if(spinVisualPilot)Scene.HideSpinNotice();
                 return;
             }
+            CampaignCoreHit? gatedCore=null;
             if(Sim.State==Fall.Phase.Stopped)rest+=dt;
             else
             {
@@ -638,6 +651,8 @@ namespace DropIt
                 if(wasFalling&&Sim.State==Fall.Phase.Stopped)
                 {
                     Quick?.Finish(Sim);
+                    if(core51!=null&&Journey.TakeCore(out var candidate)&&core51.AttachCore(core51.ActiveRun,Sim,candidate))
+                        gatedCore=candidate;
                     Economy?.Finish(Sim);
                 }
                 bool newLoan=!oldLoan&&Sim.ForkStock;
@@ -652,16 +667,28 @@ namespace DropIt
             Loan?.Show(Sim);
             LessonToken?.Show(Sim,Scene.VisibleRange.last,Scene.WasherWorkshopFocus,dt);
             Wallet?.Show(Sim,Economy);
-            if(Journey!=null&&Journey.TakeCore(out var hit))
+            if(core51!=null)
             {
-                LastCore=hit;
-                if(Ending.Kick(hit,Scene.WasherWorkshopFocus))
+                var verdict=core51.TakeOutcome();
+                if(gatedCore.HasValue&&verdict!=Core51Outcome.None)
                 {
-                    Controls.SplashSurface(false);
-                    Wallet?.Hide();
+                    LastCore=gatedCore.Value;
+                    if(verdict==Core51Outcome.Win)PlayCoreFinale(gatedCore.Value);
+                    else Wallet?.NotifyCore51(verdict);
                 }
             }
+            else if(Journey!=null&&Journey.TakeCore(out var hit))
+            {
+                LastCore=hit;
+                PlayCoreFinale(hit);
+            }
             ShowJourneyStudy();
+        }
+        void PlayCoreFinale(in CampaignCoreHit hit)
+        {
+            if(!Ending.Kick(hit,Scene.WasherWorkshopFocus))return;
+            Controls.SplashSurface(false);
+            Wallet?.Hide();
         }
         internal void ShowNormalAfterEnding()
         {
@@ -681,7 +708,7 @@ namespace DropIt
             if(m.HasReached(CampaignPhase.Garage))flags|=WorkshopReached.Basement;
             if(m.HasReached(CampaignPhase.Mantle))flags|=WorkshopReached.Mantle;
             if(m.PreCore)flags|=WorkshopReached.PreCore;
-            if(m.Completed)flags|=WorkshopReached.Core;
+            if(core51?.Won??m.Completed)flags|=WorkshopReached.Core;
             // Pure unlock descriptions only. No fictional transfer,
             // account, purchasable ability or progression lock.
             PresentWorkshopMilestones(flags);

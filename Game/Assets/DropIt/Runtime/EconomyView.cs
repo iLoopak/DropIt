@@ -5,7 +5,7 @@ namespace DropIt
 {
     // Wallet is a compact HUD. A paid, completed fall gets one non-modal
     // printout. Opening Dílna never purchases an upgrade from this surface.
-    internal sealed class EconomyView
+    internal sealed partial class EconomyView
     {
         const float Width=348, Right=-36, Top=-121, BarHeight=53;
         static readonly Color32 Ink=new(22,25,53,255), Panel=new(26,29,69,250),
@@ -86,6 +86,7 @@ namespace DropIt
             phase=(Fall.Phase)(-1);
             ReceiptUi.Visible(bar,false);
             ReceiptUi.Visible(context,false);
+            HideCore51Note();
             receipt.Hide();
         }
 
@@ -102,10 +103,10 @@ namespace DropIt
         bool Over(RectTransform t,Vector2 p)=>t.gameObject.activeInHierarchy&&ScreenBox(t).Contains(p);
         public bool Consume(Vector2 p,out bool openWorkshop)
         {
-            openWorkshop=Over(workshop,p);
+            openWorkshop=Over(workshop,p)||OverCore51Note(p);
             // Clicking paper (without a button) should not accidentally start
             // another drop. Normal Retry, Aim and different layout are elsewhere.
-            return Over(bar,p)||Over(context,p)||Over(receipt.Rect,p);
+            return Over(bar,p)||Over(context,p)||Over(receipt.Rect,p)||OverCore51Note(p);
         }
 
         public void Dispose()
@@ -130,6 +131,7 @@ namespace DropIt
             }
             foreach(var label in labels)
                 if(!Fit(label)){detail=error;return false;}
+            if(core51Message&&(!Fit(core51Message)||!Fit(core51Prompt))){detail=error;return false;}
             bool ok=receipt.Fits(Fit);
             detail=error;
             return ok;

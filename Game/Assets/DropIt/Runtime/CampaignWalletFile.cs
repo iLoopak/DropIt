@@ -74,14 +74,14 @@ namespace DropIt
             using var sha=SHA256.Create();
             return BitConverter.ToString(sha.ComputeHash(Encoding.ASCII.GetBytes(core))).Replace("-","");
         }
-        static string Encode(in CampaignWalletState state)
+        internal static string Encode(in CampaignWalletState state)
         {
             var r=state.Receipt;
             string core=FormattableString.Invariant(
                 $"{Schema}|{state.Revision}|{state.Balance}|{state.DeepestOpen}|{state.Cabinets}|{(state.Insight?1:0)}|{r.Attempt}|{r.Slabs}|{r.Fixtures}|{r.Warmup}|{r.Risk}|{r.Catch}|{r.Credited}");
             return core+"|"+Hash(core);
         }
-        static bool Decode(string data,out CampaignWalletState state)
+        internal static bool Decode(string data,out CampaignWalletState state)
         {
             state=default;
             var cells=data.Split('|');
