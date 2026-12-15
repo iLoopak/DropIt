@@ -52,29 +52,78 @@ namespace DropIt
 
     // The existing build keeps its v1 account. This explicit private pilot
     // snapshots it once. There is deliberately no two-way synchronization.
+    internal enum Core51DiskStart { Existing, Empty, Copied }
     internal sealed class Core51File : ICore51Store
     {
         public const string Namespace="dropit-core51-offline-pilot-v2", Filename="ledger.dat";
         const string Schema="DROPIT-CORE51-OFFLINE-2";
         const int ShortLimit=1536;
         readonly CampaignWalletFile legacy;
-        readonly string file;
-        public Core51File(string root)
+        readonly string root,file,schema;
+        readonly bool publicAccount,allowImport;
+        internal Core51DiskStart Loaded {get; private set;}
+        public Core51File(string root):this(root,false,true){}
+        Core51File(string root,bool publicAccount,bool allowImport)
         {
+            this.root=root;this.publicAccount=publicAccount;this.allowImport=allowImport;
+            schema=publicAccount?Core51PublicEntry.StoreSchema:Schema;
             legacy=new CampaignWalletFile(root);
-            file=Path.Combine(root,Namespace,Filename);
+            file=Path.Combine(root,publicAccount?Core51PublicEntry.Namespace:Namespace,Filename);
+        }
+        internal static bool TryPublic(string raw,bool authorized,out Core51File opened,out bool existing)
+        {
+            opened=null;existing=false;
+            if(string.IsNullOrWhiteSpace(raw)||!Path.IsPathRooted(raw))return false;
+            try
+            {
+                string full=Path.GetFullPath(raw).TrimEnd(Path.DirectorySeparatorChar);
+                if(string.IsNullOrEmpty(full)||full==Path.GetPathRoot(full)||!Regular(full,true,out _))return false;
+                string folder=Path.Combine(full,Core51PublicEntry.Namespace);
+                string target=Path.Combine(folder,Filename);
+                if(!Regular(folder,true,out _)||!Regular(target,false,out existing)||!Regular(target+".lock",false,out _))return false;
+                opened=new Core51File(full,true,authorized);
+                return true;
+            }
+            catch(Exception e) when(Disk(e)||e is ArgumentException){return false;}
+        }
+        static bool Regular(string path,bool folder,out bool exists)
+        {
+            exists=false;
+            try
+            {
+                var attributes=File.GetAttributes(path);
+                exists=true;
+                return (attributes&FileAttributes.ReparsePoint)==0&&((attributes&FileAttributes.Directory)!=0)==folder;
+            }
+            catch(FileNotFoundException){return true;}
+            catch(DirectoryNotFoundException){return true;}
+        }
+        bool Import(out CampaignWalletState state,out bool present)
+        {
+            state=default;present=false;
+            if(!publicAccount)return legacy.TryReadForCopy(out state,out present);
+            string folder=Path.Combine(root,CampaignWalletFile.Namespace);
+            string source=Path.Combine(folder,CampaignWalletFile.Filename);
+            // Reading an existing file is already atomic under V1's own
+            // replace protocol. Do not write to, lock, or repair V1 for this.
+            if(!Regular(folder,true,out _)||!Regular(source,false,out var tracked)||!Regular(source+".lock",false,out _)||
+                !legacy.TryReadForCopy(out state,out present))return false;
+            return present||!tracked;
         }
         public bool TryReadOrImport(out Core51State state)
         {
             state=default;
             try
             {
+                if(!allowImport&&(!Regular(file,false,out bool present)||!present))return false;
                 using var held=Lock();
                 if(!Read(out state,out bool exists))return false;
-                if(exists)return true; // never consult v1 again after the snapshot
-                if(!legacy.TryLoad(out var current)||!current.Valid)return false;
+                if(exists){Loaded=Core51DiskStart.Existing;return true;} // never consult v1 again after the snapshot
+                if(!allowImport||!Import(out var current,out var hadV1)||!current.Valid)return false;
                 state=Core51State.FromV1(current);
-                return Write(state,false);
+                if(!Write(state,false))return false;
+                Loaded=hadV1?Core51DiskStart.Copied:Core51DiskStart.Empty;
+                return true;
             }
             catch(Exception e) when(Disk(e)){state=default;return false;}
         }
@@ -102,7 +151,7 @@ namespace DropIt
                 exists=true;
                 if(stream.Length==0||stream.Length>ShortLimit)return false;
                 using var reader=new StreamReader(stream,Encoding.ASCII,false);
-                return Decode(reader.ReadToEnd(),out state);
+                return Decode(reader.ReadToEnd(),out state,schema);
             }
             catch(FileNotFoundException){return true;}
         }
@@ -112,7 +161,7 @@ namespace DropIt
             string scratch=file+"."+Guid.NewGuid().ToString("N")+".stage";
             try
             {
-                var bytes=Encoding.ASCII.GetBytes(Encode(state));
+                var bytes=Encoding.ASCII.GetBytes(Encode(state,schema));
                 using(var stream=new FileStream(scratch,FileMode.CreateNew,FileAccess.Write,FileShare.None))
                 {stream.Write(bytes,0,bytes.Length);stream.Flush(true);}
                 if(exists)File.Replace(scratch,file,null);
@@ -128,18 +177,18 @@ namespace DropIt
             using var sha=SHA256.Create();
             return BitConverter.ToString(sha.ComputeHash(Encoding.ASCII.GetBytes(s))).Replace("-","");
         }
-        internal static string Encode(in Core51State state)
+        internal static string Encode(in Core51State state,string format=Schema)
         {
             string v1=state.Earned.Revision==0?"-":Convert.ToBase64String(Encoding.ASCII.GetBytes(CampaignWalletFile.Encode(state.Earned)));
             string cols=FormattableString.Invariant(
-                $"{Schema}|{state.Revision}|{state.LastRun}|{state.ActiveRun}|{state.FirstCoreRun}|{state.WinningRun}|{state.Session:N}|{state.Purchase:N}|{state.Debit}|{(state.Equipped?1:0)}|{v1}");
+                $"{format}|{state.Revision}|{state.LastRun}|{state.ActiveRun}|{state.FirstCoreRun}|{state.WinningRun}|{state.Session:N}|{state.Purchase:N}|{state.Debit}|{(state.Equipped?1:0)}|{v1}");
             return cols+"|"+Digest(cols);
         }
-        internal static bool Decode(string data,out Core51State state)
+        internal static bool Decode(string data,out Core51State state,string format=Schema)
         {
             state=default;
             var a=data?.Split('|');
-            if(a==null||a.Length!=12||a[0]!=Schema||a[11].Length!=64||
+            if(a==null||a.Length!=12||a[0]!=format||a[11].Length!=64||
                 !StringComparer.Ordinal.Equals(a[11],Digest(data.Substring(0,data.Length-65))))return false;
             var n=new long[5];
             for(int i=0;i<n.Length;i++)
@@ -155,7 +204,7 @@ namespace DropIt
                 if(!CampaignWalletFile.Decode(Encoding.ASCII.GetString(bytes),out earned))return false;
             }
             var parsed=new Core51State(n[0],earned,n[1],n[2],n[3],n[4],session,purchase,debit,a[9]=="1");
-            if(!parsed.Valid||!StringComparer.Ordinal.Equals(data,Encode(parsed)))return false;
+            if(!parsed.Valid||!StringComparer.Ordinal.Equals(data,Encode(parsed,format)))return false;
             state=parsed;return true;
         }
     }

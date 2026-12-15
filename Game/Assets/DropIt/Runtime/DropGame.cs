@@ -212,13 +212,15 @@ namespace DropIt
                 // Triple explicit gate: live campaign wallet, additional flag,
                 // and an offline asset not included in public builds. Never
                 // touch the pilot file for another mode/proof or absent quote.
-                core51=Core51Policy.Open(args,desktop,CampaignPilot,campaignDiagnostic||proof,Sim,
-                    ()=>Resources.Load<TextAsset>(Core51Policy.Resource)?.text,
-                    Core51OfflineRoot.Authorized);
+                var publicCore=Core51PublicEntry.Open(args,desktop,CampaignPilot,campaignDiagnostic||proof,Sim,
+                    ()=>Resources.Load<TextAsset>(Core51PublicEntry.Resource)?.text,()=>Application.persistentDataPath);
+                core51=publicCore.Pilot??Core51Policy.Open(args,desktop,CampaignPilot,campaignDiagnostic||proof,Sim,
+                    ()=>Resources.Load<TextAsset>(Core51Policy.Resource)?.text,Core51OfflineRoot.Authorized);
                 ICampaignEconomyFlow authority=(ICampaignEconomyFlow)core51??new CampaignWallet(
                     new CampaignWalletFile(Application.persistentDataPath));
                 Economy=new EconomyFlow(authority);
                 Wallet=new EconomyView(lens,EconomyPlan,campaign:true);
+                Wallet.SetCore51Public(publicCore.Status);
                 tryWorkshopFork=Has("-campaignWorkshopPractice");
                 tryWorkshopRaz=Has("-campaignRazPractice");
             }
@@ -229,7 +231,7 @@ namespace DropIt
             {
                 Ending=new CampaignEnding(lens,reducedMotion);
                 EnableWorkshopTree();
-                Workshop?.SetCore51(core51);
+                Workshop?.SetCore51(core51,Wallet?.Core51Public==true);
                 ShowJourneyStudy();
             }
             sound=new Foley(gameObject);

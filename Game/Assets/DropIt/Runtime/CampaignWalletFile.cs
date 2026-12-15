@@ -16,14 +16,16 @@ namespace DropIt
         public CampaignWalletFile(string directory)
             =>file=Path.Combine(directory,Namespace,Filename);
 
-        public bool TryLoad(out CampaignWalletState state)
+        public bool TryLoad(out CampaignWalletState state)=>TryReadForCopy(out state,out _);
+        internal bool TryReadForCopy(out CampaignWalletState state,out bool present)
         {
-            state=default;
+            state=default;present=false;
             try
             {
                 try
                 {
                     using var stream=new FileStream(file,FileMode.Open,FileAccess.Read,FileShare.Read|FileShare.Delete);
+                    present=true;
                     if(stream.Length==0||stream.Length>ShortLimit)return false;
                     using var read=new StreamReader(stream,Encoding.ASCII,false);
                     return Decode(read.ReadToEnd(),out state);

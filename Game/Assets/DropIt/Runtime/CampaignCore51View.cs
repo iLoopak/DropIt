@@ -6,9 +6,10 @@ namespace DropIt
     internal sealed partial class WorkshopView
     {
         Core51Pilot core51Desk;
+        bool core51PublicDesk;
         RectTransform core51Tab,core51Page,core51Buy,core51Back;
         Text core51Body,core51Action,core51Title;
-        internal void SetCore51(Core51Pilot pilot)=>core51Desk=pilot;
+        internal void SetCore51(Core51Pilot pilot,bool playtest){core51Desk=pilot;core51PublicDesk=playtest;}
         void BuildCore51()
         {
             // Independent classified slip. It neither displaces the 50-node
@@ -49,6 +50,7 @@ namespace DropIt
                 "Zakoupeno a nasazeno. Při dalším skutečném zásahu jádra spustí finále. Znovu můžeš použít stejnou dráhu.":
                 "První dotyk s jádrem zpřístupnil nákup. Po potvrzení se díl nasadí pro příští pád."+
                 (core51Desk.CanBuyCore?"":"\nChybí "+ReceiptTypography.Credits(core51Desk.Quote-core51Desk.Profile.Balance)+".");
+            if(core51PublicDesk&&!owned)note+="\nCena platí jen pro tenhle playtest.";
             SetSized(core51Body,note,25,20);
             core51Buy.gameObject.SetActive(core51Desk.CanBuyCore);
             SetSized(core51Action,core51Desk.CanBuyCore?"Koupit za "+ReceiptTypography.Credits(core51Desk.Quote)+"  [Enter]":"",21,17);

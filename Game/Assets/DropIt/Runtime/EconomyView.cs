@@ -34,6 +34,15 @@ namespace DropIt
         bool available;
         Fall.Phase phase=(Fall.Phase)(-1);
         int match=-1;
+        Core51PublicStatus core51Public;
+        bool importNotice;
+        internal bool Core51Public=>core51Public!=Core51PublicStatus.Off;
+        internal void SetCore51Public(Core51PublicStatus status)
+        {
+            core51Public=status;
+            importNotice=status is Core51PublicStatus.CopiedExisting or Core51PublicStatus.StartedEmpty;
+            if(Core51Public)ReceiptUi.Set(purseLabel,"PILOT FINÁLE / Cr");
+        }
 
         public EconomyView(Camera lens,EconomyPricing pricing,bool campaign=false)
         {
@@ -139,7 +148,7 @@ namespace DropIt
 
         public void Show(Fall sim,EconomyFlow flow)
         {
-            if(sim.State==Fall.Phase.Falling){Hide();return;}
+            if(sim.State==Fall.Phase.Falling){importNotice=false;Hide();return;}
             ReceiptUi.Visible(bar,true);
             var paint=Over(workshop,Input.mousePosition)?Hover:Brass;
             if(workshopPaint.color!=(Color)paint)workshopPaint.color=paint;
@@ -168,8 +177,18 @@ namespace DropIt
             Color colourA=Muted,colourB=Muted;
             if(!flow.Available)
             {
-                heading="Účet není dostupný";
-                a="Změny se neuložily.";
+                if(core51Public==Core51PublicStatus.NeedsCopy)
+                {heading="Pilot čeká na zkušební účet";a="Původní postup zůstane.";b="Přidej -campaignCore51CopyV1";}
+                else if(core51Public==Core51PublicStatus.PriceUnavailable)
+                {heading="Pilot finále je vypnutý";a="Ceník playtestu není platný.";}
+                else if(Core51Public)
+                {heading="Zkušební účet není dostupný";a="Původní postup se nezměnil.";}
+                else {heading="Účet není dostupný";a="Změny se neuložily.";}
+            }
+            else if(importNotice)
+            {
+                heading=core51Public==Core51PublicStatus.StartedEmpty?"Zkušební účet: 0 Cr":"Zkušební kopie připravena";
+                a="Původní postup zůstává zvlášť.";
             }
             else if(guidance)
             {
