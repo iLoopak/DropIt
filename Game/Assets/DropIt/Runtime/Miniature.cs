@@ -249,6 +249,15 @@ namespace DropIt
             Draw(0);
         }
         internal Vector3 WasherWorkshopFocus=>machine.TransformPoint(new Vector3(-.10f,-.08f,-.68f));
+        internal bool WorkshopFocusVisible
+        {
+            get
+            {
+                if(!machine||!machine.gameObject.activeInHierarchy||!cam||!cam.isActiveAndEnabled)return false;
+                Vector3 p=cam.WorldToViewportPoint(WasherWorkshopFocus);
+                return p.x>=0&&p.x<=1&&p.y>=0&&p.y<=1&&p.z>=cam.nearClipPlane&&p.z<=cam.farClipPlane;
+            }
+        }
         public float PointerX(Vector2 pos)
         {
             var ray=cam.ScreenPointToRay(pos);

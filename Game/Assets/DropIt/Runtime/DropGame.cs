@@ -298,7 +298,8 @@ namespace DropIt
                 if(openClick||workshop==WorkshopCommand.Toggle)
                 {
                     Wallet.Hide();
-                    bool intro=!proof&&!reducedMotion&&Sim.State==Fall.Phase.Aiming;
+                    // The preceding modal guard already rules out a falling washer.
+                    bool intro=!proof&&!reducedMotion&&Scene.WorkshopFocusVisible;
                     Workshop.Open(Economy,intro,Scene.WasherWorkshopFocus);
                 }
                 return;
