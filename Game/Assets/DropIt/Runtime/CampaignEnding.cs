@@ -31,6 +31,7 @@ namespace DropIt
         internal EndingFrame Frame=>timing.Frame;
         internal bool Visible=>canvas&&canvas.enabled;
         internal bool ButtonInteractive=>timing.Ready;
+        internal bool HasOrbitalAtlas=>card.HasOrbitalAtlas;
 
         internal CampaignEnding(Camera camera,bool reducedMotion)
         {
@@ -99,6 +100,7 @@ namespace DropIt
             string metres=hit.DepthMetres.ToString("0.#",Czech)+" m";
             meta.text="KONTAKT S JÁDREM\n"+metres+" POD STARTEM";
             sub.text=hit.DebugOrProof?"TESTOVACÍ PRŮCHOD  ·  "+metres:metres+" pod startem  ·  Planeta v kusech.";
+            card.LoadOrbitalArt(); // never loads the atlas before a verified CoreHit
             canvas.enabled=true;
             Present(timing.Frame);
             return true;

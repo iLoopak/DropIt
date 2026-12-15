@@ -1,0 +1,374 @@
+{
+  "status": "PASS",
+  "blender_version": "4.5.17 LTS",
+  "objects": [
+    {
+      "src": "OrbitalGlobe.fbx",
+      "name": "Orbit_Clouds",
+      "tris": 12320,
+      "edge_fail": 0,
+      "isolated": 0,
+      "volume": 4.33570329,
+      "pivots": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "uv": 1,
+      "material_use": {
+        "Orbit_CloudSilk": 6272
+      }
+    },
+    {
+      "src": "OrbitalGlobe.fbx",
+      "name": "Orbit_Globe",
+      "tris": 12320,
+      "edge_fail": 0,
+      "isolated": 0,
+      "volume": 4.1832903,
+      "pivots": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "uv": 1,
+      "material_use": {
+        "Orbit_Crust": 6272
+      }
+    },
+    {
+      "src": "OrbitalGlobe.fbx",
+      "name": "Orbit_Rim",
+      "tris": 9024,
+      "edge_fail": 0,
+      "isolated": 0,
+      "volume": 4.54248546,
+      "pivots": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "uv": 1,
+      "material_use": {
+        "Orbit_IceRim": 4608
+      }
+    },
+    {
+      "src": "OrbitalPlates.fbx",
+      "name": "Orbit_Plate_01",
+      "tris": 1216,
+      "edge_fail": 0,
+      "isolated": 0,
+      "volume": 0.1987021,
+      "pivots": [
+        0.3159338,
+        0.0892123,
+        0.7786219
+      ],
+      "uv": 1,
+      "material_use": {
+        "Orbit_Crust": 256,
+        "Orbit_LavaInterior": 288,
+        "Orbit_Scorch": 32,
+        "Orbit_Shale": 32,
+        "Orbit_HeatVein": 32
+      }
+    },
+    {
+      "src": "OrbitalPlates.fbx",
+      "name": "Orbit_Plate_02",
+      "tris": 1824,
+      "edge_fail": 0,
+      "isolated": 0,
+      "volume": 0.1747451,
+      "pivots": [
+        -0.4372729,
+        0.2094816,
+        0.6920512
+      ],
+      "uv": 1,
+      "material_use": {
+        "Orbit_Crust": 384,
+        "Orbit_LavaInterior": 432,
+        "Orbit_Scorch": 48,
+        "Orbit_Shale": 48,
+        "Orbit_HeatVein": 48
+      }
+    },
+    {
+      "src": "OrbitalPlates.fbx",
+      "name": "Orbit_Plate_03",
+      "tris": 1824,
+      "edge_fail": 0,
+      "isolated": 0,
+      "volume": 0.23435423,
+      "pivots": [
+        0.2337695,
+        -0.6134877,
+        0.5319866
+      ],
+      "uv": 1,
+      "material_use": {
+        "Orbit_Crust": 384,
+        "Orbit_LavaInterior": 432,
+        "Orbit_Scorch": 48,
+        "Orbit_Shale": 48,
+        "Orbit_HeatVein": 48
+      }
+    },
+    {
+      "src": "OrbitalPlates.fbx",
+      "name": "Orbit_Plate_04",
+      "tris": 1824,
+      "edge_fail": 0,
+      "isolated": 0,
+      "volume": 0.12029882,
+      "pivots": [
+        0.2681706,
+        0.6771836,
+        0.4284062
+      ],
+      "uv": 1,
+      "material_use": {
+        "Orbit_Crust": 384,
+        "Orbit_LavaInterior": 432,
+        "Orbit_Scorch": 48,
+        "Orbit_Shale": 48,
+        "Orbit_HeatVein": 48
+      }
+    },
+    {
+      "src": "OrbitalPlates.fbx",
+      "name": "Orbit_Plate_05",
+      "tris": 1520,
+      "edge_fail": 0,
+      "isolated": 0,
+      "volume": 0.20965763,
+      "pivots": [
+        -0.6621763,
+        -0.4118675,
+        0.3254425
+      ],
+      "uv": 1,
+      "material_use": {
+        "Orbit_Crust": 320,
+        "Orbit_LavaInterior": 360,
+        "Orbit_Scorch": 40,
+        "Orbit_Shale": 40,
+        "Orbit_HeatVein": 40
+      }
+    },
+    {
+      "src": "OrbitalPlates.fbx",
+      "name": "Orbit_Plate_06",
+      "tris": 1824,
+      "edge_fail": 0,
+      "isolated": 0,
+      "volume": 0.21887713,
+      "pivots": [
+        0.8165471,
+        -0.1216096,
+        0.1802415
+      ],
+      "uv": 1,
+      "material_use": {
+        "Orbit_Crust": 384,
+        "Orbit_LavaInterior": 432,
+        "Orbit_Scorch": 48,
+        "Orbit_Shale": 48,
+        "Orbit_HeatVein": 48
+      }
+    },
+    {
+      "src": "OrbitalPlates.fbx",
+      "name": "Orbit_Plate_07",
+      "tris": 1216,
+      "edge_fail": 0,
+      "isolated": 0,
+      "volume": 0.16513658,
+      "pivots": [
+        -0.4098163,
+        0.7243299,
+        0.1463615
+      ],
+      "uv": 1,
+      "material_use": {
+        "Orbit_Crust": 256,
+        "Orbit_LavaInterior": 288,
+        "Orbit_Scorch": 32,
+        "Orbit_Shale": 32,
+        "Orbit_HeatVein": 32
+      }
+    },
+    {
+      "src": "OrbitalPlates.fbx",
+      "name": "Orbit_Plate_08",
+      "tris": 1216,
+      "edge_fail": 0,
+      "isolated": 0,
+      "volume": 0.13592515,
+      "pivots": [
+        -0.1235398,
+        -0.8350128,
+        -0.0389439
+      ],
+      "uv": 1,
+      "material_use": {
+        "Orbit_Crust": 256,
+        "Orbit_LavaInterior": 288,
+        "Orbit_Scorch": 32,
+        "Orbit_Shale": 32,
+        "Orbit_HeatVein": 32
+      }
+    },
+    {
+      "src": "OrbitalPlates.fbx",
+      "name": "Orbit_Plate_09",
+      "tris": 1216,
+      "edge_fail": 0,
+      "isolated": 0,
+      "volume": 0.16185975,
+      "pivots": [
+        0.566974,
+        0.6231493,
+        -0.0651947
+      ],
+      "uv": 1,
+      "material_use": {
+        "Orbit_Crust": 256,
+        "Orbit_LavaInterior": 288,
+        "Orbit_Scorch": 32,
+        "Orbit_Shale": 32,
+        "Orbit_HeatVein": 32
+      }
+    },
+    {
+      "src": "OrbitalPlates.fbx",
+      "name": "Orbit_Plate_10",
+      "tris": 1824,
+      "edge_fail": 0,
+      "isolated": 0,
+      "volume": 0.17084474,
+      "pivots": [
+        -0.8126601,
+        0.1428723,
+        -0.1821976
+      ],
+      "uv": 1,
+      "material_use": {
+        "Orbit_Crust": 384,
+        "Orbit_LavaInterior": 432,
+        "Orbit_Scorch": 48,
+        "Orbit_Shale": 48,
+        "Orbit_HeatVein": 48
+      }
+    },
+    {
+      "src": "OrbitalPlates.fbx",
+      "name": "Orbit_Plate_11",
+      "tris": 1520,
+      "edge_fail": 0,
+      "isolated": 0,
+      "volume": 0.16685858,
+      "pivots": [
+        0.5669588,
+        -0.5611989,
+        -0.2786369
+      ],
+      "uv": 1,
+      "material_use": {
+        "Orbit_Crust": 320,
+        "Orbit_LavaInterior": 360,
+        "Orbit_Scorch": 40,
+        "Orbit_Shale": 40,
+        "Orbit_HeatVein": 40
+      }
+    },
+    {
+      "src": "OrbitalPlates.fbx",
+      "name": "Orbit_Plate_12",
+      "tris": 1824,
+      "edge_fail": 0,
+      "isolated": 0,
+      "volume": 0.18699593,
+      "pivots": [
+        -0.0483112,
+        0.7132823,
+        -0.4504657
+      ],
+      "uv": 1,
+      "material_use": {
+        "Orbit_Crust": 384,
+        "Orbit_LavaInterior": 432,
+        "Orbit_Scorch": 48,
+        "Orbit_Shale": 48,
+        "Orbit_HeatVein": 48
+      }
+    },
+    {
+      "src": "OrbitalPlates.fbx",
+      "name": "Orbit_Plate_13",
+      "tris": 1824,
+      "edge_fail": 0,
+      "isolated": 0,
+      "volume": 0.2087836,
+      "pivots": [
+        -0.3381537,
+        -0.5249158,
+        -0.5693334
+      ],
+      "uv": 1,
+      "material_use": {
+        "Orbit_Crust": 384,
+        "Orbit_LavaInterior": 432,
+        "Orbit_Scorch": 48,
+        "Orbit_Shale": 48,
+        "Orbit_HeatVein": 48
+      }
+    },
+    {
+      "src": "OrbitalPlates.fbx",
+      "name": "Orbit_Plate_14",
+      "tris": 1824,
+      "edge_fail": 0,
+      "isolated": 0,
+      "volume": 0.23180881,
+      "pivots": [
+        0.4744242,
+        0.0487354,
+        -0.6975468
+      ],
+      "uv": 1,
+      "material_use": {
+        "Orbit_Crust": 384,
+        "Orbit_LavaInterior": 432,
+        "Orbit_Scorch": 48,
+        "Orbit_Shale": 48,
+        "Orbit_HeatVein": 48
+      }
+    },
+    {
+      "src": "OrbitalPlates.fbx",
+      "name": "Orbit_Plate_15",
+      "tris": 1216,
+      "edge_fail": 0,
+      "isolated": 0,
+      "volume": 0.16346694,
+      "pivots": [
+        -0.2616203,
+        0.1792632,
+        -0.7832269
+      ],
+      "uv": 1,
+      "material_use": {
+        "Orbit_Crust": 256,
+        "Orbit_LavaInterior": 288,
+        "Orbit_Scorch": 32,
+        "Orbit_Shale": 32,
+        "Orbit_HeatVein": 32
+      }
+    }
+  ],
+  "triangles": 57376,
+  "native_unity": false
+}

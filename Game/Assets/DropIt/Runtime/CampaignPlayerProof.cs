@@ -17,7 +17,7 @@ namespace DropIt
             Assert(game.CampaignPilot&&journey!=null&&game.CampaignModels!=null&&game.Skyline.CampaignReady&&
                 game.Economy==null&&game.Wallet==null&&!game.UsesMixed&&game.Ending!=null,
                 "cannot verify an incomplete/fallback render or a paid profile");
-            Assert(game.CampaignProof&&game.Record.BestMetres==0&&!game.LandingViewPilot,
+            Assert(game.CampaignProof&&game.Record.BestMetres==0&&!game.LandingViewPilot&&!game.Ending.HasOrbitalAtlas,
                 "noncampaign mode/profile changed in this proof");
 
             var trace=f.Stack;
@@ -58,7 +58,7 @@ namespace DropIt
                 FinishShallow(60);
                 var miss=Snapshot(f);
                 double depth=f.Depth,time=f.Time;
-                Assert(game.LastCore==null&&f.StopFloor<ground&&!game.Ending.Blocking,
+                Assert(game.LastCore==null&&f.StopFloor<ground&&!game.Ending.Blocking&&!game.Ending.HasOrbitalAtlas,
                     "upper failure fabricated a core result");
                 Capture(game,"Journey01-fair-shallow-stop",640,480);
                 var stoppedWorkshop=game.Workshop;
@@ -174,7 +174,8 @@ namespace DropIt
             }
             Advance(quiet?.86:1.76);
             var held=game.Ending.Frame;
-            Assert(held.Beat==EndingBeat.OrbitHold&&held.Blast==0&&held.Flight>.99&&held.Pullback>.99,
+            Assert(game.Ending.HasOrbitalAtlas&&held.Beat==EndingBeat.OrbitHold&&held.Blast==0&&
+                held.Flight>.99&&held.Pullback>.99,
                 "entire planet must be visible while the washer is outside and before the explosion");
             Capture(game,"Journey10b-intact-planet-wide",1440,900,()=>game.Ending.Drive(0,true,false));
             Capture(game,"Journey10b-intact-planet-compact",640,480,()=>game.Ending.Drive(0,true,false));
@@ -209,7 +210,8 @@ namespace DropIt
                 $"renderGPU-p95={gpuResult}ms GPU-samples={gpu.Count} nativeAllocatedStart={baseline} peakSample={top} " +
                 $"hotBayPeak={hot}/7 activeBelowPartsPeak={parts}/{7*CampaignArt.PiecesPerLiveBay} dt={proofDt:F4}s");
             Debug.Log($"DROPIT PROOF PASS mode=campaign core={d:F0} ground={Fall.DepthAt(Fall.SlabY(ground)):F0} " +
-                $"rooms={trace.FloorCount} phases={Convert.ToString((long)captured,2)} organic={!game.DeveloperMass} persisted=no");
+                $"rooms={trace.FloorCount} phases={Convert.ToString((long)captured,2)} organic={!game.DeveloperMass} " +
+                $"orbital=authored quiet={quiet} persisted=no");
 
             void Advance(double wanted)
             {

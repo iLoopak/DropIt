@@ -29,3 +29,11 @@ Komponent není sám o sobě spouštěčem. Založit jen pro skutečný opt-in c
 ## Kontroly
 
 `dotnet run --project Tests/CampaignEndingAudit.csproj -c Release`: **1 322 528** čistých testů (24–240 Hz, 13 poměrů stran včetně 640×480, skutečná mezera mezi celou planetou a konzervativní hranicí otočené pračky, neutral, refocus, motion/skip, přesná závěrečná fáze a kadence). Ve 640×480 je průměr planety přibližně 282 px a kotva obrázku pračky má 88 px; netvrdí to řez skutečné fotometrie. Statická kompilace proti DLL ze stávající Unity aplikace má 0 warningů / 0 chyb se samostatnou třídou tvaru kontraktu mimo repo. Neměří lidské ovládání ani kameru po skutečném `CoreHit`, to vyžaduje složení s ověřeným průchodem.
+
+## Samostatný orbital art pass (opt-in kampaň, stejný zásah a čas)
+
+Náhrada vektorového globu používá původní [Blender geometrii a její FBX reimport](ArtSource/orbital-finale/README.md): 3 hladké vrstvy planety, 15 objemových kusů a 6 vývojových expozic reálného 3D rozpadu. V herní obrazovce je prakticky používá jeden 2.5D atlas, nikoli druhý fyzikální svět nebo dodatečná Unity kamera. Atlas se načte až po validním `CoreHit`, při jeho nepřítomnosti zůstane dřívější vektorová výtvarná cesta. Hladinu, čistou celoplanetovou pauzu a skip náhrada nemění.
+
+Po čistém držení se krátce rozžehnou větvené trhliny **uvnitř** obrysu. Při rozpadu: soustředěný žhavý střed, hladké ohnivé vrstvy před i za pravými modelovými deskami, jeden tlumený rozpínající se tlakový prstenec a různě velké uhlíky. Statická výhra ukazuje velké sálající kusy a oddělenou pračku. Redukovaný pohyb pořád pouze přepíná pevné záběry; neobsahuje pohyblivou koronu, škubnutí, blesk ani tlakový prstenec.
+
+Výtvarný budget: 1536×1024, 1,448,445 B PNG, max 6 MiB bez komprese, jeden atlas v již existující dávce Canvas, přibližně ≤1160 dodatečných transientních vertexů i při překryvu. Žádný nový fyzikální objekt, světlo ani VFX systém v živé věži. Audit skutečné alfové hranice atlasu je `node ArtSource/orbital-finale/viewport.mjs`; v 640×480 je celý obrys v záběru a viditelně oddělený od pračky, včetně konzervativní diagonály otočeného obrázku.

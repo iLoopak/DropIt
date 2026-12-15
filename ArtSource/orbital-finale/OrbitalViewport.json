@@ -1,0 +1,111 @@
+{
+  "gates": "PASS",
+  "source": "actual Blender render alpha >= 28 / 255, union worst rotated washer square",
+  "contrast": 13.37,
+  "reports": [
+    {
+      "viewport": "320×582",
+      "globePixels": 219,
+      "washPlatePixels": 71,
+      "gapPixels": 45,
+      "planetMarginPixels": 31,
+      "washerWorstMarginPixels": 26
+    },
+    {
+      "viewport": "500×640",
+      "globePixels": 341,
+      "washPlatePixels": 112,
+      "gapPixels": 53,
+      "planetMarginPixels": 48,
+      "washerWorstMarginPixels": 30
+    },
+    {
+      "viewport": "540×640",
+      "globePixels": 369,
+      "washPlatePixels": 118,
+      "gapPixels": 54,
+      "planetMarginPixels": 52,
+      "washerWorstMarginPixels": 14
+    },
+    {
+      "viewport": "600×640",
+      "globePixels": 387,
+      "washPlatePixels": 118,
+      "gapPixels": 54,
+      "planetMarginPixels": 69,
+      "washerWorstMarginPixels": 12
+    },
+    {
+      "viewport": "639×640",
+      "globePixels": 387,
+      "washPlatePixels": 118,
+      "gapPixels": 54,
+      "planetMarginPixels": 84,
+      "washerWorstMarginPixels": 16
+    },
+    {
+      "viewport": "768×640",
+      "globePixels": 387,
+      "washPlatePixels": 118,
+      "gapPixels": 54,
+      "planetMarginPixels": 84,
+      "washerWorstMarginPixels": 29
+    },
+    {
+      "viewport": "640×480",
+      "globePixels": 290,
+      "washPlatePixels": 88,
+      "gapPixels": 40,
+      "planetMarginPixels": 73,
+      "washerWorstMarginPixels": 17
+    },
+    {
+      "viewport": "1366×768",
+      "globePixels": 464,
+      "washPlatePixels": 141,
+      "gapPixels": 65,
+      "planetMarginPixels": 118,
+      "washerWorstMarginPixels": 28
+    },
+    {
+      "viewport": "1440×900",
+      "globePixels": 544,
+      "washPlatePixels": 166,
+      "gapPixels": 76,
+      "planetMarginPixels": 138,
+      "washerWorstMarginPixels": 33
+    },
+    {
+      "viewport": "1920×1080",
+      "globePixels": 653,
+      "washPlatePixels": 199,
+      "gapPixels": 91,
+      "planetMarginPixels": 165,
+      "washerWorstMarginPixels": 40
+    },
+    {
+      "viewport": "2560×1440",
+      "globePixels": 871,
+      "washPlatePixels": 265,
+      "gapPixels": 122,
+      "planetMarginPixels": 221,
+      "washerWorstMarginPixels": 53
+    },
+    {
+      "viewport": "2560×1080",
+      "globePixels": 653,
+      "washPlatePixels": 199,
+      "gapPixels": 91,
+      "planetMarginPixels": 165,
+      "washerWorstMarginPixels": 40
+    },
+    {
+      "viewport": "3840×1080",
+      "globePixels": 653,
+      "washPlatePixels": 199,
+      "gapPixels": 91,
+      "planetMarginPixels": 165,
+      "washerWorstMarginPixels": 40
+    }
+  ]
+}

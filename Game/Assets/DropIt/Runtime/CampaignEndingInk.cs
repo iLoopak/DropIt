@@ -11,6 +11,20 @@ namespace DropIt
             Violet=new(75,41,97,255), Berry=new(137,60,91,255), Rose=new(187,103,109,255),
             Clay=new(223,137,100,255), Amber=new(248,168,91,255), Sulphur=new(255,215,123,255),
             Paper=new(255,232,193,255), Mint=new(178,224,205,255);
+        Texture2D orbitalAtlas;
+        bool triedOrbitalArt;
+        internal bool HasOrbitalAtlas=>orbitalAtlas;
+        public override Texture mainTexture=>orbitalAtlas?orbitalAtlas:Texture2D.whiteTexture;
+        internal void LoadOrbitalArt()
+        {
+            if(triedOrbitalArt)return;
+            triedOrbitalArt=true;
+            var candidate=Resources.Load<Texture2D>("DropIt/OrbitalFinale/PlanetAtlas");
+            // Deliberate fallback for an older or partial bundle; the prior
+            // vector planet and input sequence remain usable unchanged.
+            if(!candidate||candidate.width!=1536||candidate.height!=1024)return;
+            orbitalAtlas=candidate;SetMaterialDirty();SetVerticesDirty();
+        }
         EndingFrame frame;
         EndingLayout placement;
         bool wide, quiet, fallbackWasher;
@@ -32,7 +46,8 @@ namespace DropIt
             void Triangle(Vector2 a,Vector2 b,Vector2 c,Color c0)
             {
                 int i=v.currentVertCount;
-                v.AddVert(a,c0,Vector2.zero);v.AddVert(b,c0,Vector2.zero);v.AddVert(c,c0,Vector2.zero);
+                Vector2 uv=orbitalAtlas?OrbitalFinaleArt.White:Vector2.zero;
+                v.AddVert(a,c0,uv);v.AddVert(b,c0,uv);v.AddVert(c,c0,uv);
                 v.AddTriangle(i,i+1,i+2);
             }
             void Quad(Vector2 a,Vector2 b,Vector2 c,Vector2 d,Color c0)
@@ -140,7 +155,11 @@ namespace DropIt
                     else Quad(Point(a,inner),Point(a,outer),Point(b,outer),Point(b,inner),col);
                 }
             }
-            if(broken<.005f)
+            if(orbitalAtlas)
+            {
+                OrbitalFinaleArt.Paint(v,r,in frame,in placement,quiet);
+            }
+            else if(broken<.005f)
             {
                 Band(0,1.012f,0,tau,74,A(Ink,opened),Vector2.zero);
                 Band(0,.989f,0,tau,72,A(Berry,opened),Vector2.zero);
