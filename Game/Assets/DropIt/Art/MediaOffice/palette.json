@@ -1,0 +1,124 @@
+{
+  "materials": [
+    {
+      "name": "AvRoomInk",
+      "hex": "#202C3C",
+      "smoothness": 0.24,
+      "metallic": 0.04
+    },
+    {
+      "name": "AvRoomOcean",
+      "hex": "#314A60",
+      "smoothness": 0.23,
+      "metallic": 0.02
+    },
+    {
+      "name": "AvRoomBlue",
+      "hex": "#647D95",
+      "smoothness": 0.27,
+      "metallic": 0.02
+    },
+    {
+      "name": "AvRoomSteel",
+      "hex": "#9CB3B2",
+      "smoothness": 0.4,
+      "metallic": 0.26
+    },
+    {
+      "name": "AvRoomMint",
+      "hex": "#92BEAB",
+      "smoothness": 0.22,
+      "metallic": 0.0
+    },
+    {
+      "name": "AvRoomWash",
+      "hex": "#CEDBAE",
+      "smoothness": 0.28,
+      "metallic": 0.0
+    },
+    {
+      "name": "AvRoomPine",
+      "hex": "#34675F",
+      "smoothness": 0.26,
+      "metallic": 0.0
+    },
+    {
+      "name": "AvRoomTeal",
+      "hex": "#609C89",
+      "smoothness": 0.26,
+      "metallic": 0.01
+    },
+    {
+      "name": "AvRoomLeaf",
+      "hex": "#A5AA5B",
+      "smoothness": 0.24,
+      "metallic": 0.02
+    },
+    {
+      "name": "AvRoomClay",
+      "hex": "#AA6653",
+      "smoothness": 0.31,
+      "metallic": 0.0
+    },
+    {
+      "name": "AvRoomHoney",
+      "hex": "#C8A266",
+      "smoothness": 0.34,
+      "metallic": 0.14
+    },
+    {
+      "name": "AvRoomAsh",
+      "hex": "#CC9D73",
+      "smoothness": 0.24,
+      "metallic": 0.01
+    },
+    {
+      "name": "AvRoomOakTint",
+      "hex": "#AD856C",
+      "smoothness": 0.28,
+      "metallic": 0.0
+    },
+    {
+      "name": "AvRoomOat",
+      "hex": "#DCCDB1",
+      "smoothness": 0.24,
+      "metallic": 0.0
+    },
+    {
+      "name": "AvRoomMilk",
+      "hex": "#F0E7CD",
+      "smoothness": 0.29,
+      "metallic": 0.0
+    },
+    {
+      "name": "AvRoomMist",
+      "hex": "#9EBCCE",
+      "smoothness": 0.22,
+      "metallic": 0.01
+    },
+    {
+      "name": "AvRoomWalnut",
+      "hex": "#75564D",
+      "smoothness": 0.26,
+      "metallic": 0.02
+    },
+    {
+      "name": "AvRoomFog",
+      "hex": "#9CA5B4",
+      "smoothness": 0.24,
+      "metallic": 0.0
+    },
+    {
+      "name": "AvRoomDusk",
+      "hex": "#4B465A",
+      "smoothness": 0.25,
+      "metallic": 0.04
+    },
+    {
+      "name": "AvRoomLime",
+      "hex": "#CEC4AD",
+      "smoothness": 0.2,
+      "metallic": 0.0
+    }
+  ]
+}
