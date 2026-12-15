@@ -139,11 +139,31 @@ public static partial class DropItBuild
         Inventory(basket);Inventory(rack);
         Debug.Log("DROPIT HOME IMPORT two solids, eight authored pieces.");
     }
+    static void ArchiveContactArtwork(bool enabled)
+    {
+        const string cases=CampaignResourceKeys.ArchiveCase,rack=CampaignResourceKeys.ArchiveRack;
+        if(!enabled)
+        {
+            foreach(var name in new[]{cases,rack})
+            {
+                var path=JourneyBindings+name+".prefab";
+                if(AssetDatabase.LoadAssetAtPath<GameObject>(path))AssetDatabase.DeleteAsset(path);
+            }
+            return;
+        }
+        const string caseFolder=Root+"Art/GarageBreakKit/";
+        var box=Bind(cases,PaletteFromArt(caseFolder),caseFolder,output:JourneyBindings);
+        var shelf=Bind(rack,PaletteFromArt(ArtBelowDeck),Root+"Art/ArchiveReturnRack/",output:JourneyBindings);
+        Check(CampaignResourceKeys.ValidArchiveContact(box,shelf),"invalid archive rack or case fracture kit");
+        Inventory(box);Inventory(shelf);
+        Debug.Log("DROPIT ARCHIVE CONTACT IMPORT two solids, seven authored pieces.");
+    }
     static void CampaignDecorArtwork()
     {
         ArchiveRareArtwork(includeCampaignDecor);
         DeepContactArtwork(includeCampaignDecor);
         HomeContactArtwork(includeCampaignDecor);
+        ArchiveContactArtwork(includeCampaignDecor);
         var name=CampaignResourceKeys.DecorPack;
         var path=JourneyBindings+name+".prefab";
         if(!includeCampaignDecor)
@@ -181,6 +201,7 @@ public static partial class DropItBuild
             ArchiveRareArtwork(false);
             DeepContactArtwork(false);
             HomeContactArtwork(false);
+            ArchiveContactArtwork(false);
             Check(!includeCampaignDecor,"campaign decor requires the existing campaign art");
             MediaRooms(false);
             foreach(var name in new[]{"PlantRooms","DeepJourney","InfernalOffice","CoreTarget",CampaignResourceKeys.DecorPack})

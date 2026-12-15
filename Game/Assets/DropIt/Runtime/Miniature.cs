@@ -54,6 +54,9 @@ namespace DropIt
         public int CampaignParts=>streamed?.CampaignParts??0;
         internal CampaignSmash Smash=>streamed?.Smash;
         internal CampaignSmash Kitchen=>streamed?.Kitchen;
+        internal ArchiveSmashRoster Archive=>streamed?.Archive;
+        internal bool CheckArchiveSmash(int rank,out int pieces)
+        {pieces=0;return streamed!=null&&streamed.CheckArchiveSmash(rank,out pieces);}
         internal bool CheckSmash(out int pieces,bool home=false)
         {pieces=0;return streamed!=null&&streamed.CheckSmash(out pieces,home);}
         internal bool HasStructuralSlab(int storey)=>LiveBay(storey)?.StructuralTilesVisible??false;

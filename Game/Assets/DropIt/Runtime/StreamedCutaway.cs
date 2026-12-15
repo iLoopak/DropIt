@@ -56,9 +56,16 @@ namespace DropIt
         // The rehearsal is allowed to borrow prefabs but never the mutable
         // live campaign art plan or its phase placement bindings.
         readonly CampaignArt campaignModels;
-        readonly CampaignArt.Piece[][] breakables,domestic;
+        readonly CampaignArt.Piece[][] breakables,domestic,archives;
         internal CampaignSmash Smash {get; private set;}
         internal CampaignSmash Kitchen {get; private set;}
+        internal ArchiveSmashRoster Archive {get; private set;}
+        internal bool CheckArchiveSmash(int rank,out int pieces)
+        {
+            pieces=0;
+            return Archive?.At(rank).Rank==rank&&window.SlotFor(rank)>=0&&
+                At(rank).Campaign.VerifyArchiveSmash(archives,Archive.HitAt(rank),out pieces);
+        }
         internal bool CheckSmash(out int pieces,bool home=false)
         {
             pieces=0;
@@ -80,6 +87,13 @@ namespace DropIt
                     Resources.Load<GameObject>(CampaignResourceKeys.RoomDirectory+CampaignResourceKeys.HomeLaundry),
                     Resources.Load<GameObject>(CampaignResourceKeys.RoomDirectory+CampaignResourceKeys.HomeDishes));
                 if(domestic==null)Debug.LogWarning("DROPIT SMASH no valid domestic pair; apartments unchanged.");
+                if(!art.DeveloperMass)
+                {
+                    archives=CampaignArt.ArchiveContact(
+                        Resources.Load<GameObject>(CampaignResourceKeys.RoomDirectory+CampaignResourceKeys.ArchiveCase),
+                        Resources.Load<GameObject>(CampaignResourceKeys.RoomDirectory+CampaignResourceKeys.ArchiveRack));
+                    if(archives==null)Debug.LogWarning("DROPIT SMASH no valid archive pair; archive unchanged.");
+                }
             }
             reserve=new GameObject("Hidden shell and fixture stock").transform;
             reserve.SetParent(parent,false);reserve.gameObject.SetActive(false);
@@ -97,6 +111,11 @@ namespace DropIt
             {
                 if(Kitchen==null)Kitchen=new CampaignSmash(simulation,home:true);
                 else Kitchen.Begin();
+            }
+            if(archives!=null)
+            {
+                if(Archive==null)Archive=new ArchiveSmashRoster(simulation);
+                else Archive.Begin();
             }
             if(!ReferenceEquals(window.Plan,simulation.Stack))
             {
@@ -207,6 +226,13 @@ namespace DropIt
                     frame.Campaign.Bind(Array.Empty<CampaignArt.Mounted>());
                     frame.Campaign.BindSmash(domestic,Kitchen.Layout);
                 }
+                var archive=Archive?.At(row.Storey)??default;
+                if(archive.Rank==row.Storey)
+                {
+                    if(frame.Campaign.ActiveParts!=ArchiveSmashRoster.StockBaySize)
+                        throw new InvalidOperationException("Archive contact would displace protected stock.");
+                    frame.Campaign.BindSmash(archives,archive.Layout,archive:true);
+                }
                 Bindings++;
             }
         }
@@ -236,6 +262,11 @@ namespace DropIt
                     frame.Campaign.DrawSmash(breakables,Smash,now,rubble);
                 if(Kitchen?.Layout.Rank==storey&&Kitchen.Count>0)
                     frame.Campaign.DrawSmash(domestic,Kitchen,now,rubble);
+                if(Archive!=null)
+                {
+                    var hit=Archive.HitAt(storey);
+                    if(hit.Strike.Broken)frame.Campaign.DrawArchiveSmash(archives,Archive.At(storey).Layout,hit,now,rubble);
+                }
             }
         }
         Frame At(int floor)

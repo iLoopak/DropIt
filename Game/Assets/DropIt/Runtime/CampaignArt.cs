@@ -13,6 +13,8 @@ namespace DropIt
         public static bool ValidHomeContact(GameObject laundry,GameObject dishes)=>
             CampaignArt.HomeContact(laundry,dishes)!=null;
         public static bool ValidDeepContact(GameObject prefab)=>CampaignArt.DeepContact(prefab)!=null;
+        public const string ArchiveCase="GarageBreakKit",ArchiveRack="ArchiveReturnRack";
+        public static bool ValidArchiveContact(GameObject cases,GameObject rack)=>CampaignArt.ArchiveContact(cases,rack)!=null;
         public const string DecorPack="JourneyDominants",Board="BoardLink",Editing="MediaEdit";
         public static bool ValidMediaOffice(GameObject prefab,string name)=>
             (name==Board||name==Editing)&&MediaOfficeSkin.From(prefab,name==Board?

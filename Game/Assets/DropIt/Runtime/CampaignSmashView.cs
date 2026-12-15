@@ -5,6 +5,35 @@ namespace DropIt
 {
     internal sealed partial class CampaignArt
     {
+        internal static Piece[][] ArchiveContact(GameObject cases,GameObject rack)
+        {
+            var kit=new CampaignArt();
+            if(!kit.Index(cases,"GSB_CaseStack_")||!kit.Index(rack,"ARF_ReturnRack_")||kit.models.Count!=9)return null;
+            var pieces=new Piece[2][];
+            for(int k=0;k<2;k++)
+            {
+                var names=ArchiveSmashRoster.MeshName[k];
+                pieces[k]=new Piece[names.Length];
+                for(int j=0;j<names.Length;j++)
+                {
+                    if(!kit.models.TryGetValue(names[j],out var p)||
+                       (p.Scale-Vector3.one).sqrMagnitude>1e-6f||p.Origin.sqrMagnitude>4||
+                       j==0&&p.Origin.sqrMagnitude>1e-7f)
+                        return null;
+                    uint indices=0;
+                    for(int s=0;s<p.Paint.Length;s++)
+                    {
+                        if(!p.Paint[s].name.StartsWith(ArchiveSmashRoster.PaintPrefix[k],StringComparison.Ordinal)||
+                           p.Geometry.GetTopology(s)!=MeshTopology.Triangles)return null;
+                        indices+=p.Geometry.GetIndexCount(s);
+                    }
+                    if(indices!=ArchiveSmashRoster.TriangleCount[k][j]*3)return null;
+                    pieces[k][j]=p;
+                }
+            }
+            return pieces;
+        }
+
         internal static Piece[][] HomeContact(GameObject laundry,GameObject dishes)
         {
             var kit=new CampaignArt();
@@ -76,83 +105,100 @@ namespace DropIt
         // Reuse surplus slots in this existing seven-bay pool. Current
         // reviewed shell: two rear objects + both fully broken = nine of 12.
         int smashFirst,renderedHits;
-        internal void BindSmash(CampaignArt.Piece[][] kits,CampaignSmash.Pair plan)
+        internal void BindSmash(CampaignArt.Piece[][] kits,CampaignSmash.Pair plan,bool archive=false)
         {
             smashFirst=ActiveParts;
-            if(smashFirst+kits[0].Length+kits[1].Length-2>geometry.Length)
+            // Archive contacts have disjoint X envelopes and the stock
+            // campaign never varies X in a fall. One break + one intact.
+            int reserve=archive?Math.Max(kits[0].Length,kits[1].Length):kits[0].Length+kits[1].Length-2;
+            if(smashFirst+reserve>geometry.Length)
                 throw new InvalidOperationException("Insufficient reserved campaign fragment slots.");
             renderedHits=0;
-            for(int k=0;k<2;k++)SetPiece(ActiveParts++,kits[k][0],(float)plan.X(k));
+            for(int k=0;k<2;k++)SetPiece(ActiveParts++,kits[k][0],(float)plan.X(k),archive?ArchiveSmashRoster.MountZ:0);
         }
-        void SetPiece(int slot,CampaignArt.Piece source,float x)
+        void SetPiece(int slot,CampaignArt.Piece source,float x,float z=0)
         {
             geometry[slot].sharedMesh=source.Geometry;
             paint[slot].sharedMaterials=source.Paint;
             var t=geometry[slot].transform;
-            t.localPosition=source.Origin+new Vector3(x,0,0);
+            t.localPosition=source.Origin+new Vector3(x,0,z);
             t.localRotation=source.Rotation;
             t.localScale=source.Scale;
             t.gameObject.SetActive(true);
         }
-        internal void DrawSmash(CampaignArt.Piece[][] kits,CampaignSmash sweep,double now,RubbleCourse.Surfaces rubble)
+        internal void DrawSmash(CampaignArt.Piece[][] kits,CampaignSmash sweep,double now,RubbleCourse.Surfaces rubble)=>
+            DrawSmash(kits,sweep.Layout,sweep.Side(0),sweep.Side(1),now,rubble,sweep.Home,false);
+        internal void DrawArchiveSmash(CampaignArt.Piece[][] kits,CampaignSmash.Pair plan,ArchiveSmashRoster.Contact hit,
+            double now,RubbleCourse.Surfaces rubble)=>
+            DrawSmash(kits,plan,hit.Slot==0?hit.Strike:default,hit.Slot==1?hit.Strike:default,now,rubble,false,true);
+        void DrawSmash(CampaignArt.Piece[][] kits,CampaignSmash.Pair plan,CampaignSmash.Strike first,CampaignSmash.Strike second,
+            double now,RubbleCourse.Surfaces rubble,bool home,bool archive)
         {
-            int slot=smashFirst;
-            bool rebind=renderedHits!=sweep.Count;
+            int slot=smashFirst,hits=(first.Broken?1:0)+(second.Broken?1:0);
+            bool rebind=renderedHits!=hits;
+            float depth=archive?ArchiveSmashRoster.MountZ:0;
             for(int k=0;k<kits.Length;k++)
             {
-                var hit=sweep.Side(k);var kit=kits[k];
-                float x=(float)sweep.Layout.X(k);
+                var hit=k==0?first:second;var kit=kits[k];
+                float x=(float)plan.X(k);
                 if(!hit.Broken)
                 {
-                    if(rebind)SetPiece(slot,kit[0],x);
+                    if(rebind)SetPiece(slot,kit[0],x,depth);
                     slot++;
                     continue;
                 }
                 for(int j=1;j<kit.Length;j++,slot++)
                 {
-                    if(rebind)SetPiece(slot,kit[j],x);
+                    if(rebind)SetPiece(slot,kit[j],x,depth);
                     float u=Mathf.Clamp01((float)(now-hit.Time)/(.42f+.044f*j));
                     float outward=1-(1-u)*(1-u),arc=u*(1-u)*4;
                     var source=kit[j];
                     var t=geometry[slot].transform;
-                    var origin=source.Origin+new Vector3(x,0,0);
+                    var origin=source.Origin+new Vector3(x,0,depth);
                     // The kitchen pieces share the solid's ground pivot, so
                     // rotate them around their own original mounted centres.
-                    var centre=sweep.Home?Vector3.Scale(source.Geometry.bounds.center,source.Scale):Vector3.zero;
+                    var centre=home?Vector3.Scale(source.Geometry.bounds.center,source.Scale):Vector3.zero;
                     var pivot=origin+source.Rotation*centre;
                     var hand=Mathf.Abs(pivot.x-(float)hit.X)<.14f?(j%2==0?1f:-1f):Mathf.Sign(pivot.x-(float)hit.X);
                     t.localPosition=origin;
-                    t.localRotation=Quaternion.Euler((j%2==0?19:-13)*outward,hand*19*outward,
-                        -hand*(32+24*j)*outward)*source.Rotation;
-                    if(sweep.Home)t.localPosition=pivot-t.localRotation*centre;
+                    t.localRotation=(archive
+                        ?Quaternion.Euler((j%2==0?10:-10)*outward,hand*8*outward,-hand*(56+24*j)*outward)
+                        :Quaternion.Euler((j%2==0?19:-13)*outward,hand*19*outward,-hand*(32+24*j)*outward))*source.Rotation;
+                    if(home)t.localPosition=pivot-t.localRotation*centre;
                     var b=paint[slot].bounds;
                     // The same physical opening as slab rubble. Never rest
                     // inside the gap, beneath solid floor or in the rear set.
-                    int rank=sweep.Layout.Rank;
+                    int rank=plan.Rank;
                     if(!rubble.HasGap(rank,now,out var gap))gap=(float)hit.X;
                     float target=RubbleCourse.SafePad(gap,hand,b.extents.x,.15f*(j-1));
-                    if(sweep.Home)target=Mathf.Clamp(target,-5.50f+b.extents.x,5.50f-b.extents.x);
+                    if(home)target=Mathf.Clamp(target,-5.50f+b.extents.x,5.50f-b.extents.x);
+                    if(archive&&!ArchiveSmashRoster.Landing(gap,x,plan.X(1-k),b.extents.x,hand,.15*(j-1),out target))
+                        throw new InvalidOperationException("Archive fragment escaped reviewed landing envelopes.");
                     float deck=RubbleCourse.FloorY(rank)+RubbleCourse.Clearance;
                     float dz=Mathf.Clamp(j%2==0?-.48f:.40f,RubbleCourse.Front+b.extents.z,1.22f-b.extents.z);
                     float lift=Mathf.Max(0,deck-b.min.y)+arc*(.26f+j*.14f)-u*u*Mathf.Max(0,b.min.y-deck);
                     t.position+=new Vector3((target-b.center.x)*outward,lift,(dz-b.center.z)*outward);
                 }
             }
-            ActiveParts=slot;renderedHits=sweep.Count;
+            ActiveParts=slot;renderedHits=hits;
         }
-        internal bool VerifySmash(CampaignArt.Piece[][] kits,CampaignSmash sweep,out int count)
+        internal bool VerifySmash(CampaignArt.Piece[][] kits,CampaignSmash sweep,out int count)=>
+            VerifySmash(kits,sweep.Side(0).Broken,sweep.Side(1).Broken,sweep.Home,out count);
+        internal bool VerifyArchiveSmash(CampaignArt.Piece[][] kits,ArchiveSmashRoster.Contact hit,out int count)=>
+            VerifySmash(kits,hit.Slot==0&&hit.Strike.Broken,hit.Slot==1&&hit.Strike.Broken,true,out count);
+        bool VerifySmash(CampaignArt.Piece[][] kits,bool brokenA,bool brokenB,bool foreground,out int count)
         {
             count=0;
             for(int k=0;k<kits.Length;k++)
             {
-                bool broken=sweep.Side(k).Broken;
+                bool broken=k==0?brokenA:brokenB;
                 int end=broken?kits[k].Length:1;
                 for(int j=broken?1:0;j<end;j++)
                 {
                     int slot=smashFirst+count++;
                     if(!TrySample(slot,out var mesh,out var min,out var max)||mesh!=kits[k][j].Geometry||
                         !(min.x>=-5.8f&&max.x<=5.8f&&min.y>=-.002f&&max.y<5.35f&&min.z>=-1.35f&&max.z<1.24f)||
-                        sweep.Home&&!(min.x>=-5.55f&&max.x<=5.55f&&max.y<3.8f&&max.z<1.221f))
+                        foreground&&!(min.x>=-5.55f&&max.x<=5.55f&&max.y<3.8f&&max.z<1.221f))
                         return false;
                 }
             }
