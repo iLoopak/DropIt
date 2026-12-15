@@ -136,12 +136,12 @@ public static partial class DropItBuild
     }
     static void CampaignArtwork()
     {
-        MediaRooms(includeCampaignDecor);
         // Separate resources only shared with the explicitly requested
         // gameplay mode. Missing source never gets a substitute prefab.
         if(!File.Exists(JourneyArt+"DeepJourney.fbx"))
         {
             Check(!includeCampaignDecor,"campaign decor requires the existing campaign art");
+            MediaRooms(false);
             foreach(var name in new[]{"PlantRooms","DeepJourney","InfernalOffice","CoreTarget",CampaignResourceKeys.DecorPack})
             {
                 var path=JourneyBindings+name+".prefab";
@@ -171,5 +171,6 @@ public static partial class DropItBuild
             Inventory(src);
         }
         CampaignDecorArtwork();
+        MediaRooms(includeCampaignDecor);
     }
 }
