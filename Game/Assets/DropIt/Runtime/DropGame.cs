@@ -23,6 +23,10 @@ namespace DropIt
         internal bool UsesUpper {get; private set;}
         internal bool CompactProof {get; private set;}
         internal ulong Availability {get; private set;}
+        internal bool EconomyProof {get; private set;}
+        internal EconomyMode EconomyAccess {get; private set;}
+        internal EconomyFlow Economy {get; private set;}
+        internal EconomyView Wallet {get; private set;}
         internal GameObject Room(RoomShell shell)
         {
             if(shell==RoomShell.Executive)return penthouse;
@@ -45,7 +49,9 @@ namespace DropIt
             bool Has(string flag)=>Array.IndexOf(args,flag)>=0;
             PickupProof=Has("-pickupProof")&&!Has("-devInfiniteMass")&&!Has("-legacyProof")&&!Has("-wave06Proof");
             CompactProof=Has("-compactProof");
-            proof=Has("-dropProof")||Has("-legacyProof")||Has("-wave06Proof")||PickupProof||CompactProof;
+            bool otherProof=Has("-dropProof")||Has("-legacyProof")||Has("-wave06Proof")||PickupProof||CompactProof;
+            EconomyProof=Has("-economyProof");
+            proof=otherProof||EconomyProof;
             ShortFixture=Has("-wave06Proof")&&!Has("-legacyProof");
             DeveloperMass=Has("-devInfiniteMass");
             BoardFixture=!DeveloperMass&&(Has("-legacyProof")||Has("-devBoard"));
@@ -63,7 +69,18 @@ namespace DropIt
 
             Scene=new Miniature(Sim,this,BoardFixture);
             Controls=new Hud(lens,BoardFixture,DeveloperMass,UsesUpper);
-            Record=new DepthMark(lens,proof||seedArg>=0||preserveSix,DeveloperMass||BoardFixture);
+            bool pilot=Has("-economyPilot");
+            EconomyAccess=EconomyEntry.Choose(pilot,EconomyProof,otherProof||DeveloperMass||BoardFixture||
+                preserveSix||seedArg>=0,!Application.isBatchMode&&!Application.isEditor&&!Debug.isDebugBuild,UsesUpper);
+            if(EconomyAccess!=EconomyMode.Off)
+            {
+                IEconomyStore store=EconomyAccess==EconomyMode.TestMemory?
+                    new MemoryEconomyStore():new EconomyFile(Application.persistentDataPath);
+                Economy=new EconomyFlow(store);
+                Wallet=new EconomyView(lens);
+            }
+            // Pilot files don't share credits OR a high-water mark with normal releases.
+            Record=new DepthMark(lens,proof||pilot||seedArg>=0||preserveSix,DeveloperMass||BoardFixture);
             sound=new Foley(gameObject);
             Sim.Contact+=OnContact;
             if(BoardFixture)Sim.Rebounded+=OnBounce;
@@ -103,6 +120,7 @@ namespace DropIt
         void OnContact(Fall.Impact i)
         {
             contacts++;
+            Economy?.Contact(Sim,i);
             if(!proof||PlayerProof.Capturing)sound.Hit(i);
         }
         void OnBounce(Fall.Bounce bounce)
@@ -111,12 +129,14 @@ namespace DropIt
         }
         void ResetView()
         {
+            CancelEconomy();
             contacts=0; rest=0; dragging=false;
             sound.Clear();
             Record.Cancel();
             Scene.Reset();
             Record.Show(Sim,0);
             Controls.Show(Sim,Scene.Shake);
+            Wallet?.Show(Sim,Economy);
         }
         internal void Place(double x)
         {
@@ -143,10 +163,18 @@ namespace DropIt
         {
             if(!(repeat?Sim.Retry():Sim.Release()))return;
             ResetView();
+            Economy?.Begin(Sim);
             Record.Begin();
             Scene.BeginAttempt();
             if(!proof||PlayerProof.Capturing)sound.Drop();
         }
+        internal void CancelEconomy()=>Economy?.Cancel();
+        void OnDestroy()
+        {
+            CancelEconomy();
+            Wallet?.Dispose();
+        }
+
         void OnApplicationFocus(bool active)
         {
             if(!active)dragging=false;
@@ -157,6 +185,7 @@ namespace DropIt
             double frame=Time.unscaledDeltaTime;
             if(Input.GetKeyDown(KeyCode.Escape))
             {
+                CancelEconomy();
 #if UNITY_EDITOR
                 UnityEditor.EditorApplication.isPlaying=false;
 #else
@@ -177,13 +206,14 @@ namespace DropIt
                         Input.GetKeyDown(KeyCode.Alpha3)||Input.GetKeyDown(KeyCode.Keypad3)?Fall.BoardPlacement.Right:null;
                 InputStep(Input.mousePosition,Input.GetMouseButtonDown(0),Input.GetMouseButtonUp(0),dx,
                     Input.GetKeyDown(KeyCode.Space),Input.GetKeyDown(KeyCode.R),
-                    Input.GetKeyDown(KeyCode.F1),Input.GetKeyDown(KeyCode.F2),boardKey);
+                    Input.GetKeyDown(KeyCode.F1),Input.GetKeyDown(KeyCode.F2),boardKey,
+                    buyInsight:Wallet!=null&&Input.GetKeyDown(KeyCode.P));
             }
             Step(frame);
         }
         internal void InputStep(Vector2 mouse,bool press=false,bool up=false,int dx=0,
             bool space=false,bool retry=false,bool shake=false,bool freeze=false,Fall.BoardPlacement? boardKey=null,
-            bool charge=false)
+            bool charge=false,bool buyInsight=false)
         {
             if(Sim.State==Fall.Phase.Falling)
             {
@@ -191,6 +221,15 @@ namespace DropIt
                 {
                     if(Sim.ArmCharge()&&(!proof||PlayerProof.Capturing))sound.ChargeArmed();
                 }
+                return;
+            }
+            bool buyClick=false;
+            bool walletClick=press&&Wallet!=null&&Wallet.Consume(mouse,out buyClick);
+            if(Wallet!=null&&(walletClick||buyInsight))
+            {
+                dragging=false;
+                if(buyClick||buyInsight)Economy.BuyInsight();
+                Wallet.Show(Sim,Economy);
                 return;
             }
             var action=press?Controls.Click(mouse):Hud.Action.None;
@@ -244,14 +283,17 @@ namespace DropIt
             if(Sim.State==Fall.Phase.Stopped)rest+=dt;
             else
             {
+                bool wasFalling=Sim.State==Fall.Phase.Falling;
                 var oldCharge=Sim.Charge;
                 Sim.Tick(dt);
+                if(wasFalling&&Sim.State==Fall.Phase.Stopped)Economy?.Finish(Sim);
                 if(oldCharge==Fall.ChargePhase.Ahead&&Sim.Charge==Fall.ChargePhase.Ready&&
                     (!proof||PlayerProof.Capturing))sound.ChargeFound();
             }
             Scene.Draw(rest);
             Record.Show(Sim,dt);
             Controls.Show(Sim,Scene.Shake);
+            Wallet?.Show(Sim,Economy);
         }
     }
 }
