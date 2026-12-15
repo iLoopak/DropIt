@@ -85,7 +85,7 @@ namespace DropIt
             for(int i=0;i<neededShells.Length;i++)
                 while(warmShells[i]<neededShells[i])
                 {
-                    rooms[i,warmShells[i]++]=new StreamedRoom(art,(RoomShell)i,reserve);
+                    rooms[i,warmShells[i]++]=new StreamedRoom(art,(RoomShell)i,reserve,campaignModels?.HasDecor==true);
                     NumShells++;
                 }
             for(int i=1;i<neededFixtures.Length;i++)
@@ -124,7 +124,10 @@ namespace DropIt
                 bool target=window.Plan.Campaign?.IsCoreTarget(row.Storey)==true;
                 frame.Bay.Bind(row.Storey,floor,practice.Enabled&&row.Storey==practice.Gate?art.cream:null,hideSlab:target);
                 if(frame.Campaign!=null&&window.Plan.Campaign!=null&&!window.Plan.Campaign.IsUpper(row.Storey))
+                {
                     frame.Campaign.Bind(campaignModels.At(row.Storey));
+                    campaignModels.ReportDecorBind(row.Storey,frame.Campaign);
+                }
                 else
                 {
                     int shell=(int)floor.Shell;
@@ -137,6 +140,14 @@ namespace DropIt
                         break;
                     }
                     if(frame.Room==null)throw new InvalidOperationException("No pooled shell for visible storey.");
+                    // The single existing render slot is repurposed; the real
+                    // impact fixture and stock shell stay as they were.
+                    var original=frame.Campaign!=null&&window.Plan.Campaign!=null?campaignModels.UpperOriginal(row.Storey):null;
+                    if(original!=null&&frame.Room.TryReplaceRearProp(original))
+                    {
+                        frame.Campaign.Bind(campaignModels.At(row.Storey));
+                        campaignModels.ReportDecorBind(row.Storey,frame.Campaign);
+                    }
                 }
                 int kind=(int)floor.Fixture;
                 if(kind!=0)
@@ -227,6 +238,9 @@ namespace DropIt
         readonly SoftFootprint seatShadow, plantShadow, cabinetShadow;
         readonly ApartmentDressing apartment;
         readonly Part[] guest;
+        readonly MeshRenderer rearProp;
+        readonly string rearName;
+        bool hiddenRear;
 
         Vector3 seated,potted;
         ImpactChoreography.Pattern motion;
@@ -234,7 +248,7 @@ namespace DropIt
         float shove;
         public bool Clean=>hitTime<0;
         public int ActiveStyle {get; private set;}
-        public StreamedRoom(DropGame art,RoomShell shell,Transform reserve)
+        public StreamedRoom(DropGame art,RoomShell shell,Transform reserve,bool allowDecor)
         {
             var prefab=art.Room(shell);
             if(!prefab)throw new InvalidOperationException("Missing streamed room "+shell);
@@ -257,8 +271,35 @@ namespace DropIt
                 guest=new Part[HotelGuestSockets.Count];
                 for(int i=0;i<guest.Length;i++)guest[i]=new Part(Anchor,HotelGuestSockets.PartName(i));
             }
+            if(!allowDecor)return;
+            // Resolve once during pool warm-up; no hierarchy searches in flight.
+            var rear=shell switch
+            {
+                RoomShell.Office=>cabinet.t,
+                RoomShell.HotelRoom=>guest[0].t,
+                RoomShell.Apartment=>Part.Find(Anchor,ApartmentSockets.PartName(0),false),
+                _=>null
+            };
+            if(rear){rearProp=rear.GetComponent<MeshRenderer>();rearName=rear.name;}
         }
-        public void Park(Transform reserve)=>Anchor.SetParent(reserve,false);
+        public void Park(Transform reserve)
+        {
+            if(hiddenRear)
+            {
+                cabinetShadow?.Show();
+                rearProp.enabled=true;
+                hiddenRear=false;
+            }
+            Anchor.SetParent(reserve,false);
+        }
+        internal bool TryReplaceRearProp(string name)
+        {
+            if(!rearProp||name!=rearName||!rearProp.enabled||hiddenRear)return false;
+            hiddenRear=true;
+            rearProp.enabled=false;
+            cabinetShadow?.Hide();
+            return true;
+        }
         public void Bind(Transform target,FloorModule floor,FloorDressing dress)
         {
             Anchor.SetParent(target,false);

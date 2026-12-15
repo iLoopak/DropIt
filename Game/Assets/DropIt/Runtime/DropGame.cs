@@ -134,7 +134,8 @@ namespace DropIt
                 loanRequested||fastStartRequested||spinVisualPilot||shortTower;
             if(wantsCampaign&&UsesMixed&&!campaignConflict)
             {
-                CampaignModels=CampaignArt.Open(requireCurvedCore:!CampaignMicro);
+                CampaignModels=CampaignArt.Open(requireCurvedCore:!CampaignMicro,
+                    requestDecor:Has(CampaignDecor.Flag),verifyDecor:CampaignProof&&Has("-campaignDecorSamples"));
                 if(CampaignModels!=null)
                 {
                     var candidate=TowerSkyBackdrop.OpenCampaign(lens,Has("-inkHudPilot")||!Has("-campaignPlainHud"));

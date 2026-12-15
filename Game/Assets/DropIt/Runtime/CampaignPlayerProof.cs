@@ -88,6 +88,8 @@ namespace DropIt
             long baseline=Profiler.GetTotalAllocatedMemoryLong(), top=baseline;
             game.Place(game.DeveloperMass?0:trace.CertifiedX);
             game.InputStep(Vector2.zero,space:true);
+            bool sampleDecor=Array.IndexOf(Environment.GetCommandLineArgs(),"-campaignDecorSamples")>=0;
+            int decorWitnessed=0;
             int steps=0;
             // Keep each 120 Hz physics subdivision; the automation issues
             // six at a time for the several minute physical long route.
@@ -120,6 +122,18 @@ namespace DropIt
                     int next=f.OpenedCount;
                     var phase=journey.PhaseAt(next);
                     ulong bit=1UL<<(int)phase;
+                    if(sampleDecor&&f.Depth>Fall.DepthAt(Fall.SlabY(next))-3.2)
+                    {
+                        var variant=CampaignDecor.Choose(trace,next,true);
+                        int key=1<<(int)variant.Type;
+                        if(variant.Active&&(decorWitnessed&key)==0)
+                        {
+                            Assert(game.CampaignModels.VerifiedMount(next)==game.CampaignModels.HasDecor,
+                                "planned decor sample disagrees with actual verified renderer");
+                            decorWitnessed|=key;
+                            Capture(game,$"Decor-{variant.Mesh}-{next+1:000}",1440,900);
+                        }
+                    }
                     if((captured&bit)==0&&f.Depth>Fall.DepthAt(Fall.SlabY(next))-3.2)
                     {
                         captured|=bit;
@@ -149,6 +163,14 @@ namespace DropIt
                 Debug.Log($"DROPIT CAMPAIGN terminal cap={opened.Storey} target={target.Storey} " +
                     $"solid gap={Fall.SlabY(journey.CoreCeiling)-f.Bottom:F3}m dt={target.Time-opened.Time:F3}s " +
                     $"x={f.X:F3} save=none");
+            }
+            if(sampleDecor)
+            {
+                for(int rank=0;rank<journey.Count;rank++)
+                    Assert(game.CampaignModels.VerifiedMount(rank)==
+                        CampaignDecor.Choose(trace,rank,game.CampaignModels.HasDecor).Active,
+                        "decor plan does not match verified mounts on the complete physical path");
+                Debug.Log($"DROPIT CAMPAIGN DECOR CONTACTS {CampaignDecor.Signature(f):x16} samples={decorWitnessed:x}");
             }
             var terminal=Snapshot(f);
             double t=f.Time,d=f.Depth;

@@ -76,13 +76,54 @@ public static partial class DropItBuild
             }
     }
 
+    const string DominantsArt=Root+"Art/JourneyDominants/";
+    static bool includeCampaignDecor;
+    // Same scene, existing recipes and output path; call only in a scratch
+    // project. A normal Build after this deletes the review-only prefab.
+    public static void BuildCampaignDecor()
+    {
+        includeCampaignDecor=true;
+        try {Prepare();BuildCurrent();}
+        finally {includeCampaignDecor=false;}
+    }
+    static void CampaignDecorArtwork()
+    {
+        var name=CampaignResourceKeys.DecorPack;
+        var path=JourneyBindings+name+".prefab";
+        if(!includeCampaignDecor)
+        {
+            if(AssetDatabase.LoadAssetAtPath<GameObject>(path))AssetDatabase.DeleteAsset(path);
+            return;
+        }
+        Check(File.Exists(DominantsArt+name+".fbx"),"missing authored campaign decor pack");
+        var review=Bind(name,PaletteFromArt(DominantsArt),DominantsArt,output:JourneyBindings);
+        Check(review&&review.GetComponentsInChildren<Collider>(true).Length==0&&
+            review.GetComponentsInChildren<Rigidbody>(true).Length==0,"campaign decor must not contain physics");
+        var naming=new System.Collections.Generic.HashSet<string>(System.StringComparer.Ordinal);
+        long triangles=0,vertices=0,materialSlots=0;
+        foreach(var r in review.GetComponentsInChildren<MeshRenderer>(true))
+        {
+            var mesh=r.GetComponent<MeshFilter>().sharedMesh;
+            Check(CampaignResourceKeys.IsDecorModel(r.name)&&naming.Add(r.name)&&
+                mesh&&r.sharedMaterials.Length==mesh.subMeshCount,"unexpected/invalid campaign decor geometry "+r.name);
+            Check(review.transform.InverseTransformPoint(r.transform.position).sqrMagnitude<.0000001f,
+                "campaign decor pivot drift "+r.name);
+            for(int i=0;i<mesh.subMeshCount;i++)triangles+=mesh.GetIndexCount(i)/3;
+            vertices+=mesh.vertexCount;materialSlots+=mesh.subMeshCount;
+        }
+        Check(naming.Count==CampaignResourceKeys.DecorModelCount&&triangles<=32000&&vertices<=55000,
+            "campaign decor inventory/mesh budget mismatch");
+        Inventory(review);
+        Debug.Log($"DROPIT CAMPAIGN DECOR IMPORT items={naming.Count} verts={vertices} tris={triangles} slots={materialSlots}");
+    }
     static void CampaignArtwork()
     {
         // Separate resources only shared with the explicitly requested
         // gameplay mode. Missing source never gets a substitute prefab.
         if(!File.Exists(JourneyArt+"DeepJourney.fbx"))
         {
-            foreach(var name in new[]{"PlantRooms","DeepJourney","InfernalOffice","CoreTarget"})
+            Check(!includeCampaignDecor,"campaign decor requires the existing campaign art");
+            foreach(var name in new[]{"PlantRooms","DeepJourney","InfernalOffice","CoreTarget",CampaignResourceKeys.DecorPack})
             {
                 var path=JourneyBindings+name+".prefab";
                 if(AssetDatabase.LoadAssetAtPath<GameObject>(path))AssetDatabase.DeleteAsset(path);
@@ -110,5 +151,6 @@ public static partial class DropItBuild
                 src.GetComponentsInChildren<Rigidbody>(true).Length==0,"Campaign room pack contains a physics object");
             Inventory(src);
         }
+        CampaignDecorArtwork();
     }
 }

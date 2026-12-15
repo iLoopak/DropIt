@@ -8,6 +8,9 @@ namespace DropIt
     public static class CampaignResourceKeys
     {
         public const string RoomDirectory="DropItJourneyRooms/";
+        public const string DecorPack="JourneyDominants";
+        public static int DecorModelCount=>CampaignDecor.Count;
+        public static bool IsDecorModel(string name)=>CampaignDecor.IsKnown(name);
     }
 
     // Campaign-only, opt-in. Assets are original inert prefabs/mesh references,
@@ -18,13 +21,20 @@ namespace DropIt
         readonly Dictionary<string,Piece> models=new(StringComparer.Ordinal);
         Mounted[][] planned;
         TowerStack displayed;
-        bool infernalOffice;
+        bool infernalOffice,verifyMounts;
+        internal bool HasDecor {get; private set;}
+        CampaignDecor.Swap[] substitutions;
+        int observedDecor;
+        bool[] checkedIn;
+        internal bool VerifiedMount(int rank)=>checkedIn!=null&&checkedIn[rank];
         internal readonly struct Mount
         {
             public readonly string Name;
             public readonly Vector3 Offset,Scale;
-            public Mount(string name,float x=0,float y=0,float z=0,float sx=1,float sy=1,float sz=1)
-            {Name=name;Offset=new Vector3(x,y,z);Scale=new Vector3(sx,sy,sz);}
+            public readonly float Yaw;
+            public Mount(string name,float x=0,float y=0,float z=0,float sx=1,float sy=1,float sz=1,float yaw=0)
+            {Name=name;Offset=new Vector3(x,y,z);Scale=new Vector3(sx,sy,sz);Yaw=yaw;}
+            public Mount(in CampaignDecor.Swap swap):this(swap.Mesh,swap.X,swap.Y,swap.Z,swap.XY,swap.XY,swap.Depth,swap.Yaw){}
         }
         internal readonly struct Piece
         {
@@ -39,15 +49,19 @@ namespace DropIt
         {
             public readonly Piece Source;
             public readonly Vector3 Position,Scale;
+            public readonly Quaternion Rotation;
             public Mounted(Piece source,in Mount pose)
-            {Source=source;Position=pose.Offset;Scale=Vector3.Scale(source.Scale,pose.Scale);}
+            {
+                Source=source;Position=pose.Offset;Scale=Vector3.Scale(source.Scale,pose.Scale);
+                Rotation=pose.Yaw==0?source.Rotation:Quaternion.AngleAxis(pose.Yaw,Vector3.up)*source.Rotation;
+            }
         }
 
         static readonly string[] DeepShells={
             "DY_Ground","DY_Roots","DY_Cave","DY_Fossil","DY_Mantle","DY_Core"
         };
 
-        public static CampaignArt Open(bool requireCurvedCore=false)
+        public static CampaignArt Open(bool requireCurvedCore=false,bool requestDecor=false,bool verifyDecor=false)
         {
             var a=new CampaignArt();
             if(!a.Index(BelowDeckPrefabCheck.ResourceDirectory+"BelowDeck","UG_")||
@@ -80,7 +94,42 @@ namespace DropIt
             if(a.infernalOffice)
                 foreach(var m in InfernalOfficeMounts)if(!a.models.ContainsKey(m.Name))a.infernalOffice=false;
             Debug.Log($"DROPIT CAMPAIGN room catalog {a.models.Count}; inert modules, {PiecesPerLiveBay} slots/live bay; side diorama={a.infernalOffice}");
+            if(requestDecor)
+            {
+                // Stage in a separate dictionary: missing/partial art leaves
+                // the entire base catalogue and route intact, not half-enabled.
+                var kit=new CampaignArt();
+                if(kit.Index(CampaignResourceKeys.RoomDirectory+CampaignResourceKeys.DecorPack,"DV_")&&
+                    kit.ValidDecor())
+                {
+                    foreach(var p in kit.models)a.models.Add(p.Key,p.Value);
+                    a.HasDecor=true;
+                    a.verifyMounts=verifyDecor;
+                }
+                if(!a.HasDecor)Debug.LogWarning("DROPIT CAMPAIGN DECOR unavailable: base artwork retained unchanged.");
+            }
             return a;
+        }
+
+        static bool Rear(Vector3 p)=>p.x>=-5.8f&&p.x<=5.8f&&p.y>=-.003f&&p.y<=5.30f&&p.z>=1.24f&&p.z<=2.75f;
+
+        // Reject the entire optional kit before hiding any stock geometry.
+        // Imported mesh axis conversion and local scale are included here.
+        bool ValidDecor()
+        {
+            if(models.Count!=CampaignDecor.Count)return false;
+            foreach(var item in CampaignDecor.Poses())
+            {
+                if(!item.Move.Active||!models.TryGetValue(item.Move.Mesh,out var src)||src.Origin.sqrMagnitude>1e-7f)return false;
+                var m=new Mounted(src,new Mount(item.Move));
+                var bounds=src.Geometry.bounds;
+                if(!(m.Scale.x>0&&m.Scale.y>0&&m.Scale.z>0&&bounds.size.x>0&&bounds.size.y>0&&bounds.size.z>0))return false;
+                var matrix=Matrix4x4.TRS(src.Origin+m.Position,m.Rotation,m.Scale);
+                var a=bounds.min;var b=bounds.max;
+                for(int n=0;n<8;n++)
+                    if(!Rear(matrix.MultiplyPoint3x4(new Vector3((n&1)==0?a.x:b.x,(n&2)==0?a.y:b.y,(n&4)==0?a.z:b.z))))return false;
+            }
+            return true;
         }
 
         bool Index(string resource,string prefix)
@@ -118,6 +167,13 @@ namespace DropIt
             if(ReferenceEquals(displayed,tower))return;
             var layout=tower.Campaign??throw new InvalidOperationException("Not a campaign storey manifest");
             var list=new Mounted[layout.Count][];
+            var chosen=HasDecor?new CampaignDecor.Swap[layout.Count]:null;
+            if(chosen!=null)
+                for(int i=0;i<layout.Ground;i++)
+                {
+                    var replacement=chosen[i]=CampaignDecor.Choose(tower,i,true);
+                    if(replacement.Active)list[i]=new[]{new Mounted(models[replacement.Mesh],new Mount(replacement))};
+                }
             for(int i=layout.Ground;i<layout.Count;i++)
             {
                 var mounts=new List<Mount>(PiecesPerLiveBay);
@@ -141,27 +197,7 @@ namespace DropIt
                 }
                 else
                 {
-                    int part=phase switch
-                    {
-                        CampaignPhase.Ground=>0,
-                        CampaignPhase.Shallow=>1,
-                        CampaignPhase.Cavern=>2,
-                        CampaignPhase.Deep=>3,
-                        CampaignPhase.Mantle=>4,
-                        CampaignPhase.Core=>5,
-                        _=>throw new InvalidOperationException("Unknown phase in the real campaign")
-                    };
-                    if(layout.Count>64&&tower[i].Style==2&&i!=layout.At(phase).Last)
-                    {
-                        // Three neighbouring mineral pockets reuse only
-                        // previously reviewed whole shells with their own
-                        // sockets. Neither the floor phase nor collision
-                        // character is changed by a room dressing.
-                        if(part==1&&i>layout.At(phase).First+4)part=2;
-                        else if(part==2&&i>layout.At(phase).First+3)part=3;
-                        else if(part==3&&i>layout.At(phase).First+2)part=2;
-                    }
-                    if(i==layout.CoreCeiling)part=4; // actual cap is the bottom edge of the mantle before the opening
+                    int part=CampaignDecor.ExistingDeepShell(tower,i);
                     mounts.Add(new Mount(DeepShells[part]));
                     if(layout.IsCoreTarget(i))
                         mounts.Add(new Mount("CT_Core",0,(float)CampaignCoreShape.CentreY,0));
@@ -173,7 +209,11 @@ namespace DropIt
                         mounts.Add(DeepPlacements[part][1]); // audited left fossil, right office alcove
                         mounts.AddRange(InfernalOfficeMounts);
                     }
-                    else mounts.Add(DeepPlacements[part][h&1]);
+                    else
+                    {
+                        var replacement=chosen!=null?(chosen[i]=CampaignDecor.Choose(tower,i,true)):default;
+                        mounts.Add(replacement.Active?new Mount(replacement):DeepPlacements[part][h&1]);
+                    }
                 }
                 if(mounts.Count==0||mounts.Count>PiecesPerLiveBay)
                     throw new InvalidOperationException("Campaign room exceeded its reusable visual budget.");
@@ -184,10 +224,30 @@ namespace DropIt
                     list[i][p]=new Mounted(models[part.Name],part);
                 }
             }
-            planned=list;displayed=tower;
+            planned=list;displayed=tower;substitutions=chosen;observedDecor=0;
+            checkedIn=verifyMounts?new bool[layout.Count]:null;
         }
 
         public Mounted[] At(int rank)=>planned[rank];
+        internal string UpperOriginal(int rank)=>substitutions?[rank].OriginalUpper;
+
+        // One native log per genuinely mounted mesh, not a count of the plan.
+        // Used to inspect camera samples only in the opt-in A/B build.
+        internal void ReportDecorBind(int rank,CampaignRoomFrame frame)
+        {
+            if(!verifyMounts||substitutions==null)return;
+            var selected=substitutions[rank];
+            if(!selected.Active)return;
+            int bit=1<<(int)selected.Type;
+            int slot=selected.OriginalUpper!=null?0:1;
+            if(!frame.TrySample(slot,out var mesh,out var min,out var max)||mesh!=models[selected.Mesh].Geometry||
+                !Rear(min)||!Rear(max))
+                throw new InvalidOperationException($"Mounted campaign décor out of certified envelope: {selected.Mesh}.");
+            checkedIn[rank]=true;
+            if((observedDecor&bit)!=0)return;
+            observedDecor|=bit;
+            Debug.Log($"DROPIT CAMPAIGN DECOR MOUNT seed={displayed.Seed} storey={rank+1} {selected.Mesh} {min:F3}..{max:F3}");
+        }
     }
 
     internal sealed class CampaignRoomFrame
@@ -222,12 +282,21 @@ namespace DropIt
                 geometry[i].sharedMesh=art.Geometry;
                 paint[i].sharedMaterials=art.Paint;
                 t.localPosition=art.Origin+p.Position;
-                t.localRotation=art.Rotation;
+                t.localRotation=p.Rotation;
                 t.localScale=p.Scale;
                 t.gameObject.SetActive(true);
             }
             ActiveParts=parts.Length;
             root.gameObject.SetActive(true);
+        }
+        internal bool TrySample(int slot,out Mesh mesh,out Vector3 min,out Vector3 max)
+        {
+            mesh=null;min=max=Vector3.zero;
+            if((uint)slot>=ActiveParts||!root.gameObject.activeInHierarchy||!paint[slot].enabled||!paint[slot].gameObject.activeInHierarchy)return false;
+            mesh=geometry[slot].sharedMesh;
+            min=paint[slot].bounds.min-root.position;
+            max=paint[slot].bounds.max-root.position;
+            return mesh;
         }
         public void Hide()
         {
