@@ -56,6 +56,7 @@ namespace DropIt
             return !launched&&phase==Fall.Phase.Aiming?StoryPreludeFrame.RoofTag:StoryPreludeFrame.None;
         }
 
+        internal double CopySeconds=>left;
         internal void HideCopy(){copyAttempt=0;left=0;}
 
         internal static bool Warmup(Fall sim,EconomyFinish finish,in EconomyReceipt receipt,bool readableReceipt)

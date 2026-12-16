@@ -55,10 +55,12 @@ namespace DropIt
                 game.Journey?.AtCore==true||f.IsOpen(course.Ground);
             var frame=timeline.Read(game.PreludeWaitingTitle,game.PreludeCover,Application.isFocused,game.PreludeQuiet,
                 f.State,receipt.Attempt,paid,deeper,Time.unscaledDeltaTime);
+            var voice=game.StorySpeech;
             if(frame==StoryPreludeFrame.None||!Fit(frame,out var bounds))
             {
                 if(frame==StoryPreludeFrame.Copy)timeline.HideCopy();
                 print?.Hide();
+                if(voice)voice.Leave(StoryVoiceSurface.Warmup);
                 return;
             }
             print??=new Panel(game.lens,transform);
@@ -67,6 +69,9 @@ namespace DropIt
                 StoryPreludeFrame.Pair=>pair,StoryPreludeFrame.Missing=>absent,StoryPreludeFrame.Copy=>copy,_=>null
             };
             print.Draw(frame,image,bounds);
+            if(voice&&frame==StoryPreludeFrame.Copy&&print.Visible)
+                voice.Warmup(receipt.Attempt,timeline.CopySeconds,in bounds,game.lens);
+            else if(voice)voice.Leave(StoryVoiceSurface.Warmup);
         }
 
         bool Fit(StoryPreludeFrame frame,out CampaignStoryPrelude.Box where)
@@ -84,7 +89,11 @@ namespace DropIt
 
         void OnApplicationFocus(bool focused)
         {if(!focused){timeline.HideCopy();print?.Hide();}}
-        void OnDisable(){timeline.HideCopy();print?.Hide();}
+        void OnDisable()
+        {
+            timeline.HideCopy();print?.Hide();
+            if(game&&game.StorySpeech)game.StorySpeech.Leave(StoryVoiceSurface.Warmup);
+        }
         void OnDestroy()=>print?.Dispose();
 
         sealed class Panel : IDisposable
@@ -154,6 +163,7 @@ namespace DropIt
                 canvas.enabled=roof||texture;
             }
 
+            public bool Visible=>canvas&&canvas.enabled;
             public void Hide(){if(canvas)canvas.enabled=false;}
             public void Dispose(){if(canvas)UnityEngine.Object.Destroy(canvas.gameObject);}
         }

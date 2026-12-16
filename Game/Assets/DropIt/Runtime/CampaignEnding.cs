@@ -28,6 +28,7 @@ namespace DropIt
         bool wide, laidOut, cameraSaved;
         internal bool Blocking=>timing.Blocking;
         internal EndingPhase Phase=>timing.Phase;
+        internal bool WasSkipped=>timing.WasSkipped;
         internal EndingFrame Frame=>timing.Frame;
         internal bool Visible=>canvas&&canvas.enabled;
         internal bool ButtonInteractive=>timing.Ready;

@@ -128,13 +128,18 @@ namespace DropIt
         {
             if(!automatic)return;
             bool valid=CanDisplay()&&Application.isFocused;
-            if(pending.Course!=null&&TakeEntry(out _)&&valid)
-                until=Time.unscaledTimeAsDouble+CampaignDispatcherCue.Seconds;
+            var voice=game?game.StorySpeech:null;
+            bool entering=pending.Course!=null&&TakeEntry(out _)&&valid;
+            if(entering)
+                until=Time.unscaledTimeAsDouble+(voice?voice.HallCaptionSeconds:CampaignDispatcherCue.Seconds);
             if(!valid||Time.unscaledTimeAsDouble>=until||!DrawPanel())
             {
                 view?.Hide();
                 until=-1;
+                if(voice)voice.Leave(StoryVoiceSurface.Hell);
+                return;
             }
+            if(voice)voice.Hall(entering,until-Time.unscaledTimeAsDouble);
         }
 
         bool DrawPanel()
@@ -155,7 +160,11 @@ namespace DropIt
             return view.Show(in bounds);
         }
 
-        void OnDisable(){pending=default;sweep=default;until=-1;view?.Hide();}
+        void OnDisable()
+        {
+            pending=default;sweep=default;until=-1;view?.Hide();
+            if(game&&game.StorySpeech)game.StorySpeech.Leave(StoryVoiceSurface.Hell);
+        }
         void OnApplicationFocus(bool focused){if(!focused&&automatic){view?.Hide();until=-1;}}
         void OnDestroy()
         {

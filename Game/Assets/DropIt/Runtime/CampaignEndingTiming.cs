@@ -39,16 +39,17 @@ namespace DropIt
         public EndingPhase Phase {get; private set;}
         public bool Blocking=>Phase is EndingPhase.Approach or EndingPhase.Victory or EndingPhase.Release;
         public bool Quiet=>quiet;
+        public bool WasSkipped {get; private set;}
         public bool Ready=>neutral&&Phase==EndingPhase.Victory;
         public CampaignEndingTiming(bool reducedMotion)=>quiet=reducedMotion;
 
         public bool Begin()
         {
             if(Phase!=EndingPhase.Idle)return false;
-            age=0;neutral=false;Phase=EndingPhase.Approach;
+            age=0;neutral=false;WasSkipped=false;Phase=EndingPhase.Approach;
             return true;
         }
-        public void Reset(){age=0;neutral=false;Phase=EndingPhase.Idle;}
+        public void Reset(){age=0;neutral=false;WasSkipped=false;Phase=EndingPhase.Idle;}
         public void LoseFocus()=>neutral=false;
 
         public bool Advance(double seconds,bool focused,bool held,bool confirm=false,bool skip=false)
@@ -67,6 +68,7 @@ namespace DropIt
             if(Phase==EndingPhase.Approach)
             {
                 bool cut=armed&&skip;
+                if(cut)WasSkipped=true; // Read-only fact for a post-finale caption/voice; no timing change.
                 var dt=double.IsFinite(seconds)?Math.Clamp(seconds,0,.14):0;
                 double cap=quiet?QuietSeconds:Seconds;
                 age=cut?cap:Math.Min(cap,age+dt);
