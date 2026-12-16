@@ -1,4 +1,4 @@
-"""Plant floor contact art. Offline candidate, not an imported Unity kit."""
+"""Plant floor contact art. Original articulated service cartridge and stock case top."""
 from math import cos, sin, tau
 from pathlib import Path
 import json
@@ -115,9 +115,9 @@ def build():
         assert all(e.is_manifold and e.is_contiguous for e in mesh.edges), obj.name
         assert mesh.calc_volume(signed=True)>0, obj.name
         mesh.free()
-    export(kit, here, src=here)
+    export(kit, art/'PlantServicePair', src=here)
     shades = [dict(name='PSC'+k,hex=h,smoothness=sm,metallic=m) for k,(h,sm,m) in palette.items()]
-    (here/'palette.json').write_text(json.dumps({'materials':shades},indent=2)+'\n')
+    (art/'PlantServicePair/palette.json').write_text(json.dumps({'materials':shades},indent=2)+'\n')
 
 
 if __name__ == '__main__':

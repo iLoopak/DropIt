@@ -1,4 +1,4 @@
-"""Verify the offline two-hit candidate; never write a production asset."""
+"""Verify the two-hit source kit and template placements without mutating assets."""
 from collections import Counter
 import hashlib
 import json
@@ -18,7 +18,7 @@ art = runtime.parent/'Art'
 base = runpy.run_path(str(here.parent/'ArchiveReturnRack/check_roster.py'))
 read, clip = base['meshlists'], base['clip']
 garage = dict(read(art/'GarageBreakKit/GarageBreakKit.fbx'))
-kit = dict(read(here/'PlantServicePair.fbx'))
+kit = dict(read(art/'PlantServicePair/PlantServicePair.fbx'))
 plant = art/'PlantRooms/PlantRooms.fbx'
 assert hashlib.sha256(plant.read_bytes()).hexdigest() == json.loads(
     (here.parent/'PlantRooms/PlantRoomsCheck.json').read_text())['sha256']
@@ -56,12 +56,14 @@ for i in range(-449,450):
 # Test only the real game selector, not the standalone PlantRooms gallery.
 cs = (runtime/'CampaignArt.cs').read_text()
 assert 'PiecesPerLiveBay=12;' in cs
-assert all(token in cs for token in ('0xa61ed439u','0x7feb352du','0x846ca68bu',
+assert 'var selected=SelectPlant(tower.Seed,ordinal,out _,out bool mirror);' in cs
+selection = (runtime/'CampaignArt.PlantSelection.cs').read_text()
+assert all(token in selection for token in ('0xa61ed439u','0x7feb352du','0x846ca68bu',
     'ordinal%PlantPlacements.Length','hash%(uint)variants.Length','(hash&8)!=0'))
 data = (runtime/'CampaignArt.PlantData.cs').read_text()
 assert re.findall(r'new Mount\[\] // (\w+)',data) == [
     'aisle','crossconnect','coolpower','console','pressure','workshop','thermal','repair']
-audit = (repo/'Tests/CampaignPlantPairAudit.cs').read_text()
+audit = (runtime/'PlantSmashRoster.cs').read_text()
 assert 'FilterX=2.20,CaseX=3.50,FilterTop=3.35,FilterRadius=.45' in audit
 # Full foreground including mount support, not just the two impact envelopes.
 for template in ('pressure','console'):

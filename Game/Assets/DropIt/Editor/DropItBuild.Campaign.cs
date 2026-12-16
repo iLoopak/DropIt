@@ -164,6 +164,7 @@ public static partial class DropItBuild
         DeepContactArtwork(includeCampaignDecor);
         HomeContactArtwork(includeCampaignDecor);
         ArchiveContactArtwork(includeCampaignDecor);
+        PlantContactArtwork(includeCampaignDecor);
         var name=CampaignResourceKeys.DecorPack;
         var path=JourneyBindings+name+".prefab";
         if(!includeCampaignDecor)
@@ -202,6 +203,7 @@ public static partial class DropItBuild
             DeepContactArtwork(false);
             HomeContactArtwork(false);
             ArchiveContactArtwork(false);
+            PlantContactArtwork(false);
             Check(!includeCampaignDecor,"campaign decor requires the existing campaign art");
             MediaRooms(false);
             foreach(var name in new[]{"PlantRooms","DeepJourney","InfernalOffice","CoreTarget",CampaignResourceKeys.DecorPack})

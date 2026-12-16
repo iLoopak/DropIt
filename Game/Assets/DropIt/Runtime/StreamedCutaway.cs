@@ -59,6 +59,14 @@ namespace DropIt
         readonly CampaignArt.Piece[][] breakables,domestic,archives;
         internal CampaignSmash Smash {get; private set;}
         internal CampaignSmash Kitchen {get; private set;}
+        readonly CampaignArt.PlantKit plantKit;
+        internal PlantSmashRoster Plant {get; private set;}
+        internal bool CheckPlantSmash(int rank,out int pieces)
+        {
+            pieces=0;
+            return Plant?.At(rank).Rank==rank&&window.SlotFor(rank)>=0&&
+                At(rank).Campaign.VerifyPlant(plantKit,Plant.At(rank),Plant.HitAt(rank),out pieces);
+        }
         internal ArchiveSmashRoster Archive {get; private set;}
         internal bool CheckArchiveSmash(int rank,out int pieces)
         {
@@ -89,6 +97,10 @@ namespace DropIt
                 if(domestic==null)Debug.LogWarning("DROPIT SMASH no valid domestic pair; apartments unchanged.");
                 if(!art.DeveloperMass)
                 {
+                    plantKit=CampaignArt.PlantContact(
+                        Resources.Load<GameObject>(CampaignResourceKeys.RoomDirectory+CampaignResourceKeys.ArchiveCase),
+                        Resources.Load<GameObject>(CampaignResourceKeys.RoomDirectory+CampaignResourceKeys.PlantService));
+                    if(plantKit==null)Debug.LogWarning("DROPIT SMASH no valid service pair; Plant unchanged.");
                     archives=CampaignArt.ArchiveContact(
                         Resources.Load<GameObject>(CampaignResourceKeys.RoomDirectory+CampaignResourceKeys.ArchiveCase),
                         Resources.Load<GameObject>(CampaignResourceKeys.RoomDirectory+CampaignResourceKeys.ArchiveRack));
@@ -111,6 +123,11 @@ namespace DropIt
             {
                 if(Kitchen==null)Kitchen=new CampaignSmash(simulation,home:true);
                 else Kitchen.Begin();
+            }
+            if(plantKit!=null)
+            {
+                if(Plant==null)Plant=new PlantSmashRoster(simulation);
+                else Plant.Begin();
             }
             if(archives!=null)
             {
@@ -226,6 +243,8 @@ namespace DropIt
                     frame.Campaign.Bind(Array.Empty<CampaignArt.Mounted>());
                     frame.Campaign.BindSmash(domestic,Kitchen.Layout);
                 }
+                var plant=Plant?.At(row.Storey)??default;
+                if(plant.Rank==row.Storey&&!frame.Campaign.TryBindPlant(plantKit,plant))Plant.Disable(row.Storey);
                 var archive=Archive?.At(row.Storey)??default;
                 if(archive.Rank==row.Storey)
                 {
@@ -262,6 +281,11 @@ namespace DropIt
                     frame.Campaign.DrawSmash(breakables,Smash,now,rubble);
                 if(Kitchen?.Layout.Rank==storey&&Kitchen.Count>0)
                     frame.Campaign.DrawSmash(domestic,Kitchen,now,rubble);
+                if(Plant!=null)
+                {
+                    var hit=Plant.HitAt(storey);
+                    if(hit.Count>0)frame.Campaign.DrawPlant(plantKit,Plant.At(storey),hit,now);
+                }
                 if(Archive!=null)
                 {
                     var hit=Archive.HitAt(storey);

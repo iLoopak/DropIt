@@ -54,6 +54,9 @@ namespace DropIt
         public int CampaignParts=>streamed?.CampaignParts??0;
         internal CampaignSmash Smash=>streamed?.Smash;
         internal CampaignSmash Kitchen=>streamed?.Kitchen;
+        internal PlantSmashRoster Plant=>streamed?.Plant;
+        internal bool CheckPlantSmash(int rank,out int pieces)
+        {pieces=0;return streamed!=null&&streamed.CheckPlantSmash(rank,out pieces);}
         internal ArchiveSmashRoster Archive=>streamed?.Archive;
         internal bool CheckArchiveSmash(int rank,out int pieces)
         {pieces=0;return streamed!=null&&streamed.CheckArchiveSmash(rank,out pieces);}

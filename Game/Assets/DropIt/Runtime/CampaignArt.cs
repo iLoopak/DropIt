@@ -13,6 +13,8 @@ namespace DropIt
         public static bool ValidHomeContact(GameObject laundry,GameObject dishes)=>
             CampaignArt.HomeContact(laundry,dishes)!=null;
         public static bool ValidDeepContact(GameObject prefab)=>CampaignArt.DeepContact(prefab)!=null;
+        public const string PlantService="PlantServicePair";
+        public static bool ValidPlantContact(GameObject cases,GameObject pair)=>CampaignArt.PlantContact(cases,pair)!=null;
         public const string ArchiveCase="GarageBreakKit",ArchiveRack="ArchiveReturnRack";
         public static bool ValidArchiveContact(GameObject cases,GameObject rack)=>CampaignArt.ArchiveContact(cases,rack)!=null;
         public const string DecorPack="JourneyDominants",Board="BoardLink",Editing="MediaEdit";
@@ -184,11 +186,6 @@ namespace DropIt
             return count>0;
         }
 
-        static uint Hash(uint x)
-        {
-            unchecked {x=(x^(x>>16))*0x7feb352du;x=(x^(x>>15))*0x846ca68bu;return x^(x>>16);}
-        }
-
         // Assemble actual reviewed modules before release, not padded demo
         // floors. Unused showcase fixtures and fake weak-seam cues stay out.
         public void Plan(TowerStack tower)
@@ -218,11 +215,9 @@ namespace DropIt
                 else if(phase==CampaignPhase.Plant)
                 {
                     int ordinal=i-layout.At(phase).First;
-                    var order=ordinal%PlantPlacements.Length;
-                    uint hash=Hash(tower.Seed^unchecked((uint)ordinal*0xa61ed439u));
-                    var variants=PlantPlacements[order];
-                    foreach(var m in variants[(int)(hash%(uint)variants.Length)])
-                        mounts.Add(new Mount(m.Name,(hash&8)!=0?-m.Offset.x:m.Offset.x,m.Offset.y,m.Offset.z));
+                    var selected=SelectPlant(tower.Seed,ordinal,out _,out bool mirror);
+                    foreach(var m in selected)
+                        mounts.Add(new Mount(m.Name,mirror?-m.Offset.x:m.Offset.x,m.Offset.y,m.Offset.z));
                 }
                 else
                 {
