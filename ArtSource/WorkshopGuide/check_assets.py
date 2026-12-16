@@ -13,11 +13,16 @@ ROOT = (
     / "Game/Assets/DropIt/Resources/DropIt/WorkshopGuide"
 )
 CLIPS = {
-    "guide_intro": (192000, "0521ed0609ce2d6a1b8718e2a46aae9583255d6fc4a9197f02f8ff5ba56af88d"),
-    "impulse_ready": (192000, "e6705a97d56891f15c12c2b606bcc2c8fd297a151d536eb258720c4fde74a0df"),
-    "raz_ready": (184320, "aaaddb2c41d01d828cba63891d1dbb6d535d17b17468be30c7153c543455ee84"),
-    "service_break": (88320, "3d03507e7f56e996584302e59271aebf7ab7513ccaa6741cadd2790674f092dc"),
-    "service_ready": (157440, "28469a3ae4eb74f1a3a78e204e9f0981470ffdc2c6d315868219b67101716049"),
+    "guide_intro": (195840, "2eb4ce508441d22ff2d92722bbc65ad297de61b912fa1450a0980cfdfed4a2aa",
+                   "8c247c7ac5c05c8ea0eedfb63d0c90b8"),
+    "impulse_ready": (188160, "c55bfe618d4163606084f7dccecd0848cc6e62c229e5798a42f31784fc61218e",
+                   "43113e92b5765711835cc7e7eb05612c"),
+    "raz_ready": (184320, "39290c3e36de725bac479f8f435191cdc4f64faa1c8c414888240f88ac41cc3c",
+                   "23ece04819275f19a87052eba0d51356"),
+    "service_break": (92160, "ed9ab6c503021deade8b84b631c9fe0296ddbec0bf4be87ec4a0dd5365da23b5",
+                   "c7285cfb4c6d5bbb97fb177eec979d2e"),
+    "service_ready": (157440, "cfcf6762f269d656ea989e9b486a714b34170825c477fee2dd6129aca4209021",
+                   "e2f4bff99fcf5e2ba770a8c023629bf9"),
 }
 
 
@@ -38,7 +43,7 @@ def main():
             and struct.unpack(">IIBB", portrait[16:26]) == (512, 416, 8, 6), "portrait must be 512 × 416 RGBA")
     voice = ROOT / "Voice"
     require({p.stem for p in voice.glob("*.wav")} == set(CLIPS), "unexpected optional speech key")
-    for key, (frames, checksum) in CLIPS.items():
+    for key, (frames, checksum, importer_guid) in CLIPS.items():
         name = f"{key}.wav"
         wavfile = (voice / name).read_bytes()
         require(sha(wavfile) == checksum, f"{key}: changed WAV bytes")
@@ -50,10 +55,12 @@ def main():
         if sys.byteorder != "little":
             samples.byteswap()
         require(len(samples) == frames and 0 < max(map(abs, samples)) < 32767, f"{key}: missing/silent/clipped PCM")
+        require(abs(samples[0]) < 64 and abs(samples[-1]) < 64, f"{key}: abrupt PCM boundary")
         meta = (voice / (name + ".meta")).read_text()
+        require(f"guid: {importer_guid}\n" in meta, f"{key}: existing Unity import GUID changed")
         require("  forceToMono: 0\n" in meta and "    compressionFormat: 0\n" in meta
                 and "    sampleRateSetting: 0\n" in meta, f"{key}: unexpected Unity import settings")
-    print("PASS exact approved 512 × 416 RGBA cutout and five 48 kHz mono PCM WAVs; no timed-prompt clip.")
+    print("PASS exact approved 512 × 416 RGBA cutout and five Elara 48 kHz mono PCM WAVs with preserved import identities; no timed-prompt clip.")
 
 
 if __name__ == "__main__":
