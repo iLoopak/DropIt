@@ -80,6 +80,35 @@ internal static class CampaignStoryPreludeAudit
         }
     }
 
+    static void NativeFrameHitch()
+    {
+        var clock=new StartupSplashTiming(false);
+        var prelude=new CampaignStoryPrelude();
+        var body=new Fall();
+        StoryPreludeFrame Frame(double dt,bool focus=true)=>prelude.Read(
+            clock.Phase is SplashPhase.Ready or SplashPhase.NeedNeutral,
+            clock.Blocking,focus,false,body.State,0,false,false,dt);
+        clock.Advance(2.187659,true,false,false);
+        Check(clock.Phase==SplashPhase.Ready&&Frame(2.187659)==StoryPreludeFrame.Pair,
+              "native cold 2.19 s frame must not swallow the first print");
+        Check(Frame(60,false)==StoryPreludeFrame.None&&Frame(2.08)==StoryPreludeFrame.Pair,
+              "focus loss freezes the title print and resume hitch cannot swallow it either");
+        for(int i=0;i<32;i++)Frame(1d/60);
+        Check(Frame(0)==StoryPreludeFrame.Missing&&Frame(5,false)==StoryPreludeFrame.None&&
+              Frame(0)==StoryPreludeFrame.Missing,"stable second print on returning focus");
+        Check(clock.Advance(0,true,true,true)&&Frame(0)==StoryPreludeFrame.None,
+              "slow first frame changes neither the existing any-key transition nor the held fence");
+        for(int i=0;i<36;i++)clock.Advance(1d/60,true,false,true);
+        Check(clock.Phase==SplashPhase.Release&&clock.Blocking&&body.Count==0&&Frame(.1)==StoryPreludeFrame.None,
+              "0.60 s stock reveal and held release fence unchanged");
+        Check(clock.Advance(0,true,false,false)&&clock.Phase==SplashPhase.Done&&
+              Frame(0)==StoryPreludeFrame.RoofTag&&body.State==Fall.Phase.Aiming,
+              "title done after release with no automatic fall");
+        var quiet=new CampaignStoryPrelude();
+        Check(quiet.Read(true,true,true,true,body.State,0,false,false,2.187659)==StoryPreludeFrame.Missing,
+              "reduced motion goes straight to the still");
+    }
+
     sealed class Memory : ICampaignWalletStore
     {
         internal CampaignWalletState State;
@@ -147,7 +176,7 @@ internal static class CampaignStoryPreludeAudit
 
     public static void Main()
     {
-        ScopeAndFit();Title();Run();
+        ScopeAndFit();Title();NativeFrameHitch();Run();
         Console.WriteLine($"PASS story prelude {checks} assertions; exact stock title clock, real +8, +0 and direct core.");
     }
 }

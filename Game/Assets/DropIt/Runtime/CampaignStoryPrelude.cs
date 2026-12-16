@@ -33,7 +33,9 @@ namespace DropIt
             if(title&&!titleLeft)
             {
                 if(!focused)return StoryPreludeFrame.None;
-                if(!quiet)waiting=Math.Min(Turn,waiting+seconds);
+                // Unity may report an entire loading stall on the first frame.
+                // Keep the paired print legible; never touch the stock cover's input clock.
+                if(!quiet)waiting=Math.Min(Turn,waiting+Math.Min(.14,seconds));
                 return quiet||waiting>=Turn?StoryPreludeFrame.Missing:StoryPreludeFrame.Pair;
             }
             titleLeft=true;
