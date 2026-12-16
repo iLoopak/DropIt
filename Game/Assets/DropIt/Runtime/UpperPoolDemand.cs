@@ -10,9 +10,11 @@ namespace DropIt
         public const int ShellBudget=23, FixtureBudget=10;
         public static void Read(TowerStack tower,int[] shells,int[] fixtures)
         {
-            // The short practice is explicitly constructed and validated by
-            // ComposePractice (three real storeys), never a loose rank cutoff.
-            bool practice=tower?.Fork.IsShort==true&&tower.FloorCount==3&&tower.Recipe==TowerRecipe.MixedResidential;
+            // Recognize only the private three-storey constructors, not
+            // arbitrary truncated layouts. Service is OfficeLed and has no fork.
+            bool practice=tower?.FloorCount==3&&
+                (tower.Fork.IsShort&&tower.Recipe==TowerRecipe.MixedResidential||
+                 tower.IsServiceShortPractice&&tower.Recipe==TowerRecipe.OfficeLed);
             var campaign=tower?.Campaign;
             if((!UpperTower.IsMixed(tower)&&!practice&&campaign==null)||shells.Length!=Kinds||fixtures.Length!=Fixtures)
                 throw new ArgumentException("Only an authored mixed recipe or isolated practice can prewarm this cutaway.");

@@ -190,8 +190,25 @@ internal static class ServicePracticeAuditAudit
         through++;
     }
 
+    static void VerifyRenderPool()
+    {
+        var practice=TowerStack.ComposeServiceShortPractice();
+        var shells=new int[UpperPoolDemand.Kinds];
+        var fixtures=new int[UpperPoolDemand.Fixtures];
+        UpperPoolDemand.Read(practice,shells,fixtures);
+        UpperPoolDemand.Validate(shells,fixtures);
+        Check(shells.Sum()==3&&fixtures.Sum()==0&&
+            shells[(int)RoomShell.Dispatch]==1&&shells[(int)RoomShell.Workbench]==1&&
+            shells[(int)RoomShell.Meeting]==1,"only the three authored Service rooms prewarm");
+        bool rejected=false;
+        try { UpperPoolDemand.Read(TowerStack.FromSeed(42),shells,fixtures); }
+        catch(ArgumentException) { rejected=true; }
+        Check(rejected,"ordinary short recipes must not become isolated practices");
+    }
+
     static void Main()
     {
+        VerifyRenderPool();
         var account = new Memory();
         var wallet = new CampaignWallet(account, razPilot: true);
         var flow = new EconomyFlow(wallet);
