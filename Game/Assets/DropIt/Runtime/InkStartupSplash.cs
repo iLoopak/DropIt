@@ -22,6 +22,7 @@ namespace DropIt
         bool narrow,laidOut;
         bool mounted=true;
         public bool Blocking=>timing.Blocking;
+        internal bool PreludePlateVisible=>timing.Phase is SplashPhase.Ready or SplashPhase.NeedNeutral;
 
         internal InkStartupSplash(Camera lens,Miniature scene,bool reducedMotion)
         {
