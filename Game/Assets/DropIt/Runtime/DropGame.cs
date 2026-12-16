@@ -231,6 +231,7 @@ namespace DropIt
                 tryWorkshopRaz=Has("-campaignRazPractice")||campaignRazPilot;
                 tryWorkshopService=Has(Fall.ServicePracticeSession.Flag);
             }
+            OpenFirstCoreLook(args,wantsService);
             // Neither account nor a shorter tower writes the regular depth record.
             Record=new DepthMark(lens,wantsCampaignWallet||proof||pilot||bands||mixedEconomy||seedArg>=0||preserveSix||shortTower||loanRequested,
                 DeveloperMass||BoardFixture||fastStartRequested||CampaignPilot,Skyline);
@@ -350,6 +351,7 @@ namespace DropIt
             Ending?.Reset();
             LastCore=null;
             Wallet?.ClearCore51Note();
+            firstCoreLook?.Reset();
             contacts=0; rest=0; dragging=false;
             sound.Clear();
             Record.Cancel();
@@ -411,6 +413,7 @@ namespace DropIt
         {
             CancelEconomy();
             startup?.Dispose();
+            firstCoreLook?.Dispose();
             Ending?.Dispose();
             Skyline?.Dispose();
             Scene?.DisposeSpinVisual();
@@ -711,7 +714,11 @@ namespace DropIt
                 {
                     LastCore=gatedCore.Value;
                     if(verdict==Core51Outcome.Win)PlayCoreFinale(gatedCore.Value);
-                    else Wallet?.NotifyCore51(verdict);
+                    else
+                    {
+                        Wallet?.NotifyCore51(verdict);
+                        if(verdict==Core51Outcome.Reveal)firstCoreLook?.Committed(verdict,Sim,gatedCore.Value,FirstCoreSettledAttempt);
+                    }
                 }
             }
             else if(Journey!=null&&Journey.TakeCore(out var hit))
@@ -719,6 +726,7 @@ namespace DropIt
                 LastCore=hit;
                 PlayCoreFinale(hit);
             }
+            firstCoreLook?.Draw(Sim,rest,lens,Scene,FirstCoreSettledAttempt);
             ShowJourneyStudy();
         }
         void PlayCoreFinale(in CampaignCoreHit hit)

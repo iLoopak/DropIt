@@ -281,6 +281,7 @@ namespace DropIt
             Debug.Log($"DROPIT CAMPAIGN MEDIA MOUNT seed={displayed.Seed} storey={rank+1} {target.Kind} fixture=None");
         }
 
+        internal Mesh VisualMesh(string name)=>models.TryGetValue(name,out var piece)?piece.Geometry:null;
         public Mounted[] At(int rank)=>planned[rank];
         internal string UpperOriginal(int rank)=>substitutions?[rank].OriginalUpper;
 
@@ -342,6 +343,13 @@ namespace DropIt
             }
             ActiveParts=parts.Length;
             root.gameObject.SetActive(true);
+        }
+        internal MeshFilter LiveVisual(Mesh ownedMesh)
+        {
+            if(!ownedMesh)return null;
+            for(int i=0;i<ActiveParts;i++)
+                if(geometry[i].sharedMesh==ownedMesh&&paint[i].enabled&&paint[i].gameObject.activeInHierarchy)return geometry[i];
+            return null;
         }
         internal bool TrySample(int slot,out Mesh mesh,out Vector3 min,out Vector3 max)
         {

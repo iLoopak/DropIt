@@ -70,6 +70,11 @@ namespace DropIt
         {pieces=0;return streamed!=null&&streamed.CheckSmash(out pieces,home);}
         internal bool HasStructuralSlab(int storey)=>LiveBay(storey)?.StructuralTilesVisible??false;
         internal bool HasFracturedSlab(int storey)=>LiveBay(storey)?.Broken??false;
+        internal bool TryCoreFirstContact(int rank,out MeshFilter core,out MeshFilter rear)
+        {
+            core=rear=null;
+            return !isolatedPractice&&streamed!=null&&streamed.TryCoreFirstContact(rank,out core,out rear);
+        }
         Bay LiveBay(int storey)=>streamed!=null&&storey>=streamed.First&&storey<=streamed.Last?
             streamed.BayAt(storey):null;
         public int RoomStyle(int i)=>streamed?.StyleAt(i)??0;

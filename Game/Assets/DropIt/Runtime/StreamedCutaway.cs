@@ -358,6 +358,17 @@ namespace DropIt
                 throw new ArgumentOutOfRangeException(nameof(floor),"Requested storey is not in the live cutaway.");
             return frames[slot];
         }
+        internal bool TryCoreFirstContact(int rank,out MeshFilter core,out MeshFilter rear)
+        {
+            core=rear=null;
+            if(campaignModels==null||window.Plan?.Campaign?.IsCoreTarget(rank)!=true)return false;
+            int slot=window.SlotFor(rank);
+            if(slot<0||!window.Current(frames[slot].Binding))return false;
+            var frame=frames[slot].Campaign;
+            core=frame?.LiveVisual(campaignModels.VisualMesh("CT_Core"));
+            rear=frame?.LiveVisual(campaignModels.VisualMesh("DY_Core"));
+            return core;
+        }
         public Bay BayAt(int floor)=>At(floor).Bay;
         public StackFixture FixtureAt(int floor)=>At(floor).Fixture;
         public int StyleAt(int floor)=>At(floor).Room?.ActiveStyle??window.Plan[floor].Style;
