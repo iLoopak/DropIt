@@ -19,6 +19,8 @@ namespace DropIt
         internal const string Flag="-campaignWorkshopGuide",VoiceFlag="-campaignWorkshopGuideVoice";
         internal static bool Allowed(bool flag,bool isCampaign,bool micro,bool developer)
             =>flag&&isCampaign&&!micro&&!developer;
+        internal static bool PanelClear(bool fullMap,bool coreSheet,bool purchaseArmed)
+            =>fullMap&&!coreSheet&&!purchaseArmed;
 
         internal WorkshopGuideCue Present(WorkshopGuideSurface surface,WorkshopGuideCue contextual,
             bool dismiss=false,bool navigate=false)

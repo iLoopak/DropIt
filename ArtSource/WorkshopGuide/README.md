@@ -16,7 +16,8 @@ process; arrows, selection or a first trial are never held up by it. Hover,
 focus and click show one truthful note for the currently displayed Průsvit,
 Boční impuls or Ráz card; the separate free klapka strip has a hover note
 when present. None creates a live offer where the original map does not
-have one. Unimplemented nodes and the #51 sheet keep their original UI.
+have one. Unimplemented nodes, the #51 sheet and an armed Service purchase confirmation
+keep their original UI.
 
 In the existing three-floor free lessons, lines follow actual pickup and
 impact state. The original interaction / key markers and clocks remain in

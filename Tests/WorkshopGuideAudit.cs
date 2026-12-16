@@ -14,6 +14,9 @@ internal static class WorkshopGuideAudit
         Check(!WorkshopGuideState.Allowed(false,true,false,false)&&!WorkshopGuideState.Allowed(true,false,false,false)&&
             !WorkshopGuideState.Allowed(true,true,true,false)&&!WorkshopGuideState.Allowed(true,true,false,true)&&
             WorkshopGuideState.Allowed(true,true,false,false),"mode gate");
+        Check(WorkshopGuideState.PanelClear(true,false,false)&&!WorkshopGuideState.PanelClear(false,false,false)&&
+            !WorkshopGuideState.PanelClear(true,true,false)&&!WorkshopGuideState.PanelClear(true,false,true),
+            "guidance may obscure a core sheet or a genuine Service quote");
         Check(g.Present(S.Covered,C.Insight)==C.None,"animation / secret");
         Check(g.Present(S.Map,C.Insight,true,true)==C.Intro,"opener edge consumed the intro");
         Check(g.Present(S.Map,C.Insight)==C.Intro,"stationary default fell through");

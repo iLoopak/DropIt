@@ -108,7 +108,8 @@ namespace DropIt
         // not an independently guessed location or a second set of hit targets.
         GuidePlacement PlaceGuide(bool practice)
         {
-            if(!Visible||Entering||!IsFullTree||(core51Page&&core51Page.gameObject.activeInHierarchy))
+            if(!Visible||Entering||!WorkshopGuideState.PanelClear(IsFullTree,
+                core51Page&&core51Page.gameObject.activeInHierarchy,servicePurchase.Armed))
                 return default;
             if(practice)
             {
