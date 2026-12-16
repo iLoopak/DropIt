@@ -61,6 +61,11 @@ namespace DropIt
         internal bool CheckHotelSmash(int rank,out int pieces)
         {pieces=0;return streamed!=null&&streamed.CheckHotelSmash(rank,out pieces);}
         internal bool HotelFurnishingsAt(int rank)=>streamed?.HotelFurnishingsAt(rank)==true;
+        internal GarageSmashRoster Garage=>streamed?.Garage;
+        internal bool CheckGarageSmash(int rank,out int pieces)
+        {
+            pieces=0;return streamed!=null&&streamed.CheckGarageSmash(rank,out pieces);
+        }
         internal ArchiveSmashRoster Archive=>streamed?.Archive;
         internal bool CheckApartmentSmash(int rank,out int pieces)
         {pieces=0;return streamed!=null&&streamed.CheckApartmentSmash(rank,out pieces);}

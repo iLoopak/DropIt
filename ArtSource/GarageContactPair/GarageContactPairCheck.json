@@ -1,0 +1,13 @@
+{
+  "blender": "4.3.2",
+  "fbxSha256": "6cd41ef7771817099ccd2f1e9f8733272e4937405a7e3f912ee64d415821d067",
+  "sourceSha256": "8841181726eb35fee0fb8dcdfc15fa23b73c895d7382c3ef124098f165e173cb",
+  "identicalSeparates": true,
+  "exactClippedSilhouetteSamples": 613,
+  "envelopeRecords": 470,
+  "stockForeclipComponents": 64,
+  "variants": 4,
+  "guardedMirrors": 2,
+  "artOnlyEvidence": true,
+  "nativeUnityTested": false
+}

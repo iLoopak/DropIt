@@ -80,6 +80,14 @@ namespace DropIt
             if(window.SlotFor(rank)<0||window.Plan[rank].Shell!=RoomShell.HotelRoom)return false;
             return At(rank).Room?.GuestFurnishings(campaignModels?.UpperOriginal(rank)=="Hotel_Bed")==true;
         }
+        readonly CampaignArt.Piece[][] garageKits;
+        internal GarageSmashRoster Garage {get; private set;}
+        internal bool CheckGarageSmash(int rank,out int pieces)
+        {
+            pieces=0;
+            return Garage?.At(rank).Rank==rank&&window.SlotFor(rank)>=0&&
+                At(rank).Campaign.VerifyGarage(garageKits,Garage.At(rank),Garage.HitAt(rank),campaignModels.At(rank),out pieces);
+        }
         internal ArchiveSmashRoster Archive {get; private set;}
         internal bool CheckArchiveSmash(int rank,out int pieces)
         {
@@ -132,6 +140,13 @@ namespace DropIt
                     }
                 }
             }
+            if(campaignModels!=null&&art.CampaignPilot&&!art.CampaignMicro&&!art.DeveloperMass&&
+                Array.IndexOf(Environment.GetCommandLineArgs(),GarageSmashRoster.Flag)>=0)
+            {
+                garageKits=CampaignArt.GarageContact(Resources.Load<GameObject>(
+                    CampaignResourceKeys.RoomDirectory+CampaignResourceKeys.GaragePair));
+                if(garageKits==null)Debug.LogWarning("DROPIT GARAGE CONTACT no valid kit; original garage unchanged.");
+            }
             reserve=new GameObject("Hidden shell and fixture stock").transform;
             reserve.SetParent(parent,false);reserve.gameObject.SetActive(false);
             for(int i=0;i<frames.Length;i++)frames[i]=new Frame(new Bay(art,i,parent),campaignModels!=null);
@@ -164,6 +179,11 @@ namespace DropIt
             {
                 if(Archive==null)Archive=new ArchiveSmashRoster(simulation);
                 else Archive.Begin();
+            }
+            if(garageKits!=null)
+            {
+                if(Garage==null)Garage=new GarageSmashRoster(simulation);
+                else Garage.Begin();
             }
             if(!ReferenceEquals(window.Plan,simulation.Stack))
             {
@@ -295,6 +315,8 @@ namespace DropIt
                 }
                 var hotel=Hotel?.At(row.Storey)??default;
                 if(hotel.Rank==row.Storey&&!frame.Campaign.TryBindHotel(hotelKit,hotel))Hotel.Disable(row.Storey);
+                var garage=Garage?.At(row.Storey)??default;
+                if(garage.Rank==row.Storey&&!frame.Campaign.TryBindGarage(garageKits,garage))Garage.Disable(row.Storey);
                 var archive=Archive?.At(row.Storey)??default;
                 if(archive.Rank==row.Storey)
                 {
@@ -350,6 +372,11 @@ namespace DropIt
                 {
                     var hit=Hotel.HitAt(storey);
                     if(hit.Count>0)frame.Campaign.DrawHotel(hotelKit,Hotel.At(storey),hit,now,rubble);
+                }
+                if(Garage!=null)
+                {
+                    var hit=Garage.HitAt(storey);
+                    if(hit.Strike.Broken)frame.Campaign.DrawGarage(garageKits,Garage.At(storey),hit,now,rubble);
                 }
                 if(Archive!=null)
                 {

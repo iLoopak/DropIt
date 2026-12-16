@@ -11,6 +11,12 @@ namespace DropIt
         // contact injection or developer mass. A/B control omits the pilot.
         static IEnumerator VerifySmash(DropGame game,string sample)
         {
+            if(sample.StartsWith("garage-",StringComparison.Ordinal))
+            {
+                var garage=VerifyGarageSmash(game,sample);
+                while(garage.MoveNext())yield return garage.Current;
+                yield break;
+            }
             if(sample.StartsWith("hotel-",StringComparison.Ordinal))
             {
                 var hotel=VerifyHotelSmash(game,sample);
