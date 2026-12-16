@@ -248,24 +248,28 @@ internal static class UpperRoutesControlsAudit
         Until(i,t=>t.Body.State==Fall.Phase.Stopped);
         Check(s.Body.Depth==36&&!s.Spring.Granted,"retry without the four choices stops at the original 36m slab");
     }
-    static int Play(uint seed,bool transfer=false)
+    static int Play(uint seed,bool transfer=false,bool rehearsal=false)
     {
         if(Console.IsInputRedirected||Console.IsOutputRedirected)throw new InvalidOperationException("Spusť v interaktivním terminálu.");
-        var course=transfer?UpperMilestoneRoutes.OpenOnward(true,Stock(seed)):Course(seed);
+        var course=rehearsal?UpperMilestoneRoutes.OpenRehearsal(true,Stock(seed)):
+            transfer?UpperMilestoneRoutes.OpenOnward(true,Stock(seed)):Course(seed);
         var i=new UpperRoutesInput(course);var s=i.Session;
         Console.WriteLine("Zkouška tras · skutečný průlet. Mezerník/Enter = pustit, S = zarovnat, R = znovu, Esc = konec.");
         Console.WriteLine(transfer?"90 m průraz · 108 m výhybka · 126 m pevný strop. Bez odměn a bez ukládání.":
             "54 m rozbočovač · 78 m svod · 90 m pevný strop. Bez odměn a bez ukládání.");
+        if(rehearsal)Console.WriteLine("Cvičení trasy. R ručně, T opakuje naučený začátek. V terminálu u pružiny jen volný pád.");
         Step(i);
         while(true)
         {
             Console.WriteLine(s.StarterDone?"STŘECHA · S zarovná, Enter pustí.":"STŘECHA · Pusť pračku, první dvě patra jsou průjezdná.");
+            if(rehearsal&&s.Memory.Learned>0)Console.WriteLine($"T · naučené {s.Memory.Learned}/4  |  R · ručně");
             while(s.Body.State!=Fall.Phase.Falling)
             {
                 var key=Console.ReadKey(true).Key;
                 if(key==ConsoleKey.Escape)return 0;
                 if(key==ConsoleKey.S){Step(i,Align());Console.WriteLine("ZAROVNÁNO · pračka zatím visí.");}
                 if(key==ConsoleKey.R)Step(i,Retry());
+                if(rehearsal&&key==ConsoleKey.T)i.Step(Dt,true,false,default,rehearse:true);
                 if(key is ConsoleKey.Spacebar or ConsoleKey.Enter)Step(i,Drop());
                 Step(i);
             }
@@ -277,10 +281,14 @@ internal static class UpperRoutesControlsAudit
                 if(p>=0&&p!=last)
                 {
                     while(Console.KeyAvailable)Console.ReadKey(true);
-                    if(p==0)Console.WriteLine(course.Direction>0?"IMPULS! RIGHT":"IMPULS! LEFT");
-                    if(p==1)Console.WriteLine(course.CartSide>0?"ROZBOČOVAČ! LEFT čistá cesta / RIGHT vozík":"ROZBOČOVAČ! LEFT vozík / RIGHT čistá cesta");
-                    if(p==2)Console.WriteLine(s.ReturnDirection>0?"SVOD! RIGHT dovnitř":"SVOD! LEFT dovnitř");
-                    if(p==UpperTransferLeg.Cue)Console.WriteLine(s.OutboundDirection>0?"VÝHYBKA! RIGHT ven":"VÝHYBKA! LEFT ven");
+                    if(s.Memory?.Borrows(p)==true)Console.WriteLine($"OPAKUJI NAUČENÝ IMPULS {p+1}/4");
+                    else
+                    {
+                        if(p==0)Console.WriteLine(course.Direction>0?"IMPULS! RIGHT":"IMPULS! LEFT");
+                        if(p==1)Console.WriteLine(course.CartSide>0?"ROZBOČOVAČ! LEFT čistá cesta / RIGHT vozík":"ROZBOČOVAČ! LEFT vozík / RIGHT čistá cesta");
+                        if(p==2)Console.WriteLine(s.ReturnDirection>0?"SVOD! RIGHT dovnitř":"SVOD! LEFT dovnitř");
+                        if(p==UpperTransferLeg.Cue)Console.WriteLine(s.OutboundDirection>0?"VÝHYBKA! RIGHT ven":"VÝHYBKA! LEFT ven");
+                    }
                     last=p;
                 }
                 int direction=0;
@@ -300,9 +308,9 @@ internal static class UpperRoutesControlsAudit
     }
     static void Main(string[] args)
     {
-        if(args.Length==2&&(args[0] is "--play" or "--play-transfer")&&
+        if(args.Length==2&&(args[0] is "--play" or "--play-transfer" or "--play-rehearsal")&&
             uint.TryParse(args[1],NumberStyles.None,CultureInfo.InvariantCulture,out uint seed))
-        {Environment.ExitCode=Play(seed,transfer:args[0]=="--play-transfer");return;}
+        {Environment.ExitCode=Play(seed,transfer:args[0]!="--play",rehearsal:args[0]=="--play-rehearsal");return;}
         Check(args.Length==0,"unknown argument");Flags();CheckStamps();
         foreach(uint s in new[]{162u,163u,0x927ee819u,0xa0e905e2u})foreach(int side in new[]{-1,1})Proof(s,side);
         foreach(uint s in new[]{162u,163u})foreach(int side in new[]{-1,1})

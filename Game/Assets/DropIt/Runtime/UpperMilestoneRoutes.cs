@@ -17,7 +17,7 @@ namespace DropIt
         internal readonly FirstMilestone Original;
         internal readonly double Centre;
         internal readonly Tune Knobs;
-        internal readonly bool Onward,Spring;
+        internal readonly bool Onward,Spring,Rehearsal;
         internal int CueCount=>Onward?4:3;
         internal int Direction=>Original.Direction;
         internal double Approach=>Original.Approach;
@@ -37,20 +37,21 @@ namespace DropIt
         internal static UpperMilestoneRoutes Open(bool preview,TowerStack stock)=>Study(preview,stock,Verified,false);
         internal static UpperMilestoneRoutes OpenOnward(bool preview,TowerStack stock)=>Study(preview,stock,Verified,true);
         internal static UpperMilestoneRoutes OpenSpring(bool preview,TowerStack stock)=>Study(preview,stock,Verified,true,true);
+        internal static UpperMilestoneRoutes OpenRehearsal(bool preview,TowerStack stock)=>Study(preview,stock,Verified,true,true,true);
         // Offline variants remain confined to the existing, shorter course.
         internal static UpperMilestoneRoutes Study(bool preview,TowerStack stock,in Tune tune)=>Study(preview,stock,tune,false);
-        static UpperMilestoneRoutes Study(bool preview,TowerStack stock,in Tune tune,bool onward,bool spring=false)
+        static UpperMilestoneRoutes Study(bool preview,TowerStack stock,in Tune tune,bool onward,bool spring=false,bool rehearsal=false)
         {
             if(!preview||!tune.Valid||stock?.Recipe!=TowerRecipe.CampaignSlice||stock.FloorCount!=CampaignFull.FloorCount||
                 stock.Campaign?.DetachedCore!=true||
                 !stock.Campaign.IsUpper(spring?UpperSpringLeg.Stop:onward?UpperTransferLeg.Stop:Receiving))return null;
             var first=FirstMilestone.Open(true,stock);
             if(first==null)return null;
-            return new UpperMilestoneRoutes(stock,first,tune,onward,spring);
+            return new UpperMilestoneRoutes(stock,first,tune,onward,spring,rehearsal);
         }
-        UpperMilestoneRoutes(TowerStack stock,FirstMilestone first,in Tune tune,bool onward,bool spring)
+        UpperMilestoneRoutes(TowerStack stock,FirstMilestone first,in Tune tune,bool onward,bool spring,bool rehearsal)
         {
-            Knobs=tune;Stock=stock;Original=first;Onward=onward;Spring=spring;
+            Knobs=tune;Stock=stock;Original=first;Onward=onward;Spring=spring;Rehearsal=rehearsal;
             Centre=Approach+Direction*Fall.SideTravel;
             var all=new FloorModule[stock.FloorCount];
             for(int i=0;i<all.Length;i++)all[i]=i<FirstMilestone.Receiving?first.Deck[i]:stock[i];
@@ -102,6 +103,7 @@ namespace DropIt
             bool held,armed,settled;
             internal Fall Body {get;}=new Fall();
             internal readonly UpperSpringLeg.Attempt Spring;
+            internal readonly UpperRouteMemory Memory;
             internal bool SpringFinish=>CurrentFinish&&course.Spring&&Body.StopFloor==UpperSpringLeg.Stop;
             internal bool CoastFinish=>CurrentFinish&&course.Spring&&Body.StopFloor==UpperSpringLeg.Shelf;
             internal bool StarterDone {get; private set;}
@@ -143,6 +145,7 @@ namespace DropIt
             {
                 this.course=course;
                 if(course.Spring)Spring=new UpperSpringLeg.Attempt();
+                if(course.Rehearsal)Memory=new UpperRouteMemory();
                 seen=new bool[CueCount];cueTime=new double[CueCount];cueX=new double[CueCount];
                 accepted=new double[CueCount];used=new int[CueCount];
                 if(!Body.SetStack(course.Deck))throw new InvalidOperationException("Upper route could not bind.");
@@ -163,17 +166,27 @@ namespace DropIt
                 Clear(keepArmed:true);return true;
             }
             internal bool Retry()=>Body.State==Fall.Phase.Stopped&&Aim(Body.AimX)&&Release();
+            internal bool ReplayLearned()
+            {
+                if(Body.State!=Fall.Phase.Stopped||Memory==null||Memory.Learned==0||!Aim(Memory.AimX)||!Release())return false;
+                Memory.Begin();
+                return true;
+            }
             internal void FreezeInput(){held=true;Spring?.Freeze();}
             internal void Frame(double wall,int key,bool focused=true,bool springKey=false)
             {
                 if(!focused){FreezeInput();return;}
                 if(!double.IsFinite(wall)||wall<=0||Body.State!=Fall.Phase.Falling)return;
                 wall=Math.Min(.25,wall);
-                int p=offer;
+                int p=offer,current=CurrentOffer;
                 bool edge=key!=0&&!held;held=key!=0;
-                if(CurrentOffer==p&&p>=0&&edge&&(key==-1||key==1)&&
-                    Body.PushUpperTrial(course.Deck,key,course.TravelAt(p)))
-                {used[p]=key;accepted[p]=age;}
+                int automatic=Memory?.Step(current,age,key)??0;
+                int action=automatic!=0?automatic:edge&&(key==-1||key==1)?key:0;
+                if(current==p&&p>=0&&action!=0&&Body.PushUpperTrial(course.Deck,action,course.TravelAt(p)))
+                {
+                    used[p]=action;accepted[p]=age;
+                    if(automatic!=0)Memory.Borrowed(p);
+                }
                 if(Spring!=null)
                 {
                     var requested=Spring.Sample(wall,springKey);
@@ -201,7 +214,10 @@ namespace DropIt
                 if(Spring!=null&&!Spring.Granted&&previous>=UpperSpringLeg.SweepY&&y<=UpperSpringLeg.SweepY&&
                     armed&&Body.IsOpen(UpperSpringLeg.Entry)&&Offers==4&&Route!=0&&used[2]==-Route&&used[3]==Route&&
                     Math.Abs(Body.X-(course.Centre+Route*(course.Knobs.SplitTravel-course.Knobs.MergeTravel+UpperTransferLeg.Travel)))<=Reach+1e-10)
+                {
                     Spring.Open(time,Body.X);
+                    Memory?.HandOff(); // the spring never belongs to the replay
+                }
                 previous=y;
             }
             void Contact(Fall.Impact hit)
@@ -216,6 +232,7 @@ namespace DropIt
                 var stop=Body.Events[Body.Count-1];
                 if(stop.Open||stop.Boosted||stop.Bypassed||!Body.IsOpen(0)||!Body.IsOpen(1)||stop.Storey!=Body.StopFloor)return;
                 StarterDone=true;
+                Memory?.Observe(Body,course.Deck,used,course.Direction);
                 bool reaches=course.Onward?Body.IsOpen(Receiving)&&Body.IsOpen(UpperTransferLeg.Gate)&&
                     Body.IsOpen(UpperTransferLeg.Lip)&&used[3]==Route&&
                     (course.Spring?SpringResult():Body.StopFloor==UpperTransferLeg.Stop):Body.StopFloor==Receiving;
@@ -239,7 +256,7 @@ namespace DropIt
                 Array.Clear(seen,0,seen.Length);Array.Clear(used,0,used.Length);Array.Clear(cueX,0,cueX.Length);
                 for(int i=0;i<CueCount;i++)cueTime[i]=accepted[i]=-1;
                 previous=Fall.Start;offer=-1;age=0;offers=0;held=settled=CartHit=CurrentFinish=false;
-                CartHitTime=-1;CartContactX=0;Spring?.Reset();
+                CartHitTime=-1;CartContactX=0;Spring?.Reset();Memory?.ClearAttempt();
             }
         }
     }

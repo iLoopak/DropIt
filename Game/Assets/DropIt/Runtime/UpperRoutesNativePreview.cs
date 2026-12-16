@@ -24,7 +24,8 @@ namespace DropIt
                 UsesUpper=UpperTower.CanBuild(Availability,desk,boardDesk,conferenceFixture,bistroFixture,UpperProfile.Mixed24);
                 if(!UsesUpper||!lens||!washer||!slab||!cream||!orange)throw new InvalidOperationException("The upper rooms cannot bind.");
                 var stock=CampaignFull.Build(UpperRoutesLaunch.Seed,Availability,desk,boardDesk,conferenceFixture,bistroFixture);
-                var course=UpperRoutesLaunch.WantsSpring(args)?UpperMilestoneRoutes.OpenSpring(true,stock):
+                var course=UpperRoutesLaunch.WantsRehearsal(args)?UpperMilestoneRoutes.OpenRehearsal(true,stock):
+                    UpperRoutesLaunch.WantsSpring(args)?UpperMilestoneRoutes.OpenSpring(true,stock):
                     UpperRoutesLaunch.WantsTransfer(args)?UpperMilestoneRoutes.OpenOnward(true,stock):
                     UpperMilestoneRoutes.Open(true,stock);
                 if(course==null)throw new InvalidOperationException("The audited route could not bind.");
@@ -119,13 +120,13 @@ namespace DropIt
                 if(!splash.Blocking){splash.Dispose();splash=null;}
                 return; // the title's key is never a release
             }
-            Drive(dt,focused,Read(),course.Spring&&Input.GetKey(KeyCode.E));
+            Drive(dt,focused,Read(),course.Spring&&Input.GetKey(KeyCode.E),course.Rehearsal&&Input.GetKeyDown(KeyCode.T));
         }
-        internal void Drive(double dt,bool focused,in FirstMilestoneKeys keys,bool springKey=false)
+        internal void Drive(double dt,bool focused,in FirstMilestoneKeys keys,bool springKey=false,bool rehearse=false)
         {
             if(controls==null||splash!=null||error!=null)return;
             var s=Session;bool wasStopped=s.Body.State==Fall.Phase.Stopped;
-            var shift=controls.Step(dt,focused,false,keys,springKey);
+            var shift=controls.Step(dt,focused,false,keys,springKey,rehearse);
             if(shift==UpperRoutesInput.Change.Exit){Close();return;}
             if(shift==UpperRoutesInput.Change.Drop||shift==UpperRoutesInput.Change.Aim&&wasStopped)
             {
@@ -197,8 +198,9 @@ namespace DropIt
             Styles();var s=Session;
             var spring=UpperSpringCard.Read(s);
             var stamp=UpperRoutesStamp.Read(s);
-            bool cue=stamp.Pending&&!spring.Visible;
-            Color tone=spring.Visible?Lime:stamp.Number==4?Cyan:stamp.Number==3?Mint:Amber;
+            var memory=s?.Memory;
+            bool cue=stamp.Pending&&!spring.Visible,borrows=cue&&memory?.Borrows(stamp.Number-1)==true;
+            Color tone=spring.Visible?Lime:borrows?Mint:stamp.Number==4?Cyan:stamp.Number==3?Mint:Amber;
             float w=Mathf.Min(Screen.width*.92f,530),h=cue?85:spring.Active?125:106;
             float x=cue?(Screen.width-w)*.5f:12, y=cue?Screen.height-h-16:12;
             if(draw)
@@ -229,7 +231,17 @@ namespace DropIt
                     4=>s.OutboundDirection<0?"Do levé koleje: šipka vlevo":"Do pravé koleje: šipka vpravo",
                     _=>course.CartSide>0?"Vlevo: čisto   |   Vpravo: vozík":"Vlevo: vozík   |   Vpravo: čisto"
                 };
-                Fit(a,stamp.Title,head,25);Fit(b,instruction,body,18);
+                if(borrows)
+                {
+                    Fit(a,$"NAUČENÝ · SEBRÁNO {stamp.Number}/4",head,25);
+                    Fit(b,memory.Direction(stamp.Number-1)<0?"Vlevo. Šipkou převezmeš řízení.":"Vpravo. Šipkou převezmeš řízení.",body,17);
+                }
+                else
+                {
+                    string title=memory?.HandedBack==true&&stamp.Number==memory.Learned+1?
+                        $"TEĎ TY · SEBRÁNO {stamp.Number}/4":stamp.Title;
+                    Fit(a,title,head,25);Fit(b,instruction,body,18);
+                }
                 Fill(new Rect(x+16,y+71,(w-32)*(float)(s.Remaining/s.OfferWindow),6),tone);
                 return;
             }
@@ -243,7 +255,8 @@ namespace DropIt
                     course.Onward&&stamp.Number==3&&s.OutboundDirection!=0?"Za spárou vyhlížej modrou výhybku.":
                     course.Spring&&stamp.Number==4&&stamp.Used==s.Route?"Za výhybkou: volný pád, nebo drž E.":
                     "Zkouška bez odměn  |  Esc · zavřít";
-                Fit(a,stamp.Title,head,24);Fit(b,stamp.Outcome,body,17);Fit(c,next,small,14);
+                string status=memory?.UsedReplay(stamp.Number-1)==true?$"ZOPAKOVÁNO · SEBRÁNO {stamp.Number}/4":stamp.Title;
+                Fit(a,status,head,24);Fit(b,stamp.Outcome,body,17);Fit(c,next,small,14);
                 return;
             }
             bool stopped=s.Body.State==Fall.Phase.Stopped,falling=s.Body.State==Fall.Phase.Falling;
@@ -252,8 +265,8 @@ namespace DropIt
             string heading=s.SpringFinish?"SERVISNÍ ŠACHTA":s.CoastFinish?"ŠIROKÁ ŠACHTA":shortSpring?"KRÁTKÝ PŘESKOK":
                 s.CurrentFinish?"PRŮJEZD HOTOV!":transferStop?"VÝHYBKA":
                 stopped&&s.Body.StopFloor==UpperMilestoneRoutes.Split?"ROZBOČOVAČ":
-                stopped&&s.Body.StopFloor==UpperMilestoneRoutes.Merge?"SVOD":course.Spring?"Zkouška přeskoku":
-                course.Onward?"Zkouška výhybky":"Zkouška tras";
+                stopped&&s.Body.StopFloor==UpperMilestoneRoutes.Merge?"SVOD":course.Rehearsal?"Nácvik trasy":
+                course.Spring?"Zkouška přeskoku":course.Onward?"Zkouška výhybky":"Zkouška tras";
             string detail=s.SpringFinish?"Nabitý přeskok přidal 18 m.":s.CoastFinish?"Průlet bez přeskoku dokončen.":
                 shortSpring?"Příště pusť E až po NABITO.":
                 s.CurrentFinish?s.CartHit?"Vozík zasažen. Trasa dokončena.":"Čistá trasa dokončena.":
@@ -264,7 +277,9 @@ namespace DropIt
                 !s.StarterDone?"Nejdřív prolom první dvě desky.":stopped?"Zarovnej se a zkus první impuls.":
                 !falling?"Zarovnej nájezd nad první impuls.":"Proleť oranžovým kroužkem.";
             if(stopped)detail=$"{s.Body.Depth:0} m · {detail}";
-            string help=falling?"Zkouška bez odměn  |  Esc · zavřít":stopped?"R · znovu  |  S · zarovnat  |  Esc · zavřít":
+            string help=falling?(memory?.Playing==true?"Naučený začátek  |  Šipka · převzít řízení":"Zkouška bez odměn  |  Esc · zavřít"):
+                stopped?(memory?.Learned>0?$"T · naučené {memory.Learned}/4  |  R · ručně  |  Esc · zavřít":
+                    "R · znovu  |  S · zarovnat  |  Esc · zavřít"):
                 "S · zarovnat  |  Mezerník · pustit  |  Esc · zavřít";
             Fit(a,heading,head,24);Fit(b,detail,body,17);Fit(c,help,small,14);
         }

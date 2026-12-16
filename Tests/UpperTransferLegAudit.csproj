@@ -9,6 +9,6 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="UpperTransferLegAudit.cs" />
-    <Compile Include="$(Runtime)Fall.cs;$(Runtime)TowerLayout.cs;$(Runtime)TowerStack.cs;$(Runtime)UpperTower.cs;$(Runtime)ApartmentSockets.cs;$(Runtime)MassPickup.cs;$(Runtime)CampaignPlan.cs;$(Runtime)CampaignFull.cs;$(Runtime)FirstMilestone.cs;$(Runtime)UpperMilestoneRoutes.cs;$(Runtime)UpperSpringLeg.cs;$(Runtime)RunEconomy.cs;$(Runtime)EconomyFlow.cs;$(Runtime)EconomyFile.cs;$(Runtime)CampaignWallet.cs;$(Runtime)CampaignWalletFile.cs" />
+    <Compile Include="$(Runtime)Fall.cs;$(Runtime)TowerLayout.cs;$(Runtime)TowerStack.cs;$(Runtime)UpperTower.cs;$(Runtime)ApartmentSockets.cs;$(Runtime)MassPickup.cs;$(Runtime)CampaignPlan.cs;$(Runtime)CampaignFull.cs;$(Runtime)FirstMilestone.cs;$(Runtime)UpperMilestoneRoutes.cs;$(Runtime)UpperSpringLeg.cs;$(Runtime)UpperRouteMemory.cs;$(Runtime)RunEconomy.cs;$(Runtime)EconomyFlow.cs;$(Runtime)EconomyFile.cs;$(Runtime)CampaignWallet.cs;$(Runtime)CampaignWalletFile.cs" />
   </ItemGroup>
 </Project>
