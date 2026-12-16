@@ -217,14 +217,14 @@ namespace DropIt
         {
             if(!Visible)return;
             float t=still?0:Mathf.Clamp01((float)((revealUntil-Time.unscaledTimeAsDouble)/.18));
-            float slide=7*t*t;
-            var destination=new Vector2(Rect.anchoredPosition.x,top+slide);
+            float stockTop=top+7*t*t;
+            float receiptTop=stockTop-TickDebrief(stockTop);
+            var destination=new Vector2(Rect.anchoredPosition.x,receiptTop);
             if(Rect.anchoredPosition!=destination)Rect.anchoredPosition=destination;
-            if(shadow.anchoredPosition.y!=top+slide-4)
-                shadow.anchoredPosition=new Vector2(shadow.anchoredPosition.x,top+slide-4);
+            if(shadow.anchoredPosition.y!=receiptTop-4)
+                shadow.anchoredPosition=new Vector2(shadow.anchoredPosition.x,receiptTop-4);
             float a=1-.12f*t*t;
             if(appear.alpha!=a)appear.alpha=a;
-            TickDebrief();
         }
         public void Hide()
         {

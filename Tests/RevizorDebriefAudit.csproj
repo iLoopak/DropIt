@@ -9,6 +9,6 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="RevizorDebriefAudit.cs"/>
-    <Compile Include="$(Runtime)Fall.cs;$(Runtime)TowerLayout.cs;$(Runtime)TowerStack.cs;$(Runtime)UpperTower.cs;$(Runtime)ApartmentSockets.cs;$(Runtime)MassPickup.cs;$(Runtime)CampaignPlan.cs;$(Runtime)CampaignFull.cs;$(Runtime)RunEconomy.cs;$(Runtime)EconomyFlow.cs;$(Runtime)CampaignWallet.cs;$(Runtime)DebriefArtPolicy.cs"/>
+    <Compile Include="$(Runtime)Fall.cs;$(Runtime)TowerLayout.cs;$(Runtime)TowerStack.cs;$(Runtime)UpperTower.cs;$(Runtime)ApartmentSockets.cs;$(Runtime)MassPickup.cs;$(Runtime)CampaignPlan.cs;$(Runtime)CampaignFull.cs;$(Runtime)RunEconomy.cs;$(Runtime)EconomyFlow.cs;$(Runtime)CampaignWallet.cs;$(Runtime)DebriefArtPolicy.cs;$(Runtime)LandingFrame.cs"/>
   </ItemGroup>
 </Project>
