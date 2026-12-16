@@ -172,9 +172,9 @@ namespace DropIt
             bool draw=Event.current.type==EventType.Repaint;
             if(error==null&&!draw)return;
             Styles();var s=Session;
-            int prompt=s?.CurrentOffer??-1;
-            bool cue=prompt>=0;
-            Color tone=prompt==2?Mint:Amber;
+            var stamp=UpperRoutesStamp.Read(s);
+            bool cue=stamp.Pending;
+            Color tone=stamp.Number==3?Mint:Amber;
             float w=Mathf.Min(Screen.width*.92f,530),h=cue?85:106;
             float x=cue?(Screen.width-w)*.5f:12, y=cue?Screen.height-h-16:12;
             if(draw)
@@ -191,11 +191,21 @@ namespace DropIt
             }
             if(cue)
             {
-                string title=prompt==0?"IMPULS!":prompt==1?"ROZBOČOVAČ!":"ZPÁTKY DO SPÁRY!";
-                string instruction=prompt==0?Arrow(course.Direction):prompt==2?Arrow(s.ReturnDirection):
+                string instruction=stamp.Number==1?Arrow(course.Direction):stamp.Number==3?Arrow(s.ReturnDirection):
                     course.CartSide>0?"Vlevo: čisto   |   Vpravo: vozík":"Vlevo: vozík   |   Vpravo: čisto";
-                Fit(a,title,head,27);Fit(b,instruction,body,18);
+                Fit(a,stamp.Title,head,25);Fit(b,instruction,body,18);
                 Fill(new Rect(x+16,y+71,(w-32)*(float)(s.Remaining/UpperMilestoneRoutes.Window),6),tone);
+                return;
+            }
+            if(stamp.Visible)
+            {
+                // Use the ordinary non-cue card, not a second overlay. The
+                // action is acknowledged; the physical stop owns the result.
+                string next=stamp.Expired?"Zkouška bez odměn  |  Esc · zavřít":
+                    stamp.Number==1&&stamp.Used==course.Direction?"Další kroužek: zvol dráhu.  |  Esc · zavřít":
+                    stamp.Number==2?"Další kroužek: šipka dovnitř.  |  Esc · zavřít":
+                    "Zkouška bez odměn  |  Esc · zavřít";
+                Fit(a,stamp.Title,head,24);Fit(b,stamp.Outcome,body,17);Fit(c,next,small,14);
                 return;
             }
             bool stopped=s.Body.State==Fall.Phase.Stopped,falling=s.Body.State==Fall.Phase.Falling;
@@ -205,8 +215,7 @@ namespace DropIt
                 stopped&&s.Body.StopFloor==UpperMilestoneRoutes.Split?"U dalšího kroužku vyber stranu.":
                 stopped&&s.Body.StopFloor==UpperMilestoneRoutes.Merge?"Poslední šipka míří dovnitř.":
                 !s.StarterDone?"Nejdřív prolom první dvě desky.":stopped?"Zarovnej se a zkus první impuls.":
-                !falling?"Zarovnej nájezd nad první impuls.":s.Route!=0?"Další kroužek tě vrátí do spáry.":
-                s.Used(0)!=0?"Další kroužek: zvol dráhu.":"Proleť oranžovým kroužkem.";
+                !falling?"Zarovnej nájezd nad první impuls.":"Proleť oranžovým kroužkem.";
             if(stopped)detail=$"{s.Body.Depth:0} m · {detail}";
             string help=falling?"Zkouška bez odměn  |  Esc · zavřít":stopped?"R · znovu  |  S · zarovnat  |  Esc · zavřít":
                 "S · zarovnat  |  Mezerník · pustit  |  Esc · zavřít";

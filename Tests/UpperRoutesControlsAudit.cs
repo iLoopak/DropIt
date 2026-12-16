@@ -69,6 +69,8 @@ internal static class UpperRoutesControlsAudit
         Check(s.Remaining==remain&&s.Used(1)==0,"Focus loss cannot spend a pickup or run out its clock");
         Step(i,Arrow(choose));Step(i,Arrow(2));Step(i,Arrow(choose));
         Check(s.Used(1)==0,"held arrow or multi-key state is not a new command");
+        var waiting=UpperRoutesStamp.Read(s);
+        Check(waiting.Pending&&waiting.Number==2&&waiting.Outcome==null,"focus or held arrow never fakes an accepted stamp");
         Step(i);Step(i,Arrow(choose));Step(i);
         Until(i,t=>t.CurrentOffer==2);
         Check(s.Used(1)==choose&&s.ReturnDirection==-choose&&s.CartHit==(choose==course.CartSide),"test reached correct physical fork and cart state");
@@ -85,6 +87,72 @@ internal static class UpperRoutesControlsAudit
         Check(i.Step(Dt,true,false,leave)==Change.Exit&&s.StarterDone&&!s.CartHit&&!s.CurrentFinish,"leave only abandons isolated state");
     }
     static bool inputCart(UpperMilestoneRoutes.Session s)=>s.Body.Events.Take(s.Body.Count).Any(e=>e.IsFixture&&e.Storey==UpperMilestoneRoutes.Cart&&e.Open);
+    // Exercise the same label projection the IMGUI repaint uses. These are
+    // requested text states, NOT measured rendered frames or RDP response.
+    static void CheckStamps()
+    {
+        int runs=0,commands=0,expired=0;
+        double minEcho=double.PositiveInfinity,minExpiry=double.PositiveInfinity;
+        Check(!UpperRoutesStamp.Read(null).Visible,"no stamp on refusal");
+        foreach(uint seed in new[]{162u,163u})
+        foreach(int side in new[]{-1,1})
+        foreach(int hz in new[]{15,24,60,144})
+        foreach(double delay in new[]{0,1.20})
+        foreach(int skip in new[]{-1,0,1,2})
+        {
+            var input=Warm(seed);var run=input.Session;
+            int[] arrows={Course(seed).Direction,side,-side};
+            double dt=1d/hz,echo=0;int last=0;
+            Check(!UpperRoutesStamp.Read(run).Visible,"no advance credit on release");
+            for(int frame=0;frame<60*hz&&run.Body.State==Fall.Phase.Falling;frame++)
+            {
+                int p=run.CurrentOffer;
+                bool send=p>=0&&p!=skip&&UpperMilestoneRoutes.Window-run.Remaining+1e-10>=delay;
+                Step(input,send?Arrow(arrows[p]):default,dt);
+                var stamp=UpperRoutesStamp.Read(run);
+                if(last!=0&&(stamp.Number!=last||!stamp.Visible))
+                {
+                    if(last==skip+1)minExpiry=Math.Min(minExpiry,echo);
+                    else minEcho=Math.Min(minEcho,echo);
+                    last=0;echo=0;
+                }
+                if(run.Body.State!=Fall.Phase.Falling||run.Offers==0)
+                {
+                    Check(!stamp.Visible&&stamp.Title==null&&stamp.Outcome==null,"no carry to stop or a new attempt");
+                    continue;
+                }
+                Check(stamp.Visible&&stamp.Number==run.Offers&&stamp.Title.Contains($"SEBRÁNO {run.Offers}/3"),
+                    "only the latest genuine pickup is acknowledged");
+                Check(stamp.Pending==(run.CurrentOffer>=0),"tracking the active prompt, not ring animation");
+                if(stamp.Pending)
+                {
+                    Check(stamp.Outcome==null&&!stamp.Expired&&stamp.Used==0,"a pickup is not a command");
+                    continue;
+                }
+                int slot=stamp.Number-1;
+                if(slot==skip)
+                {
+                    if(last==0)expired++;
+                    Check(stamp.Expired&&stamp.Used==0&&stamp.Outcome.Contains("vypršel"),"timeout is not a positive input");
+                }
+                else
+                {
+                    if(last==0)commands++;
+                    Check(!stamp.Expired&&stamp.Used==arrows[slot]&&run.Used(slot)==arrows[slot]&&
+                        stamp.Outcome==(arrows[slot]<0?"Impuls vyslán vlevo.":"Impuls vyslán vpravo."),
+                        "even a one-frame press retains exactly its accepted direction");
+                }
+                last=stamp.Number;echo+=dt;
+            }
+            Check(run.Body.State==Fall.Phase.Stopped&&run.Body.Depth==(skip==-1?90:skip==0?36:skip==1?54:78),
+                "pickup display never changes the real stop");
+            Check(input.Step(dt,true,false,Retry())==Change.Drop&&!UpperRoutesStamp.Read(run).Visible,"retry clears the stamp");
+            runs++;
+        }
+        Check(commands==192&&expired==96&&double.IsFinite(minEcho)&&double.IsFinite(minExpiry)&&
+            minEcho>=.60&&minExpiry>=.30,"all command and expiry intervals observed");
+        Console.WriteLine(FormattableString.Invariant($"STAMP {runs} runs · {commands} accepted · {expired} expired · shortest simulated echo {minEcho:F3}s, expiry {minExpiry:F3}s (not render time)."));
+    }
     static int Play(uint seed)
     {
         if(Console.IsInputRedirected||Console.IsOutputRedirected)throw new InvalidOperationException("Spusť v interaktivním terminálu.");
@@ -136,7 +204,7 @@ internal static class UpperRoutesControlsAudit
     {
         if(args.Length==2&&args[0]=="--play"&&uint.TryParse(args[1],NumberStyles.None,CultureInfo.InvariantCulture,out uint seed))
         {Environment.ExitCode=Play(seed);return;}
-        Check(args.Length==0,"unknown argument");Flags();
+        Check(args.Length==0,"unknown argument");Flags();CheckStamps();
         foreach(uint s in new[]{162u,163u,0x927ee819u,0xa0e905e2u})foreach(int side in new[]{-1,1})Proof(s,side);
         Console.WriteLine($"PASS {checks} exact ingress assertions over both branches, focus/held keys, actual cart and streamed art bounds. No Unity launch or save.");
     }
