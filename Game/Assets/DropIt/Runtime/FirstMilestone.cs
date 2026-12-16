@@ -69,8 +69,11 @@ namespace DropIt
             internal Fall Body {get;}
             internal bool StarterCompleted {get; private set;}
             internal bool MilestoneReached {get; private set;}
+            internal bool CurrentHandoff {get; private set;}
             internal int DirectionTaken {get; private set;}
             internal int FirstCueEvent {get; private set;}
+            internal double CueModelSeconds {get; private set;}=-1;
+            internal double AcceptedDelay {get; private set;}=-1;
             internal bool Collected {get; private set;}
             internal bool Pending=>Collected&&DirectionTaken==0&&waited+1e-10<Window&&
                 Body.State==Fall.Phase.Falling&&Body.OpenedCount<=Transition;
@@ -78,7 +81,7 @@ namespace DropIt
             internal Caption View=>Body.State switch
             {
                 Fall.Phase.Falling=>Pending?Caption.Cue:Caption.Fly,
-                Fall.Phase.Stopped=>MilestoneReached?Caption.Handoff:
+                Fall.Phase.Stopped=>CurrentHandoff?Caption.Handoff:
                     DirectionTaken!=0&&DirectionTaken!=course.Direction?Caption.Wrong:
                     StarterCompleted?Caption.Earned:Caption.Rest,
                 _=>aligned?Caption.Aligned:StarterCompleted?Caption.Earned:Caption.Learn
@@ -91,7 +94,10 @@ namespace DropIt
             internal bool Aim(double x)
             {
                 if(Body.State==Fall.Phase.Falling||!double.IsFinite(x))return false;
-                Body.Aim(x);aligned=Math.Abs(Body.X-course.Approach)<=Tolerance+1e-10;
+                bool reset=Body.State==Fall.Phase.Stopped;
+                Body.Aim(x);
+                if(reset){armed=false;ClearAttempt(false);}
+                aligned=Math.Abs(Body.X-course.Approach)<=Tolerance+1e-10;
                 return true;
             }
             internal bool Align()=>Aim(course.Approach);
@@ -101,8 +107,7 @@ namespace DropIt
                 armed=StarterCompleted;
                 Body.SetMilestoneSideFlag(course.Deck,armed);
                 if(!Body.Release())return false;
-                flown=true;settled=collectPassed=held=Collected=false;
-                DirectionTaken=FirstCueEvent=0;waited=0;
+                ClearAttempt(true);
                 return true;
             }
             internal bool Retry()=>Body.State==Fall.Phase.Stopped&&Aim(Body.AimX)&&Release();
@@ -112,7 +117,7 @@ namespace DropIt
                 if(!double.IsFinite(wall)||wall<=0||Body.State!=Fall.Phase.Falling)return;
                 bool edge=key!=0&&!held;
                 held=key!=0;
-                if(Pending&&edge&&(key==-1||key==1)&&Body.TryPushSide(key))DirectionTaken=key;
+                if(Pending&&edge&&(key==-1||key==1)&&Body.TryPushSide(key)){DirectionTaken=key;AcceptedDelay=waited;}
                 if(Pending)waited+=wall;
                 double before=Body.Bottom;
                 Body.Tick(wall);
@@ -121,15 +126,19 @@ namespace DropIt
                     collectPassed=true;
                     Collected=Body.State==Fall.Phase.Falling&&Body.OpenedCount==Collect&&Body.IsOpen(0)&&
                         Body.IsOpen(1)&&Body.IsOpen(Entry)&&Math.Abs(Body.X-course.Approach)<=Tolerance+1e-10;
-                    if(Collected)FirstCueEvent=Body.Count;
+                    if(Collected){FirstCueEvent=Body.Count;CueModelSeconds=Body.Time;}
                 }
                 if(Body.State==Fall.Phase.Stopped)Settle();
             }
             internal void Abort()
             {
                 if(Body.State==Fall.Phase.Falling)Body.AbortMilestoneMotion(course.Deck);
-                flown=armed=collectPassed=Collected=held=settled=false;
-                DirectionTaken=FirstCueEvent=0;waited=0;
+                armed=false;ClearAttempt(false);
+            }
+            void ClearAttempt(bool active)
+            {
+                flown=active;settled=collectPassed=held=Collected=CurrentHandoff=false;
+                DirectionTaken=FirstCueEvent=0;waited=0;CueModelSeconds=AcceptedDelay=-1;
             }
             void Settle()
             {
@@ -143,7 +152,7 @@ namespace DropIt
                     Body.StopFloor!=Receiving||stop.IsFixture||stop.NominalResistance!=34||!Body.IsOpen(Transition))return;
                 // This ceremony is only a local handoff preview, never a core
                 // flag, ending, progress receipt, teleport or save update.
-                MilestoneReached=true;
+                MilestoneReached=CurrentHandoff=true;
             }
         }
     }

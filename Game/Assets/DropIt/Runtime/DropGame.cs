@@ -77,6 +77,7 @@ namespace DropIt
         void Awake()
         {
             string[] args=Environment.GetCommandLineArgs();
+            if(OpenFirstMilestonePreview(args))return;
             // Do not open the normal deck, PB, wallet, audio or input loop in
             // the explicitly requested art review. All normal flags stay as before.
             if(BelowDeckShowroom.Requested(args))
