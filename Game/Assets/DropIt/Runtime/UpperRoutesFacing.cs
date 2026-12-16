@@ -73,7 +73,7 @@ namespace DropIt
             internal void Dispose(){Object.Destroy(mesh);Object.Destroy(board);}
         }
         readonly Face[] faces;
-        readonly Material dark,warm,mint,cyan;
+        readonly Material dark,warm,mint,cyan,lime;
         readonly LineRenderer edge,ring,left,right;
         readonly UpperMilestoneRoutes plan;
         readonly bool reduce;
@@ -97,7 +97,7 @@ namespace DropIt
             dark=Ink("Upper routes / ink",new Color32(32,34,48,255));
             warm=Ink("Upper routes / amber",new Color32(255,172,78,255));
             mint=Ink("Upper routes / mint",new Color32(153,244,218,255));
-            var boards=new List<Face>(route.Onward?8:5){new Face(root,plan,FirstMilestone.Entry,dark,warm),
+            var boards=new List<Face>(route.Spring?12:route.Onward?8:5){new Face(root,plan,FirstMilestone.Entry,dark,warm),
                 new Face(root,plan,FirstMilestone.Transition,dark,warm),new Face(root,plan,UpperMilestoneRoutes.Split,dark,warm),
                 new Face(root,plan,UpperMilestoneRoutes.Merge,dark,mint),new Face(root,plan,UpperMilestoneRoutes.Receiving,dark,warm)};
             if(route.Onward)
@@ -106,6 +106,14 @@ namespace DropIt
                 boards.Add(new Face(root,plan,UpperTransferLeg.Gate,dark,cyan));
                 boards.Add(new Face(root,plan,UpperTransferLeg.Lip,dark,cyan));
                 boards.Add(new Face(root,plan,UpperTransferLeg.Stop,dark,cyan));
+            }
+            if(route.Spring)
+            {
+                lime=Ink("Upper routes / charged service steel",new Color32(205,241,125,255));
+                boards.Add(new Face(root,plan,UpperSpringLeg.Fork,dark,lime));
+                boards.Add(new Face(root,plan,UpperSpringLeg.Shelf,dark,warm));
+                boards.Add(new Face(root,plan,UpperSpringLeg.Rail,dark,lime));
+                boards.Add(new Face(root,plan,UpperSpringLeg.Stop,dark,lime));
             }
             faces=boards.ToArray();
             LineRenderer Line(string name,Material m,float width,int n)
@@ -197,6 +205,7 @@ namespace DropIt
             Object.Destroy(edge.gameObject);Object.Destroy(ring.gameObject);Object.Destroy(left.gameObject);Object.Destroy(right.gameObject);
             Object.Destroy(cart.gameObject);Object.Destroy(dark);Object.Destroy(warm);Object.Destroy(mint);
             if(cyan)Object.Destroy(cyan);
+            if(lime)Object.Destroy(lime);
         }
     }
 }

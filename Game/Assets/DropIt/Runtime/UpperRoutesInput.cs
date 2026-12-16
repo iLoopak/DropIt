@@ -4,15 +4,17 @@ namespace DropIt
 {
     internal static class UpperRoutesLaunch
     {
-        internal const string Flag="-campaignUpperRoutesPreview",TransferFlag="-campaignUpperTransferPreview";
+        internal const string Flag="-campaignUpperRoutesPreview",TransferFlag="-campaignUpperTransferPreview",
+            SpringFlag="-campaignUpperSpringPreview";
         internal const uint Seed=FirstMilestoneLaunch.Seed;
         static bool Requests(string arg,string flag)=>arg==flag||arg?.StartsWith(flag+"=",StringComparison.Ordinal)==true;
         internal static bool WantsTransfer(string[] args)=>args!=null&&args.Length>1&&Array.IndexOf(args,TransferFlag,1)>=1;
+        internal static bool WantsSpring(string[] args)=>args!=null&&args.Length>1&&Array.IndexOf(args,SpringFlag,1)>=1;
         internal static FirstMilestoneLaunch.Intent Select(string[] args,bool releaseDesktop)
         {
             if(args==null)return FirstMilestoneLaunch.Intent.Off;
             bool requested=false;
-            for(int i=1;i<args.Length;i++)requested|=Requests(args[i],Flag)||Requests(args[i],TransferFlag);
+            for(int i=1;i<args.Length;i++)requested|=Requests(args[i],Flag)||Requests(args[i],TransferFlag)||Requests(args[i],SpringFlag);
             if(!requested)return FirstMilestoneLaunch.Intent.Off;
             var narrow=(string[])args.Clone();
             for(int i=1;i<narrow.Length;i++)
@@ -20,8 +22,8 @@ namespace DropIt
                 var arg=narrow[i];
                 // The old lesson and this course are never allowed to stack.
                 if(Requests(arg,FirstMilestoneLaunch.Flag))return FirstMilestoneLaunch.Intent.Refuse;
-                if(arg==Flag||arg==TransferFlag)narrow[i]=FirstMilestoneLaunch.Flag;
-                else if(Requests(arg,Flag)||Requests(arg,TransferFlag))return FirstMilestoneLaunch.Intent.Refuse;
+                if(arg==Flag||arg==TransferFlag||arg==SpringFlag)narrow[i]=FirstMilestoneLaunch.Flag;
+                else if(Requests(arg,Flag)||Requests(arg,TransferFlag)||Requests(arg,SpringFlag))return FirstMilestoneLaunch.Intent.Refuse;
             }
             // Borrow only the unchanged desktop/window-argument policy.
             return FirstMilestoneLaunch.Select(narrow,releaseDesktop);
@@ -34,7 +36,7 @@ namespace DropIt
         internal readonly UpperMilestoneRoutes.Session Session;
         bool needNeutral=true;
         internal UpperRoutesInput(UpperMilestoneRoutes course)=>Session=course.NewSession();
-        internal Change Step(double dt,bool focused,bool intro,in FirstMilestoneKeys keys)
+        internal Change Step(double dt,bool focused,bool intro,in FirstMilestoneKeys keys,bool springKey=false)
         {
             if(!focused){needNeutral=true;Session.FreezeInput();return Change.None;}
             if(keys.Exit){Session.Abort();return Change.Exit;}
@@ -44,7 +46,7 @@ namespace DropIt
             if(Session.Body.State==Fall.Phase.Falling)
             {
                 if(!keys.Held&&!keys.Drop&&!keys.Retry&&!keys.Align)needNeutral=false;
-                Session.Frame(dt,keys.Arrow is -1 or 1 or 2?keys.Arrow:0);
+                Session.Frame(dt,keys.Arrow is -1 or 1 or 2?keys.Arrow:0,springKey:springKey);
                 return Change.None;
             }
             if(needNeutral)

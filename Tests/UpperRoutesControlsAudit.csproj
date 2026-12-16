@@ -9,6 +9,6 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="UpperRoutesControlsAudit.cs" />
-    <Compile Include="$(Runtime)Fall.cs;$(Runtime)TowerLayout.cs;$(Runtime)TowerStack.cs;$(Runtime)UpperTower.cs;$(Runtime)UpperPoolDemand.cs;$(Runtime)ApartmentSockets.cs;$(Runtime)MassPickup.cs;$(Runtime)CampaignPlan.cs;$(Runtime)CampaignFull.cs;$(Runtime)FirstMilestone.cs;$(Runtime)FirstMilestonePreviewInput.cs;$(Runtime)UpperMilestoneRoutes.cs;$(Runtime)UpperRoutesInput.cs;$(Runtime)UpperRoutesStamp.cs;$(Runtime)RunEconomy.cs;$(Runtime)EconomyFlow.cs;$(Runtime)EconomyFile.cs;$(Runtime)CampaignWallet.cs;$(Runtime)CampaignWalletFile.cs" />
+    <Compile Include="$(Runtime)Fall.cs;$(Runtime)TowerLayout.cs;$(Runtime)TowerStack.cs;$(Runtime)UpperTower.cs;$(Runtime)UpperPoolDemand.cs;$(Runtime)ApartmentSockets.cs;$(Runtime)MassPickup.cs;$(Runtime)CampaignPlan.cs;$(Runtime)CampaignFull.cs;$(Runtime)FirstMilestone.cs;$(Runtime)FirstMilestonePreviewInput.cs;$(Runtime)UpperMilestoneRoutes.cs;$(Runtime)UpperSpringLeg.cs;$(Runtime)UpperRoutesInput.cs;$(Runtime)UpperRoutesStamp.cs;$(Runtime)RunEconomy.cs;$(Runtime)EconomyFlow.cs;$(Runtime)EconomyFile.cs;$(Runtime)CampaignWallet.cs;$(Runtime)CampaignWalletFile.cs" />
   </ItemGroup>
 </Project>

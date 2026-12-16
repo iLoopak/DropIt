@@ -18,7 +18,8 @@ internal static class UpperRoutesControlsAudit
     static FirstMilestoneKeys Align()=>new FirstMilestoneKeys(align:true,held:true);
     static FirstMilestoneKeys Retry()=>new FirstMilestoneKeys(retry:true,held:true);
     static FirstMilestoneKeys Arrow(int d)=>new FirstMilestoneKeys(held:d!=0,arrow:d);
-    static void Step(UpperRoutesInput input,FirstMilestoneKeys keys=default,double dt=Dt,bool focus=true)=>input.Step(dt,focus,false,keys);
+    static void Step(UpperRoutesInput input,FirstMilestoneKeys keys=default,double dt=Dt,bool focus=true,bool spring=false)=>
+        input.Step(dt,focus,false,keys,spring);
     static void Until(UpperRoutesInput input,Func<UpperMilestoneRoutes.Session,bool> stop,FirstMilestoneKeys during=default)
     {
         var state=input.Session;
@@ -27,7 +28,7 @@ internal static class UpperRoutesControlsAudit
     }
     static void Flags()
     {
-        string up=UpperRoutesLaunch.Flag,old=FirstMilestoneLaunch.Flag,transfer=UpperRoutesLaunch.TransferFlag;
+        string up=UpperRoutesLaunch.Flag,old=FirstMilestoneLaunch.Flag,transfer=UpperRoutesLaunch.TransferFlag,spring=UpperRoutesLaunch.SpringFlag;
         Check(UpperRoutesLaunch.Select(null,true)==Loaded.Off,"unknown args disabled");
         Check(UpperRoutesLaunch.Select(new[]{"DropIt",old},true)==Loaded.Off&&
             FirstMilestoneLaunch.Select(new[]{"DropIt",old},true)==Loaded.Open,"old launch kept");
@@ -46,12 +47,20 @@ internal static class UpperRoutesControlsAudit
             Check(UpperRoutesLaunch.Select(new[]{"DropIt",transfer,conflict},true)==Loaded.Refuse,"transfer cannot be layered: "+conflict);
         Check(UpperRoutesLaunch.Select(new[]{"DropIt",transfer+"=1"},true)==Loaded.Refuse&&
             UpperRoutesLaunch.Select(new[]{"DropIt",transfer},false)==Loaded.Refuse,"no invalid or nonrelease transfer");
+        Check(UpperRoutesLaunch.Select(new[]{"DropIt",spring,"-reducedMotion","-screen-height","366"},true)==Loaded.Open&&
+            UpperRoutesLaunch.WantsSpring(new[]{"DropIt",spring})&&!UpperRoutesLaunch.WantsSpring(new[]{"DropIt",transfer})&&
+            !UpperRoutesLaunch.WantsSpring(Array.Empty<string>()),"private spring only under explicit exact flag");
+        foreach(string other in new[]{old,up,transfer,spring,spring+"=yes","-campaignSlice","-campaignWalletPilot","-campaignServicePilot"})
+            Check(UpperRoutesLaunch.Select(new[]{"DropIt",spring,other},true)==Loaded.Refuse,"spring and other modes may not stack: "+other);
+        Check(UpperRoutesLaunch.Select(new[]{"DropIt",spring+"=1"},true)==Loaded.Refuse&&
+            UpperRoutesLaunch.Select(new[]{"DropIt",spring},false)==Loaded.Refuse,"invalid or debug spring refused");
         Check(UpperMilestoneRoutes.Open(false,Stock(162))==null&&
             UpperMilestoneRoutes.Open(true,TowerStack.FromSeed(162))==null,"can't get recipe without approval or correct physical map");
     }
-    static UpperRoutesInput Warm(uint seed,bool transfer=false)
+    static UpperRoutesInput Warm(uint seed,bool transfer=false,bool spring=false)
     {
-        var course=transfer?UpperMilestoneRoutes.OpenOnward(true,Stock(seed)):Course(seed);
+        var course=spring?UpperMilestoneRoutes.OpenSpring(true,Stock(seed)):
+            transfer?UpperMilestoneRoutes.OpenOnward(true,Stock(seed)):Course(seed);
         var poolShells=new int[UpperPoolDemand.Kinds];var poolFixtures=new int[UpperPoolDemand.Fixtures];
         UpperPoolDemand.Read(course.Deck,poolShells,poolFixtures);UpperPoolDemand.Validate(poolShells,poolFixtures);
         Check(poolShells.Sum()>0&&poolFixtures.Sum()>0,"actual streamed art pool request fits budgets");
@@ -194,6 +203,51 @@ internal static class UpperRoutesControlsAudit
         Until(i,t=>t.Body.State==Fall.Phase.Stopped);
         Check(s.Body.Depth==36&&!s.Collected(3),"fourth cue is not retained after retry");
     }
+    static void SpringIngress(uint seed,int choose)
+    {
+        var i=Warm(seed,spring:true);var s=i.Session;
+        bool Enabled()=>UpperSpringCard.Read(s).Active;
+        Check(s.Spring!=null&&!Enabled(),"no spring in the warm-up");
+        int[] seq={Course(seed).Direction,choose,-choose,choose};
+        for(int p=0;p<seq.Length;p++)
+        {
+            int target=p;
+            Until(i,t=>t.CurrentOffer==target);
+            Check(!Enabled()&&!s.Spring.Granted,"arrows and earlier rings cannot pre-earn this choice");
+            Step(i,Arrow(seq[p]));Step(i);
+        }
+        Until(i,t=>t.Spring.Granted);
+        var ready=UpperSpringCard.Read(s);
+        Check(ready.Current==UpperSpringCard.Stage.Choice&&ready.Time==1&&ready.Load==0&&
+            ready.Instruction.Contains("Drž E")&&UpperSpringCard.Choices.Contains("156")&&UpperSpringCard.Choices.Contains("174")&&
+            s.Body.IsOpen(UpperSpringLeg.Entry),"choice reads actual 126m finish event, not an earlier ring");
+        for(int j=0;j<20;j++)Step(i,spring:true);
+        double remain=s.Spring.Remaining;
+        Check(UpperSpringCard.Read(s).Current==UpperSpringCard.Stage.Loading&&UpperSpringCard.Read(s).Load>0&&
+            s.Spring.Spent==UpperSpringLeg.Power.None,"holding loads visibly without any shove");
+        Step(i,dt:.183,focus:false,spring:true);
+        Check(s.Spring.Remaining==remain&&UpperSpringCard.Read(s).Current==UpperSpringCard.Stage.Choice&&
+            s.Spring.Ratio==0,"focus loss pauses the decision, cancels the draw without spending it");
+        Step(i,dt:.183,spring:true);Step(i,spring:true);Step(i);
+        Check(s.Spring.Spent==UpperSpringLeg.Power.None&&!s.Spring.Loading,"held E after focus followed by release does not launch");
+        for(int j=0;j<53;j++)Step(i,spring:true);
+        var charged=UpperSpringCard.Read(s);
+        Check(charged.Current==UpperSpringCard.Stage.Loaded&&charged.Load==1&&charged.Time>0&&
+            charged.Title=="NABITO! PUSŤ E"&&s.Spring.Spent==UpperSpringLeg.Power.None,
+            "saturated, explicit charge, still no release");
+        for(int j=0;j<18;j++)Step(i,spring:true);
+        Check(s.Spring.Loaded&&s.Spring.Spent==UpperSpringLeg.Power.None,"steady ready, no exact instant or auto-fire");
+        Step(i);var full=UpperSpringCard.Read(s);
+        Check(full.Current==UpperSpringCard.Stage.Full&&full.Visible&&!full.Active&&!s.CurrentFinish,
+            "actual release confirmation is not yet a physical finish");
+        Until(i,t=>t.Body.State==Fall.Phase.Stopped);
+        Check(s.SpringFinish&&s.Body.Depth==174&&!UpperSpringCard.Read(s).Visible&&!CampaignCredits.IsFull(s.Body),
+            "real 174m result hides the earlier choice; no wallet");
+        Check(i.Step(Dt,true,false,Retry())==Change.Drop&&!Enabled()&&!s.Spring.Granted&&!s.CurrentFinish&&
+            s.Spring.Spent==UpperSpringLeg.Power.None,"new run cannot carry a charge");
+        Until(i,t=>t.Body.State==Fall.Phase.Stopped);
+        Check(s.Body.Depth==36&&!s.Spring.Granted,"retry without the four choices stops at the original 36m slab");
+    }
     static int Play(uint seed,bool transfer=false)
     {
         if(Console.IsInputRedirected||Console.IsOutputRedirected)throw new InvalidOperationException("Spusť v interaktivním terminálu.");
@@ -251,7 +305,8 @@ internal static class UpperRoutesControlsAudit
         {Environment.ExitCode=Play(seed,transfer:args[0]=="--play-transfer");return;}
         Check(args.Length==0,"unknown argument");Flags();CheckStamps();
         foreach(uint s in new[]{162u,163u,0x927ee819u,0xa0e905e2u})foreach(int side in new[]{-1,1})Proof(s,side);
-        foreach(uint s in new[]{162u,163u})foreach(int side in new[]{-1,1})TransferIngress(s,side);
+        foreach(uint s in new[]{162u,163u})foreach(int side in new[]{-1,1})
+        {TransferIngress(s,side);SpringIngress(s,side);}
         Console.WriteLine($"PASS {checks} exact ingress assertions over both branches, focus/held keys, actual cart and streamed art bounds. No Unity launch or save.");
     }
 }

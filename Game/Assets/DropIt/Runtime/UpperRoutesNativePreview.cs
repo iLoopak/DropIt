@@ -24,7 +24,8 @@ namespace DropIt
                 UsesUpper=UpperTower.CanBuild(Availability,desk,boardDesk,conferenceFixture,bistroFixture,UpperProfile.Mixed24);
                 if(!UsesUpper||!lens||!washer||!slab||!cream||!orange)throw new InvalidOperationException("The upper rooms cannot bind.");
                 var stock=CampaignFull.Build(UpperRoutesLaunch.Seed,Availability,desk,boardDesk,conferenceFixture,bistroFixture);
-                var course=UpperRoutesLaunch.WantsTransfer(args)?UpperMilestoneRoutes.OpenOnward(true,stock):
+                var course=UpperRoutesLaunch.WantsSpring(args)?UpperMilestoneRoutes.OpenSpring(true,stock):
+                    UpperRoutesLaunch.WantsTransfer(args)?UpperMilestoneRoutes.OpenOnward(true,stock):
                     UpperMilestoneRoutes.Open(true,stock);
                 if(course==null)throw new InvalidOperationException("The audited route could not bind.");
                 // Reuse the already imported Blender prop from the optional
@@ -51,7 +52,7 @@ namespace DropIt
     {
         static readonly Color32 Ink=new Color32(27,22,47,255),Paper=new Color32(255,244,220,255),
             Amber=new Color32(255,180,89,255),Mint=new Color32(153,244,218,255),
-            Cyan=new Color32(115,223,255,255),Dim=new Color32(215,204,196,255);
+            Cyan=new Color32(115,223,255,255),Lime=new Color32(205,241,125,255),Dim=new Color32(215,204,196,255);
         UpperMilestoneRoutes course;
         UpperRoutesInput controls;
         Miniature view;
@@ -62,6 +63,7 @@ namespace DropIt
         GUIStyle head,body,small;
         double rest;
         int priorOffers,priorUsed;
+        UpperSpringCard.Stage priorSpring;
         internal UpperMilestoneRoutes.Session Session=>controls?.Session;
         internal UpperMilestoneRoutes Layout=>course;
         internal bool OnSplash=>splash!=null;
@@ -117,17 +119,17 @@ namespace DropIt
                 if(!splash.Blocking){splash.Dispose();splash=null;}
                 return; // the title's key is never a release
             }
-            Drive(dt,focused,Read());
+            Drive(dt,focused,Read(),course.Spring&&Input.GetKey(KeyCode.E));
         }
-        internal void Drive(double dt,bool focused,in FirstMilestoneKeys keys)
+        internal void Drive(double dt,bool focused,in FirstMilestoneKeys keys,bool springKey=false)
         {
             if(controls==null||splash!=null||error!=null)return;
             var s=Session;bool wasStopped=s.Body.State==Fall.Phase.Stopped;
-            var shift=controls.Step(dt,focused,false,keys);
+            var shift=controls.Step(dt,focused,false,keys,springKey);
             if(shift==UpperRoutesInput.Change.Exit){Close();return;}
             if(shift==UpperRoutesInput.Change.Drop||shift==UpperRoutesInput.Change.Aim&&wasStopped)
             {
-                foley.Clear();view.Reset();facing.Reset();rest=0;priorOffers=priorUsed=0;
+                foley.Clear();view.Reset();facing.Reset();rest=0;priorOffers=priorUsed=0;priorSpring=default;
                 if(shift==UpperRoutesInput.Change.Drop){view.BeginAttempt();foley.Drop();}
             }
             if(!focused||!double.IsFinite(dt)||dt<=0)return;
@@ -136,6 +138,14 @@ namespace DropIt
             if(s.Offers>priorOffers)foley.ChargeFound();
             if(used>priorUsed)foley.Rebound();
             priorOffers=s.Offers;priorUsed=used;
+            var spring=UpperSpringCard.Read(s).Current;
+            if(spring!=priorSpring)
+            {
+                if(spring==UpperSpringCard.Stage.Choice&&priorSpring==UpperSpringCard.Stage.None)foley.ChargeFound();
+                else if(spring==UpperSpringCard.Stage.Loaded)foley.ChargeArmed();
+                else if(spring is UpperSpringCard.Stage.Short or UpperSpringCard.Stage.Full)foley.Rebound();
+                priorSpring=spring;
+            }
             if(s.Body.State==Fall.Phase.Stopped)rest+=dt;
             view.Draw(rest,dt);
             facing.Present(s,view.VisibleRange,view.WasherWorkshopFocus,dt,rest);
@@ -168,16 +178,28 @@ namespace DropIt
             GUI.Label(r,label,style);
         }
         static string Arrow(int d)=>d>0?"Stiskni šipku vpravo":"Stiskni šipku vlevo";
+        void SpringMeters(float x,float y,float width,UpperSpringCard spring)
+        {
+            float half=(width-42)*.5f,right=x+26+half;
+            var dark=new Color32(79,72,97,255);
+            Fit(new Rect(x+16,y+90,half,18),"Natažení",small,13);
+            Fit(new Rect(right,y+90,half,18),"Zbývá čas",small,13);
+            Fill(new Rect(x+16,y+111,half,5),dark);
+            Fill(new Rect(right,y+111,half,5),dark);
+            Fill(new Rect(x+16,y+111,half*(float)spring.Load,5),Lime);
+            Fill(new Rect(right,y+111,half*(float)spring.Time,5),Dim);
+        }
         void OnGUI()
         {
             if(splash!=null||Session==null&&error==null)return;
             bool draw=Event.current.type==EventType.Repaint;
             if(error==null&&!draw)return;
             Styles();var s=Session;
+            var spring=UpperSpringCard.Read(s);
             var stamp=UpperRoutesStamp.Read(s);
-            bool cue=stamp.Pending;
-            Color tone=stamp.Number==4?Cyan:stamp.Number==3?Mint:Amber;
-            float w=Mathf.Min(Screen.width*.92f,530),h=cue?85:106;
+            bool cue=stamp.Pending&&!spring.Visible;
+            Color tone=spring.Visible?Lime:stamp.Number==4?Cyan:stamp.Number==3?Mint:Amber;
+            float w=Mathf.Min(Screen.width*.92f,530),h=cue?85:spring.Active?125:106;
             float x=cue?(Screen.width-w)*.5f:12, y=cue?Screen.height-h-16:12;
             if(draw)
             {
@@ -190,6 +212,13 @@ namespace DropIt
             {
                 Fit(a,"Zkoušku tras nejde spustit",head,23);Fit(b,error,body,16);Fit(c,"Esc · zavřít",small,14);
                 if(GUI.Button(new Rect(x+w-105,y+69,88,27),"Zavřít"))Close();return;
+            }
+            if(spring.Visible)
+            {
+                Fit(a,spring.Title,head,25);Fit(b,spring.Instruction,body,17);
+                Fit(c,spring.Active?UpperSpringCard.Choices:"Zkouška bez odměn  |  Esc · zavřít",small,14);
+                if(spring.Active)SpringMeters(x,y,w,spring);
+                return;
             }
             if(cue)
             {
@@ -212,16 +241,22 @@ namespace DropIt
                     stamp.Number==1&&stamp.Used==course.Direction?"Další kroužek: zvol dráhu.  |  Esc · zavřít":
                     stamp.Number==2?"Další kroužek: šipka dovnitř.  |  Esc · zavřít":
                     course.Onward&&stamp.Number==3&&s.OutboundDirection!=0?"Za spárou vyhlížej modrou výhybku.":
+                    course.Spring&&stamp.Number==4&&stamp.Used==s.Route?"Za výhybkou: volný pád, nebo drž E.":
                     "Zkouška bez odměn  |  Esc · zavřít";
                 Fit(a,stamp.Title,head,24);Fit(b,stamp.Outcome,body,17);Fit(c,next,small,14);
                 return;
             }
             bool stopped=s.Body.State==Fall.Phase.Stopped,falling=s.Body.State==Fall.Phase.Falling;
             bool transferStop=stopped&&course.Onward&&s.Body.StopFloor==UpperTransferLeg.Gate;
-            string heading=s.CurrentFinish?"PRŮJEZD HOTOV!":transferStop?"VÝHYBKA":
+            bool shortSpring=stopped&&s.Spring?.Spent==UpperSpringLeg.Power.Short;
+            string heading=s.SpringFinish?"SERVISNÍ ŠACHTA":s.CoastFinish?"ŠIROKÁ ŠACHTA":shortSpring?"KRÁTKÝ PŘESKOK":
+                s.CurrentFinish?"PRŮJEZD HOTOV!":transferStop?"VÝHYBKA":
                 stopped&&s.Body.StopFloor==UpperMilestoneRoutes.Split?"ROZBOČOVAČ":
-                stopped&&s.Body.StopFloor==UpperMilestoneRoutes.Merge?"SVOD":course.Onward?"Zkouška výhybky":"Zkouška tras";
-            string detail=s.CurrentFinish?s.CartHit?"Vozík zasažen. Trasa dokončena.":"Čistá trasa dokončena.":
+                stopped&&s.Body.StopFloor==UpperMilestoneRoutes.Merge?"SVOD":course.Spring?"Zkouška přeskoku":
+                course.Onward?"Zkouška výhybky":"Zkouška tras";
+            string detail=s.SpringFinish?"Nabitý přeskok přidal 18 m.":s.CoastFinish?"Průlet bez přeskoku dokončen.":
+                shortSpring?"Příště pusť E až po NABITO.":
+                s.CurrentFinish?s.CartHit?"Vozík zasažen. Trasa dokončena.":"Čistá trasa dokončena.":
                 transferStop?"Modrý kroužek: šipka ven do své koleje.":
                 stopped&&s.Body.StopFloor==UpperMilestoneRoutes.Split?"U dalšího kroužku vyber stranu.":
                 stopped&&s.Body.StopFloor==UpperMilestoneRoutes.Merge?
