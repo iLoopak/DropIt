@@ -44,7 +44,7 @@ namespace DropIt
 
         readonly Dictionary<CampaignPhase,Band> bands=new Dictionary<CampaignPhase,Band>(10);
         readonly bool ink;
-        Band paintedA,paintedB;
+        Band paintedA,paintedB,infernalPreview;
         public Shader EffectShader {get;}
         CampaignBackdropAtlas(Shader shader,bool ink)
         {
@@ -73,7 +73,31 @@ namespace DropIt
                 a.Dispose();
                 return null;
             }
+            if(InfernalBackdropPreview.LaunchRequested)a.infernalPreview=OpenInfernalPreview();
             return a;
+        }
+
+        // Separate optional pack. Incomplete art cannot switch off the original
+        // atlas, or cause a synchronous resource read on the falling path.
+        static Band OpenInfernalPreview()
+        {
+            const string root=Journey+"HellPreview/Hell-";
+            var art=new[]{Resources.Load<Texture2D>(root+"Base"),Resources.Load<Texture2D>(root+"Far"),
+                          Resources.Load<Texture2D>(root+"Near")};
+            foreach(var texture in art)
+                if(!texture||texture.width!=1024||texture.height!=672)
+                {
+                    foreach(var loaded in art)if(loaded)Resources.UnloadAsset(loaded);
+                    Debug.LogWarning("DROPIT INFERNAL BACKDROP preview unavailable; retaining the ordinary Deep atlas.");
+                    return null;
+                }
+            var flow=Resources.Load<Texture2D>(root+"Flow");
+            if(flow&&(flow.width!=384||flow.height!=252))
+            {
+                Resources.UnloadAsset(flow);
+                flow=null;
+            }
+            return new Band(art,flow,-.047f,.025f,-.072f,.015f,.064f,.110f,false);
         }
 
         static bool Approved(Texture2D t)=>t&&((t.width==1024&&t.height==672)||(t.width==768&&t.height==504));
@@ -112,12 +136,19 @@ namespace DropIt
             paint.SetTexture(flowId,band.Flow?band.Flow:Texture2D.blackTexture);
         }
 
-        public void Draw(Material paint,in CampaignBackdropMotion.View motion)
+        public void Draw(Material paint,in CampaignBackdropMotion.View motion,in InfernalBackdropPreview.View infernal)
         {
             if(!bands.TryGetValue(motion.Active,out var a))a=bands[CampaignPhase.Tower];
             if(!bands.TryGetValue(motion.Next,out var b))b=a;
             float t=motion.Blend;
             float slideA=motion.SlideA,slideB=motion.SlideB;
+            if(infernalPreview!=null&&infernal.Visible&&motion.Active==CampaignPhase.Deep&&
+                motion.Next==CampaignPhase.Deep&&t==0)
+            {
+                b=infernalPreview;
+                t=infernal.Blend;
+                slideB=infernal.Slide;
+            }
             if(t>=1){ a=b;slideA=slideB;t=0; }
             if(t<=0||b==a){ b=a;slideB=slideA;t=0; }
             if(a!=paintedA){ SetArt(paint,TexturesA,FlowA,a);paintedA=a; }
@@ -139,6 +170,12 @@ namespace DropIt
                     foreach(var t in pair.Value.Art)if(t)Resources.UnloadAsset(t);
                     if(pair.Value.Flow)Resources.UnloadAsset(pair.Value.Flow);
                 }
+            if(infernalPreview!=null)
+            {
+                foreach(var texture in infernalPreview.Art)if(texture)Resources.UnloadAsset(texture);
+                if(infernalPreview.Flow)Resources.UnloadAsset(infernalPreview.Flow);
+                infernalPreview=null;
+            }
             bands.Clear();
         }
     }

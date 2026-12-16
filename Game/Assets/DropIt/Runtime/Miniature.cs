@@ -479,7 +479,10 @@ namespace DropIt
                 {
                     var phase=sim.Stack.Campaign;
                     var shade=CampaignBackdropMotion.Read(phase,sim.Bottom,sim.X,landingReducedMotion,phasePop!=null,sim.Time);
-                    art.Skyline?.DrawCampaign(shade);
+                    var infernal=InfernalBackdropPreview.Read(phase,sim.Bottom,shade,
+                        InfernalBackdropPreview.LaunchRequested,art.CampaignModels?.HasStockInfernalBackdropBay==true,
+                        landingReducedMotion);
+                    art.Skyline?.DrawCampaign(shade,infernal);
                     // The detached chamber sign is not the core contact. It can
                     // only fire while falling after visibly breaking its ceiling.
                     phasePop?.Draw(phase,sim.State,sim.Bottom,sim.Time,!phase.DetachedCore||sim.IsOpen(phase.CoreCeiling));

@@ -26,6 +26,7 @@ namespace DropIt
         readonly CampaignBackdropAtlas campaign;
         public bool CampaignReady=>campaign!=null;
         CampaignBackdropMotion.View campaignMotion;
+        InfernalBackdropPreview.View infernalPreview;
         readonly List<Shadow> contrast=new List<Shadow>();
         bool reported;
         float lastAspect;
@@ -113,9 +114,11 @@ namespace DropIt
 
         // The game publishes real resolved phase data; do not infer a campaign
         // phase from camera traveled distance or the ordinary 24-floor catch.
-        public void DrawCampaign(in CampaignBackdropMotion.View motion)
+        public void DrawCampaign(in CampaignBackdropMotion.View motion,in InfernalBackdropPreview.View infernal)
         {
-            if(campaign!=null)campaignMotion=motion;
+            if(campaign==null)return;
+            campaignMotion=motion;
+            infernalPreview=infernal;
         }
 
         void BeforeCamera(ScriptableRenderContext context,Camera rendered)
@@ -150,7 +153,7 @@ namespace DropIt
                 1/TowerSkyMotion.AtlasWidth,1/TowerSkyMotion.AtlasHeight));
             if(campaign!=null)
             {
-                campaign.Draw(paint,campaignMotion);
+                campaign.Draw(paint,campaignMotion,infernalPreview);
             }
             else
             {
