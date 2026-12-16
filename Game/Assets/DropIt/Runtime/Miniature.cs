@@ -62,9 +62,10 @@ namespace DropIt
         {pieces=0;return streamed!=null&&streamed.CheckHotelSmash(rank,out pieces);}
         internal bool HotelFurnishingsAt(int rank)=>streamed?.HotelFurnishingsAt(rank)==true;
         internal CaveSmashRoster Cave=>streamed?.Cave;
+        internal CaveSmashRoster Fossil=>streamed?.Fossil;
         internal bool CaveStockAt(int rank)=>streamed?.CaveStockAt(rank)==true;
-        internal bool CheckCaveSmash(int rank,out int pieces)
-        {pieces=0;return streamed!=null&&streamed.CheckCaveSmash(rank,out pieces);}
+        internal bool CheckCaveSmash(int rank,out int pieces,bool fossil=false)
+        {pieces=0;return streamed!=null&&streamed.CheckCaveSmash(rank,out pieces,fossil);}
         internal ClericalSmashRoster Clerical=>streamed?.Clerical;
         internal bool ClericalStockAt(int rank)=>streamed?.ClericalStockAt(rank)==true;
         internal bool CheckClericalSmash(int rank,out int pieces)

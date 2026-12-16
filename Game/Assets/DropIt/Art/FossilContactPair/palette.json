@@ -1,0 +1,76 @@
+{
+  "materials": [
+    {
+      "name": "FSPBasalt",
+      "hex": "#464347",
+      "metallic": 0.05,
+      "smoothness": 0.23
+    },
+    {
+      "name": "FSPSlate",
+      "hex": "#70616C",
+      "metallic": 0.06,
+      "smoothness": 0.31
+    },
+    {
+      "name": "FSPMatrix",
+      "hex": "#A27A61",
+      "metallic": 0.11,
+      "smoothness": 0.34
+    },
+    {
+      "name": "FSPFault",
+      "hex": "#BE9477",
+      "metallic": 0.08,
+      "smoothness": 0.29
+    },
+    {
+      "name": "FSPIvory",
+      "hex": "#F4D6A4",
+      "metallic": 0.16,
+      "smoothness": 0.45
+    },
+    {
+      "name": "FSPPearl",
+      "hex": "#F9E8C4",
+      "metallic": 0.18,
+      "smoothness": 0.53
+    },
+    {
+      "name": "FSPOchre",
+      "hex": "#C6A076",
+      "metallic": 0.07,
+      "smoothness": 0.33
+    },
+    {
+      "name": "FSPChalk",
+      "hex": "#E1BDA0",
+      "metallic": 0.09,
+      "smoothness": 0.34
+    },
+    {
+      "name": "FSPCopper",
+      "hex": "#BD7D56",
+      "metallic": 0.36,
+      "smoothness": 0.41
+    },
+    {
+      "name": "FSPInk",
+      "hex": "#3E3540",
+      "metallic": 0.08,
+      "smoothness": 0.29
+    },
+    {
+      "name": "FSPHoney",
+      "hex": "#E7BF86",
+      "metallic": 0.28,
+      "smoothness": 0.48
+    },
+    {
+      "name": "FSPLamina",
+      "hex": "#937959",
+      "metallic": 0.08,
+      "smoothness": 0.38
+    }
+  ]
+}

@@ -80,15 +80,17 @@ namespace DropIt
             if(window.SlotFor(rank)<0||window.Plan[rank].Shell!=RoomShell.HotelRoom)return false;
             return At(rank).Room?.GuestFurnishings(campaignModels?.UpperOriginal(rank)=="Hotel_Bed")==true;
         }
-        readonly CampaignArt.Piece[][] caveKits;
+        readonly CampaignArt.Piece[][] caveKits,fossilKits;
+        internal CaveSmashRoster Fossil {get; private set;}
         internal CaveSmashRoster Cave {get; private set;}
         internal bool CaveStockAt(int rank)=>campaignModels!=null&&window.SlotFor(rank)>=0&&
             At(rank).Campaign.CaveStock(campaignModels.At(rank));
-        internal bool CheckCaveSmash(int rank,out int pieces)
+        internal bool CheckCaveSmash(int rank,out int pieces,bool fossil=false)
         {
             pieces=0;
-            return Cave?.At(rank).Rank==rank&&window.SlotFor(rank)>=0&&
-                At(rank).Campaign.VerifyCave(caveKits,Cave.HitAt(rank),campaignModels.At(rank),out pieces);
+            var observer=fossil?Fossil:Cave;
+            return observer?.At(rank).Rank==rank&&window.SlotFor(rank)>=0&&
+                At(rank).Campaign.VerifyCave(fossil?fossilKits:caveKits,observer.HitAt(rank),campaignModels.At(rank),out pieces);
         }
         readonly CampaignArt.Piece[][] clericalKits;
         internal ClericalSmashRoster Clerical {get; private set;}
@@ -186,6 +188,13 @@ namespace DropIt
                     CampaignResourceKeys.RoomDirectory+CampaignResourceKeys.CavePair));
                 if(caveKits==null)Debug.LogWarning("DROPIT CAVE CONTACT no valid kit; original cave unchanged.");
             }
+            if(campaignModels!=null&&art.CampaignPilot&&!art.CampaignMicro&&!art.DeveloperMass&&
+                Array.IndexOf(Environment.GetCommandLineArgs(),CaveSmashRoster.FossilFlag)>=0)
+            {
+                fossilKits=CampaignArt.CaveContact(Resources.Load<GameObject>(
+                    CampaignResourceKeys.RoomDirectory+CampaignResourceKeys.FossilPair),true);
+                if(fossilKits==null)Debug.LogWarning("DROPIT FOSSIL CONTACT no valid kit; original fossil room unchanged.");
+            }
             reserve=new GameObject("Hidden shell and fixture stock").transform;
             reserve.SetParent(parent,false);reserve.gameObject.SetActive(false);
             for(int i=0;i<frames.Length;i++)frames[i]=new Frame(new Bay(art,i,parent),campaignModels!=null);
@@ -233,6 +242,11 @@ namespace DropIt
             {
                 if(Cave==null)Cave=new CaveSmashRoster(simulation);
                 else Cave.Begin();
+            }
+            if(fossilKits!=null)
+            {
+                if(Fossil==null)Fossil=new CaveSmashRoster(simulation,true);
+                else Fossil.Begin();
             }
             if(!ReferenceEquals(window.Plan,simulation.Stack))
             {
@@ -364,12 +378,15 @@ namespace DropIt
                 }
                 var hotel=Hotel?.At(row.Storey)??default;
                 if(hotel.Rank==row.Storey&&!frame.Campaign.TryBindHotel(hotelKit,hotel))Hotel.Disable(row.Storey);
-                var cave=Cave?.At(row.Storey)??default;
-                if(cave.Rank==row.Storey)
+                BindCave(Cave,caveKits);
+                BindCave(Fossil,fossilKits);
+                void BindCave(CaveSmashRoster roster,CampaignArt.Piece[][] kit)
                 {
+                    var cave=roster?.At(row.Storey)??default;
+                    if(cave.Rank!=row.Storey)return;
                     var stock=campaignModels.At(row.Storey);
-                    if(frame.Room!=null||frame.Fixture!=null||!campaignModels.IsCaveShelf(stock)||
-                        !frame.Campaign.TryBindCave(caveKits,cave,stock))Cave.Disable(row.Storey);
+                    if(frame.Room!=null||frame.Fixture!=null||!campaignModels.IsCaveShelf(stock,cave.Fossil)||
+                        !frame.Campaign.TryBindCave(kit,cave,stock))roster.Disable(row.Storey);
                 }
                 var clerical=Clerical?.At(row.Storey)??default;
                 if(clerical.Rank==row.Storey)
@@ -440,10 +457,12 @@ namespace DropIt
                     var hit=Hotel.HitAt(storey);
                     if(hit.Count>0)frame.Campaign.DrawHotel(hotelKit,Hotel.At(storey),hit,now,rubble);
                 }
-                if(Cave!=null)
+                DrawCave(Cave,caveKits);
+                DrawCave(Fossil,fossilKits);
+                void DrawCave(CaveSmashRoster roster,CampaignArt.Piece[][] kit)
                 {
-                    var hit=Cave.HitAt(storey);
-                    if(hit.Strike.Broken)frame.Campaign.DrawCave(caveKits,Cave.At(storey),hit,now,rubble);
+                    var hit=roster?.HitAt(storey)??default;
+                    if(hit.Strike.Broken)frame.Campaign.DrawCave(kit,roster.At(storey),hit,now,rubble);
                 }
                 if(Clerical!=null)
                 {

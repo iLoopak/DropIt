@@ -5,15 +5,19 @@ namespace DropIt
 {
     internal sealed partial class CampaignArt
     {
-        internal bool IsCaveShelf(Mounted[] stock)=>stock.Length==CaveSmashRoster.StockParts&&
-            stock[0].Source.Geometry==VisualMesh("DY_Cave")&&
-            (stock[1].Source.Geometry==VisualMesh("DY_CrystalClump")||
-             stock[1].Source.Geometry==VisualMesh("DV_GeodeFins"));
+        internal bool IsCaveShelf(Mounted[] stock,bool fossil=false)=>stock.Length==CaveSmashRoster.StockParts&&
+            stock[0].Source.Geometry==VisualMesh(fossil?"DY_Fossil":"DY_Cave")&&
+            (stock[1].Source.Geometry==VisualMesh(fossil?"DY_FossilRib":"DY_CrystalClump")||
+             stock[1].Source.Geometry==VisualMesh(fossil?"DV_FossilSkull":"DV_GeodeFins"));
 
-        internal static Piece[][] CaveContact(GameObject prefab)
+        internal static Piece[][] CaveContact(GameObject prefab,bool fossil=false)
         {
             var a=new CampaignArt();
-            if(!a.Index(prefab,"CVP_")||a.models.Count!=6)return null;
+            string stem=fossil?"FSP":"CVP";
+            if(!a.Index(prefab,stem+"_")||a.models.Count!=6)return null;
+            var expectedNames=fossil?FossilPairProfile.KitNames:CaveSmashRoster.KitNames;
+            var expectedTri=fossil?FossilPairProfile.Triangles:CaveSmashRoster.Triangles;
+            var expectedBox=CaveSmashRoster.KitBounds(fossil);
             var kit=new Piece[2][];
             for(int i=0;i<kit.Length;i++)
             {
@@ -21,17 +25,17 @@ namespace DropIt
                 for(int j=0;j<3;j++)
                 {
                     int n=i*3+j;
-                    if(!a.models.TryGetValue(CaveSmashRoster.KitNames[i][j],out var p)||
+                    if(!a.models.TryGetValue(expectedNames[i][j],out var p)||
                         (p.Scale-Vector3.one).sqrMagnitude>1e-6f||
                         j==0&&p.Origin.sqrMagnitude>1e-8f)return null;
                     uint triangles=0;
                     for(int s=0;s<p.Paint.Length;s++)
                     {
-                        if(!p.Paint[s].name.StartsWith("CVP",StringComparison.Ordinal)||
+                        if(!p.Paint[s].name.StartsWith(stem,StringComparison.Ordinal)||
                             p.Geometry.GetTopology(s)!=MeshTopology.Triangles)return null;
                         triangles+=p.Geometry.GetIndexCount(s)/3;
                     }
-                    if(triangles!=CaveSmashRoster.Triangles[n])return null;
+                    if(triangles!=expectedTri[n])return null;
                     var m=Matrix4x4.TRS(p.Origin,p.Rotation,p.Scale);
                     var b=p.Geometry.bounds;
                     var min=new Vector3(float.MaxValue,float.MaxValue,float.MaxValue);var max=-min;
@@ -42,8 +46,8 @@ namespace DropIt
                         min=Vector3.Min(min,v);max=Vector3.Max(max,v);
                     }
                     for(int xyz=0;xyz<3;xyz++)
-                        if(Math.Abs(min[xyz]-CaveSmashRoster.AssetBounds[n,xyz])>.0015||
-                            Math.Abs(max[xyz]-CaveSmashRoster.AssetBounds[n,xyz+3])>.0015)return null;
+                        if(Math.Abs(min[xyz]-expectedBox[n,xyz])>.0015||
+                            Math.Abs(max[xyz]-expectedBox[n,xyz+3])>.0015)return null;
                     kit[i][j]=p;
                 }
             }
@@ -83,11 +87,11 @@ namespace DropIt
                     var src=kits[i][1+part];
                     if(apply)SetPiece(slot,src,anchor,CaveZ);
                     int n=i*3+part+1;
-                    var b=CaveSmashRoster.AssetBounds;
+                    var b=CaveSmashRoster.KitBounds(row.Fossil);
                     float x=anchor+(float)((b[n,0]+b[n,3])*.5),y=(float)((b[n,1]+b[n,4])*.5);
                     float z=CaveZ+(float)((b[n,2]+b[n,5])*.5);
                     float halfX=(float)((b[n,3]-b[n,0])*.5),halfY=(float)((b[n,4]-b[n,1])*.5);
-                    var f=new CaveSmashRoster.Flight(i,part,anchor,row.Layout.X(1-i),gap,now-hit.Strike.Time,x,y,z,halfX,halfY);
+                    var f=new CaveSmashRoster.Flight(i,part,anchor,row.Layout.X(1-i),gap,now-hit.Strike.Time,x,y,z,halfX,halfY,row.Fossil);
                     var t=geometry[slot].transform;
                     Quaternion r=Quaternion.AngleAxis(f.Roll,Vector3.forward)*src.Rotation;
                     t.localPosition=new Vector3(f.X,f.Y,f.Z)-r*Vector3.Scale(src.Scale,src.Geometry.bounds.center);
