@@ -1,0 +1,216 @@
+using System;
+using UnityEngine;
+
+namespace DropIt
+{
+    public sealed partial class DropGame
+    {
+        bool OpenUpperRoutesPreview(string[] args)
+        {
+            var intent=UpperRoutesLaunch.Select(args,!Application.isBatchMode&&!Application.isEditor&&!Debug.isDebugBuild);
+            if(intent==FirstMilestoneLaunch.Intent.Off)return false;
+            enabled=false; // exit the host before normal startup or any profile access
+            if(Application.isBatchMode||Array.IndexOf(args,"-nographics")>=0)
+            {
+                Debug.LogWarning("DROPIT UPPER ROUTES requires an interactive release player; no other mode was opened.");
+                Application.Quit(2);return true;
+            }
+            var ui=new GameObject("Drop It · rozbočovač / izolovaná zkouška").AddComponent<UpperRoutesNativePreview>();
+            if(intent==FirstMilestoneLaunch.Intent.Refuse)
+            {ui.Refuse("Použij jen přepínač pro zkoušku tras v desktopovém buildu.");return true;}
+            try
+            {
+                foreach(RoomShell shell in Enum.GetValues(typeof(RoomShell)))if(Room(shell))Availability|=TowerStack.ShellBit(shell);
+                UsesUpper=UpperTower.CanBuild(Availability,desk,boardDesk,conferenceFixture,bistroFixture,UpperProfile.Mixed24);
+                if(!UsesUpper||!lens||!washer||!slab||!cream||!orange)throw new InvalidOperationException("The upper rooms cannot bind.");
+                var stock=CampaignFull.Build(UpperRoutesLaunch.Seed,Availability,desk,boardDesk,conferenceFixture,bistroFixture);
+                var course=UpperMilestoneRoutes.Open(true,stock);
+                if(course==null)throw new InvalidOperationException("The audited route could not bind.");
+                // Reuse the already imported Blender prop from the optional
+                // Decor build. No portrait, new scene, or story mount required.
+                var room=Resources.Load<GameObject>(CampaignResourceKeys.RoomDirectory+CampaignResourceKeys.Board);
+                var cart=room?Part.Find(room.transform,"Media_Camera",false):null;
+                if(!cart)throw new InvalidOperationException("Missing ConferenceCart in the full Decor build.");
+                var mesh=cart.GetComponent<MeshFilter>();var paint=cart.GetComponent<MeshRenderer>();
+                if(!mesh||!paint||!mesh.sharedMesh)throw new InvalidOperationException("ConferenceCart lost its mesh binding.");
+                bool reduce=Array.IndexOf(args,"-reducedMotion")>=0;
+                Skyline=TowerSkyBackdrop.Open(lens,true);
+                ui.Bind(this,course,mesh,paint,reduce,Array.IndexOf(args,"-noShake")<0);
+            }
+            catch(Exception e)
+            {
+                Debug.LogWarning("DROPIT UPPER ROUTES binding failed: "+e.Message);
+                ui.Refuse("Chybí horní místnosti nebo vozík. Použij úplný build Decor.");
+            }
+            return true;
+        }
+    }
+
+    internal sealed class UpperRoutesNativePreview:MonoBehaviour
+    {
+        static readonly Color32 Ink=new Color32(27,22,47,255),Paper=new Color32(255,244,220,255),
+            Amber=new Color32(255,180,89,255),Mint=new Color32(153,244,218,255),Dim=new Color32(215,204,196,255);
+        UpperMilestoneRoutes course;
+        UpperRoutesInput controls;
+        Miniature view;
+        InkStartupSplash splash;
+        UpperRoutesFacing facing;
+        Foley foley;
+        string error;
+        GUIStyle head,body,small;
+        double rest;
+        int priorOffers,priorUsed;
+        internal UpperMilestoneRoutes.Session Session=>controls?.Session;
+        internal UpperMilestoneRoutes Layout=>course;
+        internal bool OnSplash=>splash!=null;
+        internal bool Refused=>error!=null;
+        internal bool MarkerVisible=>facing?.MarkerVisible==true;
+        internal bool CartVisible=>facing?.CartVisible==true;
+        internal int VisibleFaces=>facing?.VisibleFaces??0;
+        internal void Bind(DropGame assets,UpperMilestoneRoutes plan,MeshFilter cart,MeshRenderer paints,bool reduce,bool shake)
+        {
+            course=plan;controls=new UpperRoutesInput(plan);
+            view=new Miniature(Session.Body,assets,false,reducedMotion:reduce,practiceLens:assets.lens){Shake=shake&&!reduce};
+            view.Reset();
+            facing=new UpperRoutesFacing(transform,plan,assets.cream,cart,paints,reduce);
+            facing.Present(Session,view.VisibleRange,view.WasherWorkshopFocus,0,0);
+            foley=new Foley(gameObject);Session.Body.Contact+=foley.Hit;
+            splash=new InkStartupSplash(assets.lens,view,reduce);
+        }
+        internal void Refuse(string copy)
+        {
+            error=copy;Session?.Abort();ReleaseView();controls=null;
+        }
+        void ReleaseView()
+        {
+            if(Session!=null&&foley!=null)Session.Body.Contact-=foley.Hit;
+            foley?.Clear();foley=null;
+            facing?.Dispose();facing=null;
+            splash?.Dispose();splash=null;
+            view?.DisposeWorkshopView();view=null;
+        }
+        void OnDestroy()=>ReleaseView();
+        void OnApplicationFocus(bool focus)
+        {
+            if(focus)return;
+            splash?.LoseFocus();controls?.Step(0,false,splash!=null,default);
+        }
+        static FirstMilestoneKeys Read()
+        {
+            bool drop=Input.GetKeyDown(KeyCode.Space)||Input.GetKeyDown(KeyCode.Return)||Input.GetKeyDown(KeyCode.KeypadEnter);
+            bool left=Input.GetKey(KeyCode.LeftArrow),right=Input.GetKey(KeyCode.RightArrow);
+            int axis=(Input.GetKey(KeyCode.D)?1:0)-(Input.GetKey(KeyCode.A)?1:0);
+            return new FirstMilestoneKeys(align:Input.GetKeyDown(KeyCode.S),drop:drop,retry:Input.GetKeyDown(KeyCode.R),
+                exit:Input.GetKeyDown(KeyCode.Escape),held:Input.anyKey,aimAxis:axis,arrow:left&&right?2:right?1:left?-1:0);
+        }
+        void Update()
+        {
+            if(Input.GetKeyDown(KeyCode.Escape)){Close();return;}
+            if(controls==null||error!=null)return;
+            double dt=Time.unscaledDeltaTime;
+            bool focused=Application.isFocused;
+            if(splash!=null)
+            {
+                controls.Step(dt,focused,true,Read());splash.Pump(dt,focused);
+                if(!splash.Blocking){splash.Dispose();splash=null;}
+                return; // the title's key is never a release
+            }
+            Drive(dt,focused,Read());
+        }
+        internal void Drive(double dt,bool focused,in FirstMilestoneKeys keys)
+        {
+            if(controls==null||splash!=null||error!=null)return;
+            var s=Session;bool wasStopped=s.Body.State==Fall.Phase.Stopped;
+            var shift=controls.Step(dt,focused,false,keys);
+            if(shift==UpperRoutesInput.Change.Exit){Close();return;}
+            if(shift==UpperRoutesInput.Change.Drop||shift==UpperRoutesInput.Change.Aim&&wasStopped)
+            {
+                foley.Clear();view.Reset();facing.Reset();rest=0;priorOffers=priorUsed=0;
+                if(shift==UpperRoutesInput.Change.Drop){view.BeginAttempt();foley.Drop();}
+            }
+            if(!focused||!double.IsFinite(dt)||dt<=0)return;
+            dt=Math.Min(.25,dt);
+            int used=Math.Abs(s.Used(0))+Math.Abs(s.Used(1))+Math.Abs(s.Used(2));
+            if(s.Offers>priorOffers)foley.ChargeFound();
+            if(used>priorUsed)foley.Rebound();
+            priorOffers=s.Offers;priorUsed=used;
+            if(s.Body.State==Fall.Phase.Stopped)rest+=dt;
+            view.Draw(rest,dt);
+            facing.Present(s,view.VisibleRange,view.WasherWorkshopFocus,dt,rest);
+        }
+        void Close()
+        {
+            Session?.Abort();
+#if UNITY_EDITOR
+            UnityEditor.EditorApplication.isPlaying=false;
+#else
+            Application.Quit();
+#endif
+        }
+        static void Fill(Rect area,Color shade)
+        {
+            Color old=GUI.color;GUI.color=shade;GUI.DrawTexture(area,Texture2D.whiteTexture);GUI.color=old;
+        }
+        void Styles()
+        {
+            if(head!=null)return;
+            var bold=Resources.Load<Font>(ReceiptTypography.BoldKey);
+            head=new GUIStyle(GUI.skin.label){font=bold,fontStyle=FontStyle.Bold,alignment=TextAnchor.MiddleLeft};
+            head.normal.textColor=Paper;body=new GUIStyle(head){fontStyle=FontStyle.Normal};
+            small=new GUIStyle(body);small.normal.textColor=Dim;
+        }
+        static void Fit(Rect r,string value,GUIStyle style,int desired)
+        {
+            style.fontSize=desired;var label=new GUIContent(value);
+            while(style.fontSize>10&&style.CalcSize(label).x>r.width)style.fontSize--;
+            GUI.Label(r,label,style);
+        }
+        static string Arrow(int d)=>d>0?"Stiskni šipku vpravo":"Stiskni šipku vlevo";
+        void OnGUI()
+        {
+            if(splash!=null||Session==null&&error==null)return;
+            bool draw=Event.current.type==EventType.Repaint;
+            if(error==null&&!draw)return;
+            Styles();var s=Session;
+            int prompt=s?.CurrentOffer??-1;
+            bool cue=prompt>=0;
+            Color tone=prompt==2?Mint:Amber;
+            float w=Mathf.Min(Screen.width*.92f,530),h=cue?85:106;
+            float x=cue?(Screen.width-w)*.5f:12, y=cue?Screen.height-h-16:12;
+            if(draw)
+            {
+                if(error!=null)Fill(new Rect(0,0,Screen.width,Screen.height),Ink);
+                Fill(new Rect(x+3,y+3,w,h),new Color32(14,12,25,220));
+                Fill(new Rect(x,y,w,h),Ink);Fill(new Rect(x,y,5,h),tone);
+            }
+            var a=new Rect(x+16,y+7,w-32,32);var b=new Rect(x+16,y+39,w-32,26);var c=new Rect(x+16,y+68,w-32,24);
+            if(error!=null)
+            {
+                Fit(a,"Zkoušku tras nejde spustit",head,23);Fit(b,error,body,16);Fit(c,"Esc · zavřít",small,14);
+                if(GUI.Button(new Rect(x+w-105,y+69,88,27),"Zavřít"))Close();return;
+            }
+            if(cue)
+            {
+                string title=prompt==0?"IMPULS!":prompt==1?"ROZBOČOVAČ!":"ZPÁTKY DO SPÁRY!";
+                string instruction=prompt==0?Arrow(course.Direction):prompt==2?Arrow(s.ReturnDirection):
+                    course.CartSide>0?"Vlevo: čisto   |   Vpravo: vozík":"Vlevo: vozík   |   Vpravo: čisto";
+                Fit(a,title,head,27);Fit(b,instruction,body,18);
+                Fill(new Rect(x+16,y+71,(w-32)*(float)(s.Remaining/UpperMilestoneRoutes.Window),6),tone);
+                return;
+            }
+            bool stopped=s.Body.State==Fall.Phase.Stopped,falling=s.Body.State==Fall.Phase.Falling;
+            string heading=s.CurrentFinish?"PRŮJEZD HOTOV!":stopped&&s.Body.StopFloor==UpperMilestoneRoutes.Split?"ROZBOČOVAČ":
+                stopped&&s.Body.StopFloor==UpperMilestoneRoutes.Merge?"SVOD":"Zkouška tras";
+            string detail=s.CurrentFinish?s.CartHit?"Vozík zasažen. Trasa dokončena.":"Čistá trasa dokončena.":
+                stopped&&s.Body.StopFloor==UpperMilestoneRoutes.Split?"U dalšího kroužku vyber stranu.":
+                stopped&&s.Body.StopFloor==UpperMilestoneRoutes.Merge?"Poslední šipka míří dovnitř.":
+                !s.StarterDone?"Nejdřív prolom první dvě desky.":stopped?"Zarovnej se a zkus první impuls.":
+                !falling?"Zarovnej nájezd nad první impuls.":s.Route!=0?"Další kroužek tě vrátí do spáry.":
+                s.Used(0)!=0?"Další kroužek: zvol dráhu.":"Proleť oranžovým kroužkem.";
+            if(stopped)detail=$"{s.Body.Depth:0} m · {detail}";
+            string help=falling?"Zkouška bez odměn  |  Esc · zavřít":stopped?"R · znovu  |  S · zarovnat  |  Esc · zavřít":
+                "S · zarovnat  |  Mezerník · pustit  |  Esc · zavřít";
+            Fit(a,heading,head,24);Fit(b,detail,body,17);Fit(c,help,small,14);
+        }
+    }
+}

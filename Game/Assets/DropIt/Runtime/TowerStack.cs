@@ -115,7 +115,7 @@ namespace DropIt
         };
     }
 
-    public enum TowerRecipe { OfficeLed, HotelLed, MixedResidential, CampaignSlice, FirstMilestoneTrial }
+    public enum TowerRecipe { OfficeLed, HotelLed, MixedResidential, CampaignSlice, FirstMilestoneTrial, UpperRoutesTrial }
     public enum RoomShell { Executive, ExecutiveKit, Office, Workbench, Dispatch, Meeting, CopyRoom, HotelRoom, HotelTwin, Bistro, Breakfast, Apartment }
     public enum FloorRole { Leadership, Meeting, Workplace, Service, Lounge, Guest, Dining, Arrival, Residential }
     public enum FloorMaterial { Plaster, Braced, Terminal }
@@ -364,6 +364,23 @@ namespace DropIt
                 t.PredictStopFloor(approach+Math.Sign(-approach)*Fall.SideTravel)!=MilestoneEntry)
                 throw new InvalidOperationException("No meaningful staged choice.");
             return t;
+        }
+        // A fenced authored course with the original physical tail. Its unique
+        // recipe is not a campaign receipt even though it has real phase data.
+        internal const int UpperRouteSplit=8,UpperRouteMerge=12,UpperRouteReceiving=14;
+        internal static TowerStack ComposeUpperRoutes(TowerStack stock,FloorModule[] floors,double approach)
+        {
+            var phase=stock?.Campaign;
+            if(stock?.Recipe!=TowerRecipe.CampaignSlice||phase?.DetachedCore!=true||
+                floors==null||floors.Length!=CampaignFull.FloorCount||phase.Count!=floors.Length||
+                !phase.IsUpper(UpperRouteReceiving)||
+                floors[UpperRouteSplit].Material!=FloorMaterial.Braced||
+                floors[UpperRouteMerge].Material!=FloorMaterial.Braced||
+                floors[UpperRouteReceiving].Material!=FloorMaterial.Braced||
+                floors[UpperRouteReceiving].Strong<=.5*Fall.Limit*Fall.Limit||
+                !floors[phase.Core].Equals(stock[phase.Core]))
+                throw new ArgumentException("Upper route preview must be an isolated physical course.");
+            return new TowerStack(stock.Seed,TowerRecipe.UpperRoutesTrial,(FloorModule[])floors.Clone(),approach,campaign:phase);
         }
         // A sandbox-only interstitial with its own narrow invariant, not
         // a relaxed normal recipe or a truncated campaign save.

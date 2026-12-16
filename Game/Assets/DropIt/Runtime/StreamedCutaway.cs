@@ -253,7 +253,10 @@ namespace DropIt
                     if(window.Plan.Campaign!=null)campaignModels?.ReportOffice(row.Storey,frame.Room,frame.Campaign);
                 }
                 int kind=(int)floor.Fixture;
-                if(kind!=0)
+                // This opt-in displays its actual desk-sweep contact with a
+                // mounted cart, never a duplicate stock desk behind it.
+                bool upperCart=window.Plan.Recipe==TowerRecipe.UpperRoutesTrial&&row.Storey==UpperMilestoneRoutes.Cart;
+                if(kind!=0&&!upperCart)
                 {
                     for(int i=0;i<warmFixtures[kind];i++)
                     {
@@ -308,7 +311,11 @@ namespace DropIt
         {
             var frame=At(hit.Storey);
             if(hit.IsCoreTarget)return; // The impact is on the solid ellipsoid, never on a hidden slab.
-            if(hit.IsFixture)frame.Fixture.Strike(hit,take);
+            if(hit.IsFixture)
+            {
+                if(window.Plan.Recipe!=TowerRecipe.UpperRoutesTrial||hit.Storey!=UpperMilestoneRoutes.Cart)
+                    frame.Fixture.Strike(hit,take);
+            }
             else
             {
                 var motion=ImpactChoreography.Make(take,hit);

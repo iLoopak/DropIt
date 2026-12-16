@@ -1,0 +1,64 @@
+using System;
+
+namespace DropIt
+{
+    internal static class UpperRoutesLaunch
+    {
+        internal const string Flag="-campaignUpperRoutesPreview";
+        internal const uint Seed=FirstMilestoneLaunch.Seed;
+        internal static FirstMilestoneLaunch.Intent Select(string[] args,bool releaseDesktop)
+        {
+            if(args==null)return FirstMilestoneLaunch.Intent.Off;
+            bool requested=false;
+            for(int i=1;i<args.Length;i++)requested|=args[i]==Flag||args[i]?.StartsWith(Flag+"=",StringComparison.Ordinal)==true;
+            if(!requested)return FirstMilestoneLaunch.Intent.Off;
+            var narrow=(string[])args.Clone();
+            for(int i=1;i<narrow.Length;i++)
+            {
+                var arg=narrow[i];
+                // The old lesson and this course are never allowed to stack.
+                if(arg==FirstMilestoneLaunch.Flag||arg?.StartsWith(FirstMilestoneLaunch.Flag+"=",StringComparison.Ordinal)==true)
+                    return FirstMilestoneLaunch.Intent.Refuse;
+                if(arg==Flag)narrow[i]=FirstMilestoneLaunch.Flag;
+                else if(arg?.StartsWith(Flag+"=",StringComparison.Ordinal)==true)return FirstMilestoneLaunch.Intent.Refuse;
+            }
+            // Borrow only the unchanged desktop/window-argument policy.
+            return FirstMilestoneLaunch.Select(narrow,releaseDesktop);
+        }
+    }
+
+    internal sealed class UpperRoutesInput
+    {
+        internal enum Change { None,Aim,Drop,Exit }
+        internal readonly UpperMilestoneRoutes.Session Session;
+        bool needNeutral=true;
+        internal UpperRoutesInput(UpperMilestoneRoutes course)=>Session=course.NewSession();
+        internal Change Step(double dt,bool focused,bool intro,in FirstMilestoneKeys keys)
+        {
+            if(!focused){needNeutral=true;Session.FreezeInput();return Change.None;}
+            if(keys.Exit){Session.Abort();return Change.Exit;}
+            if(intro){needNeutral=true;return Change.None;}
+            if(!double.IsFinite(dt)||dt<=0)return Change.None;
+            dt=Math.Min(.25,dt);
+            if(Session.Body.State==Fall.Phase.Falling)
+            {
+                if(!keys.Held&&!keys.Drop&&!keys.Retry&&!keys.Align)needNeutral=false;
+                Session.Frame(dt,keys.Arrow is -1 or 1 or 2?keys.Arrow:0);
+                return Change.None;
+            }
+            if(needNeutral)
+            {
+                if(!keys.Held&&!keys.Drop&&!keys.Retry&&!keys.Align)needNeutral=false;
+                return Change.None;
+            }
+            if(keys.Align&&Session.Align())return Change.Aim;
+            if(keys.Retry&&Session.Retry())return Change.Drop;
+            if(keys.AimAxis is -1 or 1)
+            {Session.Aim(Session.Body.AimX+keys.AimAxis*4.3*dt);return Change.Aim;}
+            if(!keys.Drop)return Change.None;
+            if(Session.Body.State==Fall.Phase.Stopped)
+            {Session.Aim(Session.Body.AimX);return Change.Aim;}
+            return Session.Release()?Change.Drop:Change.None;
+        }
+    }
+}

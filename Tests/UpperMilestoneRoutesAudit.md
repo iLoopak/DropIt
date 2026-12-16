@@ -1,6 +1,6 @@
 # Dva další přechody: rozbočovač a svod
 
-**Výsledek výzkumu pro další prototyp, nikoli nová výchozí kampaň.** Přesný základ `f9bfdd83946c4a30e9e08e99d9819ab4fb8a1dd1`. Kód je jen v `Tests/`, neběží při spuštění hry a nikdy nemá oprávnění k účtence. Neobsahuje ceny, Cr, ukládání, native UI ani nový model vozíku.
+**Výsledek výzkumu pro další prototyp, nikoli nová výchozí kampaň.** Převedení stejné geometrie do samostatně spustitelné zkoušky je v [UpperRoutesNativePlaytest.md](UpperRoutesNativePlaytest.md). Přesný základ `f9bfdd83946c4a30e9e08e99d9819ab4fb8a1dd1`. Offline měření zůstává v `Tests/`; přepínač hráče používá stejný solver a nemá oprávnění k účtence. Neobsahuje ceny, Cr ani ukládání. Vozík bere existující model.
 
 ## Co si vyzkoušet dál
 
@@ -36,4 +36,4 @@ dotnet run -c Release --project Tests/UpperMilestoneRoutesAudit.csproj -- --seed
 dotnet run -c Release --project Tests/FirstMilestoneStockParityAudit.csproj
 ```
 
-Audit sestavuje skutečné `Fall`, `TowerStack` i plán 382 pater z ověřeného zdroje, nikoli jinou simulaci. Testový kód otevírá privátní konstruktor *jen* pro izolovanou geometrii tak, aby neměnil veřejnou podmínku průjezdné přímky, a používá typ `FirstMilestoneTrial`, který účetní brány výslovně neuznají. Pomocný testový vstup dovolí další pohyb teprve po pravém průletu, nikoli změnu stavu v souboru. Podklady pro budoucí Unity práci: schválené fyzické šířky a časy, ne tvrzení o hotové herní nebo ekonomické integraci.
+Audit sestavuje stejné `Fall`, privátní nezávislé vstupní rozhraní a plán 382 pater jako nová volitelná zkouška. Placená kampaň nadále vyžaduje `CampaignSlice`; soukromý `UpperRoutesTrial` její účtenkové brány neuznají. Výzkumné hodnoty hmotnosti a rychlosti patří výhradně do offline variant, přepínač hráče má jen jednu ověřenou dvojici impulzů. V původním testovém prototypu nikdy nevznikal profil; totéž platí pro novou samostatnou zkoušku.

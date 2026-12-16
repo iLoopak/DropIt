@@ -2,62 +2,24 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
-using System.Reflection;
 using DropIt;
-
-// Linked into this test executable only, never the Unity runtime or a wallet.
-namespace DropIt
-{
-    public sealed partial class Fall
-    {
-        internal bool RoutedAuditRelease(double initialSpeed,bool earned)
-        {
-            if(Stack?.Recipe!=TowerRecipe.FirstMilestoneTrial||Stack.Campaign?.DetachedCore!=true||
-                Stack.FloorCount!=CampaignFull.FloorCount||State!=Phase.Aiming||DeveloperMass||
-                !double.IsFinite(initialSpeed)||initialSpeed<0||initialSpeed>=Limit)return false;
-            SetMilestoneSideFlag(Stack,earned);
-            if(!Release())return false;
-            Velocity=initialSpeed;
-            return true;
-        }
-        internal bool RoutedAuditSteer(int direction,double peakDeltaV)
-        {
-            if(Stack?.Recipe!=TowerRecipe.FirstMilestoneTrial||Stack.Campaign?.DetachedCore!=true||
-                State!=Phase.Falling||!sideLoan||OpenedCount<2||Stack.Fork.Enabled||PickupCount!=0||
-                DeveloperMass||!double.IsFinite(peakDeltaV)||peakDeltaV<=0||(direction!=1&&direction!=-1)||
-                sideMoved&&Time<sideStart+SideDuration)return false;
-            // Same solver curve and real swept contact, re-armed only for this
-            // test's already-swept next pickup. Never alter vertical velocity.
-            sideMoved=false;
-            if(!TryPushSide(direction))return false;
-            sideEnd=Math.Clamp(sideOrigin+direction*peakDeltaV*SideDuration*.75,-AimLimit,AimLimit);
-            return true;
-        }
-    }
-}
 
 internal static class UpperMilestoneRoutesAudit
 {
     // Zero-based floor index. All depths from the existing Fall solver.
-    const int Split=8, Crate=9, Look=Crate, Merge=12, Receiving=14;
-    const double Reach=FirstMilestone.Tolerance, Window=FirstMilestone.Window, AuthoredSplitMarker=.62;
-    static double Peak(double travel)=>travel*4/(3*Fall.SideDuration);
+    const int Split=UpperMilestoneRoutes.Split,Merge=UpperMilestoneRoutes.Merge,Receiving=UpperMilestoneRoutes.Receiving;
+    const double Window=UpperMilestoneRoutes.Window;
+    static double Peak(double travel)=>UpperMilestoneRoutes.HorizontalPeak(travel);
     static readonly CultureInfo Inv=CultureInfo.InvariantCulture;
     static double D(int i)=>Fall.DepthAt(Fall.SlabY(i));
-    static double[] Pad={Fall.BottomAt(FirstMilestone.MarkerDepth),Fall.SlabY(FirstMilestone.Transition)-.30,Fall.SlabY(Look)-2.40};
-    static int[] Previous={FirstMilestone.Entry,FirstMilestone.Transition,Look};
     static int[] Rates={15,24,60,144};
     static long checks;
     static void Check(bool yes,string fact){checks++;if(!yes)throw new InvalidOperationException(fact);}
-    static readonly ConstructorInfo IsolatedConstructor=typeof(TowerStack).GetConstructor(
-        BindingFlags.NonPublic|BindingFlags.Instance,null,new[]{typeof(uint),typeof(TowerRecipe),typeof(FloorModule[]),
-        typeof(double),typeof(ForkLessonPlan),typeof(CampaignPlan),typeof(bool),typeof(bool)},null);
-
     sealed record Tuning(double Brace,double SplitTravel,double MergeTravel,double Mass=1,double V0=0)
     {
-        internal double[] Peaks=>new[]{Peak(Fall.SideTravel),Peak(SplitTravel),Peak(MergeTravel)};
+        internal UpperMilestoneRoutes.Tune Runtime=>new UpperMilestoneRoutes.Tune(Brace,SplitTravel,MergeTravel,Mass,V0);
     }
-    static readonly Tuning Proposal=new(36,AuthoredSplitMarker,.34);
+    static readonly Tuning Proposal=new(36,UpperMilestoneRoutes.AuthoredSplitMarker,.34);
 
     sealed class Site
     {
@@ -69,51 +31,18 @@ internal static class UpperMilestoneRoutesAudit
         internal double Approach=>Original.Approach;
         internal readonly bool Earned;
         internal readonly double WarmupSeconds, WarmupStop;
+        internal readonly UpperMilestoneRoutes Plan;
         internal Site(TowerStack stock,Tuning tuning)
         {
-            Knobs=tuning;Stock=stock;Original=FirstMilestone.Open(true,stock);
-            Check(Original!=null&&stock.Campaign.DetachedCore,"exact authored original required");
-            Centre=Approach+Direction*Fall.SideTravel;
-            var early=new FloorModule[stock.FloorCount];
-            for(int i=0;i<early.Length;i++)early[i]=i<FirstMilestone.Receiving?Original.Deck[i]:stock[i];
-            // Weak centres ±.60, edges ±.17 from the incoming centre. No
-            // constant X or an unearned quarter-metre slide can impersonate
-            // the two generous alignments we chose to support.
-            int a=Direction>0?1:2,b=a+1;
-            early[Split]=Gate(early[Split],tuning.Brace,10,(1<<a)|(1<<b),Centre-(TowerStack.LaneX(a)+TowerStack.LaneX(b))*.5);
-            early[Merge]=Gate(early[Merge],tuning.Brace,10,1<<2,Centre);
-            // Real backup receiving floor, not terminal/course length cap.
-            // Every one of the original 382 storeys (including the ground/core)
-            // stays in this research world and could be evaluated by the same solver.
-            early[Receiving]=Gate(early[Receiving],44,0,0,0);
-            // The risk line has a real crushable service trolley (using the
-            // stock desk collision). Same layout both choices; x chooses hit/miss.
-            var f=early[Crate];
-            early[Crate]=new FloorModule(f.Shell,f.Role,f.Material,FloorFixture.Desk,Centre+Direction*Fall.Edge,3,
-                f.Strong,f.Weak,f.WeakMask,f.SupportLane,f.Section,f.Style,f.WeakShift);
-            for(int i=0;i<=Receiving;i++)
-            {
-                var m=early[i];
-                Check(!m.Supported,"this energy-equivalent test may not scale the fixed +12 support segment");
-                if(tuning.Mass!=1)
-                    early[i]=new FloorModule(m.Shell,m.Role,m.Material,m.Fixture,m.FixtureX,m.FixtureResistance/tuning.Mass,
-                        m.Strong/tuning.Mass,m.Weak/tuning.Mass,m.WeakMask,m.SupportLane,m.Section,m.Style,m.WeakShift);
-            }
-            // Invoke the unmodified solver's immutable constructor only in
-            // Tests. The normal builder must keep its v2 straight-corridor
-            // contract. The original phase/curved path data remain present, but
-            // the private Recipe deliberately fails public campaign evidence.
-            Deck=(TowerStack)IsolatedConstructor.Invoke(new object[]{stock.Seed,TowerRecipe.FirstMilestoneTrial,
-                early,Approach,default(ForkLessonPlan),stock.Campaign,false,false});
+            Knobs=tuning;Stock=stock;Plan=UpperMilestoneRoutes.Study(true,stock,tuning.Runtime);
+            Check(Plan!=null&&!ReferenceEquals(Plan.Deck,stock)&&!ReferenceEquals(Plan.Deck,Plan.Original.Deck),"isolated canonical authored route");
+            Original=Plan.Original;Centre=Plan.Centre;Deck=Plan.Deck;
             var starter=new Trial(this,0,false);
             starter.Drive(0,0,false,60,Array.Empty<int>());
-            Earned=starter.Body.IsOpen(0)&&starter.Body.IsOpen(1)&&starter.Body.State==Fall.Phase.Stopped&&
-                !starter.Body.Events[starter.Body.Count-1].Open&&!starter.Body.Events[starter.Body.Count-1].Bypassed;
+            Earned=starter.State.StarterDone;
             WarmupSeconds=starter.Body.Events.First(e=>e.Floor==1).Time;
             WarmupStop=starter.Body.Depth;
         }
-        static FloorModule Gate(FloorModule f,double strong,double weak,int mask,double shift)=>new(f.Shell,f.Role,
-            FloorMaterial.Braced,f.Fixture,f.FixtureX,f.FixtureResistance,strong,weak,mask,-1,f.Section,f.Style,shift);
         internal Trial Run(double x,double delay,int rate,bool hitch,params int[] actions)
         {
             Check(Earned,"no loan granted without a completed genuine earlier fall");
@@ -137,78 +66,43 @@ internal static class UpperMilestoneRoutesAudit
     }
     sealed class Trial
     {
-        internal readonly Fall Body=new();
-        internal readonly int[] Input=new int[3];
-        internal readonly double[] CueTime={-1,-1,-1}, CueX=new double[3], Delay={-1,-1,-1}, Speed=new double[3];
+        internal readonly UpperMilestoneRoutes.Session State;
+        internal Fall Body=>State.Body;
+        internal int[] Input=>new[]{State.Used(0),State.Used(1),State.Used(2)};
+        internal double[] Delay=>new[]{State.Accepted(0),State.Accepted(1),State.Accepted(2)};
         internal double Depth=>Body.Depth;
-        internal bool TrolleyHit=>Body.Events.Take(Body.Count).Any(e=>e.IsFixture&&e.Storey==Crate&&e.Open);
-        internal int Offers=>CueTime.Count(t=>t>=0);
+        internal bool TrolleyHit=>State.CartHit;
+        internal int Offers=>State.Offers;
         internal double Seconds=>Body.Time;
-        internal double LeadAt(int i,int rank)=>CueTime[i]<0?-1:
-            Body.Events.Take(Body.Count).FirstOrDefault(e=>e.Floor==rank).Time-CueTime[i];
+        internal double LeadAt(int i,int rank)=>State.LeadAt(i,rank);
         readonly Site site;
-        readonly bool earned;
-        readonly double[] peaks;
-        readonly bool[] seen=new bool[3], sent=new bool[3];
+        readonly bool[] sent=new bool[3];
         readonly int[] pause=new int[3];
-        double previous=Fall.Start;
-        int offer=-1,previousKey;
-        double age;
         internal Trial(Site course,double x,bool starterDone)
         {
-            site=course;earned=starterDone;peaks=site.Knobs.Peaks;
-            Check(Body.SetStack(site.Deck),"fresh candidate body");Body.Aim(x);
-            Check(Body.RoutedAuditRelease(site.Knobs.V0,starterDone),"genuine roof release");
-            Body.Position+=Position;
-        }
-        void Position(double time,double y)
-        {
-            for(int i=0;i<seen.Length;i++)
+            site=course;State=site.Plan.NewSession();
+            if(starterDone)
             {
-                if(seen[i]||previous<Pad[i]||y>Pad[i])continue;
-                seen[i]=true;
-                if(!earned||!Body.IsOpen(Previous[i]))continue;
-                double x=Body.X;
-                double marker=i==0?site.Approach:i==1?site.Centre:site.Centre+Math.Sign(x-site.Centre)*AuthoredSplitMarker;
-                if(Math.Abs(marker-x)>Reach+1e-10)continue;
-                // The horizontal pulse has finished before the next physical
-                // plane, so X is constant in this swept substep. Keep exact
-                // case X and step time; no synthetic contact or snap.
-                CueTime[i]=time;CueX[i]=x;offer=i;age=0;
+                Check(State.Release(),"genuine starter release to earn repeat access");
+                for(int i=0;i<7200&&Body.State==Fall.Phase.Falling;i++)State.Frame(1d/60,0);
+                Check(Body.State==Fall.Phase.Stopped&&State.StarterDone&&State.Offers==0,"ordinary earned starter without an injected grant");
             }
-            previous=y;
+            Check(State.Aim(x)&&State.Release(),"genuine roof release of measured run");
         }
         internal void Drive(double intended,double aimed,bool hitch,int hz,int[] actions,double[] cueDelays=null)
         {
             for(int frame=0;Body.State==Fall.Phase.Falling&&frame<120*hz;frame++)
             {
-                int p=offer;
-                bool pending=p>=0&&age<Window-1e-10&&Input[p]==0;
+                int p=State.CurrentOffer;
+                double age=p>=0?Window-State.Remaining:0;
                 int key=0;
                 double dt=1d/hz;
                 if(hitch&&frame%83==61)dt=.183;
-                // Deliberately put a pair of bad frames close to a normal
-                // 1.20s decision; keep the two budgets independent per cue.
-                if(hitch&&pending&&pause[p]<2&&age>=.92+pause[p]*.180)
-                {
-                    dt=.183;pause[p]++;
-                }
-                if(pending&&!sent[p]&&age+1e-10>=(cueDelays==null?intended:cueDelays[p])&&p<actions.Length)
-                {
-                    sent[p]=true;key=actions[p];
-                }
-                if(pending&&key!=0&&previousKey==0)
-                {
-                    double v=Body.Velocity, y=Body.Bottom;
-                    if(Body.RoutedAuditSteer(key,peaks[p]))
-                    {
-                        Check(Body.Velocity==v&&Body.Bottom==y,"side action never adds vertical speed or moves the body instantly");
-                        Input[p]=key;Delay[p]=age;Speed[p]=peaks[p];
-                    }
-                }
-                previousKey=key;
-                Body.Tick(dt);
-                if(offer==p&&offer>=0)age+=dt;
+                if(hitch&&p>=0&&pause[p]<2&&age>=.92+pause[p]*.180)
+                {dt=.183;pause[p]++;}
+                if(p>=0&&!sent[p]&&age+1e-10>=(cueDelays==null?intended:cueDelays[p])&&p<actions.Length)
+                {sent[p]=true;key=actions[p];}
+                State.Frame(dt,key);
             }
             Check(Body.State==Fall.Phase.Stopped,$"expected physical stop at seed {site.Stock.Seed}, x {aimed:R}");
             Check(!CampaignCredits.IsFull(Body)&&!CampaignCredits.Evidence(Body,out _,out _)&&
@@ -216,6 +110,8 @@ internal static class UpperMilestoneRoutesAudit
                 "private recipe cannot produce a wallet receipt");
             Check(Body.Count>0&&Body.Events.Take(Body.Count).All(e=>!e.Bypassed&&!e.Boosted&&double.IsFinite(e.Energy)),
                 "no bypass, boost or manufactured impact");
+            Check(TrolleyHit==Body.Events.Take(Body.Count).Any(e=>e.IsFixture&&e.Storey==UpperMilestoneRoutes.Cart&&e.Open),
+                "render authority reads the actual cart contact only");
         }
     }
     static IEnumerable<double> ColdBreakpoints(TowerStack deck)
@@ -257,7 +153,7 @@ internal static class UpperMilestoneRoutesAudit
         for(int i=0;i<n;i++)a[i]=x=unchecked(x*1664525u+1013904223u);
         Check(a.Distinct().Count()==n,"unique seed cohort");return a;
     }
-    static bool Correct(Trial r,int d,int side)=>r.Body.StopFloor==Receiving&&r.Offers==3&&
+    static bool Correct(Trial r,int d,int side)=>r.State.CurrentFinish&&r.Body.StopFloor==Receiving&&r.Offers==3&&
         r.Input[0]==d&&r.Input[1]==side&&r.Input[2]==-side&&r.Body.IsOpen(Split)&&r.Body.IsOpen(Merge)&&!r.Body.IsOpen(Receiving);
     static void Variants()
     {
@@ -397,11 +293,10 @@ internal static class UpperMilestoneRoutesAudit
     static void Main(string[] args)
     {
         CultureInfo.CurrentCulture=Inv;
-        Check(IsolatedConstructor!=null,"exact pinned stock constructor required");
         if(args.Length==0){Holdout();Sensitivity();}
         else if(args.SequenceEqual(new[]{"--variants"}))Variants();
         else if(args.Length==2&&args[0]=="--seed"&&uint.TryParse(args[1],NumberStyles.None,Inv,out uint seed))Example(seed);
         else throw new ArgumentException("use empty, --variants or --seed 162");
-        Console.WriteLine($"PASS {checks} assertions; exact f9 solver, no Unity build or persistence.");
+        Console.WriteLine($"PASS {checks} assertions; exact f9 solver via the shared player route engine, no Unity build or persistence.");
     }
 }
