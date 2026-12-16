@@ -13,6 +13,14 @@ namespace DropIt
             Ochre=new(228,162,80,255), Gold=new(255,208,119,255), Rust=new(145,62,54,255),
             Coral=new(223,125,72,255), Tint=new(124,82,80,255), Pale=new(212,217,252,255),
             Mint=new(169,230,208,255), LightFade=new(241,203,157,255);
+        static readonly Color32 Draft=new(94,71,107,255), DraftEdge=new(120,92,126,255),
+            Verdigris=new(108,210,171,255);
+        WorkshopMark mark;
+        internal void Mark(WorkshopMark next)
+        {
+            if(mark==next)return;
+            mark=next;SetVerticesDirty();
+        }
         Form form;
         int glyph;
         bool focus,hover;
@@ -83,20 +91,40 @@ namespace DropIt
                     break;
                 case Form.Socket:
                 {
-                    Color32 plate=focus?Gold:hover?BlueLight:Blue;
+                    bool trial=mark==WorkshopMark.Trial,paid=mark==WorkshopMark.Buy,owned=mark==WorkshopMark.Fitted;
+                    Color32 plate=trial?Mint:paid?Gold:owned?Ink:focus?Gold:hover?DraftEdge:Draft;
+                    Color32 strip=trial?Verdigris:owned?Draft:paid||focus?Coral:DraftEdge;
                     Shape(Ink,.045f,.055f,1,.055f,.943f,1,0,1);
                     Shape(plate,.110f,0,.985f,0,.891f,.901f,0,.901f);
-                    if(glyph==0)Shape(focus?Coral:BlueLight,.098f,.033f,.256f,.033f,.195f,.871f,.031f,.871f);
-                    if(glyph==1)Shape(focus?Coral:BlueLight,.108f,.015f,.971f,.015f,.956f,.179f,.091f,.147f);
-                    if(glyph==2)Shape(focus?Coral:BlueLight,.017f,.679f,.915f,.878f,.891f,.901f,.004f,.901f);
-                    if(glyph==3)Shape(focus?Coral:BlueLight,.950f,.052f,.946f,.214f,.661f,.007f);
+                    if(glyph==0)Shape(strip,.098f,.033f,.256f,.033f,.195f,.871f,.031f,.871f);
+                    if(glyph==1)Shape(strip,.108f,.015f,.971f,.015f,.956f,.179f,.091f,.147f);
+                    if(glyph==2)Shape(strip,.017f,.679f,.915f,.878f,.891f,.901f,.004f,.901f);
+                    if(glyph==3)Shape(strip,.950f,.052f,.946f,.214f,.661f,.007f);
+                    // The silhouette of each punched corner reads even without
+                    // colour. Keep entirely inside the node's 84x84 hit box.
+                    if(trial||paid||owned||mark==WorkshopMark.Locked)
+                    {
+                        Disc(.93f,.10f,.214f,.214f,Ink,24);
+                        if(trial)Shape(Mint,.862f,-.020f,1.060f,.097f,.862f,.218f);
+                        else if(paid)
+                        {
+                            Line(3.6f,Gold,.805f,.10f,1.055f,.10f);
+                            Line(3.6f,Gold,.93f,-.025f,.93f,.225f);
+                        }
+                        else if(owned)Line(3.8f,Mint,.802f,.087f,.895f,.185f,1.052f,.015f);
+                        else
+                        {
+                            Line(2.5f,Cream,.855f,.105f,.855f,.010f,.93f,-.025f,1.005f,.010f,1.005f,.105f);
+                            Shape(Cream,.812f,.079f,1.048f,.079f,1.048f,.211f,.812f,.211f);
+                        }
+                    }
                     if(focus)
                     {
-                        Shape(Ink,.986f,.366f,1.142f,.460f,.956f,.564f);
-                        Line(2.45f,Ink,-.111f,.245f,-.068f,-.112f,.208f,-.112f);
-                        Line(2.45f,Ink,1.045f,.666f,.991f,1.070f,.730f,1.070f);
+                        Shape(Ink,.966f,.335f,1.154f,.458f,.935f,.592f);
+                        Line(4f,Ink,-.111f,.368f,-.058f,-.115f,.412f,-.115f);
+                        Line(4f,Ink,1.076f,.631f,1.021f,1.115f,.546f,1.115f);
                     }
-                    else if(hover)Line(2.1f,Pale,.142f,.025f,.953f,.025f,.906f,.594f);
+                    else if(hover)Line(3.1f,Gold,.152f,.025f,.712f,.025f);
                     break;
                 }
                 case Form.Lane:
@@ -136,13 +164,14 @@ namespace DropIt
                     break;
                 case Form.Ledger:
                     Shape(Ink,.045f,.049f,1,.049f,.964f,1,0,1);
-                    Shape(focus?Gold:hover?Ochre:Cream,.058f,0,.991f,0,.948f,.882f,.007f,.882f);
+                    Shape(mark==WorkshopMark.Trial?(hover?Verdigris:Mint):focus?Gold:hover?Ochre:Cream,.058f,0,.991f,0,.948f,.882f,.007f,.882f);
                     Shape(Coral,.921f,.052f,.967f,.052f,.926f,.821f,.889f,.821f);
                     break;
                 case Form.Symbol:
                 {
-                    Color32 c=focus?Ink:Cream;
-                    float w=Mathf.Max(2.6f,Mathf.Min(r.width,r.height)*.062f);
+                    Color32 c=mark==WorkshopMark.Fitted?Mint:
+                        focus||mark==WorkshopMark.Trial||mark==WorkshopMark.Buy?Ink:Cream;
+                    float w=Mathf.Max(3.15f,Mathf.Min(r.width,r.height)*.062f);
                     // Each lane has its own entry mark and three motifs for
                     // genuine catalog subsections. Motifs do not advertise
                     // owned/active/passive behavior or prices.

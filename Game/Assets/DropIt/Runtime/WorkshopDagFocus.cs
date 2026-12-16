@@ -56,6 +56,68 @@ namespace DropIt
         internal static ReadOnlySpan<WorkshopDagLink> Edges=>links;
     }
 
+    // A print mark, never a permission. Even a funded wallet or completed
+    // milestone must not advertise an action that the live context refuses.
+    internal enum WorkshopMark { Plan, Preview, Locked, Buy, Trial, Fitted }
+    internal static class WorkshopSheet
+    {
+        internal static WorkshopMark Mark(string id,in WorkshopTreeContext view)
+        {
+            switch(view.For(id))
+            {
+                case WorkshopIntent.Buy:return WorkshopMark.Buy;
+                case WorkshopIntent.Practice:return WorkshopMark.Trial;
+            }
+            if(id!="read.prusvit")return WorkshopMark.Plan;
+            if(!view.WalletAvailable)return WorkshopMark.Preview;
+            return WorkshopModel.Status(WorkshopNode.Insight,view.Profile,true) switch
+            {
+                WorkshopStatus.Owned=>WorkshopMark.Fitted,
+                WorkshopStatus.FirstDrop or WorkshopStatus.NotEnough=>WorkshopMark.Locked,
+                _=>WorkshopMark.Preview
+            };
+        }
+
+        internal static string Status(in WorkshopSkill part,WorkshopMark mark,in WorkshopTreeContext view)=>mark switch
+        {
+            WorkshopMark.Buy=>$"KE KOUPI · {RunEconomy.InsightCost} Cr",
+            WorkshopMark.Fitted=>"NAMONTOVÁNO",
+            WorkshopMark.Preview=>"JEN NÁHLED",
+            WorkshopMark.Locked=>view.Profile.Receipt.Attempt==0?"PO PRVNÍM PÁDU":
+                $"CHYBÍ {RunEconomy.InsightCost-view.Profile.Balance} Cr",
+            WorkshopMark.Trial=>part.Id=="strike.coupler"?"RÁZ ZDARMA · 3 PATRA":"ZDARMA · 3 PATRA",
+            _=>"NÁVRH · "+Zone(part.Zone)
+        };
+
+        // These are design destinations, never promises of unlocks.
+        static string Zone(string zone)=>zone switch
+        {
+            "bench"=>"DÍLNA","upper"=>"HORNÍ PATRA","block"=>"BLOK VĚŽÍ","ground"=>"PŘÍZEMÍ",
+            "basement"=>"PODZEMÍ","mantle"=>"PODLOŽÍ","core"=>"PŘEDJÁDŘÍ",_=>"VÝKRES"
+        };
+
+        internal static string Preview(in WorkshopSkill part,WorkshopMark mark)=>mark!=WorkshopMark.Trial?
+            part.Preview:part.Id switch
+            {
+                "steer.impulse"=>"Proleť kroužkem. Na TEĎ zamiř šipkou ke spáře.",
+                "strike.coupler"=>"Seber závaží. Před výztuhou stiskni E.",
+                _=>part.Preview
+            };
+
+        internal static string Path(in WorkshopSkill part)
+        {
+            string Names(ReadOnlySpan<string> ids,string join)
+            {
+                string text="";
+                foreach(string id in ids)text+=(text==""?"":join)+WorkshopSkillCatalog.Skill(id).Title;
+                return text;
+            }
+            string all=Names(part.All," + "),any=Names(part.Any," nebo ");
+            if(any!="")return all==""?any:all+" + ("+any+")";
+            return all==""?"Začátek větve":"Navazuje na: "+all;
+        }
+    }
+
     // Two input modalities, one focus and optional pinned inspector. Hover
     // cannot unlock or buy; changing keyboard selection clears an older pin.
     internal sealed class WorkshopDagFocus
@@ -67,7 +129,8 @@ namespace DropIt
         internal void Reset(){Focus=0;Pinned=false;}
         internal int Display(int pointer,bool pointerModality)=>!Pinned&&pointerModality&&Valid(pointer)?pointer:Focus;
         static bool Valid(int index)=>index>=0&&index<WorkshopDagChart.Count;
-        internal WorkshopIntent Input(WorkshopCommand cmd,int pointer,bool back,bool invoke,in WorkshopTreeContext context)
+        internal WorkshopIntent Input(WorkshopCommand cmd,int pointer,bool back,bool invoke,in WorkshopTreeContext context,
+            int preview=-1)
         {
             if(cmd==WorkshopCommand.Toggle)return WorkshopIntent.Close;
             if(back||cmd==WorkshopCommand.Back)
@@ -83,6 +146,9 @@ namespace DropIt
             if(cmd==WorkshopCommand.Confirm)
             {
                 if(Pinned)return context.For(ItemId);
+                // Enter pins what the player saw, including a mouse preview.
+                // Arrow navigation still starts from the last keyboard focus.
+                if(Valid(preview))Focus=preview;
                 Pinned=true;return WorkshopIntent.None;
             }
             var n=WorkshopDagChart.Node(Focus);

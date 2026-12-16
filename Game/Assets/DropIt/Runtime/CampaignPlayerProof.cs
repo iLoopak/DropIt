@@ -384,6 +384,18 @@ namespace DropIt
                 game.InputStep(Vector2.zero,workshop:WorkshopCommand.Confirm);
                 Assert(graph.BranchOpen&&graph.VisibleTreeNodeCount==50,"Enter didn't pin the selected part on the same map");
                 game.InputStep(Vector2.zero,workshop:WorkshopCommand.Back);
+                // Unlike an arrow above, Enter adopts the displayed preview.
+                // This proof runs only in the existing profile-free campaign.
+                game.InputStep(hovered);
+                Assert(graph.TreePreviewId==WorkshopDagChart.Node(17).Id&&graph.SelectedPartId==WorkshopDagChart.Node(0).Id&&
+                    !graph.BranchOpen,"preview did not stay separate from the keyboard cursor");
+                game.InputStep(hovered,workshop:WorkshopCommand.Confirm);
+                Assert(graph.SelectedPartId==WorkshopDagChart.Node(17).Id&&graph.TreePreviewId==graph.SelectedPartId&&
+                    graph.BranchOpen&&!graph.CanBuy&&graph.VisibleTreeNodeCount==50,"Enter did not pin the displayed preview");
+                game.InputStep(hovered,workshop:WorkshopCommand.Back);
+                Assert(graph.Visible&&!graph.BranchOpen&&graph.SelectedPartId==WorkshopDagChart.Node(17).Id&&
+                    game.Wallet==null&&f.State==Fall.Phase.Aiming&&f.Count==0&&f.Depth==0,
+                    "Escape lost the adopted target or changed the run");
                 game.InputStep(Vector2.zero,workshop:WorkshopCommand.Toggle);
                 Assert(!graph.Visible&&graph.TreeEntryVisible,"tree didn't return to the same plain game state");
                 Canvas.ForceUpdateCanvases();

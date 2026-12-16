@@ -76,9 +76,69 @@ internal static class WorkshopDagMapAudit
         n.Input(WorkshopCommand.Right,-1,false,false,live);Check(n.Focus==49,"right edge should keep nearest valid selection");
         n.Input(WorkshopCommand.Up,-1,false,false,live);Check(n.Focus==39,"Up is actual nearest lane position");
     }
+    static void PrintedOffers()
+    {
+        const string insight="read.prusvit",impulse="steer.impulse",raz="strike.coupler";
+        var wallet=new EconomyProfile(1,8,true,false,false,false,new EconomyReceipt(1,0,0,8,0,0,8));
+        var spent=new EconomyProfile(2,0,true,false,false,true,wallet.Receipt);
+        var shortfall=new EconomyProfile(1,3,false,false,false,false,new EconomyReceipt(1,3,0,0,0,0,3));
+        var shop=new WorkshopTreeContext(wallet,true,true,true,WorkshopReached.CompletedIntro,true,true);
+        var closed=new WorkshopTreeContext(wallet,true,false,false,WorkshopReached.Core,true);
+        var viewOnly=new WorkshopTreeContext(wallet,false,true,true,WorkshopReached.Core,true,true);
+        var fresh=new WorkshopTreeContext(default,true,true,true,WorkshopReached.None,true,true);
+        var installed=new WorkshopTreeContext(spent,true,true,true,WorkshopReached.CompletedIntro,true,true);
+        var saving=new WorkshopTreeContext(shortfall,true,true,true,WorkshopReached.None,true,true);
+        var always=WorkshopSkillCatalog.Skill(insight);
+        Check(WorkshopSheet.Mark(insight,shop)==WorkshopMark.Buy&&
+            WorkshopSheet.Status(always,WorkshopMark.Buy,shop).Contains(RunEconomy.InsightCost+" Cr"),"missing genuine price");
+        Check(WorkshopSheet.Mark(insight,fresh)==WorkshopMark.Locked&&
+            WorkshopSheet.Status(always,WorkshopMark.Locked,fresh).Contains("PRVNÍM"),"first drop");
+        Check(WorkshopSheet.Mark(insight,saving)==WorkshopMark.Locked&&
+            WorkshopSheet.Status(always,WorkshopMark.Locked,saving).Contains((RunEconomy.InsightCost-3)+" Cr"),"credit deficit");
+        Check(WorkshopSheet.Mark(insight,installed)==WorkshopMark.Fitted,"ownership did not update");
+        Check(WorkshopSheet.Mark(insight,closed)==WorkshopMark.Preview,"funds alone can't authorize a purchase");
+        Check(WorkshopSheet.Mark(insight,viewOnly)==WorkshopMark.Preview,"offline wallet showed a price");
+        Check(WorkshopSheet.Mark(impulse,shop)==WorkshopMark.Trial&&WorkshopSheet.Mark(raz,shop)==WorkshopMark.Trial,
+            "free training hidden until pin");
+        Check(WorkshopSheet.Preview(WorkshopSkillCatalog.Skill(impulse),WorkshopMark.Trial).Contains("TEĎ")&&
+            WorkshopSheet.Preview(WorkshopSkillCatalog.Skill(raz),WorkshopMark.Trial).Contains("stiskni E"),"trial has no cue");
+        int mixed=0;
+        foreach(var part in WorkshopSkillCatalog.All)
+        {
+            string path=WorkshopSheet.Path(part);
+            foreach(string parent in part.All)Check(path.Contains(WorkshopSkillCatalog.Skill(parent).Title),"missing predecessor");
+            foreach(string parent in part.Any)Check(path.Contains(WorkshopSkillCatalog.Skill(parent).Title),"missing alternative");
+            if(part.Any.Length>0){mixed++;Check(path.Contains(" nebo "),"choice became mandatory");}
+            foreach(var context in new[]{viewOnly,fresh,closed,saving,shop,installed,
+                new WorkshopTreeContext(wallet,true,true,true,WorkshopReached.Core,true,false),
+                new WorkshopTreeContext(wallet,true,false,false,WorkshopReached.None,true,true)})
+            {
+                var mark=WorkshopSheet.Mark(part.Id,context);
+                var actual=context.For(part.Id);
+                Check((mark==WorkshopMark.Buy)==(actual==WorkshopIntent.Buy)&&
+                    (mark==WorkshopMark.Trial)==(actual==WorkshopIntent.Practice),"ink disagrees with permission: "+part.Id);
+                if(part.Id!=insight&&actual==WorkshopIntent.None)
+                    Check(mark==WorkshopMark.Plan&&WorkshopSheet.Status(part,mark,context).StartsWith("NÁVRH")&&
+                        WorkshopSheet.Preview(part,mark)==part.Preview,"fake availability or invented effect: "+part.Id);
+                var n=new WorkshopDagFocus();
+                int index=0;
+                while(WorkshopDagChart.Node(index).Id!=part.Id)index++;
+                int hover=n.Display(index,true);
+                Check(n.Input(WorkshopCommand.Confirm,-1,false,false,context,hover)==WorkshopIntent.None&&
+                    n.Pinned&&n.ItemId==part.Id,"first Enter did not pin the displayed item");
+                Check(n.Input(WorkshopCommand.Confirm,-1,false,false,context,0)==actual,
+                    "pinned Enter followed the pointer or skipped the guard");
+            }
+        }
+        Check(mixed>0,"alternative predecessor tests vacuous");
+        var again=new WorkshopDagFocus();
+        again.Input(WorkshopCommand.Confirm,-1,false,false,shop);
+        Check(again.Input(WorkshopCommand.Confirm,-1,false,false,installed)==WorkshopIntent.None,
+            "stale purchase after refresh");
+    }
     static void Main()
     {
-        Layout();Input();
-        Console.WriteLine($"PASS {checks} exact 50-node layout, links, input and purchase guards without Unity.");
+        Layout();Input();PrintedOffers();
+        Console.WriteLine($"PASS {checks} exact 50-node layout, links, input, visible offers and purchase guards without Unity.");
     }
 }

@@ -1,11 +1,17 @@
 # DropIt · všech 50 dílů na jednom komiksovém výkresu
 
-Nový vzhled **Dílny kampaně**, veřejný výchozí stav `b986e37` a přesný oddělený datový commit `1618403`. Všech padesát skutečných uzlů zůstává najednou v obraze. Dlouhé názvy se nelepí na každý díl; jsou ve spodním listu navázaném na kurzor nebo klávesnicové zaměření. Klik a Enter ho připnou, ale neodstřihnou mapu. Při prvním Esc se detail odpne, stejný výběr a mapa zůstanou; další Esc nebo P vrátí hru beze změny pádu. Případný budoucí tajný díl dnešní projekce neobsahuje, není viditelný, nemá cenu ani focus target.
+Nový vzhled **Dílny kampaně**, veřejný výchozí stav `b986e37` a přesný oddělený datový commit `1618403`. Všech padesát skutečných uzlů zůstává najednou v obraze. Dlouhé názvy se nelepí na každý díl; jsou ve spodním listu navázaném na kurzor nebo klávesnicové zaměření. Klik a Enter ho připnou, ale neodstřihnou mapu. Při prvním Esc se detail odpne, stejný výběr a mapa zůstanou; další Esc nebo P vrátí hru beze změny pádu. Tajný díl č. 51 do této mapy nepatří. Zobrazuje se zvlášť podle stávajících pravidel kampaně.
 
 - Pět skutečných koridorů (10 dílů každý). Slot 84×84 návrhových jednotek je ve 640×480 nejméně 44,8×44,8 px; zásahové obdélníky se nepřekrývají. Bangers (již importované SIL OFL) jen krátké titulky; Space Mono a standardní dobře čitelný font pro češtinu/popisy. Malý technický obrázek pračky je značka ve výkresu, ne překryv detailu. Každý koridor má vstupní motiv a vlastní tři piktogramy skutečných podsestav; například blesk, deska a závaží v Průrazu nejsou třikrát stejná schopnost.
 - Spojnice vedou po skutečných `All` / `Any` údajích. Povinné jsou souvislé, alternativy čárkované, vazby mezi různými větvemi se ukážou jen pro účastníky aktuálního zaměření. Směr šipek vybírá nejbližší slot v odpovídajícím směru, Tab/Shift+Tab projdou všech padesát, kurzor nemění zaměření bez kliknutí. Změna klávesnicemi odpojí předchozí hover i staré připnutí; přechod na nákupní díl tak není potvrzení.
 - **P / malý svitek DÍLNA** otevře původní modál. Původní krátký střih umí `Esc`/`P` přeskočit; `-reducedMotion` ho vynechá. Svitek je jen nový vzhled původního tlačítka. Nemění se žádný stav účtu, doba nebo účinek pauzy ani animace herního pádu.
 - Průchod zůstává bez účtu a bez nákupu. Zůstatek jen ze skutečného `EconomyFlow`, bez účtu žádné umělé `0 Cr`. V opravdovém wallet pilotu CTA nadále použije výhradně původní `WorkshopTreeContext.For` pro dostupný, skutečný `read.prusvit`. Klik na uzel ho pouze připne; kamery, ekonomika ani průběh pádu se v tomto patchi nemění.
+
+## Značky na výkresu
+
+- Trojúhelník označuje bezplatnou zkoušku, plus dostupnou koupi, fajfka namontovaný díl. Zámek u Průsvitu vysvětlí první nutný pád nebo chybějící Cr. **Návrh** ukazuje zamýšlený efekt a skutečné návaznosti z katalogu, nikoli nabídku. O povolení akce rozhoduje až aktuální kontext při potvrzení.
+- První Enter připne právě zobrazený díl, i když na něj hráč předtím najel myší. Šipky a Tab bez připnutí pokračují z posledního klávesnicového výběru. Druhý Enter nebo klik na tlačítko potvrdí jen nabízenou akci.
+- Volitelný schválený portrét může po sestavení stromu nahradit malou pračku v pečeti přes `SetWorkshopSeal(sprite)`; `null` vrátí pračku. Bez volání se nic nepřidává ani nenačítá.
 
 ## Zdroj a kontrola
 

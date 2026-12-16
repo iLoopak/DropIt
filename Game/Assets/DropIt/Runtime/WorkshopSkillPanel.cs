@@ -18,6 +18,8 @@ namespace DropIt
         WorkshopComicStock[] lanePlates;
         WorkshopDagInk treeWires;
         WorkshopComicStock treeBackArt,treeInvokeArt;
+        WorkshopWasher sealWasher;
+        Image sealPortrait;
         Font comic;
         int visibleTreeIndex=-1, paintedFocus=-1, paintedHover=-1;
         bool paintedPin, pointerModality;
@@ -67,6 +69,20 @@ namespace DropIt
                 t.fontSize--;
             }
         }
+        // Optional, caller-supplied transparent portrait, after EnableSkillTree.
+        // No guessed resource name, placeholder slot or extra target in the map.
+        internal void SetWorkshopSeal(Sprite portrait)
+        {
+            if(!sealWasher)return;
+            if(portrait&&!sealPortrait)
+            {
+                var seal=Panel(treeFrame,714,26,58,62,"Portrét na pečeti");
+                sealPortrait=seal.gameObject.AddComponent<Image>();
+                sealPortrait.raycastTarget=false;sealPortrait.preserveAspect=true;
+            }
+            if(sealPortrait){sealPortrait.sprite=portrait;sealPortrait.enabled=portrait!=null;}
+            sealWasher.enabled=portrait==null;
+        }
         void BuildSkillTree()
         {
             fullTree=new WorkshopDagFocus();
@@ -84,7 +100,7 @@ namespace DropIt
             ComicAt(Panel(treeFrame,704,19,78,78,"Otisk instrukce"),WorkshopComicStock.Form.Stamp);
             var drawing=Panel(treeFrame,717,30,52,54,"Malý výkres pračky");
             drawing.localRotation=Quaternion.Euler(0,0,4f);
-            drawing.gameObject.AddComponent<WorkshopWasher>().raycastTarget=false;
+            sealWasher=drawing.gameObject.AddComponent<WorkshopWasher>();sealWasher.raycastTarget=false;
 
             treeMode=TextAt(treeFrame,802,38,191,51,19,"REŽIM NÁHLEDU",bold,WorkshopComicStock.Cream,TextAnchor.MiddleCenter);
             treeWallet=Panel(treeFrame,804,33,188,61,"Zůstatek skutečného účtu");
@@ -124,16 +140,16 @@ namespace DropIt
 
             var slip=Panel(treeFrame,43,647,1124,142,"Popis na stejném výkresu");
             ComicAt(slip,WorkshopComicStock.Form.Inspector);
-            treeLane=TextAt(slip,34,10,362,28,21,"",bold,WorkshopComicStock.Rust);
-            treeLabel=ComicTitle(slip,32,37,384,59,48,"",WorkshopComicStock.Ink,WorkshopComicStock.Ochre);
+            treeLane=TextAt(slip,34,4,362,28,20,"",bold,WorkshopComicStock.Rust);
+            treeLabel=ComicTitle(slip,32,40,372,55,46,"",WorkshopComicStock.Ink,WorkshopComicStock.Ochre);
             treeState=TextAt(slip,33,90,392,30,20,"",bold,WorkshopComicStock.Ink);
-            treeCopy=TextAt(slip,415,12,667,75,26,"",body,WorkshopComicStock.Ink,TextAnchor.UpperLeft,true);
-            treeInstruction=TextAt(slip,415,92,323,29,20,"",bold,WorkshopComicStock.Rust);
-            treeNeeds=TextAt(slip,755,88,315,34,19,"",body,WorkshopComicStock.Ink,TextAnchor.UpperLeft,true);
-            treeInvoke=Panel(slip,805,81,268,45,"Potvrdit existující úpravu");
+            treeCopy=TextAt(slip,415,12,644,62,26,"",body,WorkshopComicStock.Ink,TextAnchor.UpperLeft,true);
+            treeInstruction=TextAt(slip,415,83,345,31,20,"",bold,WorkshopComicStock.Rust);
+            treeNeeds=TextAt(slip,646,83,420,31,21,"",body,WorkshopComicStock.Ink,TextAnchor.MiddleRight);
+            treeInvoke=Panel(slip,780,74,288,45,"Potvrdit existující úpravu");
             treeInvokeArt=ComicAt(treeInvoke,WorkshopComicStock.Form.Ledger);
             treeInvokeArt.Emphasis(true,false);
-            treeCall=TextAt(treeInvoke,12,0,227,39,20,"",bold,WorkshopComicStock.Ink,TextAnchor.MiddleCenter);
+            treeCall=TextAt(treeInvoke,12,0,242,39,20,"",bold,WorkshopComicStock.Ink,TextAnchor.MiddleCenter);
             treeFrame.gameObject.SetActive(false);
         }
         void ResetDiagramFocus()
@@ -168,84 +184,54 @@ namespace DropIt
             treeWallet.gameObject.SetActive(view.WalletAvailable);
             treeMode.gameObject.SetActive(!view.WalletAvailable);
             SetSized(treePurse,view.WalletAvailable?ReceiptTypography.Credits(view.Profile.Balance):"",25,17);
-            if(paintedFocus!=fullTree.Focus||paintedHover!=hover)
+            // Refresh capabilities as well as focus: buying a part or losing a
+            // trial can leave the cursor still. Stock only dirties changed ink.
+            for(int i=0;i<treeNodes.Length;i++)
             {
-                for(int i=0;i<treeNodes.Length;i++)
-                {
-                    var n=treeNodes[i];bool selected=i==fullTree.Focus;
-                    n.Socket.Emphasis(selected,i==hover);n.Icon.Emphasis(selected,false);
-                }
-                paintedFocus=fullTree.Focus;paintedHover=hover;
+                var n=treeNodes[i];
+                var stamp=WorkshopSheet.Mark(WorkshopDagChart.Node(i).Id,view);
+                n.Socket.Mark(stamp);n.Icon.Mark(stamp);
+                n.Socket.Emphasis(i==selection,pinned&&i==hover&&i!=selection);
+                n.Icon.Emphasis(i==selection,false);
             }
+            paintedFocus=fullTree.Focus;paintedHover=hover;
             var point=WorkshopDagChart.Node(selection);
             var branch=WorkshopSkillCatalog.Branch(point.Lane);
             for(int i=0;i<lanePlates.Length;i++)lanePlates[i].Emphasis(i==point.Lane,false);
             treeWires.Trace(selection);
             var skill=WorkshopSkillCatalog.Skill(point.Id);
-            SetSized(treeLane,$"{point.Lane+1:00} / {branch.Label.ToUpperInvariant()}",21,17);
-            SetSized(treeLabel,skill.Title.ToUpperInvariant(),48,31);
-            SetSized(treeCopy,skill.Preview,26,22);
+            SetSized(treeLane,$"{point.Lane+1:00} / {branch.Label.ToUpperInvariant()}",20,17);
+            SetSized(treeLabel,skill.Title.ToUpperInvariant(),46,31);
+            var mark=WorkshopSheet.Mark(point.Id,view);
+            SetSized(treeCopy,WorkshopSheet.Preview(skill,mark),26,22);
+            SetSized(treeState,WorkshopSheet.Status(skill,mark,view),21,18);
 
+            // Never enable an action on a preview. The pinned target and
+            // context are checked again by the input handler at confirmation.
             var action=pinned?view.For(fullTree.ItemId):WorkshopIntent.None;
             canBuy=action==WorkshopIntent.Buy;
             bool canTry=action==WorkshopIntent.Practice;
             treeInvoke.gameObject.SetActive(canBuy||canTry);
-            SetSized(treeCall,canBuy?$"Koupit za {RunEconomy.InsightCost} Cr":canTry?"Vyzkoušet zdarma":"",23,17);
+            treeInvokeArt.Mark(mark);
+            SetSized(treeCall,canBuy?$"Koupit za {RunEconomy.InsightCost} Cr":canTry?"Vyzkoušet zdarma":"",23,18);
             treeNeeds.gameObject.SetActive(!canBuy&&!canTry);
-            string extra="Šipky / Tab: vyber díl";
-            string direction=pinned?"Esc: zavřít list":"Klik / Enter: otevřít list";
-            string status=view.Has(WorkshopSkillCatalog.Milestone(skill.Zone))?"PLÁNOVANÁ ÚPRAVA":"PLÁNOVANÁ ÚPRAVA · POZDĚJI";
-            if(pinned)
+            string extra=mark==WorkshopMark.Plan?WorkshopSheet.Path(skill):"Šipky / Tab: vybrat díl";
+            string direction=pinned?"Esc: odepnout":"Enter / klik: detail";
+            if(canBuy)direction="Enter: koupit";
+            if(bought&&mark==WorkshopMark.Fitted)extra="Průsvit funguje při míření.";
+            if(canTry)
             {
-                extra=DependencyNote(in skill);
+                direction="Enter: vyzkoušet";
+                if(point.Id=="steer.impulse"&&practiceResult!=ForkPracticeResult.None)
+                    direction=ForkPracticeFeedback.Copy(practiceResult).Outcome;
+                if(point.Id=="strike.coupler"&&practiceRazResult!=RazPracticeOutcome.None)
+                    direction=RazResultCopy(practiceRazResult);
             }
-            if(point.Id=="read.prusvit")
-            {
-                var state=WorkshopModel.Status(WorkshopNode.Insight,view.Profile,view.WalletAvailable);
-                status=state switch
-                {
-                    WorkshopStatus.Owned=>"PILOT · ODEMČENO",WorkshopStatus.Ready=>"PILOT · DOSTUPNÝ",
-                    WorkshopStatus.FirstDrop=>"PILOT · PO PRVNÍM PÁDU",WorkshopStatus.NotEnough=>"PILOT · ZAMČENO",
-                    _=>"V KAMPANI JEN NÁHLED"
-                };
-                if(pinned&&!canBuy)
-                    extra=state==WorkshopStatus.Owned?(bought?"Zaplaceno. Průsvit funguje při míření.":"Funguje při míření."):
-                        state==WorkshopStatus.FirstDrop?"Nejprve dokonči normální pád.":state==WorkshopStatus.NotEnough?
-                        $"Chybí {RunEconomy.InsightCost-view.Profile.Balance} Cr.":"Průchod úpravu nepotřebuje.";
-                if(canBuy)direction="Enter / klik: potvrdit nákup";
-            }
-            if(point.Id=="steer.impulse"&&pinned)
-            {
-                if(practiceUnavailable)extra="Zkoušku tady nelze otevřít.";
-                if(canTry)
-                {
-                    status="ZKOUŠKA · TŘI PATRA";
-                    direction=practiceResult==ForkPracticeResult.None?"Enter / klik: zkusit":
-                        ForkPracticeFeedback.Copy(practiceResult).Outcome;
-                }
-            }
-            if(point.Id=="strike.coupler"&&pinned)
-            {
-                if(practiceRazUnavailable)extra="Zkoušku tady nelze otevřít.";
-                if(canTry)
-                {
-                    status="RÁZ · TŘI PATRA";
-                    SetSized(treeCopy,"Vyzkoušej nalezené závaží. Spojku zatím nekupuješ.",26,22);
-                    direction=practiceRazResult==RazPracticeOutcome.None?"Enter / klik: zkusit":RazResultCopy(practiceRazResult);
-                }
-            }
-            SetSized(treeState,status,20,17);
-            SetSized(treeInstruction,direction,20,18);
-            SetSized(treeNeeds,extra,19,17);
+            else if((point.Id=="steer.impulse"&&practiceUnavailable)||(point.Id=="strike.coupler"&&practiceRazUnavailable))
+                extra="Zkoušku tady nelze otevřít.";
+            SetSized(treeInstruction,direction,canBuy||canTry?21:18,18);
+            SetSized(treeNeeds,extra,21,17);
             visibleTreeIndex=selection;paintedPin=pinned;
-        }
-        static string DependencyNote(in WorkshopSkill skill)
-        {
-            var all=skill.All;var any=skill.Any;
-            if(all.Length==0&&any.Length==0)return "Bez závislosti v návrhu";
-            if(all.Length==1&&any.Length==0)return "Podmínka: "+WorkshopSkillCatalog.Skill(all[0]).Title;
-            if(all.Length==0)return $"Stačí jedna z {any.Length} čárkovaných cest";
-            return any.Length>0?$"{all.Length} pevné · {any.Length} alternativní":$"{all.Length} pevné závislosti";
         }
         WorkshopIntent SkillTreeInput(EconomyFlow flow,WorkshopCommand command,Vector2 mouse,bool press)
         {
@@ -265,7 +251,7 @@ namespace DropIt
                 return WorkshopIntent.PracticeService;
             treeBackArt.Emphasis(overBack,false);
             treeInvokeArt.Emphasis(!overInvoke,overInvoke);
-            var intent=nav.Input(command,press&&!overBack&&!overInvoke?hover:-1,press&&overBack,press&&overInvoke,TreeContext(flow));
+            var intent=nav.Input(command,press&&!overBack&&!overInvoke?hover:-1,press&&overBack,press&&overInvoke,TreeContext(flow),visibleTreeIndex);
             int showing=nav.Display(hover,pointerModality);
             if(intent==WorkshopIntent.None&&(showing!=visibleTreeIndex||nav.Pinned!=paintedPin||paintedFocus!=nav.Focus||paintedHover!=hover))
                 UpdateDiagram(flow,showing,hover);
