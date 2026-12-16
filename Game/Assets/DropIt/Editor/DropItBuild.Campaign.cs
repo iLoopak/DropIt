@@ -167,6 +167,7 @@ public static partial class DropItBuild
         PlantContactArtwork(includeCampaignDecor);
         HotelContactArtwork(includeCampaignDecor);
         GarageContactArtwork(includeCampaignDecor);
+        ClericalContactArtwork(includeCampaignDecor);
         var name=CampaignResourceKeys.DecorPack;
         var path=JourneyBindings+name+".prefab";
         if(!includeCampaignDecor)

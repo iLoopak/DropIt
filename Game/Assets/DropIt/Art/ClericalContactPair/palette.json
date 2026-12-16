@@ -1,0 +1,58 @@
+{
+  "materials": [
+    {
+      "name": "CCPTeal",
+      "hex": "#438D84",
+      "metallic": 0.12,
+      "smoothness": 0.36
+    },
+    {
+      "name": "CCPEnamel",
+      "hex": "#85C2AE",
+      "metallic": 0.09,
+      "smoothness": 0.36
+    },
+    {
+      "name": "CCPInk",
+      "hex": "#28353B",
+      "metallic": 0.02,
+      "smoothness": 0.27
+    },
+    {
+      "name": "CCPAlloy",
+      "hex": "#9DAEB3",
+      "metallic": 0.48,
+      "smoothness": 0.42
+    },
+    {
+      "name": "CCPPaper",
+      "hex": "#FCF0CF",
+      "metallic": 0.01,
+      "smoothness": 0.22
+    },
+    {
+      "name": "CCPKraft",
+      "hex": "#C28146",
+      "metallic": 0.02,
+      "smoothness": 0.25
+    },
+    {
+      "name": "CCPTape",
+      "hex": "#CC5336",
+      "metallic": 0.08,
+      "smoothness": 0.32
+    },
+    {
+      "name": "CCPGold",
+      "hex": "#F4BF62",
+      "metallic": 0.13,
+      "smoothness": 0.37
+    },
+    {
+      "name": "CCPLamp",
+      "hex": "#DDE3A1",
+      "metallic": 0.02,
+      "smoothness": 0.35
+    }
+  ]
+}
