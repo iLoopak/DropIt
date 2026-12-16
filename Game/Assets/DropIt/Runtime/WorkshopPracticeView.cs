@@ -8,7 +8,7 @@ namespace DropIt
     // One retained, anonymous presentation world. It never loads Wave0 again,
     // takes over the campaign camera, or creates DropGame, receipt, PB or save.
     // Its camera paints only an opaque texture displayed over the same card.
-    internal sealed class WorkshopPracticeView : IDisposable
+    internal sealed partial class WorkshopPracticeView : IDisposable
     {
         readonly WorkshopForkSession session;
         readonly RazPracticeSession raz;
