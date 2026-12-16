@@ -65,7 +65,7 @@ namespace DropIt
         }
     }
 
-    internal sealed class DamageReceiptView
+    internal sealed partial class DamageReceiptView
     {
         const float Inset=20, RowY=116, RowStep=26;
         const int Capacity=6;  // 2 fixed lines, up to 3 awards, and an exact cap adjustment.
@@ -133,6 +133,7 @@ namespace DropIt
             Edge(stamp,0,0,2,28);Edge(stamp,134,0,2,28);
             var stampText=ReceiptUi.Text(stamp,7,0,122,28,bold,18,"ZAÚČTOVÁNO",Rust,TextAnchor.MiddleCenter);
             fixedLabels=new[] {issuer,heading,id,depth,credited,total,note,stampText};
+            PrepareDebrief(canvas);
             Hide();
         }
 
@@ -208,6 +209,7 @@ namespace DropIt
                 // The whole content, including the total, is legible on frame one.
                 // This feeds the paper down a few units, not a blocking reveal or count-up.
                 revealUntil=Time.unscaledTimeAsDouble+(still?0:.18);
+                StageDebrief(r,introAlreadyPaid);
             }
             Tick(still);
         }
@@ -222,11 +224,13 @@ namespace DropIt
                 shadow.anchoredPosition=new Vector2(shadow.anchoredPosition.x,top+slide-4);
             float a=1-.12f*t*t;
             if(appear.alpha!=a)appear.alpha=a;
+            TickDebrief();
         }
         public void Hide()
         {
             ReceiptUi.Visible(Rect,false);
             ReceiptUi.Visible(shadow,false);
+            ClearDebrief();
         }
 
         public bool Fits(Func<Text,bool> check)
