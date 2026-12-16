@@ -385,10 +385,13 @@ namespace DropIt
                 Assert(graph.BranchOpen&&graph.VisibleTreeNodeCount==50,"Enter didn't pin the selected part on the same map");
                 game.InputStep(Vector2.zero,workshop:WorkshopCommand.Back);
                 // Unlike an arrow above, Enter adopts the displayed preview.
-                // This proof runs only in the existing profile-free campaign.
+                // Captures above changed the render dimensions. Measure the
+                // live pointer target again instead of replaying stale pixels.
+                Canvas.ForceUpdateCanvases();
+                hovered=graph.TreeNodeCentre(17);
                 game.InputStep(hovered);
                 Assert(graph.TreePreviewId==WorkshopDagChart.Node(17).Id&&graph.SelectedPartId==WorkshopDagChart.Node(0).Id&&
-                    !graph.BranchOpen,"preview did not stay separate from the keyboard cursor");
+                    !graph.BranchOpen,$"preview {graph.TreePreviewId} did not stay separate from keyboard cursor {graph.SelectedPartId}");
                 game.InputStep(hovered,workshop:WorkshopCommand.Confirm);
                 Assert(graph.SelectedPartId==WorkshopDagChart.Node(17).Id&&graph.TreePreviewId==graph.SelectedPartId&&
                     graph.BranchOpen&&!graph.CanBuy&&graph.VisibleTreeNodeCount==50,"Enter did not pin the displayed preview");
