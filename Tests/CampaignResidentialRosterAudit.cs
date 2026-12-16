@@ -67,7 +67,7 @@ internal static class CampaignResidentialRosterAudit
         var routeA=new CampaignRun();var routeB=new CampaignRun();
         Check(a.SetStack(t)&&b.SetStack(t),"stock campaign rejected");
         a.Aim(x);b.Aim(x);
-        var reactive=new S(b,home:true);
+        var reactive=new S(b,home:true,residential:true,compactHomes:false);
         var w=new UpperWindow(true);
         var remembered=new Dictionary<int,double>();
         for(int run=0;run<(retry?2:1);run++)

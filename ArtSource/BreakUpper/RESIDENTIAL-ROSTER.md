@@ -1,81 +1,66 @@
-# Residential catalogue: two reachable props in normal apartment bays
+# Obytná patra: dvě skutečné rekvizity na jedné dráze
 
-The narrow opening witness is unchanged. The rest of the full Tower band
-can now use both exact source objects in all three furnished Apartment
-layouts. Each qualified bay gets one distinct wicker hamper and one
-dish rack at separately proved fore-lane sockets. Their positions can
-mirror on the basis of seed, rank and existing layout; paint and surround
-are not rerolled. The old optional rear chaise is kept and its actual
-depth is separated from the fragment envelope by 0.359 m.
+Nad přesným c886627 navazuje přenos 33467ee. Zkouška potřebuje oba
+přepínače -campaignSmashPilot a -campaignResidentialRoster, úplnou kampaň
+a hotové zdrojové modely. Bez druhého přepínače zůstává dříve vydaný
+úvodní byt; strojovna, Archiv a hlubiny mají původní pravidla.
+Při neplatném importu nebo nedostatku pozic se na patře ponechá původní
+vybavení. Žádné kolidery, změna výztuh ani odměn, uložených dat nebo seedu.
 
-This is still the existing **optional** campaign smash flag, not a balance
-change or a two-per-floor guarantee for the whole tower. No added Unity
-objects, contact with the paid fixture, energy, Cr, new random draws or
-replay state. Both breakups reuse authored parts, fixed stock substeps,
-and the existing seven-bay/84-slot pool, with even two full breakups plus
-rear art bounded to nine slots in one apartment. Only final qualified
-rooms have in-memory hit records, reset on each attempt.
+Původní přenos nabízí koš na prádlo a odkapávač ve dvou vzájemně
+oddělených drahách. Každý skutečný pád proto zasáhne nanejvýš jeden.
+Jen v prověřeném klidném bytu jsou dvě dráhy složené vedle sebe jako
+jedna dosažitelná ulička: nižší proutěný koš u dveří, vysoký odkapávač
+vedle něho. Koš je nižší i ve skutečném modelu a profil kontaktu
+používá stejné měřítko. Obě věci dostanou vlastní kontakt ve skutečném
+sweepu 120 Hz a vlastní původní čtyři kusy. Obě na jedné dráze lze
+urazit jen tam, kde existuje také skutečný průlet mimo. Je-li dostupná
+další dráha, hráč může zasáhnout pouze jednu. Staré výstražné bytové
+výztuhy, nábytek na pozadí a začátek hry se nemění.
 
-## Coverage vs player choice
+## Ověřeno bez Unity
 
-- Sequential 0–1023 controls on this campaign revision: **11,453 / 13,911
-  sampled apartment rooms**, including the prior 674 witnesses, 10,779
-  added. All sampled seeds have a pair somewhere. **5,638** new bays
-  preserve the original optional rear dress; 5,348 have the reversed
-  ordering. Not 11,453 distinct new models.
-- This is verified against the actual non-dev stock trajectory and
-  independent left, right and centre traversals. Both edges ±.145 m and
-  every relevant between-edge slab/fixture breakpoint were checked.
-  Those bounds are test controls, not a promise that every player
-  naturally aims at the socket from the far roof. The default opening
-  seed 9 remains the easiest A/B/miss demonstration, at storey 2.
-- Of the remaining 2,458 apartments, 108 are reserved preview/landmark
-  rows; 1,114 are braced or supported, which have not undergone this
-  front-assembly approval; 1,236 have no proven three-way aperture or
-  other gate. They are not remedied by tagging the rear furniture.
+- Ve 1 024 ověřených seedech je 2 661 takových klidných bytů v 917
+  věžích, z toho 424 nově způsobilých. Katalog má 11 203 dalších bytů
+  a 674 úvodních svědků; to není počet unikátních modelů ani počet
+  nových pater jediné věže.
+- 9 401 A/B pádů (15/20/60/144 Hz, prodlevy, opakování, ±0,145 m):
+  2 769 924 shodných původních kontaktů, 18 802 dokladů, 2 390
+  nezměněných doletů k jádru. Nejmenší prodleva mezi dvěma skutečnými
+  zásahy byla 39,3 ms. Max. 9 z 12 slotů včetně původního zadního lehátka.
+- Ve stejných dosažených bytových průletech byly **0 / 1 / 2 / 3**
+  zásahy před úpravou **45 979 / 67 895 / 0 / 0**, po ní
+  **44 878 / 61 003 / 7 993 / 0**. Jen upravené byty:
+  **8 337 / 8 696 / 7 993 / 0**. Jde o výběr testovaných svědeckých
+  drah, ne odhad hráčského chování. Tři zásahy zatím nepřidáváme.
+- Zdrojové FBX mají obě místa pokrytá v 291 vzorcích na každém
+  zrcadlení. 11 388 pozic otvoru dalo bezpečné dosednutí; jednotlivá
+  skupina úlomků se při rotaci drží ve své půli s rezervou ≥0,055 m.
 
-From a disposable checkout:
 ```sh
 python3 -B ArtSource/BreakUpper/check_residential.py
 dotnet run --project Tests/CampaignResidentialRosterAudit.csproj -c Release
+dotnet run --project Tests/CampaignApartmentPairAudit.csproj -c Release
 ```
 
-## Next smallest honest content tasks
+## Nativní zkouška dosud neprovedena
 
-1. **Dining**, before more case clones. Right now an offline shortlist
-   found 10,513 of 28,755 sampled Bistro/Breakfast rows may use the
-   existing dish rack plus the real stocked trolley. They still need a
-   side/tilt/rubble check at the exact optional rack anchors. The 13,820
-   rows *without* a trolley need one distinct authored companion: a
-   low bus-tub stack with serving towels, nominal ≤.95 × .65 × 1.15 m
-   (width × depth × height), intact plus three or four closed parts,
-   ground pivot, original Bistro paint keys. Audit against the two
-   real cutaways and do not duplicate the original trolley fill or the
-   rack; make no Cr or collider changes.
-2. **Plant**, not another matching floor case. First prototype a narrow
-   suspended inspection cassette (an upper filter and hanging bracket,
-   not existing scenery relabelled). The proven starting sample is
-   seed 41 storey 197 in the repair layout with case at (3.20,0,.03) and
-   real X=2.40. Try the upper frame near X[3.135,3.555], Z±.24, top Y≈3.55 first,
-   using two-to-four original breakpieces. Prove geometry clearance,
-   two distinct true contacts in order, and the old X−1.2 bypass before
-   carrying it anywhere else. That gives the narrow routes a verified
-   serial option without cloning another case or changing the solver.
-3. **Rest of the tower and depths:** catalogue more original sentinels by
-   room, not by cloned texture. Mirror existing assets only if their
-   foreground and break pieces fit. Very narrow lower corridors need two
-   separately mounted volume objects at different heights, not a fake
-   left/right choice. Preserve genuinely guarded lanes and the final
-   cap/core; no claim that every room is already covered.
+Nejdřív v čisté kopii BuildCampaignDecor; potom testovací Player
+s -campaignProof -campaignArtPilot -campaignSmashPilot -layoutSeed 0.
+Pro každý vzorek zopakovat bez a s -campaignResidentialRoster.
+Vyžadovat shodný otisk fyziky, kontrolu nových i recyklovaných pozic,
+stejné zadní lehátko, skutečnou stopu úlomků a čitelnost na 640×480.
+Spustit jen po čerstvém ověření, že neběží Editor ani jiný Player,
+bez vývojářské váhy a bez osobní peněženky.
 
-## Native rehearsal (pending)
+| -smashSample, seed 0, patro 40 | X | Výsledné zásahy | Otisk pádu |
+|---|---:|---|---|
+| residential-pair-both | +1,20 | odkapávač, potom koš | 1edf80f893aef217 |
+| residential-pair-hamper | 0 | koš | 12880614f2b87b67 |
+| residential-pair-dishes | +2,40 | odkapávač | fba7387d5ebd1eef |
+| residential-pair-miss | −2,40 | žádný | f600a127e36d20c6 |
 
-On a clean signed campaign build, use `-campaignProof -campaignArtPilot
--layoutSeed 41 -smashSample residential-hamper` for the control. Add
-`-campaignSmashPilot` for the hit; same route at X=+2.40, storey 14, with
-the old rear chaise. Repeat with `residential-dishes` (X=−1.20) and
-`residential-miss` (X=0), keep the actual before/quarter-second/after
-frames. Require four original pieces of only the hit object, one
-untouched target, no change to the chaise, no slot leak and equal stock
-events with the flag off. Recheck seed 9 opening, Archive + 404, Deep,
-full journey and ordinary 24. No native build was run for this checkpoint.
+Kontrola původního katalogu: seed 41, patro 14, residential-hamper /
+residential-dishes / residential-miss. Repríza seed 9 home-left,
+plant-both, archive-case, fosilie i běžná Mixed24 je nezávislá na novém
+přepínači; očekává stejnou původní stopu. Žádná nová binárka ani push.

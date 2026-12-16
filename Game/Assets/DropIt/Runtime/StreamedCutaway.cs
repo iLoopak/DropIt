@@ -127,7 +127,8 @@ namespace DropIt
             }
             if(domestic!=null)
             {
-                if(Kitchen==null)Kitchen=new CampaignSmash(simulation,home:true);
+                if(Kitchen==null)Kitchen=new CampaignSmash(simulation,home:true,
+                    residential:Array.IndexOf(Environment.GetCommandLineArgs(),CampaignSmash.ResidentialFlag)>=0);
                 else Kitchen.Begin();
             }
             if(plantKit!=null)
@@ -258,10 +259,12 @@ namespace DropIt
                 {
                     // Preserve the certified chaise's slot. The new
                     // foreground remains at least 20mm in front of it.
-                    if(frame.Campaign.ActiveParts==0)frame.Campaign.Bind(Array.Empty<CampaignArt.Mounted>());
-                    if(frame.Campaign.ActiveParts>1)
-                        throw new InvalidOperationException("Residential foreground would displace protected rear dressing.");
-                    frame.Campaign.BindSmash(domestic,house.Layout);
+                    if(frame.Campaign.ActiveParts>1)Kitchen.SkipResidential(row.Storey);
+                    else
+                    {
+                        if(frame.Campaign.ActiveParts==0)frame.Campaign.Bind(Array.Empty<CampaignArt.Mounted>());
+                        if(!frame.Campaign.TryBindApartmentSmash(domestic,house))Kitchen.SkipResidential(row.Storey);
+                    }
                 }
                 var archive=Archive?.At(row.Storey)??default;
                 if(archive.Rank==row.Storey)
@@ -308,7 +311,7 @@ namespace DropIt
                 {
                     var first=Kitchen.ResidentialHit(storey,0);var second=Kitchen.ResidentialHit(storey,1);
                     if(first.Broken||second.Broken)
-                        frame.Campaign.DrawApartmentSmash(domestic,Kitchen.ResidentialAt(storey).Layout,first,second,now,rubble);
+                        frame.Campaign.DrawApartmentSmash(domestic,Kitchen.ResidentialAt(storey),first,second,now,rubble);
                 }
                 if(Archive!=null)
                 {

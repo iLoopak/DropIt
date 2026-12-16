@@ -79,6 +79,8 @@ namespace DropIt
 
         readonly Fall body;
         public readonly bool Home;
+        readonly bool residential,compactHomes;
+        bool residentialFixed,loadedDev;
         readonly Outline[] profile;
         TowerStack loaded;
         double priorTime,priorX,priorY;
@@ -94,9 +96,11 @@ namespace DropIt
 
         // Lifetime exactly matches one simulation; a retry resets the two
         // one-shot bits, never adds a second Position subscriber.
-        public CampaignSmash(Fall simulation,bool home=false)
+        public CampaignSmash(Fall simulation,bool home=false,bool residential=false,bool compactHomes=true)
         {
             Home=home;
+            this.residential=home&&residential;
+            this.compactHomes=compactHomes;
             profile=home?HomeShapes:Shapes;
             body=simulation;
             body.Position+=Observe;
@@ -104,12 +108,15 @@ namespace DropIt
         }
         public void Begin()
         {
-            if(!ReferenceEquals(loaded,body.Stack))
+            bool changed=!ReferenceEquals(loaded,body.Stack);
+            if(changed)
             {
                 loaded=body.Stack;Layout=Home?ChooseHome(loaded):Choose(loaded);
-                if(Home&&!body.DeveloperMass)InstallApartments(loaded);
             }
-            else if(Home)Array.Clear(homeStrikes,0,homeStrikes.Length);
+            if(residential&&(changed||loadedDev!=body.DeveloperMass))
+                InstallApartments(body.DeveloperMass?null:loaded);
+            else if(residential)Array.Clear(homeStrikes,0,homeStrikes.Length);
+            loadedDev=body.DeveloperMass;residentialFixed=true;
             hits[0]=hits[1]=default;Count=0;
             priorTime=body.Time;priorX=body.X;priorY=body.Bottom;
         }
@@ -127,7 +134,9 @@ namespace DropIt
                     Count++;
                 }
             }
-            if(Home&&ReferenceEquals(body.Stack,loaded))ObserveApartment(body.OpenedCount,time,bottom);
+            residentialFixed&=body.X==priorX;
+            if(residential&&residentialFixed&&!body.DeveloperMass&&ReferenceEquals(body.Stack,loaded))
+                ObserveApartment(body.OpenedCount,time,bottom);
             priorTime=time;priorX=body.X;priorY=bottom;
         }
 

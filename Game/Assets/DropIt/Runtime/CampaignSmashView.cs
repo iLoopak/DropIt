@@ -116,14 +116,24 @@ namespace DropIt
             renderedHits=0;
             for(int k=0;k<2;k++)SetPiece(ActiveParts++,kits[k][0],(float)plan.X(k),archive?ArchiveSmashRoster.MountZ:0);
         }
-        void SetPiece(int slot,CampaignArt.Piece source,float x,float z=0)
+        internal bool TryBindApartmentSmash(CampaignArt.Piece[][] kits,CampaignSmash.HomeRoom room)
+        {
+            if(room.Compact)
+                foreach(var piece in kits[0])
+                    if((piece.Rotation*Vector3.up-Vector3.up).sqrMagnitude>1e-6f)return false;
+            BindSmash(kits,room.Layout);
+            if(room.Compact)
+                SetPiece(smashFirst,kits[0][0],(float)room.Layout.X(0),height:(float)room.Height(0));
+            return true;
+        }
+        void SetPiece(int slot,CampaignArt.Piece source,float x,float z=0,float height=1)
         {
             geometry[slot].sharedMesh=source.Geometry;
             paint[slot].sharedMaterials=source.Paint;
             var t=geometry[slot].transform;
             t.localPosition=source.Origin+new Vector3(x,0,z);
             t.localRotation=source.Rotation;
-            t.localScale=source.Scale;
+            t.localScale=height==1?source.Scale:Vector3.Scale(source.Scale,new Vector3(1,height,1));
             t.gameObject.SetActive(true);
         }
         internal void DrawSmash(CampaignArt.Piece[][] kits,CampaignSmash sweep,double now,RubbleCourse.Surfaces rubble)=>
@@ -131,11 +141,11 @@ namespace DropIt
         internal void DrawArchiveSmash(CampaignArt.Piece[][] kits,CampaignSmash.Pair plan,ArchiveSmashRoster.Contact hit,
             double now,RubbleCourse.Surfaces rubble)=>
             DrawSmash(kits,plan,hit.Slot==0?hit.Strike:default,hit.Slot==1?hit.Strike:default,now,rubble,false,true);
-        internal void DrawApartmentSmash(CampaignArt.Piece[][] kits,CampaignSmash.Pair plan,
+        internal void DrawApartmentSmash(CampaignArt.Piece[][] kits,CampaignSmash.HomeRoom room,
             CampaignSmash.Strike first,CampaignSmash.Strike second,double now,RubbleCourse.Surfaces rubble)=>
-            DrawSmash(kits,plan,first,second,now,rubble,true,false,true);
+            DrawSmash(kits,room.Layout,first,second,now,rubble,true,false,true,room.Compact);
         void DrawSmash(CampaignArt.Piece[][] kits,CampaignSmash.Pair plan,CampaignSmash.Strike first,CampaignSmash.Strike second,
-            double now,RubbleCourse.Surfaces rubble,bool home,bool archive,bool residential=false)
+            double now,RubbleCourse.Surfaces rubble,bool home,bool archive,bool residential=false,bool compact=false)
         {
             int slot=smashFirst,hits=(first.Broken?1:0)+(second.Broken?1:0);
             bool rebind=renderedHits!=hits;
@@ -144,15 +154,16 @@ namespace DropIt
             {
                 var hit=k==0?first:second;var kit=kits[k];
                 float x=(float)plan.X(k);
+                float height=compact&&k==0?(float)CampaignSmash.CompactHamperHeight:1f;
                 if(!hit.Broken)
                 {
-                    if(rebind)SetPiece(slot,kit[0],x,depth);
+                    if(rebind)SetPiece(slot,kit[0],x,depth,height);
                     slot++;
                     continue;
                 }
                 for(int j=1;j<kit.Length;j++,slot++)
                 {
-                    if(rebind)SetPiece(slot,kit[j],x,depth);
+                    if(rebind)SetPiece(slot,kit[j],x,depth,height);
                     float u=Mathf.Clamp01((float)(now-hit.Time)/(.42f+.044f*j));
                     float outward=1-(1-u)*(1-u),arc=u*(1-u)*4;
                     var source=kit[j];
@@ -160,9 +171,10 @@ namespace DropIt
                     var origin=source.Origin+new Vector3(x,0,depth);
                     // The kitchen pieces share the solid's ground pivot, so
                     // rotate them around their own original mounted centres.
-                    var centre=home?Vector3.Scale(source.Geometry.bounds.center,source.Scale):Vector3.zero;
+                    var centre=home?Vector3.Scale(source.Geometry.bounds.center,t.localScale):Vector3.zero;
                     var pivot=origin+source.Rotation*centre;
                     var hand=Mathf.Abs(pivot.x-(float)hit.X)<.14f?(j%2==0?1f:-1f):Mathf.Sign(pivot.x-(float)hit.X);
+                    if(compact)hand=x<plan.X(1-k)?-1:1;
                     t.localPosition=origin;
                     t.localRotation=(archive||residential
                         ?Quaternion.Euler((j%2==0?10:-10)*outward,hand*8*outward,-hand*(56+24*j)*outward)
