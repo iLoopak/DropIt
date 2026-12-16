@@ -8,7 +8,7 @@ namespace DropIt
         bool tryWorkshopFork,tryWorkshopRaz;
         WorkshopPracticeView workshopFork,workshopRaz;
         bool InWorkshopRaz=>workshopRaz?.Active==true;
-        bool InWorkshopPractice=>workshopFork?.Active==true||InWorkshopRaz;
+        bool InWorkshopPractice=>workshopFork?.Active==true||InWorkshopRaz||InWorkshopService;
 
         // A saved, naturally completed introduction unlocks the free
         // rehearsal, not its price, the current balance, or a required miss.

@@ -80,11 +80,13 @@ namespace DropIt
         };
         internal void PresentFork(Texture picture,Fall.Phase phase)
         {
+            HideServiceControls();
             PresentPracticePicture(picture,phase,"BOČNÍ IMPULS · BEZ ODMĚNY");
             TogglePractice(practiceRazHint,false);TogglePractice(practiceRazArm,false);TogglePractice(practiceRazCompare,false);
         }
         internal void PresentRaz(Texture picture,Fall.Phase phase,bool ready,RazPracticeOutcome result,bool seam)
         {
+            HideServiceControls();
             PresentPracticePicture(picture,phase,"RÁZ · CVIČENÍ BEZ ODMĚNY");
             if(!practiceRazHint)CreateRazControls();
             bool aiming=phase==Fall.Phase.Aiming,ended=phase==Fall.Phase.Stopped;
@@ -100,14 +102,13 @@ namespace DropIt
         {if(text.text!=line)text.text=line;}
         static void TogglePractice(RectTransform panel,bool active)
         {if(panel&&panel.gameObject.activeSelf!=active)panel.gameObject.SetActive(active);}
-        void PresentPracticePicture(Texture picture,Fall.Phase phase,string title)
+        void PresentPracticePicture(Texture picture,Fall.Phase phase,string title,bool allowStart=true)
         {
             if(!practiceCover)CreateForkCover();
             SetPracticeCopy(practiceTitle,title);
             if(practicePicture.texture!=picture)practicePicture.texture=picture;
             if(!practiceCover.gameObject.activeSelf)practiceCover.gameObject.SetActive(true);
-            if(practiceStart.gameObject.activeSelf!=(phase!=Fall.Phase.Falling))
-                practiceStart.gameObject.SetActive(phase!=Fall.Phase.Falling);
+            TogglePractice(practiceStart,allowStart&&phase!=Fall.Phase.Falling);
             string text=phase==Fall.Phase.Stopped?"Zopakovat · R":"Pusť · mezerník";
             if(practiceStartLabel.text!=text)practiceStartLabel.text=text;
         }

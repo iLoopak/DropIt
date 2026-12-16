@@ -163,6 +163,7 @@ namespace DropIt
         void UpdateDiagram(EconomyFlow flow,int selection,int hover,bool bought=false)
         {
             var view=TreeContext(flow);
+            SetServiceEntryVisible(practiceServiceOffer&&flow?.CanCampaignPractice==true);
             bool pinned=fullTree.Pinned;
             treeWallet.gameObject.SetActive(view.WalletAvailable);
             treeMode.gameObject.SetActive(!view.WalletAvailable);
@@ -259,6 +260,9 @@ namespace DropIt
                 for(int i=0;i<treeNodes.Length;i++)if(Pixels(treeNodes[i].Target).Contains(mouse)){hover=i;break;}
             bool overBack=Pixels(treeBack).Contains(mouse);
             bool overInvoke=treeInvoke.gameObject.activeInHierarchy&&Pixels(treeInvoke).Contains(mouse);
+            if(command is not (WorkshopCommand.Back or WorkshopCommand.Toggle)&&
+                !(press&&(overBack||overInvoke))&&ServiceEntryIntent(command,mouse,press))
+                return WorkshopIntent.PracticeService;
             treeBackArt.Emphasis(overBack,false);
             treeInvokeArt.Emphasis(!overInvoke,overInvoke);
             var intent=nav.Input(command,press&&!overBack&&!overInvoke?hover:-1,press&&overBack,press&&overInvoke,TreeContext(flow));

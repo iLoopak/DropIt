@@ -3,7 +3,7 @@ using System;
 namespace DropIt
 {
     // One deterministic swept body. Distances are in metres, vertical velocity is signed down.
-    public sealed class Fall
+    public sealed partial class Fall
     {
         public enum Phase { Aiming, Falling, Stopped }
         public enum ChargePhase { Off, Ahead, Missed, Ready, Armed, Spent }
@@ -182,9 +182,12 @@ namespace DropIt
             return true;
         }
         public bool SetStack(TowerStack stack,bool developerMass=false,bool allowPickup=false,bool allowExtendedSupport=true,
-            bool allowSideLoan=false)
+            bool allowSideLoan=false)=>SetStackCore(stack,developerMass,allowPickup,allowExtendedSupport,allowSideLoan,false);
+        bool SetStackCore(TowerStack stack,bool developerMass,bool allowPickup,bool allowExtendedSupport,
+            bool allowSideLoan,bool servicePractice)
         {
-            if(stack==null||stack.IsRazShortPractice||State==Phase.Falling)return false;
+            if(stack==null||stack.IsRazShortPractice||stack.IsServiceShortPractice!=servicePractice||State==Phase.Falling)
+                return false;
             Stack=stack;Layout=default;DeveloperMass=developerMass;campaignRaz=default;CampaignRazPreview=false;
             ExtendedSupport=allowExtendedSupport&&stack.Recipe==TowerRecipe.MixedResidential;
             sideLoan=allowSideLoan&&!developerMass&&stack.Recipe==TowerRecipe.MixedResidential&&
@@ -217,7 +220,8 @@ namespace DropIt
         }
         internal bool ForcePickupForProof(double x)
         {
-            if(State!=Phase.Aiming||DeveloperMass||Stack==null||Stack.IsRazShortPractice||HasCampaignRaz||!double.IsFinite(x)||Math.Abs(x)>AimLimit)return false;
+            if(State!=Phase.Aiming||DeveloperMass||Stack==null||Stack.IsRazShortPractice||Stack.IsServiceShortPractice||
+                HasCampaignRaz||!double.IsFinite(x)||Math.Abs(x)>AimLimit)return false;
             sockets=new SupportSockets(MassPickup.AtProofSocket(x),default);
             seenSockets=0;
             Charge=ChargePhase.Ahead;

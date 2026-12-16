@@ -12,7 +12,8 @@ namespace DropIt
     {
         readonly WorkshopForkSession session;
         readonly RazPracticeSession raz;
-        Fall Body=>session?.Sim??raz.Sim;
+        readonly Fall.ServicePracticeSession service;
+        Fall Body=>session?.Sim??raz?.Sim??service.Sim;
         readonly int layer;
         Scene world;
         GameObject stageRoot;
@@ -23,7 +24,13 @@ namespace DropIt
         ForkTokenView token;
         RenderTexture target;
         bool disposed;
-        internal bool Active=>session?.Active??raz.Active;
+        internal bool Active=>session?.Active??raz?.Active??service.Active;
+        internal bool ServiceFinished=>service?.Finished==true;
+        internal bool ServiceSeam=>service?.ComparingSeam==true;
+        internal Fall.ServicePracticeSession.Stage ServiceStage=>service.State;
+        internal double ServiceWindow=>service.Remaining;
+        internal bool ServicePop=>service.ShowPop;
+        bool serviceKey,servicePointer,serviceHit;
         internal bool IsRaz=>raz!=null;
         internal RenderTexture Texture=>target;
         internal Fall.Phase Phase=>Body.State;
@@ -52,11 +59,13 @@ namespace DropIt
             if(layer<24||layer>30||!host.lens)throw new ArgumentException("No isolated practice camera layer.");
             this.layer=layer;hostLens=host.lens;
             if(plan?.IsRazShortPractice==true)raz=new RazPracticeSession(plan);
+            else if(plan?.IsServiceShortPractice==true)service=new Fall.ServicePracticeSession(plan);
             else session=new WorkshopForkSession(plan);
             var active=SceneManager.GetActiveScene();
             try
             {
-                world=SceneManager.CreateScene((IsRaz?"DropIt.WorkshopRaz.":"DropIt.WorkshopFork.")+host.GetInstanceID(),
+                string prefix=service!=null?"DropIt.WorkshopService.":IsRaz?"DropIt.WorkshopRaz.":"DropIt.WorkshopFork.";
+                world=SceneManager.CreateScene(prefix+host.GetInstanceID(),
                     new CreateSceneParameters(LocalPhysicsMode.Physics3D));
                 if(!SceneManager.SetActiveScene(world))throw new InvalidOperationException("Practice scene couldn't open.");
                 stageRoot=new GameObject("Workshop practice · transient island");
@@ -74,7 +83,7 @@ namespace DropIt
                 // and world pieces out of the game's ordinary receipt view.
                 SetSize();
                 stage=new Miniature(Body,host,false,reducedMotion:reducedMotion,practiceLens:viewLens){Shake=!reducedMotion};
-                if(!IsRaz)
+                if(session!=null)
                 {
                     loan=new SideLoanView(viewLens,lesson:true);
                     token=new ForkTokenView(host.cream,host.orange,reducedMotion);
@@ -121,7 +130,8 @@ namespace DropIt
         }
         internal bool Open()
         {
-            if(disposed||!(session?.Open()??raz.Open()))return false;
+            if(disposed||!(session?.Open()??raz?.Open()??service.Open()))return false;
+            serviceKey=servicePointer=serviceHit=false;
             SetSize();
             ResetPresentation();
             // Only the newly reserved drill layer is excluded from the
@@ -136,7 +146,7 @@ namespace DropIt
         }
         internal void Input(Vector2 mouse,bool press,int lane,int impulse,bool release,bool retry)
         {
-            if(!Active||IsRaz)return;
+            if(session?.Active!=true)return;
             var point=new Vector2(mouse.x*target.width/Mathf.Max(1,Screen.width),
                 mouse.y*target.height/Mathf.Max(1,Screen.height));
             if(Phase==Fall.Phase.Falling)
@@ -176,6 +186,18 @@ namespace DropIt
             }
             Draw(0);
         }
+        internal void InputService(bool release,int lane,bool key,bool pointer,bool hit)
+        {
+            if(service?.Active!=true)return;
+            serviceKey=key;servicePointer=pointer;serviceHit=hit;
+            if(lane!=0&&service.Choose(lane))ResetPresentation();
+            else if(release&&service.Start())
+            {
+                ResetPresentation();
+                stage.BeginAttempt();
+            }
+        }
+        internal void SuspendServiceInput()=>service?.SuspendInput();
         void ResetPresentation()
         {
             stage.Reset();loan?.ResetPractice();token?.Reset();
@@ -183,7 +205,7 @@ namespace DropIt
         }
         void Draw(double dt)
         {
-            stage.Draw(session?.Rest??raz.Rest,dt);
+            stage.Draw(session?.Rest??raz?.Rest??service.Rest,dt);
             loan?.Show(Body);
             token?.Show(Body,stage.VisibleRange.last,stage.WasherWorkshopFocus,dt);
         }
@@ -191,6 +213,14 @@ namespace DropIt
         {
             if(!Active||!double.IsFinite(dt)||dt<0)return false;
             SetSize();
+            if(service!=null)
+            {
+                bool spent=service.Spent;
+                service.Step(dt,serviceKey,servicePointer,serviceHit,focused);
+                if(!spent&&service.Spent)stage.RevealServicePracticeHatch();
+                Draw(dt);
+                return false;
+            }
             if(IsRaz)
             {
                 raz.Step(dt,focused);Draw(dt);
@@ -210,6 +240,7 @@ namespace DropIt
                 hostMaskHeld=false;
                 if(hostLens&&hostHadLayer)hostLens.cullingMask|=1<<layer;
             }
+            if(service!=null){service.Leave();return ForkPracticeResult.None;}
             if(raz!=null){raz.Leave(showResult);return ForkPracticeResult.None;}
             return session.Leave(showResult);
         }

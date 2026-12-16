@@ -92,6 +92,17 @@ namespace DropIt
         }
         public (int first,int last) VisibleRange=>(visibleFirst,visibleLast);
         internal PracticeBeam PracticeFace(int storey)=>streamed?.PracticeFace(storey);
+        internal void RevealServicePracticeHatch()
+        {
+            int brace=Fall.ServicePracticeSession.Brace;
+            var bay=LiveBay(brace);
+            if(!isolatedPractice||sim.Stack?.IsServiceShortPractice!=true||!sim.IsOpen(brace)||bay?.PracticeFace==null)
+                throw new InvalidOperationException("The private practice hatch is not in view.");
+            bay.RevealServiceHatch((float)sim.X);
+            cord.RevealServicePracticeAperture(sim);
+            rubble.Open(brace,(float)sim.X,sim.Time);
+            impacted=false;
+        }
         internal void DisposePractice()=>streamed?.DisposePractice();
         internal void DisposeWorkshopView()
         {
@@ -197,7 +208,7 @@ namespace DropIt
         }
         void Refit(TowerStack tower)
         {
-            if(UpperTower.IsMixed(tower)||tower.Fork.IsShort||tower.Campaign!=null)
+            if(UpperTower.IsMixed(tower)||tower.Fork.IsShort||tower.IsServiceShortPractice||tower.Campaign!=null)
             {
                 if(streamed==null)
                 {
@@ -417,7 +428,7 @@ namespace DropIt
                 // Start on a broader cutaway; the full stack is also visible
                 // as a schematic, so low choices are not blind.
                 size=10.72f;
-                centre=sim.Stack.Fork.IsShort||sim.Stack.IsRazShortPractice?-2.02f:-.62f;
+                centre=sim.Stack.Fork.IsShort||sim.Stack.IsRazShortPractice||sim.Stack.IsServiceShortPractice?-2.02f:-.62f;
             }
             float sh=Shake?Mathf.Sin(age*88)*Mathf.Exp(-age*18):0;
             if(stopped)sh*=.65f;
@@ -795,6 +806,17 @@ namespace DropIt
                 float centre=i<2?-6+(i+.5f)*left:i>2?6-(4.5f-i)*right:x;
                 tiles[i].Reset(centre,i<2?left:i>2?right:2.4f,mark&&i==2);
             }
+        }
+        internal void RevealServiceHatch(float x)
+        {
+            // A service opening, not another collision. There are no new
+            // fragments or impacts.
+            ArrangeGap(x,false);
+            foreach(var mark in marks)
+                if(mark&&Mathf.Abs(mark.localPosition.x-x)<=1.2f)mark.gameObject.SetActive(false);
+            tiles[2].Show(false);
+            PracticeFace.Open(x);
+            target=-1; Broken=true;
         }
         public void Strike(Fall.Impact hit,ImpactChoreography.Pattern pattern)
         {

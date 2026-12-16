@@ -62,6 +62,8 @@ namespace DropIt
 
         public void Begin(Fall sim)
         {
+            // A rehearsal can never mint a receipt or disturb an active attempt.
+            if(sim?.Stack?.IsServiceShortPractice==true)return;
             Cancel();
             if(campaign!=null)
             {

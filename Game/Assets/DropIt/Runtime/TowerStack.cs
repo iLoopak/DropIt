@@ -221,7 +221,7 @@ namespace DropIt
         public readonly double CertifiedX;
         internal readonly ForkLessonPlan Fork;
         internal readonly CampaignPlan Campaign;
-        internal readonly bool IsRazShortPractice;
+        internal readonly bool IsRazShortPractice, IsServiceShortPractice;
         public int FloorCount=>floors.Length;
         public int LowestAuthoredFloor=>floors.Length-1;
         public FloorModule this[int index]=>floors[index];
@@ -383,10 +383,26 @@ namespace DropIt
                 throw new InvalidOperationException("Bad isolated three-floor counterweight practice.");
             return t;
         }
+        internal static TowerStack ComposeServiceShortPractice()
+        {
+            var floors=new[] {
+                new FloorModule(RoomShell.Dispatch,FloorRole.Service,FloorMaterial.Plaster,
+                    FloorFixture.None,0,0,10,9,0,-1),
+                new FloorModule(RoomShell.Workbench,FloorRole.Workplace,FloorMaterial.Braced,
+                    FloorFixture.None,0,0,34,20,1<<3,-1),
+                new FloorModule(RoomShell.Meeting,FloorRole.Arrival,FloorMaterial.Terminal,
+                    FloorFixture.None,0,0,48,48,0,-1,FloorSection.Catch)
+            };
+            var t=new TowerStack(0x53564333u,TowerRecipe.OfficeLed,floors,LaneX(3),serviceShortPractice:true);
+            if(t.PredictStopFloor(0)!=1||t.PredictStopFloor(t.CertifiedX)!=2)
+                throw new InvalidOperationException("Bad isolated service practice.");
+            return t;
+        }
         TowerStack(uint seed,TowerRecipe recipe,FloorModule[] floors,double certifiedX,ForkLessonPlan fork=default,
-            CampaignPlan campaign=null,bool razShortPractice=false)
+            CampaignPlan campaign=null,bool razShortPractice=false,bool serviceShortPractice=false)
         {
             Seed=seed;Recipe=recipe;this.floors=floors;CertifiedX=certifiedX;Fork=fork;Campaign=campaign;IsRazShortPractice=razShortPractice;
+            IsServiceShortPractice=serviceShortPractice;
             ulong hash=14695981039346656037UL;
             ulong seq=hash;
             ulong Mix(ulong data,ulong n)=>unchecked((data^n)*1099511628211UL);

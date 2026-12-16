@@ -225,6 +225,7 @@ namespace DropIt
                 Wallet.SetCore51Public(publicCore.Status);
                 tryWorkshopFork=Has("-campaignWorkshopPractice");
                 tryWorkshopRaz=Has("-campaignRazPractice")||campaignRazPilot;
+                tryWorkshopService=Has(Fall.ServicePracticeSession.Flag);
             }
             // Neither account nor a shorter tower writes the regular depth record.
             Record=new DepthMark(lens,wantsCampaignWallet||proof||pilot||bands||mixedEconomy||seedArg>=0||preserveSix||shortTower||loanRequested,
@@ -411,7 +412,7 @@ namespace DropIt
             Scene?.DisposeSpinVisual();
             Scene?.DisposePractice();
             Scene?.DisposeLandingView();
-            workshopFork?.Dispose();workshopRaz?.Dispose();
+            workshopFork?.Dispose();workshopRaz?.Dispose();workshopService?.Dispose();
             Wallet?.Dispose();
             Workshop?.Dispose();
             Loan?.Dispose();
@@ -420,7 +421,8 @@ namespace DropIt
 
         void OnApplicationFocus(bool active)
         {
-            if(!active){dragging=false;Quick?.Input();startup?.LoseFocus();Ending?.LoseFocus();}
+            if(!active)
+            {dragging=false;Quick?.Input();startup?.LoseFocus();Ending?.LoseFocus();workshopService?.SuspendServiceInput();}
         }
         void Update()
         {
@@ -444,7 +446,9 @@ namespace DropIt
                     int arrow=(Input.GetKeyDown(KeyCode.RightArrow)?1:0)-(Input.GetKeyDown(KeyCode.LeftArrow)?1:0);
                     InputStep(Input.mousePosition,press:Input.GetMouseButtonDown(0),space:Input.GetKeyDown(KeyCode.Space),
                         retry:Input.GetKeyDown(KeyCode.R),workshop:ReadWorkshopInput(),impulse:arrow,forkLane:ReadForkInput(),
-                        charge:InWorkshopRaz&&Input.GetKeyDown(KeyCode.E));
+                        charge:InWorkshopRaz&&Input.GetKeyDown(KeyCode.E),
+                        serviceKey:InWorkshopService&&Input.GetKey(KeyCode.E),
+                        servicePointer:InWorkshopService&&Input.GetMouseButton(0));
                     Step(Time.unscaledDeltaTime);
                     return;
                 }
@@ -508,12 +512,13 @@ namespace DropIt
             if(Input.GetKeyDown(KeyCode.DownArrow))return WorkshopCommand.Down;
             if(Input.GetKeyDown(KeyCode.K))return WorkshopCommand.Secret;
             if(Input.GetKeyDown(KeyCode.Return)||Input.GetKeyDown(KeyCode.KeypadEnter))return WorkshopCommand.Confirm;
+            if(Input.GetKeyDown(KeyCode.U))return WorkshopCommand.TryService;
             return WorkshopCommand.None;
         }
         internal void InputStep(Vector2 mouse,bool press=false,bool up=false,int dx=0,
             bool space=false,bool retry=false,bool shake=false,bool freeze=false,Fall.BoardPlacement? boardKey=null,
             bool charge=false,WorkshopCommand workshop=WorkshopCommand.None,bool spinPreview=false,int impulse=0,
-            bool fastStart=false,int forkLane=0)
+            bool fastStart=false,int forkLane=0,bool serviceKey=false,bool servicePointer=false)
         {
             if(PresentationBlocks)return;
             if(Workshop?.Visible==true)
@@ -521,6 +526,8 @@ namespace DropIt
                 // Capture all controls, including the frame that closes the
                 // screen. Releasing the same click cannot launch or reroll.
                 dragging=false;
+                if(InWorkshopService)
+                {InputWorkshopService(mouse,press,workshop,space,retry,forkLane,serviceKey,servicePointer);return;}
                 if(InWorkshopRaz){InputWorkshopRaz(mouse,press,workshop,space,retry,charge,forkLane);return;}
                 if(InWorkshopPractice){InputWorkshopFork(mouse,press,workshop,space,retry,impulse,forkLane);return;}
                 var intent=Workshop.Input(Economy,workshop,mouse,press);
@@ -535,6 +542,7 @@ namespace DropIt
                     if(Workshop.FocusIsRaz)EnterWorkshopRaz();
                     else EnterWorkshopFork();
                 }
+                else if(intent==WorkshopIntent.PracticeService)EnterWorkshopService();
                 else if(intent==WorkshopIntent.Buy)
                     Workshop.Refresh(Economy,Economy?.BuyInsight()==EconomyPurchase.Bought);
                 return;
@@ -579,6 +587,7 @@ namespace DropIt
                     // The preceding modal guard already rules out a falling washer.
                     bool intro=!proof&&!reducedMotion&&Scene.WorkshopFocusVisible;
                     Workshop.SetPracticeOffer(OfferWorkshopFork(),OfferWorkshopRaz());
+                    Workshop.SetServicePracticeOffer(OfferWorkshopService());
                     Workshop.Open(Economy,intro,Scene.WasherWorkshopFocus);
                 }
                 return;
@@ -644,7 +653,8 @@ namespace DropIt
             if(PresentationBlocks)return;
             if(Workshop?.Visible==true)
             {
-                if(InWorkshopRaz)StepWorkshopRaz(dt);
+                if(InWorkshopService)StepWorkshopService(dt);
+                else if(InWorkshopRaz)StepWorkshopRaz(dt);
                 else if(InWorkshopPractice)StepWorkshopFork(dt);
                 else if(spinVisualPilot)Scene.HideSpinNotice();
                 return;
