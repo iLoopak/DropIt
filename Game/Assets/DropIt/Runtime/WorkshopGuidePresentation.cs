@@ -14,8 +14,8 @@ namespace DropIt
         WorkshopGuideState guideSession;
         WorkshopGuideVoiceState guideVoiceSession;
         Texture2D guidePortrait;
-        AudioSource guideVoice;
-        bool lookedForGuide,voiceLease;
+        WorkshopGuideSpeechPlayer guideVoice;
+        bool lookedForGuide;
 
         // A post-presentation observer. The existing Update has already
         // handled selection, purchases, practice timing and animation. This
@@ -75,22 +75,13 @@ namespace DropIt
             guideVoiceSession??=new WorkshopGuideVoiceState();
             bool audible=Application.isFocused&&!AudioListener.pause&&AudioListener.volume>0;
             var output=guideVoiceSession.Follow(surface,cue,audible);
-            if(output.Stop&&voiceLease)
-            {if(guideVoice)guideVoice.Stop();voiceLease=false;}
+            if(output.Stop&&guideVoice)guideVoice.Silence();
             if(output.Play==null)return;
             // Deliberately local assets only; a missing clip is simply silent.
             var clip=Resources.Load<AudioClip>(GuideVoiceRoot+output.Play);
             if(!clip)return;
-            if(!guideVoice)
-            {
-                guideVoice=gameObject.AddComponent<AudioSource>();
-                guideVoice.playOnAwake=false;
-                guideVoice.spatialBlend=0;
-                guideVoice.volume=.72f;
-                guideVoice.loop=false;
-            }
-            guideVoice.clip=clip;
-            guideVoice.Play();voiceLease=true;
+            if(!guideVoice)guideVoice=gameObject.AddComponent<WorkshopGuideSpeechPlayer>();
+            guideVoice.Speak(clip);
         }
     }
 
