@@ -145,11 +145,15 @@ namespace DropIt
         {
             int brace=Fall.ServicePracticeSession.Brace;
             if(sim.Stack?.IsServiceShortPractice!=true||!sim.IsOpen(brace))return;
+            RevealServiceAperture(brace,(float)sim.X,sim);
+        }
+        internal void RevealServiceAperture(int brace,float x,Fall sim)
+        {
             // A service hatch is opened by the latch, not by a second hit.
             // Explicitly feed the same visual opening to the roof cord.
             FindBands(sim,sim.Time);
             opensAt[brace]=sim.Time;
-            apertureX[brace]=(float)sim.X;
+            apertureX[brace]=x;
         }
         void FindBands(Fall sim,double now)
         {

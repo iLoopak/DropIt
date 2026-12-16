@@ -109,6 +109,15 @@ namespace DropIt
             rubble.Open(brace,(float)sim.X,sim.Time);
             impacted=false;
         }
+        internal void RevealCampaignServiceHatch()
+        {
+            int brace=Fall.CampaignServiceRun.Brace;
+            if(isolatedPractice||sim.Stack?.Campaign==null||!sim.IsOpen(brace))return;
+            LiveBay(brace)?.RevealServiceHatch((float)sim.X);
+            cord.RevealServiceAperture(brace,(float)sim.X,sim);
+            rubble.Open(brace,(float)sim.X,sim.Time);
+            impacted=false;
+        }
         internal void DisposePractice()=>streamed?.DisposePractice();
         internal void DisposeWorkshopView()
         {
@@ -821,7 +830,7 @@ namespace DropIt
             foreach(var mark in marks)
                 if(mark&&Mathf.Abs(mark.localPosition.x-x)<=1.2f)mark.gameObject.SetActive(false);
             tiles[2].Show(false);
-            PracticeFace.Open(x);
+            PracticeFace?.Open(x);
             target=-1; Broken=true;
         }
         public void Strike(Fall.Impact hit,ImpactChoreography.Pattern pattern)

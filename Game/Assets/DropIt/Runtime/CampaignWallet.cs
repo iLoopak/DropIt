@@ -66,7 +66,8 @@ namespace DropIt
 
         // Arm immediately after actual Release, inspect the engine once at a
         // genuine stop. No predictive depth, view object, shard or clock helps.
-        public static bool Evidence(Fall sim,out int open,out ulong cabinet,bool allowRaz=false)
+        public static bool Evidence(Fall sim,out int open,out ulong cabinet,bool allowRaz=false,
+            Func<int,bool> serviceOpening=null)
         {
             open=0;cabinet=0;
             if(!IsFull(sim)||sim.State!=Fall.Phase.Stopped||sim.Count<=0||sim.Count>sim.Events.Length)return false;
@@ -95,6 +96,12 @@ namespace DropIt
                 }
                 if(!h.Open)
                 {
+                    if(!h.IsFixture&&!h.Boosted&&physicalOpen==FirstBrace&&i<sim.Count-1&&sim.IsOpen(physicalOpen)&&
+                        serviceOpening?.Invoke(i)==true)
+                    {
+                        physicalOpen++;
+                        continue;
+                    }
                     if(i!=sim.Count-1||h.Storey!=sim.StopFloor||sim.IsOpen(physicalOpen)||
                         Math.Abs(sim.Bottom-(tower.SurfaceY(physicalOpen,h.X)+(h.IsFixture?Fall.Desk:0)))>1e-8)return false;
                     continue;

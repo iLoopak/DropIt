@@ -36,6 +36,20 @@ namespace DropIt
         EconomyPurchase BuyInsight();
     }
 
+    internal readonly struct CampaignServiceOffer
+    {
+        internal readonly bool Available,Owned,CanBuy;
+        internal readonly int Cost;
+        internal CampaignServiceOffer(bool available,bool owned,bool canBuy,int cost)
+        {Available=available;Owned=owned;CanBuy=canBuy;Cost=cost;}
+    }
+    internal interface ICampaignServiceShop
+    {
+        CampaignServiceOffer ServiceOffer {get;}
+        bool AwaitingDecision {get;}
+        EconomyPurchase BuyService();
+    }
+
     internal sealed class EconomyFlow
     {
         readonly RunEconomy ledger;
@@ -109,7 +123,8 @@ namespace DropIt
             if(activeAttempt==0||!ReferenceEquals(sim,activeFall))return EconomyFinish.None;
             if(campaign!=null)
             {
-                if(sim.State!=Fall.Phase.Stopped)return EconomyFinish.None;
+                if(sim.State!=Fall.Phase.Stopped||(campaign as ICampaignServiceShop)?.AwaitingDecision==true)
+                    return EconomyFinish.None;
                 LastFinish=campaign.Finish(activeAttempt,sim);
                 activeAttempt=0;activeFall=null;
                 campaign.Cancel();
@@ -130,6 +145,8 @@ namespace DropIt
             return EconomyFinish.None;
         }
         public EconomyPurchase BuyInsight()=>campaign?.BuyInsight()??ledger.BuyInsight();
+        internal CampaignServiceOffer ServiceOffer=>(campaign as ICampaignServiceShop)?.ServiceOffer??default;
+        internal EconomyPurchase BuyService()=>(campaign as ICampaignServiceShop)?.BuyService()??EconomyPurchase.Unavailable;
 
         static EconomySurface Surface(TowerStack tower,Fall.Impact i)
         {

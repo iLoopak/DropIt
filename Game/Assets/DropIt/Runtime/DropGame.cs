@@ -166,7 +166,10 @@ namespace DropIt
                 mixedEconomy||pilot||bands||shortTower||spinVisualPilot||reducedMotion||seedArg>=0,forkLesson:forkRequested))
                 Quick=new FastStart();
             LandingViewPilot=(landingRequested||LandingViewProof)&&UsesMixed&&!DeveloperMass&&!BoardFixture&&!ForkLessonPilot;
-            InitDeck(entropy,explicitSeed?seed:(uint?)null);
+            bool desktop=!Application.isBatchMode&&!Application.isEditor&&!Debug.isDebugBuild;
+            bool wantsService=CampaignServiceEntry.Requested(args);
+            bool serviceCourse=CampaignServiceEntry.SelectCourse(args,desktop,CampaignPilot,campaignDiagnostic||proof);
+            InitDeck(entropy,explicitSeed?seed:serviceCourse?CampaignServiceEntry.Seed:(uint?)null);
 
             // Old -towerSkyBackdrop invocations still get the default. Explicit
             // cobalt wins when both flags are present.
@@ -187,7 +190,6 @@ namespace DropIt
             bool wantsCampaignWallet=Has(CampaignWalletEntry.Flag);
             bool blocked=wantsCampaignWallet||CampaignPilot||otherProof||DeveloperMass||BoardFixture||preserveSix||seedArg>=0||loanRequested||fastStartRequested||
                 (SpinVisualProof&&!MixedEconomyProof);
-            bool desktop=!Application.isBatchMode&&!Application.isEditor&&!Debug.isDebugBuild;
             if(mixedEconomy)
             {
                 EconomyPlan=mixedBands?EconomyPricing.Mixed24BandsV3:EconomyPricing.Mixed24FlatV3;
@@ -208,17 +210,19 @@ namespace DropIt
                 Wallet=new EconomyView(lens,EconomyPlan);
                 Workshop=new WorkshopView(lens);
             }
-            if(CampaignWalletEntry.Allows(args,desktop,CampaignPilot,campaignDiagnostic||proof,Sim))
+            if(CampaignWalletEntry.Allows(args,desktop,CampaignPilot,campaignDiagnostic||proof,Sim)&&
+                (!wantsService||CampaignServiceEntry.Allows(args,desktop,CampaignPilot,campaignDiagnostic||proof,Sim)))
             {
                 // Triple explicit gate: live campaign wallet, additional flag,
                 // and an offline asset not included in public builds. Never
                 // touch the pilot file for another mode/proof or absent quote.
-                var publicCore=Core51PublicEntry.Open(args,desktop,CampaignPilot,campaignDiagnostic||proof,Sim,
+                if(wantsService)liveService=new CampaignServicePilot(new CampaignServiceFile(Application.persistentDataPath));
+                var publicCore=wantsService?default:Core51PublicEntry.Open(args,desktop,CampaignPilot,campaignDiagnostic||proof,Sim,
                     ()=>Resources.Load<TextAsset>(Core51PublicEntry.Resource)?.text,()=>Application.persistentDataPath);
-                core51=publicCore.Pilot??Core51Policy.Open(args,desktop,CampaignPilot,campaignDiagnostic||proof,Sim,
+                if(!wantsService)core51=publicCore.Pilot??Core51Policy.Open(args,desktop,CampaignPilot,campaignDiagnostic||proof,Sim,
                     ()=>Resources.Load<TextAsset>(Core51Policy.Resource)?.text,Core51OfflineRoot.Authorized);
                 campaignRazPilot=CampaignWalletEntry.WantsRaz(args);
-                ICampaignEconomyFlow authority=(ICampaignEconomyFlow)core51??new CampaignWallet(
+                ICampaignEconomyFlow authority=(ICampaignEconomyFlow)liveService??(ICampaignEconomyFlow)core51??new CampaignWallet(
                     new CampaignWalletFile(Application.persistentDataPath,campaignRazPilot),campaignRazPilot);
                 Economy=new EconomyFlow(authority);
                 Wallet=new EconomyView(lens,EconomyPlan,campaign:true,campaignRaz:campaignRazPilot);
@@ -366,14 +370,14 @@ namespace DropIt
         }
         internal void Place(double x)
         {
-            if(PresentationBlocks||Sim.State==Fall.Phase.Falling||Workshop?.Visible==true)return;
+            if(PresentationBlocks||ServicePending||Sim.State==Fall.Phase.Falling||Workshop?.Visible==true)return;
             Sim.Aim(ForkLessonPilot?Sim.Stack.Fork.Pick(x):x);
             BindCampaignRaz();
             ResetView();
         }
         internal bool NewLayout()
         {
-            if(PresentationBlocks||BoardFixture||Sim.State==Fall.Phase.Falling||Workshop?.Visible==true)return false;
+            if(PresentationBlocks||BoardFixture||liveService!=null||Sim.State==Fall.Phase.Falling||Workshop?.Visible==true)return false;
             Quick?.Invalidate();
             if(ShortFixture)Sim.SetLayout(shortDeck.Next(),DeveloperMass);
             else InstallStack(CampaignPilot?campaignDeck.Next():UsesUpper?upperDeck.Next():deck.Next());
@@ -390,7 +394,7 @@ namespace DropIt
         }
         internal void Launch(bool repeat,bool quick=false)
         {
-            if(PresentationBlocks||Workshop?.Visible==true||(quick&&(Quick==null||Quick.Ready(Sim)==0))||
+            if(PresentationBlocks||ServicePending||Workshop?.Visible==true||(quick&&(Quick==null||Quick.Ready(Sim)==0))||
                 !(repeat?Sim.Retry():Sim.Release()))return;
             if(spinVisualPilot&&!repeat)Scene.SpinRelease();
             BindCampaignRaz();
@@ -422,7 +426,7 @@ namespace DropIt
         void OnApplicationFocus(bool active)
         {
             if(!active)
-            {dragging=false;Quick?.Input();startup?.LoseFocus();Ending?.LoseFocus();workshopService?.SuspendServiceInput();}
+            {dragging=false;Quick?.Input();startup?.LoseFocus();Ending?.LoseFocus();workshopService?.SuspendServiceInput();LoseLiveServiceFocus();}
         }
         void Update()
         {
@@ -466,6 +470,7 @@ namespace DropIt
 #endif
                 return;
             }
+            if(SampleServiceInput()){Step(frame);return;}
             // KeyDown only: an early held key cannot spend a later loan.
             int impulse=Loan==null?0:(Input.GetKeyDown(KeyCode.RightArrow)?1:0)-
                 (Input.GetKeyDown(KeyCode.LeftArrow)?1:0);
@@ -520,7 +525,7 @@ namespace DropIt
             bool charge=false,WorkshopCommand workshop=WorkshopCommand.None,bool spinPreview=false,int impulse=0,
             bool fastStart=false,int forkLane=0,bool serviceKey=false,bool servicePointer=false)
         {
-            if(PresentationBlocks)return;
+            if(PresentationBlocks||ServicePending)return;
             if(Workshop?.Visible==true)
             {
                 // Capture all controls, including the frame that closes the
@@ -660,7 +665,8 @@ namespace DropIt
                 return;
             }
             CampaignCoreHit? gatedCore=null;
-            if(Sim.State==Fall.Phase.Stopped)rest+=dt;
+            if(PumpCampaignService(dt)){ /* The decision consumes this frame, including a resume. */ }
+            else if(Sim.State==Fall.Phase.Stopped)rest+=dt;
             else
             {
                 bool wasFalling=Sim.State==Fall.Phase.Falling;
@@ -670,7 +676,7 @@ namespace DropIt
                 else if(ForkLessonPilot&&Sim.ForkRisk)forkClock.Tick(Sim,dt);
                 else Sim.Tick(dt);
                 Journey?.Observe(Sim);
-                if(wasFalling&&Sim.State==Fall.Phase.Stopped)
+                if(wasFalling&&Sim.State==Fall.Phase.Stopped&&!HoldForService())
                 {
                     Quick?.Finish(Sim);
                     if(core51!=null&&Journey.TakeCore(out var candidate)&&core51.AttachCore(core51.ActiveRun,Sim,candidate))
@@ -688,7 +694,7 @@ namespace DropIt
             Controls.ShowFastStart(Sim,Quick);
             Loan?.Show(Sim);
             LessonToken?.Show(Sim,Scene.VisibleRange.last,Scene.WasherWorkshopFocus,dt);
-            Wallet?.Show(Sim,Economy);
+            if(!ServicePending)Wallet?.Show(Sim,Economy);
             if(core51!=null)
             {
                 var verdict=core51.TakeOutcome();
