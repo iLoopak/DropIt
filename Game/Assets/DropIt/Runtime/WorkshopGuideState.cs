@@ -109,10 +109,12 @@ namespace DropIt
     {
         WorkshopGuideSurface previous;
         WorkshopGuideCue last;
-        bool primerPlayed;
+        bool primerPlayed,seenIntroCue;
         internal (bool Stop,string Play) Follow(WorkshopGuideSurface surface,WorkshopGuideCue cue,bool audible)
         {
             bool changed=surface!=previous||cue!=last;
+            bool firstIntro=cue==WorkshopGuideCue.Intro&&!seenIntroCue;
+            if(cue==WorkshopGuideCue.Intro)seenIntroCue=true;
             if(previous!=surface&&(previous==WorkshopGuideSurface.Practice||surface==WorkshopGuideSurface.Practice))
                 primerPlayed=false;
             previous=surface;last=cue;
@@ -120,6 +122,7 @@ namespace DropIt
                 return (true,null);
             if(!changed)return (false,null);
 
+            if(cue==WorkshopGuideCue.Intro&&!firstIntro)return (true,null);
             string clip=WorkshopGuideState.Voice(cue);
             bool primer=cue is WorkshopGuideCue.ServicePrepare or WorkshopGuideCue.RazPrepare or WorkshopGuideCue.ImpulsePrepare;
             if(primer)

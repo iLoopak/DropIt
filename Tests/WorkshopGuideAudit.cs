@@ -69,6 +69,8 @@ internal static class WorkshopGuideAudit
     {
         var v=new WorkshopGuideVoiceState();
         Check(v.Follow(S.Map,C.Intro,true)==(true,"guide_intro"),"one scoped intro voice");
+        Check(v.Follow(S.Covered,C.None,true)==(true,null)&&v.Follow(S.Map,C.Intro,true)==(true,null),
+            "closing a temporarily opened live quote replayed the intro voice");
         Check(v.Follow(S.Map,C.Insight,true)==(true,null)&&v.Follow(S.Map,C.PreviewImpulse,true)==(true,null)&&
             v.Follow(S.Map,C.PreviewRaz,true)==(true,null)&&v.Follow(S.Map,C.PreviewService,true)==(true,null),"speech on a transient preview");
         Check(v.Follow(S.Practice,C.ServicePrepare,true)==(true,"service_ready")&&
