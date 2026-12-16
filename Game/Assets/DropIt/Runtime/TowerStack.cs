@@ -115,7 +115,7 @@ namespace DropIt
         };
     }
 
-    public enum TowerRecipe { OfficeLed, HotelLed, MixedResidential, CampaignSlice }
+    public enum TowerRecipe { OfficeLed, HotelLed, MixedResidential, CampaignSlice, FirstMilestoneTrial }
     public enum RoomShell { Executive, ExecutiveKit, Office, Workbench, Dispatch, Meeting, CopyRoom, HotelRoom, HotelTwin, Bistro, Breakfast, Apartment }
     public enum FloorRole { Leadership, Meeting, Workplace, Service, Lounge, Guest, Dining, Arrival, Residential }
     public enum FloorMaterial { Plaster, Braced, Terminal }
@@ -346,6 +346,24 @@ namespace DropIt
             var tower=new TowerStack(seed,recipe,(FloorModule[])floors.Clone(),certifiedX,fork,campaign);
             tower.Validate();
             return tower;
+        }
+        // A private physical stage with two non-overlapping static seams.
+        // Ordinary recipe validation (including its straight line) is unchanged.
+        internal const int MilestoneDecks=10,MilestoneEntry=2,MilestoneTransition=5,MilestoneReceiving=7;
+        internal static TowerStack ComposeFirstMilestone(uint seed, FloorModule[] floors,double approach)
+        {
+            static bool RealBrace(FloorModule f)=>f.Material==FloorMaterial.Braced&&
+                f.Strong>.5*Fall.Limit*Fall.Limit&&f.WeakMask!=0&&f.Weak<.5*Fall.Limit*Fall.Limit;
+            if(floors.Length!=MilestoneDecks||
+                floors[0].Material!=FloorMaterial.Plaster||floors[1].Material!=FloorMaterial.Plaster||
+                !RealBrace(floors[MilestoneEntry])||!RealBrace(floors[MilestoneTransition])||
+                !RealBrace(floors[MilestoneReceiving])||floors[floors.Length-1].Material!=FloorMaterial.Terminal)
+                throw new ArgumentException("Only a real isolated milestone deck may use this constructor.");
+            var t=new TowerStack(seed,TowerRecipe.FirstMilestoneTrial,(FloorModule[])floors.Clone(),approach);
+            if(t.PredictStopFloor(approach)!=MilestoneTransition||
+                t.PredictStopFloor(approach+Math.Sign(-approach)*Fall.SideTravel)!=MilestoneEntry)
+                throw new InvalidOperationException("No meaningful staged choice.");
+            return t;
         }
         // A sandbox-only interstitial with its own narrow invariant, not
         // a relaxed normal recipe or a truncated campaign save.
