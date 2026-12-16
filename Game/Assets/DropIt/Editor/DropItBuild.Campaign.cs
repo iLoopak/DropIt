@@ -206,6 +206,7 @@ public static partial class DropItBuild
             ArchiveContactArtwork(false);
             PlantContactArtwork(false);
             HotelContactArtwork(false);
+            InfernalRoomPreviewArtwork(false);
             Check(!includeCampaignDecor,"campaign decor requires the existing campaign art");
             MediaRooms(false);
             foreach(var name in new[]{"PlantRooms","DeepJourney","InfernalOffice","CoreTarget",CampaignResourceKeys.DecorPack})
@@ -237,6 +238,7 @@ public static partial class DropItBuild
             Inventory(src);
         }
         CampaignDecorArtwork();
+        InfernalRoomPreviewArtwork(includeCampaignDecor);
         MediaRooms(includeCampaignDecor);
     }
 }

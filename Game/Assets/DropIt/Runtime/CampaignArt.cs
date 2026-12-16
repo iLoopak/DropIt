@@ -19,6 +19,8 @@ namespace DropIt
         public static bool ValidPlantContact(GameObject cases,GameObject pair)=>CampaignArt.PlantContact(cases,pair)!=null;
         public const string ArchiveCase="GarageBreakKit",ArchiveRack="ArchiveReturnRack";
         public static bool ValidArchiveContact(GameObject cases,GameObject rack)=>CampaignArt.ArchiveContact(cases,rack)!=null;
+        public const string InfernalRoomPreviewPack=InfernalRoomPreviewPlan.Pack;
+        public static bool ValidInfernalRoomPreview(GameObject model)=>CampaignArt.ValidInfernalRoomPreviewArt(model);
         public const string DecorPack="JourneyDominants",Board="BoardLink",Editing="MediaEdit";
         public static bool ValidMediaOffice(GameObject prefab,string name)=>
             (name==Board||name==Editing)&&MediaOfficeSkin.From(prefab,name==Board?
@@ -116,6 +118,7 @@ namespace DropIt
             a.infernalOffice=a.Index(CampaignResourceKeys.RoomDirectory+"InfernalOffice","IF_");
             if(a.infernalOffice)
                 foreach(var m in InfernalOfficeMounts)if(!a.models.ContainsKey(m.Name))a.infernalOffice=false;
+            a.OpenInfernalRoomPreview();
             Debug.Log($"DROPIT CAMPAIGN room catalog {a.models.Count}; inert modules, {PiecesPerLiveBay} slots/live bay; side diorama={a.infernalOffice}");
             if(requestDecor)
             {
@@ -221,6 +224,8 @@ namespace DropIt
                     foreach(var m in selected)
                         mounts.Add(new Mount(m.Name,mirror?-m.Offset.x:m.Offset.x,m.Offset.y,m.Offset.z));
                 }
+                else if(InfernalRoomPreviewPlan.UsesPreview(layout,i,previewInfernalRoom))
+                    PlanInfernalRoom(mounts);
                 else
                 {
                     int part=CampaignDecor.ExistingDeepShell(tower,i);
@@ -255,6 +260,7 @@ namespace DropIt
             offices=HasMedia?CampaignOffice.Plan(tower):null;
             checkedOffice=verifyMounts&&HasMedia?new bool[offices.Length]:null;
             observedRooms=0;
+            observedInfernalRoom=false;
         }
 
         internal void ReportOffice(int rank,StreamedRoom room,CampaignRoomFrame frame)
@@ -282,6 +288,7 @@ namespace DropIt
         // Used to inspect camera samples only in the opt-in A/B build.
         internal void ReportDecorBind(int rank,CampaignRoomFrame frame)
         {
+            ObserveInfernalRoom(rank,frame);
             if(!verifyMounts||substitutions==null)return;
             var selected=substitutions[rank];
             if(!selected.Active)return;
