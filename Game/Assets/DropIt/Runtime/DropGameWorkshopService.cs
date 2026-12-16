@@ -89,8 +89,8 @@ namespace DropIt
                 // action falsely assigned to the pre-impact timing skill.
                 serviceEntry=Panel(treeFrame,377,109,410,40,"Samostatná zkouška servisní klapky");
                 ComicAt(serviceEntry,WorkshopComicStock.Form.Ledger);
-                var caption=TextAt(serviceEntry,13,0,350,34,21,"",bold,WorkshopComicStock.Ink);
-                SetSized(caption,"Servisní klapka · Vyzkoušet zdarma",21,17);
+                var caption=TextAt(serviceEntry,30,0,318,34,19,"",bold,WorkshopComicStock.Ink);
+                SetSized(caption,"Servisní klapka · Zdarma",19,17);
                 TextAt(serviceEntry,367,0,29,34,18,"U",mono,WorkshopComicStock.Ink,TextAnchor.MiddleCenter);
             }
             TogglePractice(serviceEntry,visible);

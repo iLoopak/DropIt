@@ -154,6 +154,7 @@ namespace DropIt
         }
         void ResetDiagramFocus()
         {
+            servicePurchase.Cancel();
             fullTree?.Reset();
             visibleTreeIndex=paintedFocus=paintedHover=-1;
             paintedPin=false;pointerModality=false;sampledTreeMouse=false;
@@ -180,6 +181,7 @@ namespace DropIt
         {
             var view=TreeContext(flow);
             SetServiceEntryVisible(practiceServiceOffer&&flow?.CanCampaignPractice==true);
+            RefreshServicePurchase(flow);
             bool pinned=fullTree.Pinned;
             treeWallet.gameObject.SetActive(view.WalletAvailable);
             treeMode.gameObject.SetActive(!view.WalletAvailable);

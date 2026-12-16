@@ -196,10 +196,104 @@ internal static class CampaignServicePilotAudit
         }
         finally {Directory.Delete(root,true);}
     }
+    static void BridgeAudit(TowerStack t)
+    {
+        var mem=new Memory();
+        var p=new CampaignServicePilot(mem);
+        var flow=new EconomyFlow(p);
+        var s=Aim(t,CampaignServiceEntry.X);
+        var gate=new WorkshopServicePurchase();
+        var stock=new EconomyFlow(new CampaignWallet(new Stock()));
+        bool Pass(EconomyFlow w,WorkshopCommand cmd,WorkshopIntent expected,bool expectedConsumed,
+            bool click=false,bool away=false,bool back=false)
+        {
+            bool consumed=gate.Input(cmd,click,away,back,w.ServiceOffer,w.Profile,out var intent);
+            Check(intent==expected&&consumed==expectedConsumed,"confirmation route "+cmd+"/"+expected);
+            return consumed;
+        }
+        ServiceShopPose Pose(EconomyFlow w)=>gate.Pose(w.ServiceOffer,w.Profile);
+        string Copy(EconomyFlow w)=>WorkshopServicePurchase.Copy(Pose(w),w.ServiceOffer,w.Profile);
+
+        Check(Pose(stock)==ServiceShopPose.Hidden&&Copy(stock)==""&&stock.ServiceOffer.Cost==0,
+            "stock wallet shows no pilot label or price");
+        Pass(stock,WorkshopCommand.OpenServicePurchase,WorkshopIntent.None,false);
+        Pass(stock,WorkshopCommand.Confirm,WorkshopIntent.None,false);
+        Check(stock.BuyService()==EconomyPurchase.Unavailable,"stock wallet cannot buy service");
+        Check(Pose(flow)==ServiceShopPose.FirstFall&&Copy(flow)=="Klapka · po prvním pádu","real warm-up gate");
+        Pass(flow,WorkshopCommand.None,WorkshopIntent.None,true,click:true);
+        Pass(flow,WorkshopCommand.OpenServicePurchase,WorkshopIntent.None,true);
+        Pass(flow,WorkshopCommand.Confirm,WorkshopIntent.None,false);
+        Check(!gate.Armed&&mem.Writes==0,"locked caption and pointer cannot spend");
+
+        Intro(p,flow,s);
+        var before=flow.Profile;
+        Check(Pose(flow)==ServiceShopPose.Ready&&Copy(flow).Contains("8 Cr"),"private real quote");
+        Pass(flow,WorkshopCommand.None,WorkshopIntent.None,false);
+        Pass(flow,WorkshopCommand.Confirm,WorkshopIntent.None,false);
+        Pass(flow,WorkshopCommand.None,WorkshopIntent.None,true,click:true);
+        Check(gate.Armed&&Pose(flow)==ServiceShopPose.Confirm&&Copy(flow)=="Potvrdit 8 Cr · Enter","pointer only opens");
+        Pass(flow,WorkshopCommand.Back,WorkshopIntent.None,true,back:true);
+        Check(Pose(flow)==ServiceShopPose.Ready,"back dismisses quote first");
+        Pass(flow,WorkshopCommand.OpenServicePurchase,WorkshopIntent.None,true);
+        Pass(flow,WorkshopCommand.OpenServicePurchase,WorkshopIntent.None,true);
+        Check(gate.Armed&&Pose(flow)==ServiceShopPose.Confirm,"repeating B never buys");
+        Pass(flow,WorkshopCommand.TryService,WorkshopIntent.None,false);
+        Check(!gate.Armed,"U may still open free practice");
+        Pass(flow,WorkshopCommand.OpenServicePurchase,WorkshopIntent.None,true);
+        Pass(flow,WorkshopCommand.Left,WorkshopIntent.None,false);
+        Check(!gate.Armed,"ordinary chart movement cancels without hijack");
+        Pass(flow,WorkshopCommand.OpenServicePurchase,WorkshopIntent.None,true);
+        Pass(flow,WorkshopCommand.Confirm,WorkshopIntent.None,true,away:true);
+        Check(!gate.Armed,"stray click and Enter cannot silently confirm");
+        Check(mem.Writes==1&&flow.Profile.Balance==before.Balance,"read, show, cancel, keyboard repetition are inert");
+
+        Pass(flow,WorkshopCommand.OpenServicePurchase,WorkshopIntent.None,true);
+        var changed=new EconomyProfile(before.Revision+1,before.Balance,before.Warmup,before.Risk,before.Catch,
+            before.Insight,before.Receipt);
+        Check(gate.Input(WorkshopCommand.Confirm,false,false,false,flow.ServiceOffer,changed,out var stale)&&
+            stale==WorkshopIntent.None&&!gate.Armed,"revision change consumes stale confirmation");
+        Pass(flow,WorkshopCommand.OpenServicePurchase,WorkshopIntent.None,true);
+        var changedCost=new CampaignServiceOffer(true,false,true,7);
+        Check(gate.Input(WorkshopCommand.Confirm,false,false,false,changedCost,before,out stale)&&stale==WorkshopIntent.None,
+            "changed price is never approved by prior confirmation");
+        Pass(flow,WorkshopCommand.OpenServicePurchase,WorkshopIntent.None,true);
+        Pass(stock,WorkshopCommand.Confirm,WorkshopIntent.None,true);
+        Check(!gate.Armed&&stock.BuyService()==EconomyPurchase.Unavailable,"lost pilot cancels instead of buying from stock");
+        Pass(flow,WorkshopCommand.None,WorkshopIntent.None,true,click:true);
+        Pass(flow,WorkshopCommand.Confirm,WorkshopIntent.BuyService,true);
+        Check(mem.Writes==1&&flow.BuyService()==EconomyPurchase.Bought&&mem.Writes==2&&flow.Profile.Balance==0&&
+            Pose(flow)==ServiceShopPose.Owned&&Copy(flow)=="Klapka · namontováno · S","only explicit dispatch owns and debits");
+        Pass(flow,WorkshopCommand.Confirm,WorkshopIntent.None,false);
+        Pass(flow,WorkshopCommand.None,WorkshopIntent.None,true,click:true);
+        Check(mem.Writes==2&&flow.BuyService()==EconomyPurchase.Owned,"no duplicate debit or pending purchase");
+
+        var shortMem=new Memory();
+        var shortPilot=new CampaignServicePilot(shortMem);
+        var shortFlow=new EconomyFlow(shortPilot);
+        Intro(shortPilot,shortFlow,s);
+        Pass(shortFlow,WorkshopCommand.OpenServicePurchase,WorkshopIntent.None,true);
+        Check(shortFlow.BuyInsight()==EconomyPurchase.Bought&&Pose(shortFlow)==ServiceShopPose.Short&&
+            Copy(shortFlow)=="Klapka · chybí 8 Cr","existing Průsvit purchase keeps real net affordability");
+        Pass(shortFlow,WorkshopCommand.Confirm,WorkshopIntent.None,true);
+        Pass(shortFlow,WorkshopCommand.None,WorkshopIntent.None,true,click:true);
+        Check(!gate.Armed&&shortMem.Writes==2&&shortFlow.BuyService()==EconomyPurchase.NotEnough,
+            "short balance does not take from or bypass the previous purchase");
+
+        var pointerMem=new Memory();
+        var pointerPilot=new CampaignServicePilot(pointerMem);
+        var pointer=new EconomyFlow(pointerPilot);
+        Intro(pointerPilot,pointer,s);
+        Pass(pointer,WorkshopCommand.None,WorkshopIntent.None,true,click:true);
+        Pass(pointer,WorkshopCommand.None,WorkshopIntent.BuyService,true,click:true);
+        Check(pointerMem.Writes==1&&pointer.BuyService()==EconomyPurchase.Bought&&pointerMem.Writes==2,
+            "separate clicks can confirm; selection itself never debits");
+    }
+
     static void Main()
     {
         var t=Course();
         Guards(t);
+        BridgeAudit(t);
         var stock=new Stock();
         var plain=new EconomyFlow(new CampaignWallet(stock));
         var sf=Aim(t,CampaignServiceEntry.X);

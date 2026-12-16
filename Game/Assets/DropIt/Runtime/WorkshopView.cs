@@ -414,7 +414,11 @@ namespace DropIt
                 return WorkshopIntent.None;
             }
             if(IsFullTree)
-                return Core51Input(flow,command,mouse,press)?WorkshopIntent.None:SkillTreeInput(flow,command,mouse,press);
+            {
+                if(Core51Input(flow,command,mouse,press))return WorkshopIntent.None;
+                if(ServicePurchaseInput(flow,command,mouse,press,out var ticket))return ticket;
+                return SkillTreeInput(flow,command,mouse,press);
+            }
             bool overBack=Pixels(back).Contains(mouse),overBuy=canBuy&&Pixels(buy).Contains(mouse);
             if(press&&overBack&&command!=WorkshopCommand.Toggle)command=WorkshopCommand.Back;
             bool wasDetail=BranchOpen;

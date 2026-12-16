@@ -9,6 +9,6 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="CampaignServicePilotAudit.cs"/>
-    <Compile Include="$(Runtime)Fall.cs;$(Runtime)TowerLayout.cs;$(Runtime)TowerStack.cs;$(Runtime)UpperTower.cs;$(Runtime)ApartmentSockets.cs;$(Runtime)MassPickup.cs;$(Runtime)CampaignPlan.cs;$(Runtime)CampaignFull.cs;$(Runtime)RunEconomy.cs;$(Runtime)EconomyFlow.cs;$(Runtime)EconomyFile.cs;$(Runtime)CampaignWallet.cs;$(Runtime)CampaignWalletFile.cs;$(Runtime)WorkshopModel.cs;$(Runtime)WorkshopSkillCatalog.cs;$(Runtime)WorkshopSkillData.cs;$(Runtime)WorkshopSkillNavigator.cs;$(Runtime)WorkshopDagFocus.cs;$(Runtime)CampaignServicePilot.cs;$(Runtime)CampaignServiceFile.cs"/>
+    <Compile Include="$(Runtime)Fall.cs;$(Runtime)TowerLayout.cs;$(Runtime)TowerStack.cs;$(Runtime)UpperTower.cs;$(Runtime)ApartmentSockets.cs;$(Runtime)MassPickup.cs;$(Runtime)CampaignPlan.cs;$(Runtime)CampaignFull.cs;$(Runtime)RunEconomy.cs;$(Runtime)EconomyFlow.cs;$(Runtime)EconomyFile.cs;$(Runtime)CampaignWallet.cs;$(Runtime)CampaignWalletFile.cs;$(Runtime)WorkshopModel.cs;$(Runtime)WorkshopSkillCatalog.cs;$(Runtime)WorkshopSkillData.cs;$(Runtime)WorkshopSkillNavigator.cs;$(Runtime)WorkshopDagFocus.cs;$(Runtime)CampaignServicePilot.cs;$(Runtime)CampaignServiceFile.cs;$(Runtime)WorkshopServicePurchase.cs"/>
   </ItemGroup>
 </Project>

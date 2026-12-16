@@ -426,7 +426,10 @@ namespace DropIt
         void OnApplicationFocus(bool active)
         {
             if(!active)
-            {dragging=false;Quick?.Input();startup?.LoseFocus();Ending?.LoseFocus();workshopService?.SuspendServiceInput();LoseLiveServiceFocus();}
+            {
+                dragging=false;Quick?.Input();startup?.LoseFocus();Ending?.LoseFocus();
+                workshopService?.SuspendServiceInput();LoseLiveServiceFocus();Workshop?.CancelServicePurchase(Economy);
+            }
         }
         void Update()
         {
@@ -518,6 +521,7 @@ namespace DropIt
             if(Input.GetKeyDown(KeyCode.K))return WorkshopCommand.Secret;
             if(Input.GetKeyDown(KeyCode.Return)||Input.GetKeyDown(KeyCode.KeypadEnter))return WorkshopCommand.Confirm;
             if(Input.GetKeyDown(KeyCode.U))return WorkshopCommand.TryService;
+            if(Input.GetKeyDown(KeyCode.B))return WorkshopCommand.OpenServicePurchase;
             return WorkshopCommand.None;
         }
         internal void InputStep(Vector2 mouse,bool press=false,bool up=false,int dx=0,
@@ -548,6 +552,11 @@ namespace DropIt
                     else EnterWorkshopFork();
                 }
                 else if(intent==WorkshopIntent.PracticeService)EnterWorkshopService();
+                else if(intent==WorkshopIntent.BuyService)
+                {
+                    if(Application.isFocused&&liveService!=null&&Economy?.ServiceOffer.CanBuy==true)Economy.BuyService();
+                    Workshop.Refresh(Economy);
+                }
                 else if(intent==WorkshopIntent.Buy)
                     Workshop.Refresh(Economy,Economy?.BuyInsight()==EconomyPurchase.Bought);
                 return;

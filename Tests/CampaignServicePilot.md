@@ -1,6 +1,6 @@
 # Servisní klapka · uzavřený pokus v kampani
 
-Nespojovat s veřejnou cenou ani s balancem celé hry. Zkouška v dílně a placený pilot jsou dvě různé věci. Tlačítka dílny tento patch nemění.
+Nespojovat s veřejnou cenou ani s balancem celé hry. Zkouška v dílně a placený pilot jsou dvě různé věci. Nákup je v odděleném pravém záhlaví pilotní dílny, nikoli jedním z padesáti uzlů; zkouška zůstává samostatná.
 
 - Pouze kombinace `-campaignSlice -campaignWalletPilot -campaignServicePilot` v release desktop buildu. Žádné prostředí jiného konta se nedoplňuje ani nekopíruje. Konflikty s Rázem, Core51, ručním seedem a diagnostikou neotevřou běžnou peněženku jako náhradu.
 - Pilot použije nezměněný skutečný seed 42, otisk `59c6841ad01869c5`. Jedna kapsa kolem X −2,40 ±0,18 m; S jen zarovná nad dráhu a hráč sám pustí. Výztuha se nepřimalovává jako kolize, žádná skrytá stopka pod ní. V tomto účtu nelze náhodně přerolovat.
@@ -10,7 +10,7 @@ Nespojovat s veřejnou cenou ani s balancem celé hry. Zkouška v dílně a plac
 
 ## Smlouva pro dílnu
 
-`EconomyFlow.ServiceOffer`: `Available`, `Owned`, `CanBuy`, `Cost`. Mimo vymezený pilot (včetně účetních chyb) je nabídka nedostupná, neukazuje cenu. `EconomyFlow.BuyService()` vrací `EconomyPurchase`. Vyžaduje validní skutečný úvod, dostatek testovacích Cr a žádný běžící pokus. Samostatná nácviková volba žádnou z těchto metod nepotřebuje. Bez samostatného Workshop tlačítka není v nativním kandidátu uživatelská cesta k nákupu; v .NET je testována skutečná produkční metoda.
+`EconomyFlow.ServiceOffer`: `Available`, `Owned`, `CanBuy`, `Cost`. Mimo vymezený pilot (včetně účetních chyb) je nabídka nedostupná, neukazuje cenu. `EconomyFlow.BuyService()` vrací `EconomyPurchase`. Vyžaduje validní skutečný úvod, dostatek testovacích Cr a žádný běžící pokus. Samostatná nácviková volba žádnou z těchto metod nepotřebuje. B nebo první klik pouze zobrazí aktuální potvrzení; až nový Enter nebo klik na „Potvrdit“ požádá účet o nákup. Odchod, jiná akce, změna ceny nebo revize účtu zneplatní původní potvrzení.
 
 ## Kontroly
 
