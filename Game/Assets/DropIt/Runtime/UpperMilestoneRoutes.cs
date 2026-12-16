@@ -17,6 +17,8 @@ namespace DropIt
         internal readonly FirstMilestone Original;
         internal readonly double Centre;
         internal readonly Tune Knobs;
+        internal readonly bool Onward;
+        internal int CueCount=>Onward?4:3;
         internal int Direction=>Original.Direction;
         internal double Approach=>Original.Approach;
         internal int CartSide=>Direction;
@@ -32,19 +34,21 @@ namespace DropIt
         }
         static FloorModule Gate(FloorModule f,double strong,double weak,int mask,double shift)=>new FloorModule(f.Shell,f.Role,
             FloorMaterial.Braced,f.Fixture,f.FixtureX,f.FixtureResistance,strong,weak,mask,-1,f.Section,f.Style,shift);
-        internal static UpperMilestoneRoutes Open(bool preview,TowerStack stock)=>Study(preview,stock,Verified);
-        // Offline audit variants only. No CLI, save, HUD or shop exposes the tune.
-        internal static UpperMilestoneRoutes Study(bool preview,TowerStack stock,in Tune tune)
+        internal static UpperMilestoneRoutes Open(bool preview,TowerStack stock)=>Study(preview,stock,Verified,false);
+        internal static UpperMilestoneRoutes OpenOnward(bool preview,TowerStack stock)=>Study(preview,stock,Verified,true);
+        // Offline variants remain confined to the existing, shorter course.
+        internal static UpperMilestoneRoutes Study(bool preview,TowerStack stock,in Tune tune)=>Study(preview,stock,tune,false);
+        static UpperMilestoneRoutes Study(bool preview,TowerStack stock,in Tune tune,bool onward)
         {
             if(!preview||!tune.Valid||stock?.Recipe!=TowerRecipe.CampaignSlice||stock.FloorCount!=CampaignFull.FloorCount||
-                stock.Campaign?.DetachedCore!=true||!stock.Campaign.IsUpper(Receiving))return null;
+                stock.Campaign?.DetachedCore!=true||!stock.Campaign.IsUpper(onward?UpperTransferLeg.Stop:Receiving))return null;
             var first=FirstMilestone.Open(true,stock);
             if(first==null)return null;
-            return new UpperMilestoneRoutes(stock,first,tune);
+            return new UpperMilestoneRoutes(stock,first,tune,onward);
         }
-        UpperMilestoneRoutes(TowerStack stock,FirstMilestone first,in Tune tune)
+        UpperMilestoneRoutes(TowerStack stock,FirstMilestone first,in Tune tune,bool onward)
         {
-            Knobs=tune;Stock=stock;Original=first;Centre=Approach+Direction*Fall.SideTravel;
+            Knobs=tune;Stock=stock;Original=first;Onward=onward;Centre=Approach+Direction*Fall.SideTravel;
             var all=new FloorModule[stock.FloorCount];
             for(int i=0;i<all.Length;i++)all[i]=i<FirstMilestone.Receiving?first.Deck[i]:stock[i];
             int a=Direction>0?1:2,b=a+1;
@@ -64,21 +68,31 @@ namespace DropIt
                     all[i]=new FloorModule(m.Shell,m.Role,m.Material,m.Fixture,m.FixtureX,m.FixtureResistance/tune.Mass,
                         m.Strong/tune.Mass,m.Weak/tune.Mass,m.WeakMask,m.SupportLane,m.Section,m.Style,m.WeakShift);
             }
+            if(Onward)UpperTransferLeg.Author(all,Centre);
             Deck=TowerStack.ComposeUpperRoutes(stock,all,Approach);
         }
         internal bool IsCart(int rank)=>rank==Cart&&Deck[rank].Fixture==FloorFixture.Desk;
         internal double GateCentre(int rank,int lane)=>Deck[rank].WeakX(lane);
         internal bool WeakLane(int rank,int lane)=>Deck[rank].HasWeakLane(lane);
-        internal double MarkerBottom(int index)=>Planes[index];
-        internal double MarkerX(int index,int side)=>index==0?Approach:index==1?Centre:Centre+side*AuthoredSplitMarker;
+        internal double MarkerBottom(int index)=>index==UpperTransferLeg.Cue?UpperTransferLeg.MarkerY:Planes[index];
+        internal double MarkerX(int index,int side)=>index switch
+        {
+            0=>Approach,1=>Centre,2=>Centre+side*AuthoredSplitMarker,
+            UpperTransferLeg.Cue=>Centre+side*(Knobs.SplitTravel-Knobs.MergeTravel),
+            _=>throw new ArgumentOutOfRangeException(nameof(index))
+        };
+        static int PreviousSlab(int index)=>index==UpperTransferLeg.Cue?Receiving:Previous[index];
+        static double WindowAt(int index)=>index==UpperTransferLeg.Cue?UpperTransferLeg.Window:Window;
+        double TravelAt(int index)=>index==UpperTransferLeg.Cue?UpperTransferLeg.Travel:Knobs.TravelAt(index);
         internal Session NewSession()=>new Session(this);
 
         internal sealed class Session
         {
             readonly UpperMilestoneRoutes course;
-            readonly bool[] seen=new bool[3];
-            readonly double[] cueTime={-1,-1,-1},cueX=new double[3],accepted={-1,-1,-1};
-            readonly int[] used=new int[3];
+            readonly bool[] seen;
+            readonly double[] cueTime,cueX,accepted;
+            readonly int[] used;
+            int offers;
             double previous,age;
             int offer=-1;
             bool held,armed,settled;
@@ -88,21 +102,26 @@ namespace DropIt
             internal bool CartHit {get; private set;}
             internal double CartHitTime {get; private set;}=-1;
             internal double CartContactX {get; private set;}
-            internal int CurrentOffer=>Body.State==Fall.Phase.Falling&&offer>=0&&age<Window-1e-10&&used[offer]==0?offer:-1;
-            internal double Remaining=>CurrentOffer>=0?Math.Max(0,Window-age):0;
-            internal int Offers=> (cueTime[0]>=0?1:0)+(cueTime[1]>=0?1:0)+(cueTime[2]>=0?1:0);
+            internal int CueCount=>course.CueCount;
+            internal double OfferWindow=>offer<0?Window:WindowAt(offer);
+            internal int CurrentOffer=>Body.State==Fall.Phase.Falling&&offer>=0&&age<OfferWindow-1e-10&&used[offer]==0?offer:-1;
+            internal double Remaining=>CurrentOffer>=0?Math.Max(0,OfferWindow-age):0;
+            internal int Offers=>offers;
             internal bool Collected(int i)=>cueTime[i]>=0;
             internal double CueTime(int i)=>cueTime[i];
             internal double CueX(int i)=>cueX[i];
             internal double Accepted(int i)=>accepted[i];
             internal int Used(int i)=>used[i];
             internal int Route=>used[1];
+            internal int OutboundDirection=>course.Onward&&Route!=0&&used[2]==-Route?Route:0;
             internal int UpcomingMarker
             {
                 get
                 {
                     if(!StarterDone||Body.State==Fall.Phase.Stopped)return -1;
-                    for(int i=0;i<seen.Length;i++)if(!seen[i]&&(i==0||Body.OpenedCount>=Previous[i]))return i;
+                    for(int i=0;i<CueCount;i++)
+                        if(!seen[i]&&(i==0||Body.OpenedCount>=PreviousSlab(i))&&
+                            (i!=UpperTransferLeg.Cue||OutboundDirection!=0))return i;
                     return -1;
                 }
             }
@@ -116,6 +135,8 @@ namespace DropIt
             internal Session(UpperMilestoneRoutes course)
             {
                 this.course=course;
+                seen=new bool[CueCount];cueTime=new double[CueCount];cueX=new double[CueCount];
+                accepted=new double[CueCount];used=new int[CueCount];
                 if(!Body.SetStack(course.Deck))throw new InvalidOperationException("Upper route could not bind.");
                 Body.Position+=Position;Body.Contact+=Contact;
                 Clear();
@@ -143,7 +164,7 @@ namespace DropIt
                 int p=offer;
                 bool edge=key!=0&&!held;held=key!=0;
                 if(CurrentOffer==p&&p>=0&&edge&&(key==-1||key==1)&&
-                    Body.PushUpperTrial(course.Deck,key,course.Knobs.TravelAt(p)))
+                    Body.PushUpperTrial(course.Deck,key,course.TravelAt(p)))
                 {used[p]=key;accepted[p]=age;}
                 Body.Tick(wall);
                 if(offer==p&&offer>=0)age+=wall;
@@ -153,13 +174,15 @@ namespace DropIt
             {
                 for(int i=0;i<seen.Length;i++)
                 {
-                    if(seen[i]||previous<Planes[i]||y>Planes[i])continue;
+                    double plane=course.MarkerBottom(i);
+                    if(seen[i]||previous<plane||y>plane)continue;
                     seen[i]=true;
-                    if(!armed||!Body.IsOpen(Previous[i]))continue;
+                    if(!armed||!Body.IsOpen(PreviousSlab(i)))continue;
                     double x=Body.X;
                     int side=Math.Sign(x-course.Centre);
+                    if(i==UpperTransferLeg.Cue&&(side==0||side!=OutboundDirection))continue;
                     if(Math.Abs(course.MarkerX(i,side)-x)>Reach+1e-10)continue;
-                    cueTime[i]=time;cueX[i]=x;offer=i;age=0;
+                    cueTime[i]=time;cueX[i]=x;offer=i;age=0;offers++;
                 }
                 previous=y;
             }
@@ -175,8 +198,11 @@ namespace DropIt
                 var stop=Body.Events[Body.Count-1];
                 if(stop.Open||stop.Boosted||stop.Bypassed||!Body.IsOpen(0)||!Body.IsOpen(1)||stop.Storey!=Body.StopFloor)return;
                 StarterDone=true;
-                CurrentFinish=armed&&Body.IsOpen(Split)&&Body.IsOpen(Merge)&&Body.StopFloor==Receiving&&
-                    !stop.IsFixture&&used[0]==course.Direction&&used[1]!=0&&used[2]==-used[1]&&Offers==3;
+                bool reaches=course.Onward?Body.IsOpen(Receiving)&&Body.IsOpen(UpperTransferLeg.Gate)&&
+                    Body.IsOpen(UpperTransferLeg.Lip)&&Body.StopFloor==UpperTransferLeg.Stop&&used[3]==Route:
+                    Body.StopFloor==Receiving;
+                CurrentFinish=armed&&Body.IsOpen(Split)&&Body.IsOpen(Merge)&&reaches&&
+                    !stop.IsFixture&&used[0]==course.Direction&&used[1]!=0&&used[2]==-used[1]&&Offers==CueCount;
             }
             internal void Abort()
             {
@@ -186,10 +212,34 @@ namespace DropIt
             {
                 if(!keepArmed)armed=false;
                 Array.Clear(seen,0,seen.Length);Array.Clear(used,0,used.Length);Array.Clear(cueX,0,cueX.Length);
-                for(int i=0;i<3;i++)cueTime[i]=accepted[i]=-1;
-                previous=Fall.Start;offer=-1;age=0;held=settled=CartHit=CurrentFinish=false;
+                for(int i=0;i<CueCount;i++)cueTime[i]=accepted[i]=-1;
+                previous=Fall.Start;offer=-1;age=0;offers=0;held=settled=CartHit=CurrentFinish=false;
                 CartHitTime=-1;CartContactX=0;
             }
+        }
+    }
+
+    // Additive continuation only. Lanes 1 and 3 are 2.40m apart. A washer
+    // exiting on its original side is one move away from its own opening,
+    // but deliberately cannot reach the opposite opening with one move.
+    internal static class UpperTransferLeg
+    {
+        internal const int Cue=3, Gate=17, Lip=19, Stop=20;
+        internal const double Window=1.95, Travel=.74;
+        internal static double MarkerY=>Fall.SlabY(UpperMilestoneRoutes.Receiving)-.30;
+        internal const int Outboard=(1<<1)|(1<<3);
+        internal static FloorModule Brace(FloorModule room,double strong,int mask,double x)=>new(
+            room.Shell,room.Role,FloorMaterial.Braced,room.Fixture,room.FixtureX,room.FixtureResistance,
+            strong,mask==0?0:10,mask,-1,room.Section,room.Style,x);
+        internal static void Author(FloorModule[] floors,double centre)
+        {
+            // The former 90m cap becomes a real receiving seam only here.
+            // The new route has two full approach bays after that contact.
+            int receiving=UpperMilestoneRoutes.Receiving;
+            floors[receiving]=Brace(floors[receiving],44,1<<2,centre);
+            floors[Gate]=Brace(floors[Gate],36,Outboard,centre);
+            floors[Lip]=Brace(floors[Lip],36,Outboard,centre);
+            floors[Stop]=Brace(floors[Stop],44,0,0);
         }
     }
 

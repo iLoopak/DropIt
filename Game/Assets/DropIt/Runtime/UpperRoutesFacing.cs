@@ -73,7 +73,7 @@ namespace DropIt
             internal void Dispose(){Object.Destroy(mesh);Object.Destroy(board);}
         }
         readonly Face[] faces;
-        readonly Material dark,warm,mint;
+        readonly Material dark,warm,mint,cyan;
         readonly LineRenderer edge,ring,left,right;
         readonly UpperMilestoneRoutes plan;
         readonly bool reduce;
@@ -97,9 +97,17 @@ namespace DropIt
             dark=Ink("Upper routes / ink",new Color32(32,34,48,255));
             warm=Ink("Upper routes / amber",new Color32(255,172,78,255));
             mint=Ink("Upper routes / mint",new Color32(153,244,218,255));
-            faces=new[]{new Face(root,plan,FirstMilestone.Entry,dark,warm),new Face(root,plan,FirstMilestone.Transition,dark,warm),
-                new Face(root,plan,UpperMilestoneRoutes.Split,dark,warm),new Face(root,plan,UpperMilestoneRoutes.Merge,dark,mint),
-                new Face(root,plan,UpperMilestoneRoutes.Receiving,dark,warm)};
+            var boards=new List<Face>(route.Onward?8:5){new Face(root,plan,FirstMilestone.Entry,dark,warm),
+                new Face(root,plan,FirstMilestone.Transition,dark,warm),new Face(root,plan,UpperMilestoneRoutes.Split,dark,warm),
+                new Face(root,plan,UpperMilestoneRoutes.Merge,dark,mint),new Face(root,plan,UpperMilestoneRoutes.Receiving,dark,warm)};
+            if(route.Onward)
+            {
+                cyan=Ink("Upper routes / cyan transfer",new Color32(115,223,255,255));
+                boards.Add(new Face(root,plan,UpperTransferLeg.Gate,dark,cyan));
+                boards.Add(new Face(root,plan,UpperTransferLeg.Lip,dark,cyan));
+                boards.Add(new Face(root,plan,UpperTransferLeg.Stop,dark,cyan));
+            }
+            faces=boards.ToArray();
             LineRenderer Line(string name,Material m,float width,int n)
             {var r=PathRibbon.Create(name,m,width);r.transform.SetParent(root,false);r.positionCount=n;return r;}
             edge=Line("Upper routes / outline",dark,.155f,33);
@@ -136,17 +144,17 @@ namespace DropIt
             var centre=Vector3.zero;
             if(live)
             {
-                int side=display==2?run.Route:0;
+                int side=display>=2?run.Route:0;
                 float marker=(float)(plan.MarkerBottom(display)+Fall.BodyHalfHeight);
                 var offset=showCollection?(float)run.CueX(current):(float)plan.MarkerX(display,side);
                 centre=new Vector3(offset,marker,-1.47f);
-                live=showCollection||Mathf.Abs(washer.y-marker)<12f&&(display!=2||side!=0);
+                live=showCollection||Mathf.Abs(washer.y-marker)<12f&&(display<2||side!=0);
             }
             edge.enabled=ring.enabled=live;left.enabled=right.enabled=live&&!showCollection;
             if(live)
             {
-                ring.sharedMaterial=display==2?mint:warm;
-                float radius=display==1?.54f:.48f;
+                ring.sharedMaterial=display==UpperTransferLeg.Cue?cyan:display==2?mint:warm;
+                float radius=display==1||display==UpperTransferLeg.Cue ? .54f : .48f;
                 if(showCollection)
                 {
                     float t=collectAge/.24f;
@@ -188,6 +196,7 @@ namespace DropIt
             foreach(var face in faces)face.Dispose();
             Object.Destroy(edge.gameObject);Object.Destroy(ring.gameObject);Object.Destroy(left.gameObject);Object.Destroy(right.gameObject);
             Object.Destroy(cart.gameObject);Object.Destroy(dark);Object.Destroy(warm);Object.Destroy(mint);
+            if(cyan)Object.Destroy(cyan);
         }
     }
 }

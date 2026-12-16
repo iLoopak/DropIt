@@ -4,23 +4,24 @@ namespace DropIt
 {
     internal static class UpperRoutesLaunch
     {
-        internal const string Flag="-campaignUpperRoutesPreview";
+        internal const string Flag="-campaignUpperRoutesPreview",TransferFlag="-campaignUpperTransferPreview";
         internal const uint Seed=FirstMilestoneLaunch.Seed;
+        static bool Requests(string arg,string flag)=>arg==flag||arg?.StartsWith(flag+"=",StringComparison.Ordinal)==true;
+        internal static bool WantsTransfer(string[] args)=>args!=null&&args.Length>1&&Array.IndexOf(args,TransferFlag,1)>=1;
         internal static FirstMilestoneLaunch.Intent Select(string[] args,bool releaseDesktop)
         {
             if(args==null)return FirstMilestoneLaunch.Intent.Off;
             bool requested=false;
-            for(int i=1;i<args.Length;i++)requested|=args[i]==Flag||args[i]?.StartsWith(Flag+"=",StringComparison.Ordinal)==true;
+            for(int i=1;i<args.Length;i++)requested|=Requests(args[i],Flag)||Requests(args[i],TransferFlag);
             if(!requested)return FirstMilestoneLaunch.Intent.Off;
             var narrow=(string[])args.Clone();
             for(int i=1;i<narrow.Length;i++)
             {
                 var arg=narrow[i];
                 // The old lesson and this course are never allowed to stack.
-                if(arg==FirstMilestoneLaunch.Flag||arg?.StartsWith(FirstMilestoneLaunch.Flag+"=",StringComparison.Ordinal)==true)
-                    return FirstMilestoneLaunch.Intent.Refuse;
-                if(arg==Flag)narrow[i]=FirstMilestoneLaunch.Flag;
-                else if(arg?.StartsWith(Flag+"=",StringComparison.Ordinal)==true)return FirstMilestoneLaunch.Intent.Refuse;
+                if(Requests(arg,FirstMilestoneLaunch.Flag))return FirstMilestoneLaunch.Intent.Refuse;
+                if(arg==Flag||arg==TransferFlag)narrow[i]=FirstMilestoneLaunch.Flag;
+                else if(Requests(arg,Flag)||Requests(arg,TransferFlag))return FirstMilestoneLaunch.Intent.Refuse;
             }
             // Borrow only the unchanged desktop/window-argument policy.
             return FirstMilestoneLaunch.Select(narrow,releaseDesktop);

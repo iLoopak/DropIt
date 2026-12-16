@@ -27,7 +27,7 @@ internal static class UpperRoutesControlsAudit
     }
     static void Flags()
     {
-        string up=UpperRoutesLaunch.Flag,old=FirstMilestoneLaunch.Flag;
+        string up=UpperRoutesLaunch.Flag,old=FirstMilestoneLaunch.Flag,transfer=UpperRoutesLaunch.TransferFlag;
         Check(UpperRoutesLaunch.Select(null,true)==Loaded.Off,"unknown args disabled");
         Check(UpperRoutesLaunch.Select(new[]{"DropIt",old},true)==Loaded.Off&&
             FirstMilestoneLaunch.Select(new[]{"DropIt",old},true)==Loaded.Open,"old launch kept");
@@ -39,12 +39,19 @@ internal static class UpperRoutesControlsAudit
             Check(UpperRoutesLaunch.Select(new[]{"DropIt",up,conflict},true)==Loaded.Refuse,"no flags can cross between profiles: "+conflict);
         Check(UpperRoutesLaunch.Select(new[]{"DropIt",up},false)==Loaded.Refuse,"development run isn't a release opt-in");
         Check(UpperRoutesLaunch.Select(new[]{"DropIt",up+"=1"},true)==Loaded.Refuse,"explicit only");
+        Check(UpperRoutesLaunch.Select(new[]{"DropIt",transfer,"-reducedMotion","-screen-width","498"},true)==Loaded.Open&&
+            UpperRoutesLaunch.WantsTransfer(new[]{"DropIt",transfer})&&!UpperRoutesLaunch.WantsTransfer(new[]{"DropIt",up})&&
+            !UpperRoutesLaunch.WantsTransfer(Array.Empty<string>()),"transfer only under its standalone exact flag");
+        foreach(string conflict in new[]{old,up,transfer,transfer+"=1","-campaignSlice","-campaignWalletPilot","-campaignServicePractice"})
+            Check(UpperRoutesLaunch.Select(new[]{"DropIt",transfer,conflict},true)==Loaded.Refuse,"transfer cannot be layered: "+conflict);
+        Check(UpperRoutesLaunch.Select(new[]{"DropIt",transfer+"=1"},true)==Loaded.Refuse&&
+            UpperRoutesLaunch.Select(new[]{"DropIt",transfer},false)==Loaded.Refuse,"no invalid or nonrelease transfer");
         Check(UpperMilestoneRoutes.Open(false,Stock(162))==null&&
             UpperMilestoneRoutes.Open(true,TowerStack.FromSeed(162))==null,"can't get recipe without approval or correct physical map");
     }
-    static UpperRoutesInput Warm(uint seed)
+    static UpperRoutesInput Warm(uint seed,bool transfer=false)
     {
-        var course=Course(seed);
+        var course=transfer?UpperMilestoneRoutes.OpenOnward(true,Stock(seed)):Course(seed);
         var poolShells=new int[UpperPoolDemand.Kinds];var poolFixtures=new int[UpperPoolDemand.Fixtures];
         UpperPoolDemand.Read(course.Deck,poolShells,poolFixtures);UpperPoolDemand.Validate(poolShells,poolFixtures);
         Check(poolShells.Sum()>0&&poolFixtures.Sum()>0,"actual streamed art pool request fits budgets");
@@ -153,12 +160,48 @@ internal static class UpperRoutesControlsAudit
             minEcho>=.60&&minExpiry>=.30,"all command and expiry intervals observed");
         Console.WriteLine(FormattableString.Invariant($"STAMP {runs} runs · {commands} accepted · {expired} expired · shortest simulated echo {minEcho:F3}s, expiry {minExpiry:F3}s (not render time)."));
     }
-    static int Play(uint seed)
+    static void TransferIngress(uint seed,int choose)
+    {
+        var i=Warm(seed,transfer:true);var s=i.Session;
+        Check(s.CueCount==4&&s.Offers==0,"separate fourth stage without free pickup");
+        int[] seq={Course(seed).Direction,choose,-choose};
+        for(int p=0;p<seq.Length;p++)
+        {
+            int target=p;
+            Until(i,t=>t.CurrentOffer==target);
+            Check(UpperRoutesStamp.Read(s).Title.Contains($"SEBRÁNO {p+1}/4")&&s.OfferWindow==1.44,
+                "three carried-over cues remain physically timed and acknowledges correct total only");
+            Step(i,Arrow(seq[p]));Step(i);
+        }
+        Until(i,t=>t.CurrentOffer==UpperTransferLeg.Cue);
+        var ready=UpperRoutesStamp.Read(s);
+        Check(ready.Number==4&&ready.Total==4&&ready.Pending&&ready.Title=="VÝHYBKA!  ·  SEBRÁNO 4/4"&&
+            s.OutboundDirection==choose&&s.Body.IsOpen(UpperMilestoneRoutes.Receiving)&&s.OfferWindow==1.95,
+            "cap really opened and the fourth cue and window are distinct");
+        double remaining=s.Remaining;Step(i,Arrow(choose),.183,false);
+        Check(s.Remaining==remaining&&s.Used(3)==0,"losing focus doesn't use or time out the visible fourth stamp");
+        Step(i,Arrow(choose));Step(i,Arrow(2));Step(i,Arrow(choose));
+        Check(UpperRoutesStamp.Read(s).Pending&&s.Used(3)==0,"a held key or chord doesn't stand for a new fourth command");
+        while(s.OfferWindow-s.Remaining<1.69)Step(i);
+        Step(i,Arrow(choose));var sent=UpperRoutesStamp.Read(s);
+        Check(sent.Number==4&&sent.Total==4&&sent.Used==choose&&!sent.Pending&&sent.Outcome.Contains("vyslán"),
+            "same explicit result stamp appears after a late, real single input");
+        Step(i);Until(i,t=>t.Body.State==Fall.Phase.Stopped);
+        Check(s.Body.Depth==126&&s.CurrentFinish&&!UpperRoutesStamp.Read(s).Visible&&!CampaignCredits.IsFull(s.Body),
+            "physical 126m result replaces confirmation, never shows a credit");
+        Check(i.Step(Dt,true,false,Retry())==Change.Drop&&!UpperRoutesStamp.Read(s).Visible&&s.Offers==0&&!s.CurrentFinish,
+            "retry resets the fourth stamp and finish");
+        Until(i,t=>t.Body.State==Fall.Phase.Stopped);
+        Check(s.Body.Depth==36&&!s.Collected(3),"fourth cue is not retained after retry");
+    }
+    static int Play(uint seed,bool transfer=false)
     {
         if(Console.IsInputRedirected||Console.IsOutputRedirected)throw new InvalidOperationException("Spusť v interaktivním terminálu.");
-        var course=Course(seed);var i=new UpperRoutesInput(course);var s=i.Session;
+        var course=transfer?UpperMilestoneRoutes.OpenOnward(true,Stock(seed)):Course(seed);
+        var i=new UpperRoutesInput(course);var s=i.Session;
         Console.WriteLine("Zkouška tras · skutečný průlet. Mezerník/Enter = pustit, S = zarovnat, R = znovu, Esc = konec.");
-        Console.WriteLine("54 m rozbočovač · 78 m svod · 90 m pevný strop. Bez odměn a bez ukládání.");
+        Console.WriteLine(transfer?"90 m průraz · 108 m výhybka · 126 m pevný strop. Bez odměn a bez ukládání.":
+            "54 m rozbočovač · 78 m svod · 90 m pevný strop. Bez odměn a bez ukládání.");
         Step(i);
         while(true)
         {
@@ -183,6 +226,7 @@ internal static class UpperRoutesControlsAudit
                     if(p==0)Console.WriteLine(course.Direction>0?"IMPULS! RIGHT":"IMPULS! LEFT");
                     if(p==1)Console.WriteLine(course.CartSide>0?"ROZBOČOVAČ! LEFT čistá cesta / RIGHT vozík":"ROZBOČOVAČ! LEFT vozík / RIGHT čistá cesta");
                     if(p==2)Console.WriteLine(s.ReturnDirection>0?"SVOD! RIGHT dovnitř":"SVOD! LEFT dovnitř");
+                    if(p==UpperTransferLeg.Cue)Console.WriteLine(s.OutboundDirection>0?"VÝHYBKA! RIGHT ven":"VÝHYBKA! LEFT ven");
                     last=p;
                 }
                 int direction=0;
@@ -202,10 +246,12 @@ internal static class UpperRoutesControlsAudit
     }
     static void Main(string[] args)
     {
-        if(args.Length==2&&args[0]=="--play"&&uint.TryParse(args[1],NumberStyles.None,CultureInfo.InvariantCulture,out uint seed))
-        {Environment.ExitCode=Play(seed);return;}
+        if(args.Length==2&&(args[0] is "--play" or "--play-transfer")&&
+            uint.TryParse(args[1],NumberStyles.None,CultureInfo.InvariantCulture,out uint seed))
+        {Environment.ExitCode=Play(seed,transfer:args[0]=="--play-transfer");return;}
         Check(args.Length==0,"unknown argument");Flags();CheckStamps();
         foreach(uint s in new[]{162u,163u,0x927ee819u,0xa0e905e2u})foreach(int side in new[]{-1,1})Proof(s,side);
+        foreach(uint s in new[]{162u,163u})foreach(int side in new[]{-1,1})TransferIngress(s,side);
         Console.WriteLine($"PASS {checks} exact ingress assertions over both branches, focus/held keys, actual cart and streamed art bounds. No Unity launch or save.");
     }
 }

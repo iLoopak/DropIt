@@ -24,7 +24,8 @@ namespace DropIt
                 UsesUpper=UpperTower.CanBuild(Availability,desk,boardDesk,conferenceFixture,bistroFixture,UpperProfile.Mixed24);
                 if(!UsesUpper||!lens||!washer||!slab||!cream||!orange)throw new InvalidOperationException("The upper rooms cannot bind.");
                 var stock=CampaignFull.Build(UpperRoutesLaunch.Seed,Availability,desk,boardDesk,conferenceFixture,bistroFixture);
-                var course=UpperMilestoneRoutes.Open(true,stock);
+                var course=UpperRoutesLaunch.WantsTransfer(args)?UpperMilestoneRoutes.OpenOnward(true,stock):
+                    UpperMilestoneRoutes.Open(true,stock);
                 if(course==null)throw new InvalidOperationException("The audited route could not bind.");
                 // Reuse the already imported Blender prop from the optional
                 // Decor build. No portrait, new scene, or story mount required.
@@ -49,7 +50,8 @@ namespace DropIt
     internal sealed class UpperRoutesNativePreview:MonoBehaviour
     {
         static readonly Color32 Ink=new Color32(27,22,47,255),Paper=new Color32(255,244,220,255),
-            Amber=new Color32(255,180,89,255),Mint=new Color32(153,244,218,255),Dim=new Color32(215,204,196,255);
+            Amber=new Color32(255,180,89,255),Mint=new Color32(153,244,218,255),
+            Cyan=new Color32(115,223,255,255),Dim=new Color32(215,204,196,255);
         UpperMilestoneRoutes course;
         UpperRoutesInput controls;
         Miniature view;
@@ -130,7 +132,7 @@ namespace DropIt
             }
             if(!focused||!double.IsFinite(dt)||dt<=0)return;
             dt=Math.Min(.25,dt);
-            int used=Math.Abs(s.Used(0))+Math.Abs(s.Used(1))+Math.Abs(s.Used(2));
+            int used=0;for(int i=0;i<s.CueCount;i++)used+=Math.Abs(s.Used(i));
             if(s.Offers>priorOffers)foley.ChargeFound();
             if(used>priorUsed)foley.Rebound();
             priorOffers=s.Offers;priorUsed=used;
@@ -174,7 +176,7 @@ namespace DropIt
             Styles();var s=Session;
             var stamp=UpperRoutesStamp.Read(s);
             bool cue=stamp.Pending;
-            Color tone=stamp.Number==3?Mint:Amber;
+            Color tone=stamp.Number==4?Cyan:stamp.Number==3?Mint:Amber;
             float w=Mathf.Min(Screen.width*.92f,530),h=cue?85:106;
             float x=cue?(Screen.width-w)*.5f:12, y=cue?Screen.height-h-16:12;
             if(draw)
@@ -191,10 +193,15 @@ namespace DropIt
             }
             if(cue)
             {
-                string instruction=stamp.Number==1?Arrow(course.Direction):stamp.Number==3?Arrow(s.ReturnDirection):
-                    course.CartSide>0?"Vlevo: čisto   |   Vpravo: vozík":"Vlevo: vozík   |   Vpravo: čisto";
+                string instruction=stamp.Number switch
+                {
+                    1=>Arrow(course.Direction),
+                    3=>Arrow(s.ReturnDirection),
+                    4=>s.OutboundDirection<0?"Do levé koleje: šipka vlevo":"Do pravé koleje: šipka vpravo",
+                    _=>course.CartSide>0?"Vlevo: čisto   |   Vpravo: vozík":"Vlevo: vozík   |   Vpravo: čisto"
+                };
                 Fit(a,stamp.Title,head,25);Fit(b,instruction,body,18);
-                Fill(new Rect(x+16,y+71,(w-32)*(float)(s.Remaining/UpperMilestoneRoutes.Window),6),tone);
+                Fill(new Rect(x+16,y+71,(w-32)*(float)(s.Remaining/s.OfferWindow),6),tone);
                 return;
             }
             if(stamp.Visible)
@@ -204,16 +211,21 @@ namespace DropIt
                 string next=stamp.Expired?"Zkouška bez odměn  |  Esc · zavřít":
                     stamp.Number==1&&stamp.Used==course.Direction?"Další kroužek: zvol dráhu.  |  Esc · zavřít":
                     stamp.Number==2?"Další kroužek: šipka dovnitř.  |  Esc · zavřít":
+                    course.Onward&&stamp.Number==3&&s.OutboundDirection!=0?"Za spárou vyhlížej modrou výhybku.":
                     "Zkouška bez odměn  |  Esc · zavřít";
                 Fit(a,stamp.Title,head,24);Fit(b,stamp.Outcome,body,17);Fit(c,next,small,14);
                 return;
             }
             bool stopped=s.Body.State==Fall.Phase.Stopped,falling=s.Body.State==Fall.Phase.Falling;
-            string heading=s.CurrentFinish?"PRŮJEZD HOTOV!":stopped&&s.Body.StopFloor==UpperMilestoneRoutes.Split?"ROZBOČOVAČ":
-                stopped&&s.Body.StopFloor==UpperMilestoneRoutes.Merge?"SVOD":"Zkouška tras";
+            bool transferStop=stopped&&course.Onward&&s.Body.StopFloor==UpperTransferLeg.Gate;
+            string heading=s.CurrentFinish?"PRŮJEZD HOTOV!":transferStop?"VÝHYBKA":
+                stopped&&s.Body.StopFloor==UpperMilestoneRoutes.Split?"ROZBOČOVAČ":
+                stopped&&s.Body.StopFloor==UpperMilestoneRoutes.Merge?"SVOD":course.Onward?"Zkouška výhybky":"Zkouška tras";
             string detail=s.CurrentFinish?s.CartHit?"Vozík zasažen. Trasa dokončena.":"Čistá trasa dokončena.":
+                transferStop?"Modrý kroužek: šipka ven do své koleje.":
                 stopped&&s.Body.StopFloor==UpperMilestoneRoutes.Split?"U dalšího kroužku vyber stranu.":
-                stopped&&s.Body.StopFloor==UpperMilestoneRoutes.Merge?"Poslední šipka míří dovnitř.":
+                stopped&&s.Body.StopFloor==UpperMilestoneRoutes.Merge?
+                    (course.Onward?"Tady použij šipku dovnitř.":"Poslední šipka míří dovnitř."):
                 !s.StarterDone?"Nejdřív prolom první dvě desky.":stopped?"Zarovnej se a zkus první impuls.":
                 !falling?"Zarovnej nájezd nad první impuls.":"Proleť oranžovým kroužkem.";
             if(stopped)detail=$"{s.Body.Depth:0} m · {detail}";
