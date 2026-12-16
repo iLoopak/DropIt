@@ -13,6 +13,8 @@ namespace DropIt
         public static bool ValidHomeContact(GameObject laundry,GameObject dishes)=>
             CampaignArt.HomeContact(laundry,dishes)!=null;
         public static bool ValidDeepContact(GameObject prefab)=>CampaignArt.DeepContact(prefab)!=null;
+        public const string HotelService="HotelServicePair";
+        public static bool ValidHotelContact(GameObject prefab)=>CampaignArt.HotelContact(prefab)!=null;
         public const string PlantService="PlantServicePair";
         public static bool ValidPlantContact(GameObject cases,GameObject pair)=>CampaignArt.PlantContact(cases,pair)!=null;
         public const string ArchiveCase="GarageBreakKit",ArchiveRack="ArchiveReturnRack";

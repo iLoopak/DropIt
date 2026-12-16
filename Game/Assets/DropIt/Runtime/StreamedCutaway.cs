@@ -67,6 +67,19 @@ namespace DropIt
             return Plant?.At(rank).Rank==rank&&window.SlotFor(rank)>=0&&
                 At(rank).Campaign.VerifyPlant(plantKit,Plant.At(rank),Plant.HitAt(rank),out pieces);
         }
+        readonly CampaignArt.HotelKit hotelKit;
+        internal HotelSmashRoster Hotel {get; private set;}
+        internal bool CheckHotelSmash(int rank,out int pieces)
+        {
+            pieces=0;
+            return Hotel?.At(rank).Rank==rank&&window.SlotFor(rank)>=0&&
+                At(rank).Campaign.VerifyHotel(hotelKit,Hotel.HitAt(rank),campaignModels.At(rank),out pieces);
+        }
+        internal bool HotelFurnishingsAt(int rank)
+        {
+            if(window.SlotFor(rank)<0||window.Plan[rank].Shell!=RoomShell.HotelRoom)return false;
+            return At(rank).Room?.GuestFurnishings(campaignModels?.UpperOriginal(rank)=="Hotel_Bed")==true;
+        }
         internal ArchiveSmashRoster Archive {get; private set;}
         internal bool CheckArchiveSmash(int rank,out int pieces)
         {
@@ -111,6 +124,12 @@ namespace DropIt
                         Resources.Load<GameObject>(CampaignResourceKeys.RoomDirectory+CampaignResourceKeys.ArchiveCase),
                         Resources.Load<GameObject>(CampaignResourceKeys.RoomDirectory+CampaignResourceKeys.ArchiveRack));
                     if(archives==null)Debug.LogWarning("DROPIT SMASH no valid archive pair; archive unchanged.");
+                    if(Array.IndexOf(Environment.GetCommandLineArgs(),HotelSmashRoster.Flag)>=0)
+                    {
+                        hotelKit=CampaignArt.HotelContact(Resources.Load<GameObject>(
+                            CampaignResourceKeys.RoomDirectory+CampaignResourceKeys.HotelService));
+                        if(hotelKit==null)Debug.LogWarning("DROPIT SMASH no valid hotel service pair; guest rooms unchanged.");
+                    }
                 }
             }
             reserve=new GameObject("Hidden shell and fixture stock").transform;
@@ -135,6 +154,11 @@ namespace DropIt
             {
                 if(Plant==null)Plant=new PlantSmashRoster(simulation);
                 else Plant.Begin();
+            }
+            if(hotelKit!=null)
+            {
+                if(Hotel==null)Hotel=new HotelSmashRoster(simulation);
+                else Hotel.Begin();
             }
             if(archives!=null)
             {
@@ -266,6 +290,8 @@ namespace DropIt
                         if(!frame.Campaign.TryBindApartmentSmash(domestic,house))Kitchen.SkipResidential(row.Storey);
                     }
                 }
+                var hotel=Hotel?.At(row.Storey)??default;
+                if(hotel.Rank==row.Storey&&!frame.Campaign.TryBindHotel(hotelKit,hotel))Hotel.Disable(row.Storey);
                 var archive=Archive?.At(row.Storey)??default;
                 if(archive.Rank==row.Storey)
                 {
@@ -312,6 +338,11 @@ namespace DropIt
                     var first=Kitchen.ResidentialHit(storey,0);var second=Kitchen.ResidentialHit(storey,1);
                     if(first.Broken||second.Broken)
                         frame.Campaign.DrawApartmentSmash(domestic,Kitchen.ResidentialAt(storey),first,second,now,rubble);
+                }
+                if(Hotel!=null)
+                {
+                    var hit=Hotel.HitAt(storey);
+                    if(hit.Count>0)frame.Campaign.DrawHotel(hotelKit,Hotel.At(storey),hit,now,rubble);
                 }
                 if(Archive!=null)
                 {
@@ -374,6 +405,14 @@ namespace DropIt
         internal bool CorrectOffice(bool enabled)=>media!=null&&media.Matches(enabled);
         readonly string rearName;
         bool hiddenRear;
+        internal bool GuestFurnishings(bool niche)
+        {
+            if(guest==null||hiddenRear!=niche)return false;
+            for(int i=0;i<guest.Length;i++)
+                if(!guest[i].t||guest[i].t.GetComponent<MeshRenderer>().enabled!=(i!=0||!niche))
+                    return false;
+            return true;
+        }
 
         Vector3 seated,potted;
         ImpactChoreography.Pattern motion;
