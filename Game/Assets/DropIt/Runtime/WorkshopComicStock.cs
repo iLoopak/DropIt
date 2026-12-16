@@ -7,7 +7,7 @@ namespace DropIt
     // generous hitboxes in the host; this layer never handles pointer input.
     internal sealed class WorkshopComicStock : MaskableGraphic
     {
-        internal enum Form { Map, Socket, Lane, Stamp, Roll, Ledger, Inspector, Symbol }
+        internal enum Form { Map, Socket, Lane, Stamp, Roll, Ledger, Inspector, Symbol, GuideInset }
         internal static readonly Color32 Ink=new(29,25,76,255), Blue=new(45,47,160,255),
             BlueLight=new(66,63,171,255), Cream=new(255,241,211,255), Paper=new(238,212,171,255),
             Ochre=new(228,162,80,255), Gold=new(255,208,119,255), Rust=new(145,62,54,255),
@@ -153,6 +153,15 @@ namespace DropIt
                     Line(1.65f,Ink,.891f,.262f,.919f,.203f,.944f,.290f,.935f,.781f,.920f,.841f,.895f,.804f);
                     Line(1.6f,Rust,.092f,.318f,.218f,.307f);
                     Line(1.25f,Rust,.088f,.659f,.194f,.673f);
+                    break;
+                case Form.GuideInset:
+                    // Separate angled panel, not a cropped or repainted portrait.
+                    Shape(Rust,.048f,.103f,.125f,.033f,.999f,.040f,.956f,.946f,.018f,.956f);
+                    Shape(Ink,.006f,.080f,.105f,.006f,1,.018f,.967f,.935f,.010f,.935f);
+                    Shape(Cream,.031f,.090f,.119f,.035f,.971f,.045f,.943f,.887f,.038f,.887f);
+                    Shape(Ochre,.120f,.035f,.329f,.039f,.283f,.087f,.055f,.087f);
+                    Shape(Paper,.040f,.825f,.944f,.788f,.943f,.887f,.038f,.887f);
+                    Halftone(.079f,.160f,new Color32(167,97,76,105));
                     break;
                 case Form.Inspector:
                     // A long ticket must not magnify the bevel across all

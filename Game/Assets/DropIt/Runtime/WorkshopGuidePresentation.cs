@@ -97,8 +97,15 @@ namespace DropIt
             internal bool Valid=>Parent&&Parent.gameObject.activeInHierarchy&&W>=370&&H>=54;
         }
         RectTransform guideBubble,guidePortraitBox,guidePaper,guideTail,guideWash,guideNext;
-        RawImage guideBust;
-        Text guideSpeech,guideCoveredStock;
+        RectTransform guideInsetCard,guideInsetMeta;
+        RawImage guideBust,guideInsetBust;
+        Text guideSpeech,guideCoveredStock,guideSection,guidePart,guideStatus;
+        bool sourceLaneEnabled,sourcePartEnabled,sourceStateEnabled,guideMetaVisible,lastGuideInset;
+        readonly float guideLastRow=WorkshopGuideInset.LastTargetBottom();
+        string lastInsetLane,lastInsetName,lastInsetState;
+        RectTransform lastInsetParent;
+        float lastInsetW,lastInsetH,lastInsetY,lastInsetParagraph,lastInsetAspect;
+        WorkshopGuideInset.Layout guideInsetFit;
         Image guidePracticeStockPlate;
         WorkshopGuideCue paintedGuide,lastGuideFit;
         GuidePlacement lastGuidePlacement;
@@ -150,6 +157,16 @@ namespace DropIt
             guidePortraitBox=Panel(guideBubble,0,0,0,0,"Portrét Servisačky");
             guideBust=guidePortraitBox.gameObject.AddComponent<RawImage>();
             guideBust.raycastTarget=false;
+            guideInsetCard=Panel(guideBubble,0,0,0,0,"Servisačka · komiksový výřez");
+            ComicAt(guideInsetCard,WorkshopComicStock.Form.GuideInset);
+            guideInsetBust=Panel(guideInsetCard,0,0,0,0,"Původní ilustrace Servisačky").gameObject.AddComponent<RawImage>();
+            guideInsetBust.raycastTarget=false;
+            guideInsetMeta=Panel(guideBubble,0,0,0,0,"Popis vybraného dílu vedle Servisačky");
+            guideSection=TextAt(guideInsetMeta,0,4,0,28,20,"",bold,WorkshopComicStock.Rust);
+            guidePart=ComicTitle(guideInsetMeta,0,37,0,55,46,"",WorkshopComicStock.Ink,WorkshopComicStock.Ochre);
+            guideStatus=TextAt(guideInsetMeta,0,90,0,30,20,"",bold,WorkshopComicStock.Ink);
+            TogglePractice(guideInsetCard,false);
+            TogglePractice(guideInsetMeta,false);
             guideSpeech=TextAt(guideWash,0,0,100,32,25,"",body,WorkshopComicStock.Ink,TextAnchor.MiddleLeft,true);
             guideSpeech.verticalOverflow=VerticalWrapMode.Truncate;
             // Existing map Fits() assumes every registered label is below
@@ -164,6 +181,52 @@ namespace DropIt
         static void SetGuideRect(RectTransform rect,float x,float y,float w,float h)
         {rect.anchoredPosition=new Vector2(x,-y);rect.sizeDelta=new Vector2(w,h);}
 
+        WorkshopGuideInset.Layout MapInset(in GuidePlacement slot,Texture2D portrait)
+        {
+            float w=slot.Parent.rect.width,h=slot.Parent.rect.height,y=-slot.Parent.anchoredPosition.y;
+            float aspect=(float)portrait.width/portrait.height;
+            if(lastInsetParent==slot.Parent&&lastInsetW==w&&lastInsetH==h&&lastInsetY==y&&
+                lastInsetParagraph==slot.X&&lastInsetAspect==aspect&&lastInsetLane==treeLane.text&&
+                lastInsetName==treeLabel.text&&lastInsetState==treeState.text)return guideInsetFit;
+            lastInsetParent=slot.Parent;lastInsetW=w;lastInsetH=h;lastInsetY=y;lastInsetParagraph=slot.X;
+            lastInsetAspect=aspect;lastInsetLane=treeLane.text;lastInsetName=treeLabel.text;lastInsetState=treeState.text;
+            guideInsetFit=default;
+            for(int i=0;i<2;i++)
+            {
+                var fit=WorkshopGuideInset.Place(w,h,y,guideLastRow,slot.X,aspect,i!=0);
+                if(!fit.Valid)continue;
+                bool Copy(Text target,string value,int max,int min)
+                {
+                    var r=target.rectTransform;
+                    var size=r.sizeDelta;
+                    r.sizeDelta=new Vector2(fit.Metadata.W,size.y);
+                    SetSized(target,value,max,min);
+                    // Preserve native typography at normal size; if a narrow
+                    // title still doesn't fit, leave the original card intact.
+                    return target.preferredWidth<=fit.Metadata.W-.75f;
+                }
+                if(Copy(guideSection,lastInsetLane,20,16)&&Copy(guidePart,lastInsetName,46,26)&&
+                   Copy(guideStatus,lastInsetState,21,17))
+                {guideInsetFit=fit;break;}
+            }
+            return guideInsetFit;
+        }
+
+        void ShowGuideMetadata(bool large)
+        {
+            if(large==guideMetaVisible)return;
+            if(large)
+            {
+                sourceLaneEnabled=treeLane.enabled;sourcePartEnabled=treeLabel.enabled;sourceStateEnabled=treeState.enabled;
+                treeLane.enabled=treeLabel.enabled=treeState.enabled=false;
+            }
+            else
+            {
+                treeLane.enabled=sourceLaneEnabled;treeLabel.enabled=sourcePartEnabled;treeState.enabled=sourceStateEnabled;
+            }
+            guideMetaVisible=large;
+        }
+
         void RestoreGuideStock()
         {
             if(guideCoveredStock)guideCoveredStock.enabled=stockEnabled;
@@ -175,6 +238,7 @@ namespace DropIt
         {
             if(guideBubble&&guideBubble.gameObject.activeSelf)guideBubble.gameObject.SetActive(false);
             paintedGuide=WorkshopGuideCue.None;
+            ShowGuideMetadata(false);
             RestoreGuideStock();
         }
         internal bool PaintGuide(Texture2D portrait,WorkshopGuideCue cue,bool practice)
@@ -184,16 +248,29 @@ namespace DropIt
             {ClearGuidePaint();return false;}
             if(!guideBubble)CreateGuide(slot);
             bool intro=cue==WorkshopGuideCue.Intro;
-            if(lastGuideFit!=cue||lastGuidePlacement.Parent!=slot.Parent||lastGuidePlacement.X!=slot.X||
+            var mapInset=practice?default:MapInset(slot,portrait);
+            bool large=mapInset.Valid;
+            if(large)
+            {
+                var card=mapInset.Card;var body=mapInset.Portrait;var metadata=mapInset.Metadata;
+                SetGuideRect(guideInsetCard,card.X-slot.X,card.Y-slot.Y,card.W,card.H);
+                SetGuideRect(guideInsetBust.rectTransform,body.X,body.Y,body.W,body.H);
+                SetGuideRect(guideInsetMeta,metadata.X-slot.X,metadata.Y-slot.Y,metadata.W,metadata.H);
+                if(guideInsetBust.texture!=portrait)guideInsetBust.texture=portrait;
+            }
+            if(lastGuideInset!=large||lastGuideFit!=cue||lastGuidePlacement.Parent!=slot.Parent||lastGuidePlacement.X!=slot.X||
                 lastGuidePlacement.Y!=slot.Y||lastGuidePlacement.W!=slot.W||lastGuidePlacement.H!=slot.H)
             {
                 if(guideBubble.parent!=slot.Parent)guideBubble.SetParent(slot.Parent,false);
                 guideBubble.SetAsLastSibling();
                 SetGuideRect(guideBubble,slot.X,slot.Y,slot.W,slot.H);
                 float bustH=slot.H-4,bustW=bustH*portrait.width/portrait.height;
-                float boxX=bustW+10,boxW=slot.W-boxX;
+                float boxX=large?0:bustW+10,boxW=slot.W-boxX;
                 SetGuideRect(guidePortraitBox,0,3,bustW,bustH);
                 guideBust.texture=portrait;
+                TogglePractice(guidePortraitBox,!large);
+                TogglePractice(guideInsetCard,large);
+                TogglePractice(guideInsetMeta,large);
                 SetGuideRect(guideTail,boxX-7,slot.H*.53f,14,14);
                 SetGuideRect(guidePaper,boxX,0,boxW,slot.H);
                 SetGuideRect(guideWash,2,2,boxW-4,slot.H-4);
@@ -202,9 +279,10 @@ namespace DropIt
                 TogglePractice(guideNext,intro);
                 SetSized(guideSpeech,WorkshopGuideState.Line(cue),25,20);
                 guideFits=guideSpeech.preferredHeight<=guideSpeech.rectTransform.rect.height+.5f;
-                lastGuidePlacement=slot;lastGuideFit=cue;
+                lastGuidePlacement=slot;lastGuideFit=cue;lastGuideInset=large;
             }
             if(!guideFits){ClearGuidePaint();return false;}
+            ShowGuideMetadata(large);
             if(guideCoveredStock!=slot.Stock)
             {
                 RestoreGuideStock();
