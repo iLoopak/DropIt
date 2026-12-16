@@ -15,6 +15,8 @@ namespace DropIt
         public static bool ValidDeepContact(GameObject prefab)=>CampaignArt.DeepContact(prefab)!=null;
         public const string HotelService="HotelServicePair";
         public static bool ValidHotelContact(GameObject prefab)=>CampaignArt.HotelContact(prefab)!=null;
+        public const string CavePair="CaveContactPair";
+        public static bool ValidCaveContact(GameObject kit)=>CampaignArt.CaveContact(kit)!=null;
         public const string ClericalPair="ClericalContactPair";
         public static bool ValidClericalContact(GameObject kit)=>CampaignArt.ClericalContact(kit)!=null;
         public const string GaragePair="GarageContactPair";

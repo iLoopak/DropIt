@@ -168,6 +168,7 @@ public static partial class DropItBuild
         HotelContactArtwork(includeCampaignDecor);
         GarageContactArtwork(includeCampaignDecor);
         ClericalContactArtwork(includeCampaignDecor);
+        CaveContactArtwork(includeCampaignDecor);
         var name=CampaignResourceKeys.DecorPack;
         var path=JourneyBindings+name+".prefab";
         if(!includeCampaignDecor)
@@ -208,6 +209,7 @@ public static partial class DropItBuild
             ArchiveContactArtwork(false);
             PlantContactArtwork(false);
             HotelContactArtwork(false);
+            CaveContactArtwork(false);
             InfernalRoomPreviewArtwork(false);
             Check(!includeCampaignDecor,"campaign decor requires the existing campaign art");
             MediaRooms(false);
