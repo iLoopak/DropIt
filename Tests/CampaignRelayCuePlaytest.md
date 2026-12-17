@@ -1,6 +1,6 @@
 # Štafeta: krátká kontrola předstihu Průsvitu
 
-Volitelný náhled ve Štafetě, bez změny trasy, výtvarných podkladů nebo původní hry. Explicitní režim má **účet jen v paměti**. Po zavření nic nedědí; nečte ani nemění původní účet, cenu, rekord nebo uložené průlety. Běžný režim bez nového přepínače se nemění.
+Volitelný náhled ve Štafetě, bez změny trasy, výtvarných podkladů nebo původní hry. Explicitní režim má **účet jen v paměti**. Po zavření nic nedědí; nečte ani nemění původní účet, cenu, rekord nebo uložené průlety. První karta upozorní, že náhled nic neukládá; ani dokončený náhled neslibuje uloženou výhru. Běžný režim bez nového přepínače se nemění.
 
 Volba se **neprovede** dřív. Koupený Průsvit popíše první novou spáru po odehraném známém úseku a až po návratu na 1×. Pod pračkou musí být skutečný kroužek odpovídající dosud neprovedenému pohybu, nejvýš 6,4 m daleko. Boční pohyb z předchozího úkonu musí být dokončen. Náhled používá běžnou tipovou kartu, bez velké šipky a časomíry. „PŘÍŠTÍ: VLEVO“ znamená připravit se; teprve „TEĎ DOLEVA!“ znamená stisknout. Na skutečném rozcestí se v předstihu označí +1 jen tehdy, když jej může skutečně získat jedna z fyzických větví. Finální zatáčka se předem neprozrazuje.
 
@@ -15,7 +15,7 @@ open -n Game/Build/DropIt.app --args -campaignSlice -campaignRelayPilot -campaig
 
 Strojový model nativní čitelnost neprokazuje. Pro ruční porovnání nepouštět více kopií hry naráz.
 
-1. Zavřít úvod, potom mezerník pro běžný první pád na 18 m. Otevřít **P**, potvrdit **Enter** dvakrát a zavřít **P**. Průsvit pořád stojí 8 Cr. Při zkoušce bez nákupu se předstih nesmí zobrazit.
+1. Zavřít úvod. Na první kartě se ukáže **NÁHLED BEZ ULOŽENÍ**. Potom mezerník pro běžný první pád na 18 m. Otevřít **P**, potvrdit **Enter** dvakrát a zavřít **P**. Průsvit pořád stojí 8 Cr. Při zkoušce bez nákupu se předstih nesmí zobrazit.
 2. **S**, mezerník, první kroužek, stisknout až šipku podle skutečného pokynu. Při správné volbě se pád zastaví na 54 m.
 3. Podržet **T**. Než přijde první **nová** volba, musí se nejprve zpomalit na 1× a potom ukázat karta **PŘÍŠTÍ: ROZCESTÍ**. Teprve na výzvě **VYBER ŠIPKU!** se má objevit plný ukazatel a zpřístupnit stisk. Na tomhle rozcestí teď **nic nemačkej**. Zastaví znovu na 54 m za 0 Cr.
 4. Ověřit čitelnost řádku, kontrast a absenci aktivní šipky a časomíry u předstihu. Ostrá výzva má své plné okno 1,55 s. Zopakovat i v 498×366. Zásek nebo ztrátu fokusu při tomto porovnání nepočítat.

@@ -122,6 +122,12 @@ internal static partial class CampaignRelayAccountAudit
         Check(Core51PublicEntry.ReadPrice(quote,out int price),"same published quote");
         var a=new Player(new CampaignRelayAccount(new Memory(),price),seed,hz);
         var b=new Player(CampaignRelayAccount.PreviewCue(quote),seed,hz);
+        var normalIntro=CampaignRelayCard.Project(a.Mode,a.Body);
+        var previewIntro=CampaignRelayCard.Project(b.Mode,b.Body);
+        Check(normalIntro.Heading=="PRVNÍ PÁD"&&previewIntro.Heading=="NÁHLED BEZ ULOŽENÍ"&&
+            previewIntro.Detail==normalIntro.Detail&&!previewIntro.Prompt&&previewIntro.Direction==0&&
+            previewIntro.Meter==0&&previewIntro.Tone==normalIntro.Tone,
+            "first playable screen identifies the temporary preview without changing release instructions");
         PairedCue(a,b,0,false,false,false,false);
         Check(a.Economy.BuyInsight()==EconomyPurchase.Bought&&b.Economy.BuyInsight()==EconomyPurchase.Bought&&
             a.Ledger.Profile.Balance==b.Ledger.Profile.Balance,"same real priced Průsvit");
@@ -141,6 +147,12 @@ internal static partial class CampaignRelayAccountAudit
             a.Ledger.BuyCore()==EconomyPurchase.Bought&&b.Ledger.BuyCore()==EconomyPurchase.Bought,"same purchase and equip");
         PairedCue(a,b,0,true,true,true,false);
         Check(a.Ledger.Won&&b.Ledger.Won,"both second contacts, no final-turn forecast");
+        var persisted=CampaignRelayCard.Project(a.Mode,a.Body);
+        var temporary=CampaignRelayCard.Project(b.Mode,b.Body);
+        Check(persisted.Heading=="VÝHRA ULOŽENA"&&persisted.Detail=="Další pády už jsou jen tak."&&
+            temporary.Heading=="NÁHLED DOKONČEN"&&temporary.Detail=="Výhra se v náhledu neukládá."&&
+            temporary.Tone==persisted.Tone&&!temporary.Prompt&&temporary.Meter==0&&temporary.Direction==0,
+            "a verified second hit may complete the memory preview but cannot promise persistence");
         cueWins++;
     }
 

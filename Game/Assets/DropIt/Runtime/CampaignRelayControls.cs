@@ -87,14 +87,17 @@ namespace DropIt
             bool lined=course[0].LinesUp(sim.AimX);
             if(sim.State==Fall.Phase.Aiming)
             {
-                if(cap==0)return new CampaignRelayCard(Style.Tip,"PRVNÍ PÁD","Mezerník · proraz dva stropy");
+                if(cap==0)return new CampaignRelayCard(Style.Tip,mode.CuePreview?"NÁHLED BEZ ULOŽENÍ":"PRVNÍ PÁD",
+                    "Mezerník · proraz dva stropy");
                 if(!lined)return new CampaignRelayCard(Style.Tip,"NAJEĎ NAD KROUŽEK",Align,cap);
                 return new CampaignRelayCard(Style.Reward,"MEZERNÍK · PUSŤ!","Šipku až po sebrání.",cap);
             }
             if(sim.State==Fall.Phase.Stopped)
             {
                 if(book.Won&&sim.StopFloor==course.Deck.Campaign.Core)
-                    return new CampaignRelayCard(Style.Reward,"VÝHRA ULOŽENA","Další pády už jsou jen tak.");
+                    return mode.CuePreview
+                        ?new CampaignRelayCard(Style.Reward,"NÁHLED DOKONČEN","Výhra se v náhledu neukládá.")
+                        :new CampaignRelayCard(Style.Reward,"VÝHRA ULOŽENA","Další pády už jsou jen tak.");
                 if(book.Equipped&&!book.Won)
                     return new CampaignRelayCard(Style.Reward,"DÍL JE NASAZENÝ",mode.CanRepeat?Repeat:Align,cap);
                 if(book.Seen&&!book.Owned)
