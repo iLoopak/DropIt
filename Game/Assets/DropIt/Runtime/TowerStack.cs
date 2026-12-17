@@ -115,7 +115,7 @@ namespace DropIt
         };
     }
 
-    public enum TowerRecipe { OfficeLed, HotelLed, MixedResidential, CampaignSlice, FirstMilestoneTrial, UpperRoutesTrial }
+    public enum TowerRecipe { OfficeLed, HotelLed, MixedResidential, CampaignSlice, FirstMilestoneTrial, UpperRoutesTrial, CampaignRelay }
     public enum RoomShell { Executive, ExecutiveKit, Office, Workbench, Dispatch, Meeting, CopyRoom, HotelRoom, HotelTwin, Bistro, Breakfast, Apartment }
     public enum FloorRole { Leadership, Meeting, Workplace, Service, Lounge, Guest, Dining, Arrival, Residential }
     public enum FloorMaterial { Plaster, Braced, Terminal }
@@ -195,7 +195,7 @@ namespace DropIt
         public bool InSocket(double x)=>Enabled&&Math.Abs(x-RiskyX)<=Reach;
     }
 
-    public sealed class TowerStack
+    public sealed partial class TowerStack
     {
         public const int Lanes=5;
         public const double SeamHalfWidth=.43;
@@ -340,7 +340,7 @@ namespace DropIt
         internal static TowerStack Compose(uint seed,TowerRecipe recipe,FloorModule[] floors,double certifiedX,
             ForkLessonPlan fork=default,CampaignPlan campaign=null)
         {
-            if((recipe==TowerRecipe.CampaignSlice)!=(campaign!=null)||
+            if(recipe==TowerRecipe.CampaignRelay||(recipe==TowerRecipe.CampaignSlice)!=(campaign!=null)||
                (campaign!=null&&(campaign.Count!=floors.Length||fork.Enabled)))
                 throw new ArgumentException("Campaign phase manifest and physical storeys do not agree.");
             var tower=new TowerStack(seed,recipe,(FloorModule[])floors.Clone(),certifiedX,fork,campaign);
@@ -459,6 +459,12 @@ namespace DropIt
             Fingerprint=Mix(hash,(uint)recipe);SequenceKey=Mix(seq,(uint)recipe);
             ulong route=(uint)floors.Length;
             for(int i=0;i<Lanes;i++)route=Mix(route,(uint)PredictStopFloor(LaneX(i))+1u);
+            // Staggered courses can deliberately have the same roof stops.
+            // Their actual lane choices, not a reskin, distinguish rerolls.
+            if(recipe==TowerRecipe.CampaignRelay)
+                for(int i=2;i<floors.Length;i++)
+                    if(floors[i].Material==FloorMaterial.Braced)
+                        route=Mix(Mix(route,(uint)i),(uint)floors[i].WeakMask);
             RouteKey=route;
         }
 
