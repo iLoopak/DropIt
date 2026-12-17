@@ -85,6 +85,10 @@ namespace DropIt
             ActiveRun==b.ActiveRun&&FirstCoreRun==b.FirstCoreRun&&WinningRun==b.WinningRun&&Session==b.Session&&
             Purchase==b.Purchase&&Debit==b.Debit&&Equipped==b.Equipped;
     }
+    internal interface IRelayLedger
+    {
+        bool RelayOnly {get;}
+    }
     internal interface ICore51Store
     {
         bool TryReadOrImport(out Core51State state);
@@ -112,6 +116,8 @@ namespace DropIt
     internal sealed class Core51Pilot : ICampaignEconomyFlow
     {
         readonly ICore51Store store;
+        readonly IRelayTrace relay;
+        internal int DeepestOpen=>Available?state.Earned.DeepestOpen:0;
         readonly int price;
         Core51State state;
         Fall body;
@@ -135,9 +141,12 @@ namespace DropIt
         public bool CanBuyCore=>Seen&&!Owned&&body==null&&state.ActiveRun==0&&state.Balance>=price;
         public long ActiveRun=>body!=null?state.ActiveRun:0;
 
-        public Core51Pilot(ICore51Store store,int price)
+        public Core51Pilot(ICore51Store store,int price):this(store,price,null){}
+        internal Core51Pilot(ICore51Store store,int price,IRelayTrace relay)
         {
-            this.store=store;this.price=price;
+            this.store=store;this.price=price;this.relay=relay;
+            // Do not even read or reserve the wrong wallet.
+            if((store is IRelayLedger isolated&&isolated.RelayOnly)!=(relay!=null))return;
             if(price<=0||store==null||!store.TryReadOrImport(out state)||!state.Valid){state=default;return;}
             // A genuine new session invalidates abandoned reservations, not
             // paid progress. Another instance can never settle an old lease.
@@ -152,11 +161,13 @@ namespace DropIt
         {
             outcome=Core51Outcome.None;
             if(!Available||body!=null||state.ActiveRun!=0||state.LastRun>=long.MaxValue-2||
-                !CampaignCredits.IsFull(sim)||sim.State!=Fall.Phase.Falling||sim.Count!=0||
+                (relay==null?!CampaignCredits.IsFull(sim):!CampaignCredits.IsRelay(sim)||!relay.CanArm(sim))||
+                sim.State!=Fall.Phase.Falling||sim.Count!=0||
                 sim.OpenedCount!=0||sim.Depth!=0||sim.Time!=0)return 0;
             long serial=state.LastRun+1;
             if(!Save(state.Change(last:serial,active:serial)))return 0;
             body=sim;course=sim.Stack;equipmentAtRelease=state.Equipped?state.Purchase:Guid.Empty;
+            relay?.Begin(sim,state.Earned.DeepestOpen);
             return serial;
         }
         void Unbind()
@@ -164,7 +175,7 @@ namespace DropIt
         public void Cancel()
         {
             if(body==null)return; // EconomyFlow also calls Cancel AFTER settlement; preserve the one true outcome
-            Unbind();outcome=Core51Outcome.None;
+            Unbind();relay?.Close(false);outcome=Core51Outcome.None;
             if(Available&&state.ActiveRun!=0)Save(state.Change(active:0));
         }
         public bool AttachCore(long attempt,Fall sim,in CampaignCoreHit hit)
@@ -177,8 +188,10 @@ namespace DropIt
         {
             if(attempt>0&&attempt==state.Earned.Receipt.Attempt)return EconomyFinish.Duplicate;
             if(!Available||attempt==0||attempt!=ActiveRun||!ReferenceEquals(body,sim)||
-                !ReferenceEquals(sim?.Stack,course)||!CampaignCredits.Evidence(sim,out int open,out ulong cabinet))
-                return EconomyFinish.None;
+                !ReferenceEquals(sim?.Stack,course))return EconomyFinish.None;
+            bool verified=relay==null?CampaignCredits.Evidence(sim,out int open,out ulong cabinet):
+                CampaignCredits.RelayEvidence(sim,relay,state.Earned.DeepestOpen,out open,out cabinet);
+            if(!verified)return EconomyFinish.None;
             bool terminal=sim.StopFloor==course.Campaign.Core;
             bool trusted=pendingRun==attempt&&pending.HasValue&&Core51Evidence.Matches(sim,course,pending.Value);
             if(terminal!=trusted)return EconomyFinish.None; // no receipt or finale for a failed/missing core proof
@@ -188,7 +201,9 @@ namespace DropIt
                 equipmentAtRelease==state.Purchase;
             var next=state.Change(earned:wallet,active:0,first:reveal?attempt:null,win:win?attempt:null);
             Unbind();
-            if(!Save(next))return EconomyFinish.Unavailable;
+            bool paid=Save(next);
+            relay?.Close(paid);
+            if(!paid)return EconomyFinish.Unavailable;
             if(trusted)outcome=reveal?Core51Outcome.Reveal:win?Core51Outcome.Win:state.Won?Core51Outcome.AlreadyWon:Core51Outcome.Remind;
             return EconomyFinish.Paid;
         }

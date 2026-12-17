@@ -20,7 +20,9 @@ namespace DropIt
         internal void Remember(Fall.RelayFlight flight)
         {
             if(flight?.Course!=Course||!flight.Proved)return;
-            int n=Course.Proven(flight.Body.OpenedCount);
+            // The final approach always asks the player, even on a return
+            // trip with the secret part equipped. No automatic win.
+            int n=Math.Min(Course.Count-1,Course.Proven(flight.Body.OpenedCount));
             if(n<=Learned)return;
             for(int i=0;i<n;i++)keys[i]=flight.Turn(i);
             Learned=n;Aim=flight.Body.AimX;

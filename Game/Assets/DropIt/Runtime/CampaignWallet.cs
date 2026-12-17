@@ -22,7 +22,8 @@ namespace DropIt
                 if(arg==Flag){enabled++;continue;}
                 if(arg==RazFlag){raz++;continue;}
                 otherRazAuthority|=RazConflicts(arg);
-                if(arg.StartsWith("-layoutSeed",StringComparison.Ordinal)||
+                if(arg.StartsWith("-campaignRelay",StringComparison.OrdinalIgnoreCase)||
+                   arg.StartsWith("-layoutSeed",StringComparison.Ordinal)||
                    arg.StartsWith("-dev",StringComparison.Ordinal)||
                    arg.StartsWith("-economy",StringComparison.Ordinal)||
                    (arg.StartsWith("-",StringComparison.Ordinal)&&arg.EndsWith("Proof",StringComparison.OrdinalIgnoreCase)))return false;
@@ -32,6 +33,16 @@ namespace DropIt
             }
             return enabled==1&&raz<=1&&(raz==0||!otherRazAuthority);
         }
+    }
+
+    // A separate lease for a moving route. Neither the V1 wallet nor the
+    // service/charge pilots can opt into this alternate evidence path.
+    internal interface IRelayTrace
+    {
+        bool CanArm(Fall sim);
+        void Begin(Fall sim,int open);
+        bool Prove(Fall sim,int open);
+        void Close(bool paid);
     }
 
     internal static class CampaignCredits
@@ -45,12 +56,14 @@ namespace DropIt
         public const int CabinetCount=(Ground-FirstBrace+CabinetGroup-1)/CabinetGroup;
         public const ulong CabinetMask=(1UL<<CabinetCount)-1;
 
-        public static bool IsFull(Fall sim)
+        public static bool IsFull(Fall sim)=>Matches(sim,TowerRecipe.CampaignSlice);
+        internal static bool IsRelay(Fall sim)=>Matches(sim,TowerRecipe.CampaignRelay);
+        static bool Matches(Fall sim,TowerRecipe recipe)
         {
             var tower=sim?.Stack;
             var map=tower?.Campaign;
             return sim!=null&&!sim.DeveloperMass&&CampaignFull.Revision==VerifiedGeometryRevision&&map?.DetachedCore==true&&
-                tower.Recipe==TowerRecipe.CampaignSlice&&map.Count==Terminal+2&&map.CoreCeiling==Terminal&&
+                tower.Recipe==recipe&&map.Count==Terminal+2&&map.CoreCeiling==Terminal&&
                 map.Core==Terminal+1&&map.Ground==Ground&&map.FirstBraced==FirstBrace&&
                 tower[FirstBrace].Material==FloorMaterial.Braced;
         }
@@ -67,10 +80,21 @@ namespace DropIt
         // Arm immediately after actual Release, inspect the engine once at a
         // genuine stop. No predictive depth, view object, shard or clock helps.
         public static bool Evidence(Fall sim,out int open,out ulong cabinet,bool allowRaz=false,
-            Func<int,bool> serviceOpening=null)
+            Func<int,bool> serviceOpening=null)=>
+            Read(sim,out open,out cabinet,allowRaz,serviceOpening,null,0);
+
+        internal static bool RelayEvidence(Fall sim,IRelayTrace route,int previousOpen,out int open,out ulong cabinet)
         {
             open=0;cabinet=0;
-            if(!IsFull(sim)||sim.State!=Fall.Phase.Stopped||sim.Count<=0||sim.Count>sim.Events.Length)return false;
+            return route!=null&&Read(sim,out open,out cabinet,false,null,route,previousOpen);
+        }
+
+        static bool Read(Fall sim,out int open,out ulong cabinet,bool allowRaz,Func<int,bool> serviceOpening,
+            IRelayTrace route,int previousOpen)
+        {
+            open=0;cabinet=0;
+            if(route==null?!IsFull(sim):!IsRelay(sim)||!route.Prove(sim,previousOpen))return false;
+            if(sim.State!=Fall.Phase.Stopped||sim.Count<=0||sim.Count>sim.Events.Length)return false;
             var tower=sim.Stack;var map=tower.Campaign;
             if(sim.StopFloor<0||sim.StopFloor>map.Core)return false;
             int physicalOpen=0,touchedFixture=-1;
@@ -81,7 +105,7 @@ namespace DropIt
             {
                 var h=sim.Events[i];
                 if(h.Bypassed||h.Storey!=physicalOpen||h.Storey>map.Core||
-                   h.IsCoreTarget!=map.IsCoreTarget(h.Storey)||h.X!=sim.X||!double.IsFinite(h.Time)||h.Time<=priorTime||
+                   h.IsCoreTarget!=map.IsCoreTarget(h.Storey)||(route==null&&h.X!=sim.X)||!double.IsFinite(h.Time)||h.Time<=priorTime||
                    (!h.IsFixture&&h.Floor!=h.Storey))return false;
                 priorTime=h.Time;
                 if(h.Boosted)

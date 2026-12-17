@@ -1,0 +1,307 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using DropIt;
+using Intent=DropIt.FirstMilestoneLaunch.Intent;
+
+internal static class CampaignRelayAccountAudit
+{
+    const string QuoteFile="Game/Assets/DropIt/Resources/DropIt/Core51/PublicPlaytest-v1.txt";
+    static string quote;
+    static int checks,paid,absorbed,won,repeatZero,failures;
+    static double minTime=double.MaxValue,maxTime;
+    static void Check(bool t,string why){checks++;if(!t)throw new InvalidOperationException(why);}
+    static TowerStack Stock(uint seed)=>CampaignFull.Build(seed,3839,true,true,true,true);
+    sealed class Memory : ICore51Store,IRelayLedger
+    {
+        public Core51State Stored=Core51State.FromV1(default);
+        public bool RelayOnly {get;set;}=true;
+        public bool Lock;
+        public int Reads;
+        public bool TryReadOrImport(out Core51State state){Reads++;state=Stored;return true;}
+        public bool Commit(in Core51State expected,in Core51State next)
+        {
+            if(Lock||!Stored.Same(expected)||!next.CanFollow(expected))return false;
+            Stored=next;return true;
+        }
+    }
+
+    sealed class Player
+    {
+        public readonly CampaignRelayAccount Mode;
+        public readonly EconomyFlow Economy;
+        public readonly Fall Body=new Fall();
+        public readonly CampaignRun Journey=new CampaignRun();
+        public Core51Pilot Ledger=>Mode.Ledger;
+        public CampaignRelayCourse Plan=>Mode.Course;
+        public int Attempts,Skipped,Turns,Automatic;
+        public double Wall,Ground,Plant;
+        public int Hz;
+        public Player(CampaignRelayAccount mode,uint seed,int hz=24)
+        {
+            Mode=mode;Hz=hz;
+            Economy=new EconomyFlow(Ledger);Body.Contact+=h=>Economy.Contact(Body,h);
+            Change(seed);
+        }
+        public void Change(uint seed)=>Check(Body.SetStack(Mode.Install(Stock(seed))),"full playable deck");
+        public void Start(double aim,bool echo)
+        {
+            Check(Body.State!=Fall.Phase.Falling,"previous run finished");
+            Economy.Cancel();Journey.Clear();
+            Body.Aim(echo?Mode.Notes.Aim:aim);
+            if(echo)Check(Mode.Repeat(Body),"rehearse a proved prefix only");
+            Check(Body.Release(),"real release");
+            Economy.Begin(Body);Journey.Begin(Body,false);
+            Check(Ledger.ActiveRun>0&&Mode.Flight!=null&&Mode.Flight.Capacity==Mode.Capacity,"authoritative rack at release");
+            Check(!Ledger.CanBuy&&!Ledger.CanBuyCore,"no shopping in flight");
+            Attempts++;
+        }
+        public void Drive(bool manual,bool risk=false,bool fumble=false)
+        {
+            var r=Mode.Flight;
+            int playerKey=0,stalls=0,last=-1,cap=Mode.Capacity;
+            bool failed=false;
+            for(int frame=0;frame<500*Hz&&Body.State==Fall.Phase.Falling;frame++)
+            {
+                double dt=1d/Hz;int k=0,i=r.Offer;
+                if(i>=0&&!r.Borrowing&&manual)
+                {
+                    if(last!=i){last=i;stalls=0;}
+                    double age=CampaignRelayCourse.Window-r.Remaining;
+                    if(stalls<2&&age>=.90+.18*stalls){stalls++;dt=.183;}
+                    if(age>=1.20-1e-10)
+                    {
+                        if(fumble)failed=true;
+                        else
+                        {
+                            var t=Plan[i];
+                            k=t.Split?(risk&&t.BonusSide!=0?t.BonusSide:
+                                t.BonusSide!=0?-t.BonusSide:(Plan.Mirror==1?-1:1)):t.Hint(Body.X);
+                            playerKey++;
+                        }
+                    }
+                }
+                r.Frame(dt,k);Journey.Observe(Body);Wall+=dt;
+                if(k!=0)
+                {
+                    Check(r.Spent==i+1&&r.LastPress>=1.20-1e-9&&r.LastPress<CampaignRelayCourse.Window,
+                        "late fresh choice, no lost manual turn");
+                    minTime=Math.Min(minTime,r.LastPress);maxTime=Math.Max(maxTime,r.LastPress);
+                }
+                if(Ground==0&&Body.IsOpen(150))Ground=Wall;
+                if(Plant==0&&Body.IsOpen(222))Plant=Wall;
+            }
+            Check(Body.State==Fall.Phase.Stopped&&cap==Mode.Capacity,"nothing earned just for passing an earlier point");
+            Check(!CampaignCredits.Evidence(Body,out _,out _),"not payable into stock account");
+            Check(r.Spent==r.AutoMoves+playerKey,"no other input path");
+            Automatic+=r.AutoMoves;Turns+=playerKey;
+            if(r.Refilled){Skipped++;absorbed++;}
+            if(failed)failures++;
+        }
+        public Core51Outcome Settle(bool noIncome=false)
+        {
+            long id=Ledger.ActiveRun;
+            bool terminal=Body.StopFloor==Plan.Deck.Campaign.Core;
+            bool hit=Journey.TakeCore(out var h);
+            Check(hit==terminal,"only actual core can offer a verdict");
+            if(hit)Check(Ledger.AttachCore(id,Body,h),"authentic core proof");
+            var before=Ledger.Profile;
+            int cap=Mode.Capacity;
+            Check(Economy.Finish(Body)==EconomyFinish.Paid&&Mode.Flight==null&&Ledger.ActiveRun==0,"one committed physical stop");
+            var p=Ledger.Profile;
+            Check(p.Receipt.Attempt==id&&p.Receipt.Credited==p.Balance-before.Balance&&
+                p.Receipt.Credited==p.Receipt.Total&&Mode.Capacity>=cap,"one exact payout and permanent rack");
+            if(noIncome)
+            {
+                Check(p.Receipt.Credited==0&&Mode.Capacity==cap,"same route: no money, no extra slots");
+                repeatZero++;
+            }
+            Check(Ledger.Finish(id,Body)==EconomyFinish.Duplicate&&!Journey.TakeCore(out _),"no second settlement");
+            paid++;
+            return Ledger.TakeOutcome();
+        }
+        public Core51Outcome Try(double aim,bool echo=false,bool manual=true,bool risk=false,bool fumble=false,bool noIncome=false)
+        {
+            Start(aim,echo);Drive(manual,risk,fumble);return Settle(noIncome);
+        }
+    }
+    static void Policy()
+    {
+        var seed=new[]{"DropIt","-campaignSlice",CampaignRelayEntry.Flag};
+        Check(CampaignRelayEntry.Select(seed,true)==Intent.Open,"desktop campaign");
+        Check(CampaignRelayEntry.Select(seed,false)==Intent.Refuse&&
+              CampaignRelayEntry.Select(new[]{"DropIt",CampaignRelayEntry.Flag},true)==Intent.Refuse&&
+              CampaignRelayEntry.Select(new[]{"DropIt","-campaignSlice"},true)==Intent.Off,"no fallback");
+        Check(CampaignRelayEntry.Select(seed.Concat(new[]{"-campaignArtPilot","-screen-width","498","-screen-height","366",
+            "-screen-fullscreen","0","-noShake","-reducedMotion","-logFile","relay.log"}).ToArray(),true)==Intent.Open,
+            "harmless display options");
+        Check(CampaignRelayEntry.Select(new[]{"DropIt","-logFile","-campaignSlice","file.log",CampaignRelayEntry.Flag},true)==Intent.Refuse&&
+            CampaignRelayEntry.Select(seed.Concat(new[]{"-screen-height","-campaignArtPilot","600"}).ToArray(),true)==Intent.Refuse,
+            "do not swallow a missing argument");
+        foreach(string bad in new[]{"-campaignSlice",CampaignRelayEntry.Flag,CampaignRelayEntry.Flag+"=true","-campaignRelay",
+            "-campaignWalletPilot","-campaignServicePilot","-campaignRazPilot","-campaignCore51Preview","-campaignCore51Pilot",
+            "-campaignCore51CopyV1","-campaignUpperRoutesPreview","-campaignUpperProgressPreview","-campaignUpperSpringPreview",
+            "-campaignFirstMilestonePreview","-batchmode","-nographics","-layoutSeed","-devInfiniteMass","-replay",
+            "-campaignProof","-economyProof","-campaignMicro","-screen-height","-rewind","-shortTower","-fastStartPilot",
+            "-campaignWorkshopPractice","-campaignServicePractice","-belowDeckShowroom"})
+            Check(CampaignRelayEntry.Select(seed.Append(bad).ToArray(),true)==Intent.Refuse,"conflict escaped: "+bad);
+        var normal=new Memory{RelayOnly=false};var special=new Memory();
+        Check(!new CampaignRelayAccount(normal,48).Ledger.Available&&normal.Reads==0,"new route cannot read old ledger");
+        Check(!new Core51Pilot(special,48).Available&&special.Reads==0,"old route cannot read new ledger");
+        var mode=new CampaignRelayAccount(special,48);
+        var old=new Core51Pilot(normal,48);
+        var body=new Fall();body.SetStack(Stock(41));body.Release();
+        Check(mode.Ledger.Begin(body)==0&&mode.Flight==null,"ordinary bypass refused");
+        var relay=mode.Install(Stock(41));
+        foreach(bool dev in new[]{true,false})
+        {
+            body=new Fall();body.SetStack(relay,dev);
+            if(!dev)Check(body.ForcePickupForProof(0),"forced proof socket");
+            body.Release();
+            Check(mode.Ledger.Begin(body)==0&&old.Begin(body)==0,"developer and synthetic excluded");
+        }
+        body=new Fall();body.SetStack(relay);body.Release();
+        Check(old.Begin(body)==0,"stock authority cannot pay a relay");
+        var foreign=new Fall();foreign.SetStack(new CampaignRelayCourse(Stock(41)).Deck);foreign.Release();
+        Check(mode.Ledger.Begin(foreign)==0,"foreign deck with same seed");
+    }
+
+    static void Negative()
+    {
+        var file=new Memory();
+        var p=new Player(new CampaignRelayAccount(file,48),41);
+        p.Start(0,false);p.Drive(false);
+        var h=p.Body.Events[0];
+        p.Body.Events[0]=new Fall.Impact(h.Floor,h.X+.1,h.Time,h.Speed,h.NominalResistance,storey:h.Storey);
+        Check(p.Economy.Finish(p.Body)==EconomyFinish.None&&p.Mode.Capacity==0&&p.Ledger.Profile.Balance==0,
+            "rewritten transcript grants neither Cr nor impulses");
+        p.Try(0,manual:false);
+        Check(p.Mode.Capacity==1&&!p.Mode.CanRepeat,"only actual paid recovery");
+        p.Start(p.Plan.Approach,false);p.Drive(true);
+        var serial=p.Ledger.ActiveRun;
+        Check(p.Ledger.Finish(serial+1,p.Body)==EconomyFinish.None,"wrong serial");
+        p.Economy.Cancel();
+        Check(p.Mode.Capacity==1&&p.Mode.Flight==null&&!p.Mode.CanRepeat,"cancelled proof grants no memory");
+        p.Start(p.Plan.Approach,false);p.Drive(true);
+        file.Lock=true;
+        Check(p.Economy.Finish(p.Body)==EconomyFinish.Unavailable&&p.Mode.Flight==null&&
+            !p.Mode.CanRepeat&&file.Stored.Earned.DeepestOpen==2,"failed commit grants no movement");
+        file.Lock=false;
+        var q=new Player(new CampaignRelayAccount(file,48),41);
+        Check(q.Mode.Capacity==1&&q.Ledger.Profile.Balance==8,"abandoned reservation recovered");
+        q.Try(q.Plan.Approach);
+        Check(q.Mode.Capacity==2&&q.Mode.CanRepeat,"ground truth earned");
+        q.Change(163);Check(q.Mode.Capacity==2&&!q.Mode.CanRepeat,"another layout keeps rack, not keys");
+    }
+
+    static void Files()
+    {
+        string root=Directory.CreateTempSubdirectory("dropit-relay-account-").FullName;
+        try
+        {
+            string path=Path.Combine(root,Core51File.RelayNamespace,Core51File.Filename);
+            var prior=new[]{(CampaignWalletFile.Namespace,CampaignWalletFile.Filename),
+                (CampaignWalletFile.RazNamespace,CampaignWalletFile.Filename),
+                (Core51PublicEntry.Namespace,Core51File.Filename),(Core51File.Namespace,Core51File.Filename)};
+            foreach(var pair in prior)File.WriteAllText(Path.Combine(Directory.CreateDirectory(Path.Combine(root,pair.Item1)).FullName,pair.Item2),"sentinel");
+            Check(CampaignRelayAccount.Open(root,"48")==null&&!File.Exists(path),"invalid unversioned quote cannot open any profile");
+            var first=new Player(CampaignRelayAccount.Open(root,quote),41);
+            first.Try(0,manual:false);first.Try(first.Plan.Approach);
+            Check(first.Economy.BuyInsight()==EconomyPurchase.Bought,"real Průsvit");
+            int balance=first.Ledger.Profile.Balance;
+            byte[] data=File.ReadAllBytes(path);
+            Check(!Core51File.Decode(File.ReadAllText(path),out _,Core51PublicEntry.StoreSchema),"separate schema");
+            var second=new Player(CampaignRelayAccount.Open(root,quote),41);
+            Check(second.Mode.Capacity==2&&second.Ledger.Profile.Insight&&second.Ledger.Profile.Balance==balance,
+                "restart retains confirmed rack and purchase");
+            Check(first.Ledger.Begin(Released(first.Plan.Deck))==0&&!first.Ledger.Available,"old instance cannot overwrite a newer lease");
+            second.Start(second.Plan.Approach,false);second.Drive(true);second.Settle();
+            Check(second.Mode.Capacity>=3,"new lease can earn");
+            File.WriteAllText(path,"unknown");
+            Check(CampaignRelayAccount.Open(root,quote)==null&&File.ReadAllText(path)=="unknown","corrupt means no overwrite");
+            foreach(var pair in prior)Check(File.ReadAllText(Path.Combine(root,pair.Item1,pair.Item2))=="sentinel","old profile untouched");
+            Check(data.Length>0,"new dedicated file");
+        }
+        finally {Directory.Delete(root,true);}
+        static Fall Released(TowerStack tower)
+        {
+            var f=new Fall();f.SetStack(tower);f.Release();return f;
+        }
+    }
+
+    static (double,double,double,int,int,int) Campaign(uint seed,int hz,bool risk,bool errors)
+    {
+        var mem=new Memory();
+        Check(Core51PublicEntry.ReadPrice(quote,out int price)&&price==48,"original price resource");
+        var p=new Player(new CampaignRelayAccount(mem,price),seed,hz);
+        Check(p.Mode.Capacity==0&&!p.Mode.CanRepeat&&p.Ledger.Profile.Balance==0,"empty start");
+        p.Try(0,manual:false);
+        var intro=p.Ledger.Profile.Receipt;
+        Check(p.Body.Depth==18&&intro.Warmup==8&&intro.Credited==8+intro.Fixtures&&p.Mode.Capacity==1&&p.Mode.Gained,
+            $"two warmups worth 8 Cr plus actual fixtures: {p.Body.Depth}m, {p.Ledger.Profile.Balance}Cr, {p.Mode.Capacity} slots");
+        Check(p.Economy.BuyInsight()==EconomyPurchase.Bought&&p.Ledger.Profile.Balance==intro.Fixtures&&
+            p.Economy.BuyInsight()==EconomyPurchase.Owned,"same price, once");
+        p.Try(0,manual:false,noIncome:true);
+        p.Try(p.Plan.Approach);
+        Check(p.Body.Depth==54&&p.Mode.Capacity==2&&p.Mode.CanRepeat,"real second impulse");
+        p.Try(p.Plan.Approach,manual:false,noIncome:true);
+        Check(p.Body.Depth==36&&p.Mode.Capacity==2,"manual R never inherits steering");
+        uint x=seed^0xa37e950b;
+        int guard=0;
+        while(!p.Ledger.Seen&&++guard<220)
+        {
+            int old=p.Mode.Capacity;
+            x=unchecked(x*1664525u+1013904223u);
+            bool error=errors&&x>>30==0;
+            var outcome=p.Try(0,true,risk:risk,fumble:error);
+            if(error)Check(p.Mode.Capacity==old,"no reward for missing the new turn");
+            else Check(p.Mode.Capacity>old||p.Ledger.Seen,"advance through a real seam");
+            Check(outcome==(p.Ledger.Seen?Core51Outcome.Reveal:Core51Outcome.None)&&!p.Ledger.Won,"first hit is never a win");
+        }
+        Check(p.Ledger.Seen&&p.Ledger.CanBuyCore&&p.Ledger.Profile.Balance>=price&&p.Ledger.Quote==price&&
+            p.Journey.Milestones.HasReached(CampaignPhase.Ground)&&p.Journey.Milestones.PreCore,"real cap and first contact");
+        int before=p.Ledger.Profile.Balance;
+        Check(p.Ledger.BuyCore()==EconomyPurchase.Bought&&p.Ledger.Equipped&&p.Ledger.Profile.Balance==before-price,
+            "single purchase and equip");
+        int learned=p.Mode.Notes.Learned;
+        Check(learned==p.Plan.Count-1,"last crossing is not automated");
+        Check(p.Try(0,true,risk:risk)==Core51Outcome.Win&&p.Ledger.Won&&p.Body.StopFloor==381,"real second hit wins");
+        won++;
+        return (p.Ground,p.Plant-p.Ground,p.Wall-p.Plant,p.Attempts,p.Skipped,p.Automatic);
+    }
+
+    static void Main(string[] args)
+    {
+        CultureInfo.CurrentCulture=CultureInfo.InvariantCulture;
+        bool all=args.SequenceEqual(new[]{"--holdout"});
+        Check(all||args.Length==0,"optional --holdout");
+        quote=File.ReadAllText(QuoteFile);
+        Policy();Negative();Files();
+        var times=new List<(double upper,double plant,double deep,int runs,int skips,int auto)>();
+        uint seed=0x1eabd874;
+        int n=all?512:4;
+        var seen=new HashSet<uint>();
+        uint physics=0x7f17a62d;
+        for(int i=0;i<512;i++){physics=unchecked(physics*1664525u+1013904223u);seen.Add(physics);}
+        for(int i=0;i<n;i++)
+        {
+            seed=unchecked(seed*1664525u+1013904223u);
+            Check(seen.Add(seed),"disjoint account holdout");
+            times.Add(Campaign(seed,new[]{15,24,60,144}[(i+i/4)%4],i%2==0,i%4>=2));
+        }
+        double Median(IEnumerable<double> numbers){var a=numbers.OrderBy(t=>t).ToArray();return (a[a.Length/2]+a[(a.Length-1)/2])*.5;}
+        Console.WriteLine($"Actual releases: {n} fresh campaigns, {paid} committed receipts, {repeatZero} same-route zeros; {absorbed} refills, {won} second-hit wins.");
+        Console.WriteLine($"Rollbacks, stale reservations, invalid accounts, tampering, foreign layouts, false starts and mixed flags refused. {failures} missed turns.");
+        Console.WriteLine($"Manual responses {minTime:F3}–{maxTime:F3}s. No measurements of players, rendering or network.");
+        for(int i=0;i<4;i++)
+        {
+            var g=times.Where((t,k)=>k%4==i).ToArray();
+            Console.WriteLine($"Policy {i} (prefer recharge {i%2==0}, 25% miss chance {i>=2}): medians {Median(g.Select(t=>(double)t.runs)):F1} attempts, "+
+                $"{Median(g.Select(t=>t.upper/60)):F1}/{Median(g.Select(t=>t.plant/60)):F1}/{Median(g.Select(t=>t.deep/60)):F1} min; "+
+                $"total {Median(g.Select(t=>(t.upper+t.plant+t.deep)/60)):F1} min, auto moves {Median(g.Select(t=>(double)t.auto)):F0}.");
+        }
+        Console.WriteLine($"PASS {checks} checks. Simulation, no between-attempt time, no human pacing claim.");
+    }
+}

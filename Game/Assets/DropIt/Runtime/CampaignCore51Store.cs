@@ -53,24 +53,29 @@ namespace DropIt
     // The existing build keeps its v1 account. This explicit private pilot
     // snapshots it once. There is deliberately no two-way synchronization.
     internal enum Core51DiskStart { Existing, Empty, Copied }
-    internal sealed class Core51File : ICore51Store
+    internal sealed class Core51File : ICore51Store,IRelayLedger
     {
         public const string Namespace="dropit-core51-offline-pilot-v2", Filename="ledger.dat";
         const string Schema="DROPIT-CORE51-OFFLINE-2";
+        internal const string RelayNamespace="dropit-campaign-relay-v1",RelaySchema="DROPIT-RELAY-1";
+        public bool RelayOnly {get;}
         const int ShortLimit=1536;
         readonly CampaignWalletFile legacy;
         readonly string root,file,schema;
         readonly bool publicAccount,allowImport;
         internal Core51DiskStart Loaded {get; private set;}
         public Core51File(string root):this(root,false,true){}
-        Core51File(string root,bool publicAccount,bool allowImport)
+        Core51File(string root,bool publicAccount,bool allowImport,bool relay=false)
         {
-            this.root=root;this.publicAccount=publicAccount;this.allowImport=allowImport;
-            schema=publicAccount?Core51PublicEntry.StoreSchema:Schema;
-            legacy=new CampaignWalletFile(root);
-            file=Path.Combine(root,publicAccount?Core51PublicEntry.Namespace:Namespace,Filename);
+            this.root=root;this.publicAccount=publicAccount;this.allowImport=allowImport;RelayOnly=relay;
+            schema=relay?RelaySchema:publicAccount?Core51PublicEntry.StoreSchema:Schema;
+            if(!relay)legacy=new CampaignWalletFile(root);
+            file=Path.Combine(root,relay?RelayNamespace:publicAccount?Core51PublicEntry.Namespace:Namespace,Filename);
         }
-        internal static bool TryPublic(string raw,bool authorized,out Core51File opened,out bool existing)
+        internal static bool TryPublic(string raw,bool authorized,out Core51File opened,out bool existing)=>
+            TryOpen(raw,authorized,false,out opened,out existing);
+        internal static bool TryRelay(string raw,out Core51File opened)=>TryOpen(raw,true,true,out opened,out _);
+        static bool TryOpen(string raw,bool authorized,bool relay,out Core51File opened,out bool existing)
         {
             opened=null;existing=false;
             if(string.IsNullOrWhiteSpace(raw)||!Path.IsPathRooted(raw))return false;
@@ -78,10 +83,10 @@ namespace DropIt
             {
                 string full=Path.GetFullPath(raw).TrimEnd(Path.DirectorySeparatorChar);
                 if(string.IsNullOrEmpty(full)||full==Path.GetPathRoot(full)||!Regular(full,true,out _))return false;
-                string folder=Path.Combine(full,Core51PublicEntry.Namespace);
+                string folder=Path.Combine(full,relay?RelayNamespace:Core51PublicEntry.Namespace);
                 string target=Path.Combine(folder,Filename);
                 if(!Regular(folder,true,out _)||!Regular(target,false,out existing)||!Regular(target+".lock",false,out _))return false;
-                opened=new Core51File(full,true,authorized);
+                opened=new Core51File(full,true,authorized,relay);
                 return true;
             }
             catch(Exception e) when(Disk(e)||e is ArgumentException){return false;}
@@ -101,6 +106,7 @@ namespace DropIt
         bool Import(out CampaignWalletState state,out bool present)
         {
             state=default;present=false;
+            if(RelayOnly)return true; // deliberately empty: never inspect V1
             if(!publicAccount)return legacy.TryReadForCopy(out state,out present);
             string folder=Path.Combine(root,CampaignWalletFile.Namespace);
             string source=Path.Combine(folder,CampaignWalletFile.Filename);
