@@ -79,9 +79,11 @@ namespace DropIt
             string[] args=Environment.GetCommandLineArgs();
             bool desktop=!Application.isBatchMode&&!Application.isEditor&&!Debug.isDebugBuild;
             var relayIntent=CampaignRelayEntry.Select(args,desktop);
+            bool cuePreview=Array.IndexOf(args,CampaignRelayEntry.CueFlag)>=0;
             if(relayIntent==FirstMilestoneLaunch.Intent.Refuse)
             {
-                RefuseRelay("Použij jen -campaignSlice -campaignRelayPilot v plném buildu.");
+                RefuseRelay(cuePreview?"Náhled Průsvitu vyžaduje -campaignSlice -campaignRelayPilot v plném buildu.":
+                    "Použij jen -campaignSlice -campaignRelayPilot v plném buildu.");
                 return;
             }
             if(OpenFirstMilestonePreview(args))return;
@@ -175,7 +177,7 @@ namespace DropIt
                 mixedEconomy||pilot||bands||shortTower||spinVisualPilot||reducedMotion||seedArg>=0,forkLesson:forkRequested))
                 Quick=new FastStart();
             LandingViewPilot=(landingRequested||LandingViewProof)&&UsesMixed&&!DeveloperMass&&!BoardFixture&&!ForkLessonPilot;
-            if(relayIntent==FirstMilestoneLaunch.Intent.Open&&!OpenRelay())return;
+            if(relayIntent==FirstMilestoneLaunch.Intent.Open&&!OpenRelay(cuePreview))return;
             bool wantsService=CampaignServiceEntry.Requested(args);
             bool serviceCourse=CampaignServiceEntry.SelectCourse(args,desktop,CampaignPilot,campaignDiagnostic||proof);
             InitDeck(entropy,explicitSeed?seed:serviceCourse?CampaignServiceEntry.Seed:(uint?)null);

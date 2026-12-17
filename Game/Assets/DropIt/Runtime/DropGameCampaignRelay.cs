@@ -11,13 +11,14 @@ namespace DropIt
         CampaignRelayRing relayRing;
         bool relayWriteError;
 
-        bool OpenRelay()
+        bool OpenRelay(bool cuePreview)
         {
             if(CampaignPilot&&CampaignModels!=null&&!campaignDiagnostic&&!CampaignMicro&&
                 !proof&&!DeveloperMass&&lens&&cream&&orange&&washer&&slab)
             {
                 var quote=Resources.Load<TextAsset>(Core51PublicEntry.Resource);
-                if(quote)relay=CampaignRelayAccount.Open(Application.persistentDataPath,quote.text);
+                if(quote)relay=cuePreview?CampaignRelayAccount.PreviewCue(quote.text):
+                    CampaignRelayAccount.Open(Application.persistentDataPath,quote.text);
             }
             if(relay!=null)return true;
             RefuseRelay("Chybí úplná kampaň nebo nelze otevřít samostatný účet.");
@@ -75,7 +76,7 @@ namespace DropIt
         {
             relayGuide=mode;
             SetCore51Public(Core51PublicStatus.Ready);
-            ReceiptUi.Set(purseLabel,"ŠTAFETA / Cr");
+            ReceiptUi.Set(purseLabel,mode.CuePreview?"NÁHLED PRŮSVITU / Cr":"ŠTAFETA / Cr");
         }
     }
 }

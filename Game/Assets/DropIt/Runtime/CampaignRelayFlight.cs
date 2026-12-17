@@ -55,6 +55,9 @@ namespace DropIt
             internal bool HandoffSoon=>Live&&Repeating&&Body.Bottom-notes.EndOfProof<=HandoffGuard;
             bool MayHurry=>Live&&Repeating&&!HandoffSoon&&Body.IsOpen(1);
             internal bool Fast {get; private set;}
+            // Read only: a heading during the previous lateral stroke
+            // could predict the wrong side of a divided next passage.
+            internal bool SettledDirection=>!Body.sideMoved||Body.Time>=Body.sideStart+SideDuration;
             internal bool Proved {get; private set;}
             internal bool Live=>!disposed&&Body.State==Phase.Falling&&Body.Stack==Course.Deck;
             internal int Offer=>Live&&active>=0&&(age<CampaignRelayCourse.Window-1e-10||

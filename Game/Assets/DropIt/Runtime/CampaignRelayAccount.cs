@@ -5,22 +5,22 @@ namespace DropIt
 {
     internal static class CampaignRelayEntry
     {
-        internal const string Flag="-campaignRelayPilot";
+        internal const string Flag="-campaignRelayPilot",CueFlag="-campaignRelayCuePreview";
         // Never reinterpret a refused request as a stock wallet, a default
         // new game, a user-authorized V1 copy, a practice, or a dev run.
         internal static FirstMilestoneLaunch.Intent Select(string[] args,bool desktop)
         {
             if(args==null||args.Length<2)return FirstMilestoneLaunch.Intent.Off;
-            int request=0,slice=0,art=0;
+            int request=0,slice=0,art=0,cue=0;
             var narrow=new List<string>{args[0]};
             for(int i=1;i<args.Length;i++)
             {
                 string a=args[i];
                 if(a?.StartsWith("-campaignRelay",StringComparison.OrdinalIgnoreCase)==true)
                 {
-                    if(a!=Flag)return FirstMilestoneLaunch.Intent.Refuse;
-                    request++;
-                    narrow.Add(FirstMilestoneLaunch.Flag);
+                    if(a==Flag){request++;narrow.Add(FirstMilestoneLaunch.Flag);}
+                    else if(a==CueFlag){cue++;narrow.Add("-noShake");}
+                    else return FirstMilestoneLaunch.Intent.Refuse;
                 }
                 else if(a=="-campaignSlice"||a=="-campaignArtPilot")
                 {
@@ -31,8 +31,8 @@ namespace DropIt
                 }
                 else narrow.Add(a);
             }
-            if(request==0)return FirstMilestoneLaunch.Intent.Off;
-            if(request!=1||slice!=1||art>1)return FirstMilestoneLaunch.Intent.Refuse;
+            if(request==0&&cue==0)return FirstMilestoneLaunch.Intent.Off;
+            if(request!=1||slice!=1||art>1||cue>1)return FirstMilestoneLaunch.Intent.Refuse;
             return FirstMilestoneLaunch.Select(narrow.ToArray(),desktop);
         }
     }
@@ -49,6 +49,7 @@ namespace DropIt
         internal bool CanRepeat=>Ledger.Available&&Flight==null&&Notes?.Learned>0;
         internal bool Gained {get; private set;}
         internal bool LastRefill {get; private set;}
+        internal readonly bool CuePreview;
         bool repeat;
 
         internal static CampaignRelayAccount Open(string root,string quote)
@@ -57,7 +58,27 @@ namespace DropIt
             var account=new CampaignRelayAccount(store,price);
             return account.Ledger.Available?account:null;
         }
-        internal CampaignRelayAccount(ICore51Store store,int price)=>Ledger=new Core51Pilot(store,price,this);
+        internal static CampaignRelayAccount PreviewCue(string quote)=>
+            Core51PublicEntry.ReadPrice(quote,out int price)?new CampaignRelayAccount(new CueLedger(),price,true):null;
+        internal CampaignRelayAccount(ICore51Store store,int price):this(store,price,false){}
+        CampaignRelayAccount(ICore51Store store,int price,bool cuePreview)
+        {
+            CuePreview=cuePreview;
+            Ledger=new Core51Pilot(store,price,this);
+        }
+        // Same physical receipt and purchase contract, but the explicit
+        // preview cannot read, change or import any player's account.
+        sealed class CueLedger : ICore51Store,IRelayLedger
+        {
+            Core51State current=Core51State.FromV1(default);
+            public bool RelayOnly=>true;
+            public bool TryReadOrImport(out Core51State state){state=current;return true;}
+            public bool Commit(in Core51State expected,in Core51State next)
+            {
+                if(!current.Same(expected)||!next.CanFollow(expected))return false;
+                current=next;return true;
+            }
+        }
         internal TowerStack Install(TowerStack stock)
         {
             if(Flight!=null)throw new InvalidOperationException("Cannot replace a falling course.");

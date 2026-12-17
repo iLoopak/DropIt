@@ -38,6 +38,44 @@ namespace DropIt
 
         const string Align="S · zarovnat na kroužek";
         const string Repeat="T · známá trasa    R · ručně";
+        internal const double PreviewReach=6.4;
+
+        internal readonly struct Notice
+        {
+            internal readonly int Next,Direction,Bonus;
+            internal Notice(int next,int direction,int bonus){Next=next;Direction=direction;Bonus=bonus;}
+        }
+
+        static Notice ReadTurn(Fall.RelayFlight f,int i)=>
+            new Notice(i,f.Course[i].Hint(f.Body.X),!f.Refilled&&i+1==f.Capacity?f.Course[i].BonusSide:0);
+
+        // A description of a real upcoming pickup, not an offer. All
+        // learned keys must already have been played and the body still
+        // must line up. No forecast on an unowned or final turn.
+        internal static bool TryNotice(CampaignRelayAccount mode,Fall sim,out Notice notice)
+        {
+            notice=default;
+            var f=mode?.Flight;
+            if(mode?.CuePreview!=true||!mode.Ledger.Available||!mode.Ledger.Profile.Insight||
+                f==null||f.Body!=sim||f.Course!=mode.Course||!f.HandoffSoon||f.Fast||
+                !f.SettledDirection||f.Offer>=0&&!f.Borrowing)return false;
+            int i=f.Upcoming;
+            if(i<0||i!=mode.Notes.Learned||i!=f.AutoMoves||i>=f.Course.Count-1)return false;
+            var t=f.Course[i];
+            double d=sim.Bottom-t.Plane;
+            if(d<=0||d>PreviewReach||!t.LinesUp(sim.X))return false;
+            notice=ReadTurn(f,i);
+            return true;
+        }
+
+        static CampaignRelayCard Describe(in Notice n,int left)
+        {
+            if(n.Direction!=0)return new CampaignRelayCard(Style.Tip,n.Direction<0?"PŘÍŠTÍ: VLEVO":"PŘÍŠTÍ: VPRAVO",
+                "Stiskni až u kroužku.",left);
+            return new CampaignRelayCard(Style.Tip,"PŘÍŠTÍ: ROZCESTÍ",
+                n.Bonus<0?"U kroužku: vlevo +1, vpravo volno":n.Bonus>0?"U kroužku: vlevo volno, vpravo +1":
+                "U kroužku zvol stranu.",left);
+        }
 
         internal static CampaignRelayCard Project(CampaignRelayAccount mode,Fall sim,bool unpaid=false)
         {
@@ -74,7 +112,8 @@ namespace DropIt
             if(cap==0)return new CampaignRelayCard(Style.Tip,"PRVNÍ PÁD","Dva stropy a máš impuls.");
             int left=run.Available-run.Spent;
             if(run.HandoffSoon)
-                return new CampaignRelayCard(Style.Reward,"PŘIPRAV SE!","Šipku až po sebrání.",left);
+                return TryNotice(mode,sim,out var upcoming)?Describe(upcoming,left):
+                    new CampaignRelayCard(Style.Reward,"PŘIPRAV SE!","Šipku až po sebrání.",left);
             if(run.Fast)
                 return new CampaignRelayCard(Style.Repeat,"RYCHLÝ NÁVRAT","2× tempo · pusť T pro 1×",left);
             if(run.Repeating)
@@ -83,9 +122,9 @@ namespace DropIt
             if(i>=0)
             {
                 var t=course[i];
-                int dir=t.Hint(sim.X);
+                var truth=ReadTurn(run,i);
+                int dir=truth.Direction,bonus=truth.Bonus;
                 double meter=run.Remaining/CampaignRelayCourse.Window;
-                int bonus=!run.Refilled&&i+1==cap?t.BonusSide:0;
                 if(t.Split)return new CampaignRelayCard(Style.Fork,"VYBER ŠIPKU!",
                     bonus<0?"Vlevo: dobití   ·   vpravo: průlet":bonus>0?"Vlevo: průlet   ·   vpravo: dobití":
                     "Stiskni šipku vlevo nebo vpravo.",left,meter,bonus:bonus);
@@ -101,7 +140,7 @@ namespace DropIt
             if(!lined)return new CampaignRelayCard(Style.Warning,"MIMO KROUŽEK","Příště se zarovnej klávesou S.",left);
             if(run.Upcoming<0)return new CampaignRelayCard(Style.Warning,"POZDĚ!","Příště stiskni šipku hned.",left);
             if(run.Refilled&&run.Spent==cap)return new CampaignRelayCard(Style.Reward,"DOBITO!","Počkej na další kroužek.",left);
-            if(book.Profile.Insight)
+            if(book.Profile.Insight&&(!mode.CuePreview||run.Upcoming<course.Count-1))
             {
                 var next=course[run.Upcoming];
                 if(next.LinesUp(sim.X))

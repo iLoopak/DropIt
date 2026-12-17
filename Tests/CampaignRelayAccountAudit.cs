@@ -369,11 +369,13 @@ internal static partial class CampaignRelayAccountAudit
     {
         CultureInfo.CurrentCulture=CultureInfo.InvariantCulture;
         bool tempo=args.Length>0&&args[0]=="--tempo";
-        if(tempo)args=args.Skip(1).ToArray();
+        bool cue=args.Length>0&&args[0]=="--cue";
+        if(tempo||cue)args=args.Skip(1).ToArray();
         bool all=args.SequenceEqual(new[]{"--holdout"});
-        Check(all||args.Length==0,"optional --tempo then --holdout");
+        Check(all||args.Length==0,"optional --tempo or --cue, then --holdout");
         quote=File.ReadAllText(QuoteFile);
         if(tempo){Tempo(all?512:4);return;}
+        if(cue){Cue(all);return;}
         Policy();Negative();Files();ExactPrefix();
         // Keep integration and adverse-path samples out of campaign totals.
         paid=absorbed=won=repeatZero=failures=echoIncome=0;
