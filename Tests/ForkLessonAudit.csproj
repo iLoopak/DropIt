@@ -8,6 +8,6 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="ForkLessonAudit.cs" />
-    <Compile Include="$(Runtime)Fall.cs;$(Runtime)TowerLayout.cs;$(Runtime)TowerStack.cs;$(Runtime)UpperTower.cs;$(Runtime)ApartmentSockets.cs;$(Runtime)MassPickup.cs;$(Runtime)ForkLessonProfile.cs;$(Runtime)FastStart.cs" />
+    <Compile Include="$(Runtime)Fall.cs;$(Runtime)TowerLayout.cs;$(Runtime)TowerStack.cs;$(Runtime)CampaignFull.cs;$(Runtime)UpperTower.cs;$(Runtime)ApartmentSockets.cs;$(Runtime)MassPickup.cs;$(Runtime)ForkLessonProfile.cs;$(Runtime)FastStart.cs" />
   </ItemGroup>
 </Project>

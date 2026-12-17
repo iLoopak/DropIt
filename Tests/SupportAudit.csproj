@@ -9,6 +9,6 @@
   <ItemGroup>
     <Compile Include="SupportAudit.cs"/>
     <Compile Include="$(Runtime)UpperTower.cs;$(Runtime)ApartmentSockets.cs"/>
-    <Compile Include="$(Runtime)Fall.cs;$(Runtime)TowerLayout.cs;$(Runtime)TowerStack.cs;$(Runtime)MassPickup.cs"/>
+    <Compile Include="$(Runtime)Fall.cs;$(Runtime)TowerLayout.cs;$(Runtime)TowerStack.cs;$(Runtime)CampaignFull.cs;$(Runtime)MassPickup.cs"/>
   </ItemGroup>
 </Project>
