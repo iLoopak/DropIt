@@ -42,6 +42,7 @@ namespace DropIt
         readonly Fall sim;
         readonly Transform machine;
         readonly Part sock, hatch;
+        readonly WasherSpinVisual spinVisual;
         readonly DropGame art;
         Bay[] rooms=Array.Empty<Bay>();
         StackFixture[] fixtures=Array.Empty<StackFixture>();
@@ -50,6 +51,48 @@ namespace DropIt
         StreamedCutaway streamed;
         readonly UpperWindow upperWindow;
         public (int shell,int fixture,int binds) StreamStock=>(streamed?.NumShells??0,streamed?.NumFixtures??0,streamed?.Bindings??0);
+        public int CampaignParts=>streamed?.CampaignParts??0;
+        internal CampaignSmash Smash=>streamed?.Smash;
+        internal CampaignSmash Kitchen=>streamed?.Kitchen;
+        internal PlantSmashRoster Plant=>streamed?.Plant;
+        internal bool CheckPlantSmash(int rank,out int pieces)
+        {pieces=0;return streamed!=null&&streamed.CheckPlantSmash(rank,out pieces);}
+        internal HotelSmashRoster Hotel=>streamed?.Hotel;
+        internal bool CheckHotelSmash(int rank,out int pieces)
+        {pieces=0;return streamed!=null&&streamed.CheckHotelSmash(rank,out pieces);}
+        internal bool HotelFurnishingsAt(int rank)=>streamed?.HotelFurnishingsAt(rank)==true;
+        internal CaveSmashRoster Cave=>streamed?.Cave;
+        internal CaveSmashRoster Fossil=>streamed?.Fossil;
+        internal bool CaveStockAt(int rank)=>streamed?.CaveStockAt(rank)==true;
+        internal bool CheckCaveSmash(int rank,out int pieces,bool fossil=false)
+        {pieces=0;return streamed!=null&&streamed.CheckCaveSmash(rank,out pieces,fossil);}
+        internal ClericalSmashRoster Clerical=>streamed?.Clerical;
+        internal bool ClericalStockAt(int rank)=>streamed?.ClericalStockAt(rank)==true;
+        internal bool CheckClericalSmash(int rank,out int pieces)
+        {
+            pieces=0;return streamed!=null&&streamed.CheckClericalSmash(rank,out pieces);
+        }
+        internal GarageSmashRoster Garage=>streamed?.Garage;
+        internal bool CheckGarageSmash(int rank,out int pieces)
+        {
+            pieces=0;return streamed!=null&&streamed.CheckGarageSmash(rank,out pieces);
+        }
+        internal ArchiveSmashRoster Archive=>streamed?.Archive;
+        internal bool CheckApartmentSmash(int rank,out int pieces)
+        {pieces=0;return streamed!=null&&streamed.CheckApartmentSmash(rank,out pieces);}
+        internal bool CheckArchiveSmash(int rank,out int pieces)
+        {pieces=0;return streamed!=null&&streamed.CheckArchiveSmash(rank,out pieces);}
+        internal bool CheckSmash(out int pieces,bool home=false)
+        {pieces=0;return streamed!=null&&streamed.CheckSmash(out pieces,home);}
+        internal bool HasStructuralSlab(int storey)=>LiveBay(storey)?.StructuralTilesVisible??false;
+        internal bool HasFracturedSlab(int storey)=>LiveBay(storey)?.Broken??false;
+        internal bool TryCoreFirstContact(int rank,out MeshFilter core,out MeshFilter rear)
+        {
+            core=rear=null;
+            return !isolatedPractice&&streamed!=null&&streamed.TryCoreFirstContact(rank,out core,out rear);
+        }
+        Bay LiveBay(int storey)=>streamed!=null&&storey>=streamed.First&&storey<=streamed.Last?
+            streamed.BayAt(storey):null;
         public int RoomStyle(int i)=>streamed?.StyleAt(i)??0;
         Bay BayAt(int i)=>streamed!=null?streamed.BayAt(i):rooms[i];
         StackFixture FixtureAt(int i)=>streamed!=null?streamed.FixtureAt(i):fixtures[i];
@@ -75,8 +118,40 @@ namespace DropIt
             return (total,visible,followed,pose,error);
         }
         public (int first,int last) VisibleRange=>(visibleFirst,visibleLast);
+        internal PracticeBeam PracticeFace(int storey)=>streamed?.PracticeFace(storey);
+        internal void RevealServicePracticeHatch()
+        {
+            int brace=Fall.ServicePracticeSession.Brace;
+            var bay=LiveBay(brace);
+            if(!isolatedPractice||sim.Stack?.IsServiceShortPractice!=true||!sim.IsOpen(brace)||bay?.PracticeFace==null)
+                throw new InvalidOperationException("The private practice hatch is not in view.");
+            bay.RevealServiceHatch((float)sim.X);
+            cord.RevealServicePracticeAperture(sim);
+            rubble.Open(brace,(float)sim.X,sim.Time);
+            impacted=false;
+        }
+        internal void RevealCampaignServiceHatch()
+        {
+            int brace=Fall.CampaignServiceRun.Brace;
+            if(isolatedPractice||sim.Stack?.Campaign==null||!sim.IsOpen(brace))return;
+            LiveBay(brace)?.RevealServiceHatch((float)sim.X);
+            cord.RevealServiceAperture(brace,(float)sim.X,sim);
+            rubble.Open(brace,(float)sim.X,sim.Time);
+            impacted=false;
+        }
+        internal void DisposePractice()=>streamed?.DisposePractice();
+        internal void DisposeWorkshopView()
+        {
+            if(!isolatedPractice)return;
+            sim.Contact-=Hit;
+            DisposePractice();
+            MassView?.DisposePractice();
+            cord.Dispose();
+        }
+        readonly bool isolatedPractice;
         readonly Table table;
-        readonly PathRibbon trail;
+        readonly PowerCordView cord;
+        internal PowerCordView Cord=>cord;
         readonly RubbleCourse.Surfaces rubble=new RubbleCourse.Surfaces();
         public MassChargeView MassView {get;}
         public BounceBoardView Board {get;}
@@ -104,6 +179,13 @@ namespace DropIt
         readonly LineRenderer rail, clamp;
         readonly SoftFootprint contact;
         readonly Camera cam;
+        readonly TechnicalShaftView shaft;
+        readonly bool landingReducedMotion;
+        readonly CampaignPhasePopView phasePop;
+        bool landingPilot;
+        internal LandingFrame.Plan LandingPlan {get; private set;}
+        internal TechnicalShaftView Shaft=>shaft;
+        internal double LandingBlend {get; private set;}
         Fall.Impact last;
         bool impacted;
         float age;
@@ -113,7 +195,7 @@ namespace DropIt
         {
             get
             {
-                if(!trail.Clear||!rubble.Clean||impacted||(table!=null&&!table.Clean)||(Board!=null&&!Board.Clean))return false;
+                if(!rubble.Clean||impacted||(table!=null&&!table.Clean)||(Board!=null&&!Board.Clean))return false;
                 if(streamed!=null)return streamed.Clean;
                 foreach(var room in rooms)if(!room.Clean)return false;
                 foreach(var fixture in fixtures)if(fixture!=null&&!fixture.Clean)return false;
@@ -121,16 +203,25 @@ namespace DropIt
             }
         }
         public int Holes => streamed!=null?sim.OpenMask&7:(rooms[0].Broken?1:0)|(rooms[1].Broken?2:0)|(rooms[2].Broken?4:0);
-        public Miniature(Fall fall, DropGame assets,bool boardFixture)
+        public Miniature(Fall fall, DropGame assets,bool boardFixture,bool spinPreview=false,bool reducedMotion=false,
+            Camera practiceLens=null)
         {
             sim=fall;
             art=assets;
+            isolatedPractice=practiceLens!=null;
             if(art.UsesUpper)upperWindow=new UpperWindow();
-            cam=assets.lens;
+            cam=isolatedPractice?practiceLens:assets.lens;
             cam.transform.rotation=Quaternion.Euler(4,-9,0);
+            landingPilot=!isolatedPractice&&art.LandingViewPilot;
+            landingReducedMotion=reducedMotion;
+            if(!isolatedPractice&&art.CampaignPilot&&Array.IndexOf(Environment.GetCommandLineArgs(),"-campaignPhasePop")>=0)
+                phasePop=new CampaignPhasePopView(cam,reducedMotion);
+            if(landingPilot)shaft=new TechnicalShaftView(cam,art.cream);
             machine=Object.Instantiate(assets.washer).transform;
-            sock=new Part(machine,"Sock");
-            hatch=new Part(machine,"Washer_Door");
+            if(spinPreview)spinVisual=WasherSpinVisual.Open(machine,cam,reducedMotion);
+            var artFrame=spinVisual?.RenderPivot??machine;
+            sock=new Part(artFrame,"Sock");
+            hatch=new Part(artFrame,"Washer_Door");
             HasExecutive=!boardFixture;
             if(HasExecutive&&(!assets.penthouse||!assets.boardDesk))
                 throw new InvalidOperationException("Executive rooms are not bound. Run the standard Unity build once.");
@@ -142,23 +233,24 @@ namespace DropIt
                 table=new Table(HasExecutive?assets.boardDesk:assets.desk);
             }
             else Refit(sim.Stack);
-            trail=new PathRibbon(sim,cam,assets.cream,assets.orange);
+            cord=new PowerCordView(artFrame,cam,releaseWithView:isolatedPractice);
             rail=PathRibbon.Create("Overhead rail",assets.cream,.052f);
             clamp=PathRibbon.Create("Travelling clip",assets.orange,.135f);
             contact=new SoftFootprint();
             if(boardFixture)Board=new BounceBoardView(sim,assets);
-            if(sim.Stack!=null&&!sim.DeveloperMass)MassView=new MassChargeView(sim,assets);
+            if(sim.Stack!=null&&!sim.DeveloperMass&&(!isolatedPractice||sim.Stack.IsRazShortPractice))
+                MassView=new MassChargeView(sim,assets,reducedMotion:isolatedPractice&&reducedMotion);
             sim.Contact+=Hit;
         }
         void Refit(TowerStack tower)
         {
-            if(UpperTower.IsMixed(tower))
+            if(UpperTower.IsMixed(tower)||tower.Fork.IsShort||tower.IsServiceShortPractice||tower.Campaign!=null)
             {
                 if(streamed==null)
                 {
                     if(stage){stage.gameObject.SetActive(false);Object.Destroy(stage.gameObject);}
                     stage=new GameObject("Streamed mixed-use cutaway").transform;
-                    streamed=new StreamedCutaway(art,stage);
+                    streamed=new StreamedCutaway(art,stage,isolatedPractice);
                     rooms=Array.Empty<Bay>();fixtures=Array.Empty<StackFixture>();
                 }
                 displayed=tower;
@@ -223,8 +315,10 @@ namespace DropIt
             }
             else rooms[impact.Floor].Strike(impact,ImpactChoreography.Make(attempt,impact));
         }
-        public void Reset()
+        public void Reset(bool preserveSpin=false)
         {
+            phasePop?.Reset();
+            if(!preserveSpin)spinVisual?.Reset();
             impacted=false;
             age=0;
             if(sim.Stack!=null)
@@ -245,15 +339,82 @@ namespace DropIt
                 foreach(var room in rooms)room.Reset(sim.Layout);
             }
             rubble.Reset(sim.Stack?.FloorCount??0);
-            trail.Reset();
+            cord.Reset();
             Draw(0);
+        }
+        internal Vector3 WasherWorkshopFocus=>machine.TransformPoint(new Vector3(-.10f,-.08f,-.68f));
+        internal bool WorkshopFocusVisible
+        {
+            get
+            {
+                if(!machine||!machine.gameObject.activeInHierarchy||!cam||!cam.isActiveAndEnabled)return false;
+                Vector3 p=cam.WorldToViewportPoint(WasherWorkshopFocus);
+                return p.x>=0&&p.x<=1&&p.y>=0&&p.y<=1&&p.z>=cam.nearClipPlane&&p.z<=cam.farClipPlane;
+            }
         }
         public float PointerX(Vector2 pos)
         {
             var ray=cam.ScreenPointToRay(pos);
             return Mathf.Clamp(ray.GetPoint(-ray.origin.z/ray.direction.z).x,-Fall.AimLimit,Fall.AimLimit);
         }
-        public void Draw(double rest)
+        internal WasherSpinVisual SpinView=>spinVisual;
+        internal Vector3 WasherMountedPosition=>machine.position;
+        // Snapshot the canonical aiming render only once. The presentation
+        // moves the same live mesh and its visual clamp; AimX, Bottom, contacts
+        // and the sole normal camera follow remain untouched.
+        internal readonly struct SplashMount
+        {
+            public readonly Vector3 Machine,PortFocus,Hook,Look;
+            public readonly Quaternion Rotation;
+            public readonly float Size;
+            public SplashMount(Vector3 machine,Quaternion rotation,Vector3 portFocus,Vector3 hook,Vector3 look,float size)
+            {Machine=machine;Rotation=rotation;PortFocus=portFocus;Hook=hook;Look=look;Size=size;}
+        }
+        internal SplashMount ReadSplashMount()=>new SplashMount(machine.position,machine.rotation,WasherWorkshopFocus,
+            Quaternion.Inverse(machine.rotation)*(clamp.GetPosition(1)-machine.position),
+            cam.transform.position+cam.transform.forward*34,cam.orthographicSize);
+        internal void PoseSplashMount(SplashMount home,SplashFrame frame,double aspect)
+        {
+            if(sim.State!=Fall.Phase.Aiming||!cam||!machine||clamp.positionCount<2)return;
+            var rotation=home.Rotation*Quaternion.Euler(0,(float)frame.Yaw,(float)frame.Roll);
+            machine.SetPositionAndRotation(home.Machine+Vector3.up*(float)frame.Lift,rotation);
+            sock.Pose(Vector3.zero,new Vector3(-2*(float)frame.Roll,0,(float)frame.Roll));
+            clamp.SetPosition(1,machine.position+rotation*home.Hook);
+
+            // Same pitch/elevation convention as Track(). The ordinary scene
+            // still owns framing once the one-shot handoff has completed.
+            float close=(float)StartupSplashTiming.CloseSize(aspect),blend=(float)frame.Close;
+            float scale=Mathf.Clamp((float)aspect,.55f,4f);
+            float left=(float)(StartupSplashTiming.ViewportX(aspect)-.5)*2*close*scale;
+            float down=(float)(StartupSplashTiming.ViewportY(aspect)-.5)*2*close;
+            var focus=home.PortFocus+Vector3.up*(float)frame.Lift-cam.transform.right*left-cam.transform.up*down;
+            var look=Vector3.Lerp(home.Look,focus,blend);
+            cam.orthographicSize=Mathf.Lerp(home.Size,close,blend);
+            cam.transform.position=look-cam.transform.forward*34;
+            art.Skyline?.Draw(look,sim.MaxDepth);
+            cord.Draw(sim,0,true);
+        }
+        internal void RestoreSplashMount()
+        {if(sim.State==Fall.Phase.Aiming&&cam&&machine)Draw(0);}
+        internal void ToggleSpinPreview()
+        {
+            if(sim.State==Fall.Phase.Aiming)spinVisual?.Toggle(sim.Stack?.Seed??sim.Layout.Seed);
+        }
+        internal void SpinRelease()=>spinVisual?.Release(sim.Time);
+        internal void HideSpinNotice()=>spinVisual?.HideNotice();
+        internal void DisposeSpinVisual()=>spinVisual?.Dispose();
+        internal void DisposeLandingView()
+        {
+            shaft?.Dispose();
+            phasePop?.Dispose();
+        }
+        internal bool SetLandingForProof(bool enable)
+        {
+            if(!art.LandingViewProof||shaft==null)return false;
+            landingPilot=enable;
+            return true;
+        }
+        public void Draw(double rest,double visualDt=0)
         {
             SyncWindow();
             double now=sim.Time+rest;
@@ -268,8 +429,11 @@ namespace DropIt
             tilt+=jolt*9*Mathf.Sin(age*30);
             machine.SetPositionAndRotation(new Vector3(x,b+Fall.BodyHalfHeight+bounce-flex,0),
                 Quaternion.Euler(1,17,tilt));
+            if(spinVisual!=null)
+                spinVisual.PoseFrame(aiming,landed,sim.Time,visualDt,sim.Bottom-sim.NextSurface);
             sock.Pose(Vector3.zero,new Vector3(-v*5,0,Mathf.Sin((float)now*11)*v*3-29*jolt*Mathf.Sin(age*32)));
             hatch.Pose(Vector3.zero,new Vector3(0,jolt*8*Mathf.Sin(21*age),0));
+            spinVisual?.FrameInlay();
             table?.Update(now,b,sim.TouchesDesk);
             if(streamed!=null)streamed.Draw(now,b,sim.X,rubble);
             else for(int i=visibleFirst;i<=visibleLast;i++)
@@ -277,7 +441,6 @@ namespace DropIt
                 if(i<fixtures.Length)fixtures[i]?.Draw(now,b,sim.Stack[i].TouchesFixture(sim.X),rubble);
                 rooms[i].Update(now,sim.Stack==null?null:rubble);
             }
-            trail.Draw(rest);
             Board?.Draw(now);
             MassView?.Draw(now);
             DrawRail(aiming,x);
@@ -290,8 +453,6 @@ namespace DropIt
             => t<.032f?Mathf.Clamp01(t/.032f):Mathf.Exp(-20*(t-.032f));
         void Track(float y,bool stopped,double rest)
         {
-            // Fixed pitch, hinge-free follow: first stop fits the entire previous
-            // opening, and the final zoom never pushes the landing out of frame.
             float settle=stopped?Mathf.SmoothStep(0,1,(float)rest/.46f):0;
             float approach=Mathf.SmoothStep(0,1,Mathf.Clamp01((6-y)/6));
             float d=6-y;
@@ -303,22 +464,73 @@ namespace DropIt
                 // Start on a broader cutaway; the full stack is also visible
                 // as a schematic, so low choices are not blind.
                 size=10.72f;
-                centre=-.62f;
+                centre=sim.Stack.Fork.IsShort||sim.Stack.IsRazShortPractice||sim.Stack.IsServiceShortPractice?-2.02f:-.62f;
             }
             float sh=Shake?Mathf.Sin(age*88)*Mathf.Exp(-age*18):0;
             if(stopped)sh*=.65f;
-            cam.orthographicSize=Mathf.Clamp(Mathf.Max(size,7.4f/Mathf.Max(.85f,cam.aspect)),6.5f,sim.Stack==null?9f:10.72f);
+            // Keep the entire stock tracking calculation for the default,
+            // live fall, practice and out-of-range viewport.
             var focus=new Vector3(.055f*sh,centre+.096f*sh,0);
+            float ortho=Mathf.Clamp(Mathf.Max(size,7.4f/Mathf.Max(.85f,cam.aspect)),
+                6.5f,sim.Stack==null?9f:10.72f);
+            LandingPlan=default;
+            LandingBlend=0;
+            if(stopped&&!isolatedPractice&&(landingPilot||art.CampaignPilot)&&streamed!=null&&!sim.Stack.Fork.IsShort)
+            {
+                int stop=sim.StopFloor,last=sim.Stack.LowestAuthoredFloor;
+                var module=sim.Stack[last];
+                bool technical=!art.CampaignPilot&&module.Material==FloorMaterial.Terminal&&module.Section==FloorSection.Catch;
+                var target=cam.targetTexture;
+                float aspect=target?(float)target.width/target.height:cam.aspect;
+                LandingPlan=LandingFrame.Choose(stop,last,visibleFirst,visibleLast,technical&&stop==last,
+                    sim.Stack.SurfaceY(stop,sim.X),Fall.Spacing,aspect);
+            }
+            if(LandingPlan.Valid)
+            {
+                float pan=landingReducedMotion?1:Mathf.SmoothStep(0,1,Mathf.Clamp01((float)rest/.54f));
+                LandingBlend=pan;
+                ortho=Mathf.Lerp(ortho,(float)LandingPlan.Orthographic,pan);
+                focus=Vector3.Lerp(focus,new Vector3((float)LandingPlan.FocusX,(float)LandingPlan.FocusY,0),pan);
+            }
+            cam.orthographicSize=ortho;
             cam.transform.position=focus-cam.transform.forward*34;
+            if(!isolatedPractice)
+            {
+                if(art.CampaignPilot&&sim.Stack?.Campaign!=null)
+                {
+                    var phase=sim.Stack.Campaign;
+                    var shade=CampaignBackdropMotion.Read(phase,sim.Bottom,sim.X,landingReducedMotion,phasePop!=null,sim.Time);
+                    var infernal=InfernalBackdropPreview.Read(phase,sim.Bottom,shade,
+                        InfernalBackdropPreview.LaunchRequested,art.CampaignModels?.HasStockInfernalBackdropBay==true,
+                        landingReducedMotion);
+                    art.Skyline?.DrawCampaign(shade,infernal);
+                    // The detached chamber sign is not the core contact. It can
+                    // only fire while falling after visibly breaking its ceiling.
+                    phasePop?.Draw(phase,sim.State,sim.Bottom,sim.Time,!phase.DetachedCore||sim.IsOpen(phase.CoreCeiling));
+                }
+                art.Skyline?.Draw(focus,sim.MaxDepth);
+            }
+            if(shaft!=null)
+            {
+                bool tail=LandingPlan.Valid&&LandingPlan.Technical;
+                float deck=tail?(float)Fall.SlabY(sim.LowestAuthoredFloor):0;
+                shaft.Place(tail,tail&&LandingBlend>=.85f,deck,LandingPlan);
+            }
+            cord.Draw(sim,rest,!Shake);
         }
         void DrawRail(bool aiming,float x)
         {
-            rail.positionCount=clamp.positionCount=aiming?2:0;
-            if(!aiming)return;
+            bool near=aiming||sim.Depth<17;
+            rail.positionCount=clamp.positionCount=near?2:0;
+            if(!near)return;
+            // The hoist releases the washer, not the cable. The roof
+            // outlet stays seated while this separate latch retracts.
+            float position=aiming?x:(float)sim.AimX;
+            float release=aiming?0:Mathf.SmoothStep(0,1,(float)(sim.Time/.22));
             rail.SetPosition(0,new Vector3(-3.1f,8.52f,.04f));
-            rail.SetPosition(1,new Vector3(3.1f,8.52f,.04f));
-            clamp.SetPosition(0,new Vector3(x,8.7f,.04f));
-            clamp.SetPosition(1,new Vector3(x,8.04f,.04f));
+            rail.SetPosition(1,new Vector3(4.52f,8.52f,.04f));
+            clamp.SetPosition(0,new Vector3(position,8.7f,.04f));
+            clamp.SetPosition(1,new Vector3(position,8.04f+.57f*release,.04f));
         }
     }
 
@@ -329,7 +541,10 @@ namespace DropIt
         readonly bool stacked;
         readonly FloorModule module;
         readonly Transform[] marks=new Transform[TowerStack.Lanes];
+        double boundWeakShift;
         Transform supportPlate;
+        internal PracticeBeam PracticeFace {get; private set;}
+        float strikeX;
         static Material supportPaint;
         readonly Tile[] tiles=new Tile[5];
         readonly Part chair, plant;
@@ -347,13 +562,14 @@ namespace DropIt
         ImpactChoreography.Pattern motion;
         public bool Broken {get; private set;}
         public Transform Anchor=>anchor;
+        internal bool StructuralTilesVisible {get; private set;}=true;
         public int VisibleWeakMask
         {
             get
             {
                 int bits=0;
                 for(int i=0;i<marks.Length;i++)
-                    if(marks[i]&&marks[i].gameObject.activeSelf&&Mathf.Abs(marks[i].localPosition.x-(float)TowerStack.LaneX(i))<.001f)
+                    if(marks[i]&&marks[i].gameObject.activeSelf&&Mathf.Abs(marks[i].localPosition.x-(float)(TowerStack.LaneX(i)+boundWeakShift))<.001f)
                         bits|=1<<i;
                 return bits;
             }
@@ -469,7 +685,8 @@ namespace DropIt
                     if(!module.HasWeakLane(i))continue;
                     var weak=Object.Instantiate(art.slab,anchor,false).transform;
                     weak.name="Actual fracture seam";
-                    weak.localPosition=Vector3.right*(float)TowerStack.LaneX(i);
+                    weak.localPosition=Vector3.right*(float)module.WeakX(i);
+                    boundWeakShift=module.WeakShift;
                     foreach(var renderer in weak.GetComponentsInChildren<Renderer>(true))
                         renderer.enabled=renderer.name=="Slab_Seam";
                     Part.Find(weak,"Slab_Seam").gameObject.SetActive(true);
@@ -532,17 +749,30 @@ namespace DropIt
             supportPlate.gameObject.SetActive(layout.Supported);
             supportPlate.localPosition=new Vector3((float)layout.SupportX,-.31f,-1.37f);
         }
-        public void Bind(int storey,FloorModule layout)
+        public void Bind(int storey,FloorModule layout,Material lessonFacing=null,bool hideSlab=false)
         {
             floor=storey;
+            if(lessonFacing&&layout.Material==FloorMaterial.Braced)
+            {
+                PracticeFace??=new PracticeBeam(anchor,lessonFacing);
+                PracticeFace.Bind(layout);
+            }
+            else PracticeFace?.Hide();
             anchor.localPosition=Vector3.up*(float)Fall.SlabY(floor);
             target=-1; Broken=false; shove=0; motion=default;
             for(int i=0;i<tiles.Length;i++)
             {
                 tiles[i].Reset((i-2)*2.4f,2.4f,false);
                 tiles[i].Tone(layout.Material);
+                tiles[i].Show(!hideSlab);
             }
-            for(int i=0;i<marks.Length;i++)marks[i].gameObject.SetActive(layout.HasWeakLane(i));
+            StructuralTilesVisible=!hideSlab;
+            boundWeakShift=layout.WeakShift;
+            for(int i=0;i<marks.Length;i++)
+            {
+                marks[i].localPosition=Vector3.right*(float)layout.WeakX(i);
+                marks[i].gameObject.SetActive(layout.HasWeakLane(i));
+            }
             PaintSupport(layout);
             anchor.gameObject.SetActive(true);
         }
@@ -616,10 +846,21 @@ namespace DropIt
                 tiles[i].Reset(centre,i<2?left:i>2?right:2.4f,mark&&i==2);
             }
         }
+        internal void RevealServiceHatch(float x)
+        {
+            // A service opening, not another collision. There are no new
+            // fragments or impacts.
+            ArrangeGap(x,false);
+            foreach(var mark in marks)
+                if(mark&&Mathf.Abs(mark.localPosition.x-x)<=1.2f)mark.gameObject.SetActive(false);
+            tiles[2].Show(false);
+            PracticeFace?.Open(x);
+            target=-1; Broken=true;
+        }
         public void Strike(Fall.Impact hit,ImpactChoreography.Pattern pattern)
         {
             hitTime=hit.Time; motion=pattern;
-            float x=(float)hit.X;
+            float x=strikeX=(float)hit.X;
             Broken=hit.Open;
             float dx=chair.p.x+seated.x-x;
             shove=Mathf.Sign(dx)*Mathf.Max(0,1.88f-Mathf.Abs(dx));
@@ -667,6 +908,7 @@ namespace DropIt
             if(target<0)return;
             float t=(float)(now-hitTime);
             tiles[target].React(t,Broken,motion,rubble,floor,hitTime,now);
+            if(Broken&&t>=ImpactChoreography.OpenAt)PracticeFace?.Open(strikeX);
             if(!chair.t)return;
             var seat=motion.Furnishing(shove,t);
             float origin=chair.p.x+seated.x;
@@ -692,6 +934,7 @@ namespace DropIt
             readonly int[] parkedOn=new int[3];
             int started, parked, followed;
 
+            public void Show(bool visible)=>frame.gameObject.SetActive(visible);
             public bool Marked => seam.t.gameObject.activeSelf;
             public float X => frame.localPosition.x;
             public bool Covers(float x)=>Mathf.Abs(X-x)<=1.2f*frame.localScale.x+1e-5f;

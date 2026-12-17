@@ -1,0 +1,47 @@
+{
+  "supportedAspect": [
+    1.333333,
+    2.4
+  ],
+  "atlasUnits": [
+    5.12,
+    3.36
+  ],
+  "pixels": [
+    1024,
+    672
+  ],
+  "format": "sRGB straight alpha, clamp wrap, bilinear, no mipmaps",
+  "passOrder": [
+    "DaySky",
+    "FarHighrise",
+    "NearHighrise"
+  ],
+  "cameraDepth": [
+    57,
+    55,
+    53
+  ],
+  "phaseOffsetY": {
+    "DaySky": [
+      0,
+      0
+    ],
+    "FarHighrise": [
+      -0.024,
+      0.09
+    ],
+    "NearHighrise": [
+      -0.057,
+      0.3
+    ]
+  },
+  "cameraDragX": {
+    "DaySky": 0,
+    "FarHighrise": 0.09,
+    "NearHighrise": 0.17
+  },
+  "maxNormalisedDrag": 0.4,
+  "license": "Original DropIt authoring; no third-party art.",
+  "renderOnly": true
+}

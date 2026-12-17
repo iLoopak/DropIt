@@ -1,0 +1,24 @@
+{
+  "schema": 1,
+  "state": "Visual candidate. No collision, event, scoring, strength, floor generation, purchase or Cr changes.",
+  "latestAssetBaseline": "bb48dac696e0864b8d9b2040c37342e26f8ae444",
+  "family": "Garage steel mechanic's parts cases",
+  "artFbx": "GarageBreakKit.fbx",
+  "preferredVisualPhase": "Garage",
+  "templateStudy": "maintenance",
+  "anchorPolicy": "One side only in this prototype. Use whichever mirror is approved, never instantiate both. Do not mount the dormant showroom fixture with it. Separate from rear storage1/GS_TyreChanger or GS_TyreRack.",
+  "mounts": [{"side": "left", "pose": [-1.8,0,0.03]}, {"side": "right", "pose": [1.8,0,0.03]}],
+  "poseUnits": "Unity metres; X across; +Z rear. Both cases retain yaw=0, scale=(1,1,1) and corrected FBX orientation.",
+  "authoredUprightTop": 1.15,
+  "maximumLocalReach": {"halfX":0.55, "frontZ":-0.38, "rearZ":0.38},
+  "nominalHitLaneX": {"left":-2.4, "right":2.4},
+  "nominalBypassLaneX": {"left":[0,2.4],"right":[0,-2.4]},
+  "intact": "GSB_CaseStack_Intact",
+  "authoredBreakPieces": [
+    "GSB_CaseStack_Shard_Lower",
+    "GSB_CaseStack_Shard_UpperL",
+    "GSB_CaseStack_Shard_UpperR",
+    "GSB_CaseStack_Shard_Lid"
+  ],
+  "integration": "Await a true candidate-specific swept hit supplied by the solver owner. Do not use FloorFixture.Desk/TouchesFixture's wide tolerance, a renderer, floor visit, showroom seam, or selected art as a hit. Visual logic is reset intact, swap to at most four pieces only on an actual authoritative positive hit, keep awaiting an explicit unchanged economy solution. No claim they are breakable in current player."
+}

@@ -3,10 +3,11 @@ using System;
 namespace DropIt
 {
     // One deterministic swept body. Distances are in metres, vertical velocity is signed down.
-    public sealed class Fall
+    public sealed partial class Fall
     {
         public enum Phase { Aiming, Falling, Stopped }
         public enum ChargePhase { Off, Ahead, Missed, Ready, Armed, Spent }
+        internal enum SideLoanPhase { Off, Ahead, Ready, Moving, Spent }
         public enum BoardPlacement { Left = -1, Off = 0, Right = 1 }
         public readonly struct Bounce
         {
@@ -22,13 +23,13 @@ namespace DropIt
             public readonly int Floor, Storey; // Floor=-1 for a fixture; Storey always identifies its bay.
             public bool IsFixture=>Floor<0;
             public readonly double X, Time, Speed, Energy, Resistance, NominalResistance;
-            public readonly bool Open, Bypassed, Boosted;
+            public readonly bool Open, Bypassed, Boosted, IsCoreTarget;
             public double Left => Open ? Bypassed?Energy:Math.Max(0,Energy-Resistance) : 0;
-            public Impact(int floor,double x,double time,double speed,double resistance,bool bypass=false,int storey=-1,bool boost=false)
+            public Impact(int floor,double x,double time,double speed,double resistance,bool bypass=false,int storey=-1,bool boost=false,bool coreTarget=false)
             {
                 Floor=floor; Storey=storey>=0?storey:Math.Max(0,floor); X=x; Time=time; Speed=speed; Energy=.5*speed*speed;
                 NominalResistance=resistance;
-                Boosted=boost;
+                Boosted=boost;IsCoreTarget=coreTarget;
                 Resistance=boost?MassPickup.EffectiveResistance(resistance):resistance;
                 Bypassed=bypass; Open=bypass||Energy+1e-8>=Resistance;
             }
@@ -40,7 +41,7 @@ namespace DropIt
         public static double DepthAt(double bottom)=>Start-bottom;
         public static double BottomAt(double depth)=>Start-depth;
         public double Depth=>DepthAt(Bottom);
-        public double MaxDepth=>DepthAt(SlabY(LowestAuthoredFloor));
+        public double MaxDepth=>DepthAt(Stack?.SurfaceY(LowestAuthoredFloor,AimLimit)??SlabY(LowestAuthoredFloor));
         public const float AimLimit=3.0f, Edge=2.25f, Side=2.4f, BodyHalfHeight=1.05f;
         public const double BoardPlane=-3.42, BoardKick=1.57, BoardTravel=3.60;
         public const double BoardReach=.80, OuterSeamHalf=.34, OuterSeamResistance=8.30;
@@ -54,15 +55,86 @@ namespace DropIt
         public TowerLayout Layout { get; private set; }
         public TowerStack Stack { get; private set; }
         public int LowestAuthoredFloor=>Stack?.LowestAuthoredFloor??LowestFloor;
-        public double NextSurface=>State==Phase.Stopped?Bottom:SlabY(stackFloor)+(stackFixture?Desk:0);
+        public double NextSurface=>State==Phase.Stopped?Bottom:(Stack?.SurfaceY(stackFloor,X)??SlabY(stackFloor))+
+            ((Stack!=null&&NextFixture(Stack[stackFloor],stackFloor))?Desk:0);
+        // Borrow one quick displacement in the isolated Mixed24 pilot.
+        // This records a command, not a held-key input or a new lateral force
+        // added to the tower. Sampling this curve never advances vertical time.
+        internal const double SideTravel=.25, SideDuration=.28;
+        internal bool ForkStock {get; private set;}
+        internal bool ForkPassed {get; private set;}
+        internal bool ForkRisk=>Stack?.Fork.Enabled==true&&Stack.Fork.Pick(AimX)==Stack.Fork.RiskyX;
+        internal SideLoanPhase SideLoan=>!sideLoan||(!ForkRisk&&Stack?.Fork.Enabled==true)?SideLoanPhase.Off:sideMoved?
+            (State==Phase.Falling&&Time<sideStart+SideDuration?SideLoanPhase.Moving:SideLoanPhase.Spent):
+            (State==Phase.Falling&&OpenedCount>=(Stack?.Fork.WarmupSlabs??2)&&stackFloor<LowestAuthoredFloor&&
+                (Stack?.Fork.Enabled!=true||ForkStock)?SideLoanPhase.Ready:SideLoanPhase.Ahead);
+        internal double SideDestination(int direction)=>Math.Max(-AimLimit,Math.Min(AimLimit,X+direction*SideTravel));
+        internal bool CanPushSide(int direction)=>(direction==-1||direction==1)&&SideLoan==SideLoanPhase.Ready&&
+            Math.Abs(SideDestination(direction)-X)>1e-8;
+        internal bool TryPushSide(int direction)
+        {
+            if(!CanPushSide(direction))return false;
+            sideStart=Time;sideOrigin=X;sideEnd=SideDestination(direction);sideMoved=true;
+            return true;
+        }
+        double SideX(double at)
+        {
+            double u=(at-sideStart)/SideDuration;
+            // Fast off the mark, monotone, then eases to a stop. Its
+            // peak horizontal speed is 4/3 times distance / duration.
+            return u<=0?sideOrigin:u>=1?sideEnd:sideOrigin+(sideEnd-sideOrigin)*(u*(1+u*(1-u)));
+        }
         public bool DeveloperMass { get; private set; }
-        public MassPickup Pickup { get; private set; }
+        SupportSockets sockets;
+        int seenSockets;
+        internal bool ExtendedSupport {get; private set;}
+        public MassPickup Pickup=>sockets.First;
+        internal int PickupCount=>sockets.Count;
+        internal MassPickup PickupAt(int i)=>sockets.At(i);
+        internal bool PickupVisible(int i)=>sockets.At(i).Enabled&&Charge==ChargePhase.Ahead
+            &&State!=Phase.Stopped&&(seenSockets&(1<<i))==0;
         public ChargePhase Charge { get; private set; }
-        public bool CanArm=>State==Phase.Falling&&Charge==ChargePhase.Ready&&stackFloor<LowestAuthoredFloor;
+        MassPickup campaignRaz;
+        double razCrossed=-1,razArmed=-1;
+        int razSpentAt=-1;
+        Impact razImpact;
+        internal bool HasCampaignRaz=>campaignRaz.Enabled;
+        internal bool CampaignRazPreview { get; private set; }
+        internal bool SpentCampaignRaz=>razSpentAt>=0;
+        public bool CanArm=>State==Phase.Falling&&Charge==ChargePhase.Ready&&stackFloor<LowestAuthoredFloor&&
+            (!HasCampaignRaz||(razCrossed>=0&&stackFloor==campaignRaz.Storey));
+        // Called only by the optional campaign wallet route, after a saved
+        // introduction. No forced proof socket can masquerade as this stock.
+        internal bool BindCampaignRaz(bool enabled)
+        {
+            if(!MassPickup.CampaignGeometry(Stack)||DeveloperMass||Board!=BoardPlacement.Off||
+                State==Phase.Stopped||Count!=0||OpenedCount!=0||Time!=0||Depth!=0)return false;
+            CampaignRazPreview=enabled;campaignRaz=enabled?Stack.CampaignRaz:default;
+            ExtendedSupport=campaignRaz.Enabled;
+            sockets=new SupportSockets(campaignRaz,default);seenSockets=0;
+            Charge=HasCampaignRaz?ChargePhase.Ahead:ChargePhase.Off;
+            ResetRazEvidence();
+            return HasCampaignRaz;
+        }
+        void ResetRazEvidence()
+        {razCrossed=razArmed=-1;razSpentAt=-1;razImpact=default;}
+        internal bool ProvesCampaignRaz(int index)
+        {
+            if(index<0||index>=Count||index!=razSpentAt||!HasCampaignRaz||
+                Charge!=ChargePhase.Spent||!ExtendedSupport||PickupCount!=1||
+                razCrossed<=0||razArmed<razCrossed)return false;
+            var h=Events[index];var a=razImpact;
+            return !h.IsFixture&&h.Boosted&&!h.Bypassed&&!h.IsCoreTarget&&
+                h.Floor==campaignRaz.Storey&&h.Storey==campaignRaz.Storey&&campaignRaz.LinesUp(h.X)&&
+                razArmed<h.Time&&a.Time==h.Time&&a.X==h.X&&a.Open==h.Open&&a.Speed==h.Speed&&a.Energy==h.Energy&&
+                a.NominalResistance==h.NominalResistance&&h.NominalResistance==Stack[h.Storey].Resistance(h.X)&&
+                a.Resistance==h.Resistance&&h.Resistance==MassPickup.EffectiveResistance(h.NominalResistance);
+        }
         public bool ArmCharge()
         {
             if(!CanArm)return false;
             Charge=ChargePhase.Armed;
+            if(HasCampaignRaz)razArmed=Time;
             return true;
         }
         public Phase State { get; private set; }
@@ -96,33 +168,62 @@ namespace DropIt
         public event Action<Bounce> Rebounded;
         public event Action<double,double> Position; // time, bottom; spacing <= 8 / 120 m
         int next, stackFloor;
-        bool stackFixture;
-        double remainder, lateral;
+        bool stackFixture, sweptFixture, sideLoan, sideMoved;
+        double remainder, lateral, sideStart, sideOrigin, sideEnd;
 
         public Fall() { Aim(0); }
         public bool SetLayout(TowerLayout layout, bool developerMass=false)
         {
             if(State==Phase.Falling)return false;
-            Layout=layout;Stack=null;DeveloperMass=developerMass;Pickup=default;
+            Layout=layout;Stack=null;DeveloperMass=developerMass;sockets=default;campaignRaz=default;CampaignRazPreview=false;
+            ExtendedSupport=sideLoan=false;
             Board=BoardPlacement.Off;
             Aim(0);
             return true;
         }
-        public bool SetStack(TowerStack stack,bool developerMass=false,bool allowPickup=false)
+        public bool SetStack(TowerStack stack,bool developerMass=false,bool allowPickup=false,bool allowExtendedSupport=true,
+            bool allowSideLoan=false)=>SetStackCore(stack,developerMass,allowPickup,allowExtendedSupport,allowSideLoan,false);
+        bool SetStackCore(TowerStack stack,bool developerMass,bool allowPickup,bool allowExtendedSupport,
+            bool allowSideLoan,bool servicePractice)
         {
-            if(stack==null||State==Phase.Falling)return false;
-            Stack=stack;Layout=default;DeveloperMass=developerMass;
-            Pickup=!developerMass&&allowPickup?stack.Pickup:default;
+            if(stack==null||stack.IsRazShortPractice||stack.IsServiceShortPractice!=servicePractice||State==Phase.Falling)
+                return false;
+            Stack=stack;Layout=default;DeveloperMass=developerMass;campaignRaz=default;CampaignRazPreview=false;
+            ExtendedSupport=allowExtendedSupport&&stack.Recipe==TowerRecipe.MixedResidential;
+            sideLoan=allowSideLoan&&!developerMass&&stack.Recipe==TowerRecipe.MixedResidential&&
+                (stack.FloorCount==24||stack.FloorCount==3&&stack.Fork.IsShort);
+            sockets=!developerMass&&allowPickup&&!stack.Fork.Enabled?(ExtendedSupport?stack.Support:stack.LegacySupport):default;
             Board=BoardPlacement.Off;
             if(Events.Length<stack.FloorCount*2)Events=new Impact[stack.FloorCount*2];
             if(opened.Length<stack.FloorCount)opened=new bool[stack.FloorCount];
             Aim(0);
             return true;
         }
+        internal bool SetRazShortPractice(TowerStack practice)
+        {
+            if(practice?.IsRazShortPractice!=true||State==Phase.Falling)return false;
+            Stack=practice;Layout=default;DeveloperMass=false;ExtendedSupport=true;sideLoan=false;
+            campaignRaz=default;CampaignRazPreview=false;
+            sockets=new SupportSockets(MassPickup.ForRazShortPractice(),default);
+            Board=BoardPlacement.Off;
+            if(Events.Length<practice.FloorCount*2)Events=new Impact[practice.FloorCount*2];
+            if(opened.Length<practice.FloorCount)opened=new bool[practice.FloorCount];
+            Aim(0);
+            return true;
+        }
+        internal bool ResetRazShortPractice()
+        {
+            if(Stack?.IsRazShortPractice!=true||DeveloperMass)return false;
+            State=Phase.Aiming;
+            Aim(0);
+            return true;
+        }
         internal bool ForcePickupForProof(double x)
         {
-            if(State!=Phase.Aiming||DeveloperMass||Stack==null||!double.IsFinite(x)||Math.Abs(x)>AimLimit)return false;
-            Pickup=MassPickup.AtProofSocket(x);
+            if(State!=Phase.Aiming||DeveloperMass||Stack==null||Stack.IsRazShortPractice||Stack.IsServiceShortPractice||
+                HasCampaignRaz||!double.IsFinite(x)||Math.Abs(x)>AimLimit)return false;
+            sockets=new SupportSockets(MassPickup.AtProofSocket(x),default);
+            seenSockets=0;
             Charge=ChargePhase.Ahead;
             return true;
         }
@@ -135,9 +236,18 @@ namespace DropIt
             Time=Velocity=remainder=Held=lateral=0; Bottom=Start;
             Bounced=false;
             Charge=Pickup.Enabled?ChargePhase.Ahead:ChargePhase.Off;
+            seenSockets=0;ResetRazEvidence();
             StopFloor=-1; next=TouchesDesk ? -1 : 0;
+            sideMoved=sweptFixture=ForkStock=ForkPassed=false;
             stackFloor=0; stackFixture=Stack!=null&&Stack[0].TouchesFixture(X);
             Count=OpenedCount=0;Array.Clear(opened,0,opened.Length);
+        }
+        internal bool ResetWorkshopFork()
+        {
+            if(DeveloperMass||Stack?.Fork.IsShort!=true||Stack.FloorCount!=3)return false;
+            State=Phase.Aiming;
+            Aim(Stack.Fork.SafeX);
+            return true;
         }
         public bool PlaceBoard(BoardPlacement board)
         {
@@ -159,10 +269,28 @@ namespace DropIt
 
         // A hold consumes wall time only. Splitting at a contact keeps old and new velocity
         // in their own intervals; a stall cannot skip even a thin obstruction.
-        public void Tick(double elapsed)
+        internal interface IEarlyClock
         {
-            if(State!=Phase.Falling || elapsed<=0 || double.IsNaN(elapsed)||double.IsInfinity(elapsed))return;
-            remainder+=elapsed;
+            double RateAtFrameStart(Fall s,double wall);
+            bool ContinueAfterStep(Fall s);
+            void InvalidElapsed();
+        }
+
+        // Read-only clock boundary for the lesson presentation. The
+        // existing solver still consumes this budget through TickCore.
+        internal double BudgetToStep=>Held+Math.Max(0,Step-remainder);
+        public void Tick(double elapsed)=>TickCore(elapsed,null);
+        internal void TickWithEarlyClock(double wall,IEarlyClock pilot)=>TickCore(wall,pilot);
+        void TickCore(double elapsed,IEarlyClock pilot)
+        {
+            if(State!=Phase.Falling)return;
+            if(!double.IsFinite(elapsed)){pilot?.InvalidElapsed();return;}
+            if(elapsed<=0)return;
+            double rate=pilot?.RateAtFrameStart(this,elapsed)??1;
+            // Presentation budget only. The solver below still advances
+            // exactly one original fixed step per iteration.
+            if(!(rate>1&&rate<=2))rate=1;
+            remainder+=rate==1?elapsed:elapsed*rate;
             while(State==Phase.Falling)
             {
                 if(Held>0)
@@ -173,6 +301,14 @@ namespace DropIt
                 if(remainder+1e-12<Step) break;
                 remainder=Math.Max(0,remainder-Step);
                 Advance(Step);
+                if(rate>1&&!pilot.ContinueAfterStep(this))
+                {
+                    // A fixed step (and any hold before it) consumed the old
+                    // carry before this switch. Only the unused fraction of
+                    // *this* elapsed frame is still double-budgeted.
+                    remainder/=rate;
+                    rate=1;
+                }
             }
         }
         static double TimeToFall(double d,double v)
@@ -202,10 +338,44 @@ namespace DropIt
             if(lateral!=0)X+=lateral*used;
             Velocity=Math.Min(Limit,before+G*accel);
             Time+=used; t-=used;
+            if(sideMoved)X=SideX(Time);
             bool reached=until<=used+1e-12;
             if(reached)Bottom=target;
             Position?.Invoke(Time,Bottom);
             return reached;
+        }
+
+        // A moved washer may enter or leave the footprint after the bay
+        // starts. Look ahead to the exact fixture-plane crossing; don't split
+        // the sweep at an empty footprint or pay twice for the same contact.
+        bool NextFixture(FloorModule room,int storey)
+        {
+            if(!sideMoved)return stackFixture;
+            double y=SlabY(storey)+Desk;
+            return !sweptFixture&&room.Fixture!=FloorFixture.None&&Bottom>=y&&
+                room.TouchesFixture(SideX(Time+TimeToFall(Bottom-y,Velocity)));
+        }
+
+        double CrossingX(double y,double from,double speed,double time)
+            =>sideMoved?SideX(Math.Min(Time,time+TimeToFall(Math.Max(0,from-y),speed))):X;
+
+        void VisitSupport(int storey,double before,double speed,double time)
+        {
+            // No fake collision or extra fixed-step split. One stock unit per
+            // fall, even if a future lateral ability moves between routes.
+            for(int i=0;i<sockets.Count;i++)
+            {
+                var socket=sockets.At(i);
+                int bit=1<<i;
+                if((seenSockets&bit)!=0||socket.Storey!=storey||
+                    before<socket.SweepY||Bottom>socket.SweepY)continue;
+                seenSockets|=bit;
+                if(!socket.LinesUp(CrossingX(socket.SweepY,before,speed,time)))continue;
+                Charge=ChargePhase.Ready;
+                if(HasCampaignRaz)razCrossed=Math.Min(Time,time+TimeToFall(before-socket.SweepY,speed));
+                return;
+            }
+            if(seenSockets==(1<<sockets.Count)-1)Charge=ChargePhase.Missed;
         }
 
         void AdvanceStack(double t)
@@ -213,32 +383,47 @@ namespace DropIt
             while(t>1e-12&&State==Phase.Falling)
             {
                 int bay=stackFloor;
-                bool fixture=stackFixture;
                 var module=Stack[bay];
-                double before=Bottom;
-                bool reached=AdvanceTo(SlabY(bay)+(fixture?Desk:0),ref t);
+                bool fixture=NextFixture(module,bay);
+                double before=Bottom, speed=Velocity, time=Time;
+                bool core=Stack.Campaign?.IsCoreTarget(bay)==true;
+                double surface=Stack.SurfaceY(bay,X)+(fixture?Desk:0);
+                bool reached=AdvanceTo(surface,ref t);
                 // Observe the actual swept segment. No extra physics step, no
                 // rounding change, and no contact inserted for passing the pickup.
-                if(Charge==ChargePhase.Ahead&&OpenedCount>=MassPickup.WarmupSlabs&&
-                    before>=MassPickup.BottomPlane&&Bottom<=MassPickup.BottomPlane)
-                    Charge=Pickup.LinesUp(X)?ChargePhase.Ready:ChargePhase.Missed;
+                var fork=Stack.Fork;
+                if(sideLoan&&fork.Enabled&&!ForkPassed&&bay==fork.Gate&&
+                    before>=fork.SweepY&&Bottom<=fork.SweepY)
+                {
+                    ForkPassed=true;
+                    ForkStock=fork.InSocket(CrossingX(fork.SweepY,before,speed,time));
+                }
+                if(Charge==ChargePhase.Ahead&&OpenedCount>=(Stack.IsRazShortPractice?1:MassPickup.WarmupSlabs))
+                {
+                    if(ExtendedSupport)VisitSupport(bay,before,speed,time);
+                    else if(before>=MassPickup.BottomPlane&&Bottom<=MassPickup.BottomPlane)
+                        Charge=Pickup.LinesUp(CrossingX(MassPickup.BottomPlane,before,speed,time))?
+                            ChargePhase.Ready:ChargePhase.Missed;
+                }
                 if(!reached)continue;
                 bool charge=!fixture&&bay<LowestAuthoredFloor&&Charge==ChargePhase.Armed;
                 if(charge)Charge=ChargePhase.Spent;
                 double resistance=fixture?module.FixtureResistance:module.Resistance(X);
                 var contact=new Impact(fixture?-1:bay,X,Time,Velocity,resistance,
-                    DeveloperMass&&bay<Stack.LowestAuthoredFloor,bay,charge);
+                    DeveloperMass&&bay<Stack.LowestAuthoredFloor,bay,charge,core);
+                if(charge&&HasCampaignRaz){razSpentAt=Count;razImpact=contact;}
                 Events[Count++]=contact;
                 if(contact.Open&&bay<Stack.LowestAuthoredFloor)
                 {
                     Velocity=Math.Sqrt(2*contact.Left);
-                    if(fixture)stackFixture=false;
+                    if(fixture){stackFixture=false;sweptFixture=true;}
                     else
                     {
                         opened[bay]=true;OpenedCount++;
                         stackFloor++;
+                        sweptFixture=false;
                         stackFixture=Stack[stackFloor].TouchesFixture(X);
-                        if(HitPause)Held=.022;
+                        if(HitPause)Held=Stack.Campaign?.CoreCeiling==bay?CampaignCoreShape.CapHold:.022;
                     }
                 }
                 else

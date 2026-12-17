@@ -38,7 +38,7 @@ DEV je označený štítkem. Nepřidává rychlost nad strop a zastaví na posle
 
 Závaží nemění gravitaci ani strop rychlosti. Po aktivaci jednou sníží účinný odpor příští nefinální desky na její nominální hodnotu dělenou 1,30. Nábytek, poslední dno a pád bez aktivace zůstávají stejné. Znovu vrátí původní polohu závaží i výchozí stav.
 
-Smíšená věž používá sedm opakovaně použitelných úseků, kterým za letu přiděluje další modely a nábytek. Tři bytové sestavy vznikají přestavením sedmi sdílených modelů; neblokují pračku. Přehled je zkrácený na důležité vrstvy a za letu ukazuje skutečné číslo podlaží. Nejnižší hotový záchyt je v 144 m, nikoliv přízemí kampaně. Ekonomický pilot zůstává na dvanáctipatrové variantě; viz [ECONOMY-PILOT](ECONOMY-PILOT.md).
+Smíšená věž používá sedm opakovaně použitelných úseků, kterým za letu přiděluje další modely a nábytek. Tři bytové sestavy vznikají přestavením sedmi sdílených modelů; neblokují pračku. Přehled je zkrácený na důležité vrstvy a za letu ukazuje skutečné číslo podlaží. Nejnižší hotový záchyt je v 144 m, nikoliv přízemí kampaně. Běžná hra účet neotevře. Oddělené piloty: [12 pater](ECONOMY-PILOT.md), [12 pater s pásmy](ECONOMY-BANDS-PILOT.md) a [A/B na 24 patrech](ECONOMY-MIXED24-PILOT.md).
 
 Test 108 pater ověřuje data a solver bez Unity grafiky. Přeskoky mezi věžemi, garáž a podzemí zatím nejsou v této části hry. Originální Blender zdroje jsou v `ArtSource/`. Pravidla a rozpočet generátoru jsou v [Tests/MixedTower.md](Tests/MixedTower.md).
 

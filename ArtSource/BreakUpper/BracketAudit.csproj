@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <Runtime>../../Game/Assets/DropIt/Runtime/</Runtime>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="BracketAudit.cs"/>
+    <Compile Include="$(Runtime)Fall.cs;$(Runtime)TowerLayout.cs;$(Runtime)TowerStack.cs;$(Runtime)UpperTower.cs;$(Runtime)ApartmentSockets.cs;$(Runtime)MassPickup.cs;$(Runtime)CampaignPlan.cs;$(Runtime)CampaignFull.cs;$(Runtime)UpperPoolDemand.cs;$(Runtime)RunEconomy.cs;$(Runtime)EconomyFlow.cs"/>
+  </ItemGroup>
+</Project>

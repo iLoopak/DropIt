@@ -4,12 +4,13 @@ using UnityEngine.UI;
 namespace DropIt
 {
     // All buttons share a single hit-test pass so a UI press can never drop the load.
-    internal sealed class Hud
+    internal sealed partial class Hud
     {
-        public enum Action { None, Aim, Retry, Shake, Freeze, NewLayout, Charge, BoardOff, BoardLeft, BoardRight }
+        public enum Action { None, Aim, Retry, Shake, Freeze, NewLayout, Charge, BoardOff, BoardLeft, BoardRight, FastStart }
         readonly Camera cam;
         readonly Canvas canvas;
         readonly Font font;
+        readonly TowerSkyBackdrop skyline;
         readonly RectTransform aiming, stopped, title, shake, freeze, retry, aim, boardRoot, newLayout, layoutRoot;
         readonly bool boardTools,upperGuide;
         readonly RectTransform towerStrip;
@@ -25,16 +26,19 @@ namespace DropIt
         readonly int[] guideStoreys=new int[VisibleRows];
         int flightStorey=-1;
         public int GuideStorey(int row)=>guideStoreys[row];
+        internal void SplashSurface(bool visible)=>canvas.enabled=visible;
         public string FlightLabel=>flightPlace.gameObject.activeSelf?flightPlace.text:"";
         public int GuideRows {get; private set;}
         public string FloorDepthLabel(int row)=>metres[row].text;
         public string StopLabel=>depthResult.text;
-        readonly RectTransform alignment, pickupDot, pickupPreview, chargePanel;
+        readonly RectTransform alignment, pickupDot, deepPickupDot, pickupPreview, chargePanel;
         readonly Text pickupPreviewTitle,pickupPreviewNote,chargeTitle,chargeNote;
-        readonly Image pickupDotPaint,chargePaper;
+        readonly Image pickupDotPaint,deepPickupPaint,chargePaper;
         bool chargeClickable;
         public bool ChargeVisible=>chargePanel.gameObject.activeSelf;
         public bool PreviewVisible=>pickupPreview.gameObject.activeSelf;
+        internal bool PickupGuideVisible(int i)=>(i==0?pickupDot:deepPickupDot).gameObject.activeInHierarchy;
+        internal Vector2 PickupGuidePosition(int i)=>(i==0?pickupDot:deepPickupDot).anchoredPosition;
         TowerStack diagrammed;
         public bool DeveloperBadge {get;}
         readonly RectTransform[] boardButtons=new RectTransform[3];
@@ -42,6 +46,11 @@ namespace DropIt
         readonly Text[] boardLabels=new Text[3];
         readonly Text boardHint;
         readonly Text shakeLabel, freezeLabel;
+        readonly RectTransform fastPanel;
+        readonly Text fastTitle,fastNote;
+        readonly Image fastBack;
+        internal bool FastStartVisible=>fastPanel&&fastPanel.gameObject.activeSelf;
+        internal string FastStartLabel=>fastTitle?fastTitle.text:"";
         readonly Color ink=new Color32(9,36,239,255), paper=new Color32(255,244,220,255);
         readonly Color dim=new Color32(194,210,255,255);
         readonly Color tile=new Color32(40,54,211,255);
@@ -49,9 +58,11 @@ namespace DropIt
         readonly Color brassInk=new Color32(43,27,19,255);
         static readonly Vector2 TL=new Vector2(0,1),TR=Vector2.one,BL=Vector2.zero,BR=new Vector2(1,0);
 
-        public Hud(Camera lens,bool showBoardTools,bool developerMass,bool showUpperGuide)
+        public Hud(Camera lens,bool showBoardTools,bool developerMass,bool showUpperGuide,TowerSkyBackdrop skyline=null,
+            bool showFastStart=false,bool inkHud=false,bool reducedMotion=false,bool forkLesson=false)
         {
             cam=lens;
+            this.skyline=skyline;
             upperGuide=showUpperGuide;
             stripHeight=upperGuide?64+VisibleRows*RowStep:238;
             boardTools=showBoardTools;
@@ -75,10 +86,12 @@ namespace DropIt
             var logo=Label(title,"DROP IT!",0,0,234,64,43,paper);
             logo.fontStyle=FontStyle.BoldAndItalic;
             var bar=Panel(title,BL,2,-1,174,4);
-            bar.gameObject.AddComponent<Image>().color=paper;
+            var barInk=bar.gameObject.AddComponent<Image>();
+            barInk.color=paper;
+            skyline?.Protect(barInk,thin:true);
             aiming=Panel(parent,BL,40,44,295,99);
-            Label(aiming,"Podrž, táhni, pusť.",0,44,292,47,26,paper);
-            Label(aiming,"A / D    posun",1,20,255,31,17,dim);
+            Label(aiming,forkLesson?"Vyber dráhu a pusť.":"Podrž, táhni, pusť.",0,44,292,47,26,paper);
+            Label(aiming,forkLesson?"1 / 2   dvě startovní dráhy":"A / D    posun",1,20,255,31,17,dim);
             Label(aiming,"Mezerník    pustit",1,-6,255,31,17,dim);
             stopped=Panel(parent,BL,40,44,238,140);
             retry=Button(stopped,"Znovu","R",69);
@@ -103,8 +116,7 @@ namespace DropIt
             layoutRoot=Panel(parent,BR,-36,43,264,83);
             newLayout=Panel(layoutRoot,BL,0,29,264,48);
             newLayout.gameObject.AddComponent<Image>().color=paper;
-            Label(newLayout,"Nové rozložení",14,0,236,48,20,ink);
-            Label(layoutRoot,"Jiné spáry a rozmístění pater.",1,0,260,23,15,dim);
+            Label(newLayout,"Nový pokus",14,0,236,48,20,ink);
             towerStrip=Panel(parent,TL,40,-153,upperGuide?248:204,stripHeight);
             towerTitle=Label(towerStrip,"",0,stripHeight-36,204,28,upperGuide?19:17,paper);
             for(int i=0;i<towerLabels.Length;i++)
@@ -113,6 +125,7 @@ namespace DropIt
                 towerBars[i]=Panel(towerStrip,TL,93,y,102,18);
                 towerDecks[i]=Panel(towerBars[i],BL,0,7,102,3).gameObject.AddComponent<Image>();
                 towerDecks[i].color=dim;
+                skyline?.Protect(towerDecks[i],thin:true);
                 towerLabels[i]=Label(towerStrip,"",0,stripHeight+y-18,91,18,upperGuide?15:14,paper);
                 metres[i]=Label(towerStrip,"",199,stripHeight+y-18,49,18,14,dim,TextAnchor.MiddleRight);
                 metres[i].gameObject.SetActive(upperGuide);
@@ -123,6 +136,7 @@ namespace DropIt
                     float x=51+(float)TowerStack.LaneX(lane)*16;
                     var mark=Panel(towerBars[i],BL,x-6,5,12,7).gameObject.AddComponent<Image>();
                     mark.color=new Color32(255,195,102,255);
+                    skyline?.Protect(mark,thin:true);
                     towerSeams[i,lane]=mark;
                 }
             }
@@ -134,6 +148,12 @@ namespace DropIt
             pickupDot.pivot=new Vector2(.5f,.5f);
             pickupDot.localRotation=Quaternion.Euler(0,0,45);
             pickupDotPaint=pickupDot.gameObject.AddComponent<Image>();
+            skyline?.Protect(pickupDotPaint,thin:true);
+            deepPickupDot=Panel(towerStrip,TL,144,-84,8,8);
+            deepPickupDot.pivot=pickupDot.pivot;
+            deepPickupDot.localRotation=pickupDot.localRotation;
+            deepPickupPaint=deepPickupDot.gameObject.AddComponent<Image>();
+            skyline?.Protect(deepPickupPaint,thin:true);
             pickupPreview=Panel(parent,BR,-36,139,264,57);
             pickupPreviewTitle=Label(pickupPreview,"Závaží +30 %",0,28,264,26,17,gold);
             pickupPreviewNote=Label(pickupPreview,"",0,-2,264,27,14,dim);
@@ -141,12 +161,22 @@ namespace DropIt
             chargePaper=chargePanel.gameObject.AddComponent<Image>();
             chargeTitle=Label(chargePanel,"",14,24,237,29,18,brassInk);
             chargeNote=Label(chargePanel,"",14,4,237,23,14,brassInk);
+            if(showFastStart)
+            {
+                fastPanel=Panel(parent,TR,-36,-127,242,58);
+                fastBack=fastPanel.gameObject.AddComponent<Image>();
+                fastTitle=Label(fastPanel,"",12,29,220,25,18,paper);
+                fastTitle.fontStyle=FontStyle.Bold;
+                fastNote=Label(fastPanel,"",12,6,220,20,14,dim);
+                fastPanel.gameObject.SetActive(false);
+            }
             if(developerMass)
             {
                 var badge=Panel(parent,TL,40,-114,115,28);
                 badge.gameObject.AddComponent<Image>().color=paper;
                 Label(badge,"DEV · PRŮRAZ",0,0,115,28,13,ink,TextAnchor.MiddleCenter);
             }
+            if(inkHud)DressInk(parent,logo,reducedMotion,forkLesson);
         }
         RectTransform Panel(RectTransform parent,Vector2 anchor,float x,float y,float width,float height)
         {
@@ -172,6 +202,7 @@ namespace DropIt
             text.horizontalOverflow=HorizontalWrapMode.Overflow;
             text.verticalOverflow=VerticalWrapMode.Overflow;
             text.raycastTarget=false;
+            if(color==paper||color==dim||color==gold)skyline?.Protect(text);
             return text;
         }
         RectTransform Button(RectTransform parent,string label,string key,float y)
@@ -187,7 +218,7 @@ namespace DropIt
         public Vector2 Centre(Action command)
         {
             var r=command==Action.Retry?retry:command==Action.Aim?aim:command==Action.Shake?shake:
-                command==Action.Freeze?freeze:command==Action.NewLayout?newLayout:command==Action.Charge?chargePanel:
+                command==Action.Freeze?freeze:command==Action.NewLayout?newLayout:command==Action.Charge?chargePanel:command==Action.FastStart?fastPanel:
                 boardButtons[(int)command-(int)Action.BoardOff];
             return RectTransformUtility.WorldToScreenPoint(cam,r.TransformPoint(r.rect.center));
         }
@@ -199,6 +230,7 @@ namespace DropIt
             if(Over(aim,p))return Action.Aim;
             if(Over(newLayout,p))return Action.NewLayout;
             if(chargeClickable&&Over(chargePanel,p))return Action.Charge;
+            if(FastStartVisible&&Over(fastPanel,p))return Action.FastStart;
             for(int i=0;i<boardButtons.Length;i++)
                 if(Over(boardButtons[i],p))return (Action)((int)Action.BoardOff+i);
             return Action.None;
@@ -224,23 +256,22 @@ namespace DropIt
             // the rest of the HUD over the washer when the window is small.
             float scale=upperGuide?Mathf.Max(1f,Mathf.Min(1.30f,.58f/Mathf.Max(.01f,canvas.scaleFactor))):1f;
             towerStrip.localScale=Vector3.one*scale;
-            var pickup=sim.Pickup;
-            pickupDot.gameObject.SetActive(pickup.Enabled);
-            if(pickup.Enabled)
-            {
-                pickupDot.anchoredPosition=new Vector2(144+(float)pickup.X*16,-86);
-                pickupDotPaint.color=pickup.LinesUp(sim.X)?paper:gold;
-            }
             if(!ReferenceEquals(tower,diagrammed))
             {
                 diagrammed=tower;
                 bool mixed=UpperTower.IsMixed(tower);
-                towerTitle.text=mixed?"ŘEZ · 24 PATER":upperGuide?"ŘEZ VĚŽÍ":
+                var lesson=tower.Fork;
+                var journey=tower.Campaign;
+                towerTitle.text=journey!=null?"CESTA K JÁDRU":lesson.Enabled?"ZKUŠEBNÍ ŘEZ":mixed?"ŘEZ · 24 PATER":upperGuide?"ŘEZ VĚŽÍ":
                     tower.Recipe==TowerRecipe.HotelLed?"ŘEZ HOTELEM":"ŘEZ KANCELÁŘEMI";
                 int rows=0;
-                for(int at=0;at<tower.FloorCount&&rows<guideStoreys.Length;at++)
-                    if(!mixed||at<2||tower[at].Material!=FloorMaterial.Plaster||
-                        tower[at].Section!=tower[at-1].Section)guideStoreys[rows++]=at;
+                int previewCount=lesson.Enabled?lesson.Gate+1:tower.FloorCount;
+                for(int at=0;at<previewCount&&rows<guideStoreys.Length;at++)
+                {
+                    bool spotlight=journey!=null?journey.Preview(at,tower):
+                        !mixed||at<2||tower[at].Material!=FloorMaterial.Plaster||tower[at].Section!=tower[at-1].Section;
+                    if(spotlight)guideStoreys[rows++]=at;
+                }
                 GuideRows=rows;
                 for(int i=0;i<towerBars.Length;i++)
                 {
@@ -252,7 +283,9 @@ namespace DropIt
                     int at=guideStoreys[i];
                     var f=tower[at];
                     bool catchFloor=f.Material==FloorMaterial.Terminal;
-                    towerLabels[i].text=at<2?"Volný průraz":mixed&&f.Section!=tower[at-1].Section&&
+                    bool warmup=at<(lesson.Enabled?lesson.Gate:2);
+                    towerLabels[i].text=warmup?(InkPilot?"Volný":"Volný průraz"):
+                        lesson.Enabled&&at==lesson.Gate?"Výztuha":mixed&&f.Section!=tower[at-1].Section&&
                         !catchFloor?ZoneLabel(f.Section):f.Role switch
                     {
                         FloorRole.Workplace=>"Kancelář",FloorRole.Meeting=>"Jednání",FloorRole.Guest=>"Pokoj",
@@ -260,9 +293,19 @@ namespace DropIt
                         FloorRole.Leadership=>upperGuide?"Vedení":"Zázemí",
                         FloorRole.Lounge=>upperGuide?"Salonek":"Zázemí",_=>"Zázemí"
                     };
+                    if(journey!=null&&!warmup)
+                        towerLabels[i].text=journey.IsUpper(at)?"Výztuha":CampaignPlan.Label(journey.PhaseAt(at));
+                    if(InkPilot&&catchFloor)
+                    {
+                        towerLabels[i].text=journey!=null?"JÁDRO":"TESTOVACÍ KONEC";
+                        towerLabels[i].rectTransform.sizeDelta=new Vector2(157,18);
+                        // The terminal has neither a breakable seam nor reinforcement.
+                        towerBars[i].gameObject.SetActive(false);
+                    }
+                    else if(InkPilot)towerLabels[i].rectTransform.sizeDelta=new Vector2(91,18);
                     if(upperGuide)
                     {
-                        metres[i].text=$"{Fall.DepthAt(Fall.SlabY(at)):0}\u00a0m";
+                        metres[i].text=$"{Fall.DepthAt(tower.SurfaceY(at,Fall.AimLimit)):0}\u00a0m";
                         metres[i].color=catchFloor?paper:dim;
                         towerDecks[i].color=catchFloor?paper:f.Material==FloorMaterial.Braced?
                             new Color32(125,170,213,255):dim;
@@ -270,25 +313,61 @@ namespace DropIt
                     supports[i].gameObject.SetActive(f.Supported);
                     supports[i].anchoredPosition=new Vector2(43+(float)f.SupportX*16,5);
                     for(int lane=0;lane<TowerStack.Lanes;lane++)
-                        towerSeams[i,lane].gameObject.SetActive(f.HasWeakLane(lane));
+                    {
+                        var marker=towerSeams[i,lane];
+                        marker.rectTransform.anchoredPosition=new Vector2(45+(float)f.WeakX(lane)*16,5);
+                        marker.gameObject.SetActive(f.HasWeakLane(lane));
+                    }
                 }
                 alignment.sizeDelta=new Vector2(2,RowStep*rows-3);
                 towerLegend.rectTransform.anchoredPosition=new Vector2(0,stripHeight-(upperGuide?65:54)-RowStep*rows);
+                InkGuideRows(rows);
             }
             alignment.anchoredPosition=new Vector2(144+(float)sim.X*16,-43);
+            PlacePickupGuide(sim.PickupAt(0),pickupDot,pickupDotPaint,sim);
+            PlacePickupGuide(sim.PickupAt(1),deepPickupDot,deepPickupPaint,sim);
+        }
+
+        void PlacePickupGuide(MassPickup pickup,RectTransform dot,Image paint,Fall sim)
+        {
+            dot.gameObject.SetActive(pickup.Enabled);
+            if(!pickup.Enabled)return;
+            float y=-86;
+            if(sim.ExtendedSupport)
+            {
+                int row=0;
+                while(row<GuideRows&&guideStoreys[row]!=pickup.Storey)row++;
+                if(row==GuideRows){dot.gameObject.SetActive(false);return;}
+                y=-45-RowStep*row;
+            }
+            dot.anchoredPosition=new Vector2(144+(float)pickup.X*16,y);
+            paint.color=InkPilot?(pickup.LinesUp(sim.X)?InkCyan:InkOrange):
+                (pickup.LinesUp(sim.X)?paper:gold);
         }
 
         void ChargeGuide(Fall sim)
         {
             var state=sim.Charge;
-            bool preview=sim.State==Fall.Phase.Aiming&&sim.Pickup.Enabled;
+            bool preview=sim.State==Fall.Phase.Aiming&&(sim.Pickup.Enabled||sim.CampaignRazPreview);
             pickupPreview.gameObject.SetActive(preview);
-            if(preview)
+            if(preview&&!sim.Pickup.Enabled)
             {
-                bool onCourse=sim.Pickup.LinesUp(sim.X);
-                pickupPreviewNote.text=onCourse?"Střed sedí. Po sebrání stiskni E.":
+                pickupPreviewTitle.text="Ráz · tady bez závaží";
+                pickupPreviewTitle.color=InkPilot?InkDark:paper;
+                pickupPreviewNote.text="Nácvik najdeš v Dílně (P).";
+            }
+            else if(preview)
+            {
+                bool mixed=sim.ExtendedSupport;
+                var pick=sim.PickupAt(1).LinesUp(sim.X)?sim.PickupAt(1):sim.Pickup;
+                bool onCourse=pick.LinesUp(sim.X);
+                pickupPreviewTitle.text=!mixed?"Závaží +30 %":onCourse?$"Závaží +30 % · {pick.Storey+1}. patro":
+                    sim.PickupCount==2?"Dvě závaží · dvě trasy":"Závaží +30 %";
+                pickupPreviewNote.text=onCourse?(mixed?"E po sebrání, před výztuhou.":"Střed sedí. Po sebrání stiskni E."):
+                    sim.HasCampaignRaz?(sim.X<pick.X?"Závaží je vpravo od startu.":"Závaží je vlevo od startu."):
                     "Srovnej střed s bodem v řezu.";
-                pickupPreviewTitle.color=onCourse?paper:gold;
+                if(sim.HasCampaignRaz)pickupPreviewTitle.text=$"Ráz · {pick.Storey+1}. patro";
+                pickupPreviewTitle.color=InkPilot?InkDark:(onCourse?paper:gold);
             }
             chargeClickable=sim.CanArm;
             bool show=(sim.State==Fall.Phase.Falling&&(state==Fall.ChargePhase.Ready||state==Fall.ChargePhase.Armed))||
@@ -299,8 +378,11 @@ namespace DropIt
             chargePaper.color=state==Fall.ChargePhase.Armed?gold:paper;
             if(state==Fall.ChargePhase.Ready)
             {
-                chargeTitle.text=chargeClickable?"Závaží sebráno · E":"Závaží nevyužito";
-                chargeNote.text=chargeClickable?"Aktivuj teď, nebo si ho nech níž.":"Dno průrazem nezměníš.";
+                chargeTitle.text=chargeClickable?(sim.HasCampaignRaz?"RÁZ · E TEĎ":"Závaží sebráno · E"):"Závaží nevyužito";
+                chargeNote.text=chargeClickable?
+                    sim.ExtendedSupport&&sim.Stack[sim.OpenedCount].Material==FloorMaterial.Braced?
+                    (sim.HasCampaignRaz?"E nebo klik před deskou.":"E teď, před výztuhou."):
+                    "Aktivuj teď, nebo si ho nech níž.":"Dno průrazem nezměníš.";
             }
             else if(state==Fall.ChargePhase.Armed)
             {
@@ -322,18 +404,46 @@ namespace DropIt
         };
         void FlightGuide(Fall sim)
         {
-            bool visible=sim.State==Fall.Phase.Falling&&UpperTower.IsMixed(sim.Stack);
+            var journey=sim.Stack?.Campaign;
+            bool visible=sim.State==Fall.Phase.Falling&&(journey!=null||UpperTower.IsMixed(sim.Stack)||sim.Stack?.Fork.Enabled==true);
             flightPlace.gameObject.SetActive(visible);
             flightZone.gameObject.SetActive(visible);
             if(!visible){flightStorey=-1;return;}
             int next=sim.OpenedCount;
             if(next==flightStorey)return;
             flightStorey=next;
-            flightPlace.text=$"Patro {next+1} z {sim.Stack.FloorCount}";
-            flightZone.text=ZoneLabel(sim.Stack[next].Section);
+            flightPlace.text=journey!=null?CampaignPlan.Label(journey.PhaseAt(next)):
+                sim.Stack.Fork.Enabled?$"Zkouška · patro {next+1}":$"Patro {next+1} z {sim.Stack.FloorCount}";
+            flightZone.text=journey!=null?$"{sim.Depth:0} m pod startem":ZoneLabel(sim.Stack[next].Section);
         }
 
-        public void Show(Fall sim,bool shakeEnabled)
+        internal void ShowFastStart(Fall sim,FastStart mode)
+        {
+            if(fastPanel==null||mode==null)return;
+            bool falling=sim.State==Fall.Phase.Falling;
+            int slabs=falling?0:mode.Ready(sim);
+            bool armed=slabs>0;
+            bool shown=falling?mode.Active:(!InkPilot||armed);
+            if(fastPanel.gameObject.activeSelf!=shown)fastPanel.gameObject.SetActive(shown);
+            if(!shown)return;
+            fastBack.color=armed&&!falling?(InkPilot?InkCyan:gold):(InkPilot?InkDark:new Color32(14,32,89,222));
+            fastTitle.color=armed&&!falling?brassInk:paper;
+            fastNote.color=armed&&!falling?brassInk:dim;
+            if(falling)
+            {
+                fastTitle.text="Rychlý rozjezd · 2×";
+                fastNote.text="Jen ověřené průrazy · 0 Cr";
+            }
+            else
+            {
+                fastTitle.text=armed?"Rychlý rozjezd  [G]":"Rychlý rozjezd";
+                fastNote.text=armed?$"{slabs} ověřené desky · 0 Cr":
+                    !FastStart.ClearCourse(sim)?"Tahle trasa zůstává normální":
+                    mode.Progress(sim)==1?FastStart.AwaitSecond:FastStart.AwaitFirst;
+            }
+        }
+
+        public void Show(Fall sim,bool shakeEnabled,double visualRest=0)
         {
             var phase=sim.State;
             bool free=phase!=Fall.Phase.Falling, preparing=phase==Fall.Phase.Aiming;
@@ -343,8 +453,10 @@ namespace DropIt
             stopped.gameObject.SetActive(phase==Fall.Phase.Stopped);
             if(upperGuide&&phase==Fall.Phase.Stopped)
             {
-                bool atCatch=sim.StopFloor==sim.LowestAuthoredFloor&&sim.Depth==sim.MaxDepth;
-                depthResult.text=atCatch?$"Záchyt · {sim.Depth:0.##}\u00a0m":$"Dopad · {sim.Depth:0.##}\u00a0m";
+                bool atCatch=sim.StopFloor==sim.LowestAuthoredFloor&&(sim.Depth==sim.MaxDepth||
+                    sim.Count>0&&sim.Events[sim.Count-1].IsCoreTarget);
+                depthResult.text=atCatch?$"{(sim.Stack?.Campaign!=null?"Jádro":"Záchyt")} · {sim.Depth:0.##}\u00a0m":
+                    $"Dopad · {sim.Depth:0.##}\u00a0m";
             }
             shake.gameObject.SetActive(free);
             freeze.gameObject.SetActive(free);
@@ -352,9 +464,12 @@ namespace DropIt
             TowerGuide(sim,preparing);
             FlightGuide(sim);
             ChargeGuide(sim);
+            InkTick(sim,shakeEnabled,visualRest);
             if(!free)return;
-            shakeLabel.text=shakeEnabled?"F1   Otřesy   zap.":"F1   Otřesy   vyp.";
-            freezeLabel.text=sim.HitPause?"F2   Pauza při nárazu   zap.":"F2   Pauza při nárazu   vyp.";
+            shakeLabel.text=InkPilot?(shakeEnabled?"F1 · Otřesy zap.":"F1 · Otřesy vyp."):
+                (shakeEnabled?"F1   Otřesy   zap.":"F1   Otřesy   vyp.");
+            freezeLabel.text=InkPilot?(sim.HitPause?"F2 · Pauza při nárazu zap.":"F2 · Pauza při nárazu vyp."):
+                (sim.HitPause?"F2   Pauza při nárazu   zap.":"F2   Pauza při nárazu   vyp.");
             if(!preparing||!boardTools)return;
             var board=sim.Board;
             int active=board==Fall.BoardPlacement.Off?0:board==Fall.BoardPlacement.Left?1:2;

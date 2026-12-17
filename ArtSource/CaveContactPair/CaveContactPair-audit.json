@@ -1,0 +1,168 @@
+[
+  {
+    "name": "CVP_Flowstone_Intact",
+    "pivot": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "slots": [
+      "CVPFloor",
+      "CVPIron",
+      "CVPPith",
+      "CVPQuartz",
+      "CVPCalcite"
+    ],
+    "min": [
+      -0.607124,
+      0.004,
+      -0.275879
+    ],
+    "max": [
+      0.590922,
+      1.143,
+      0.309455
+    ],
+    "tris": 650,
+    "vertices": 337
+  },
+  {
+    "name": "CVP_Flowstone_Base",
+    "pivot": [
+      0.0,
+      0.26,
+      0.0
+    ],
+    "slots": [
+      "CVPFloor",
+      "CVPIron",
+      "CVPPith",
+      "CVPQuartz",
+      "CVPCalcite"
+    ],
+    "min": [
+      -0.607124,
+      0.004,
+      -0.275879
+    ],
+    "max": [
+      0.590922,
+      0.676972,
+      0.309455
+    ],
+    "tris": 420,
+    "vertices": 220
+  },
+  {
+    "name": "CVP_Flowstone_Crown",
+    "pivot": [
+      0.0,
+      0.79,
+      0.0
+    ],
+    "slots": [
+      "CVPCalcite",
+      "CVPQuartz",
+      "CVPPith"
+    ],
+    "min": [
+      -0.333839,
+      0.477962,
+      -0.179457
+    ],
+    "max": [
+      0.35453,
+      1.143,
+      0.21827
+    ],
+    "tris": 230,
+    "vertices": 117
+  },
+  {
+    "name": "CVP_Transit_Intact",
+    "pivot": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "slots": [
+      "CVPIron",
+      "CVPBrass",
+      "CVPPaint",
+      "CVPAlidade",
+      "CVPOxide",
+      "CVPInset",
+      "CVPLens",
+      "CVPPrint"
+    ],
+    "min": [
+      -0.587073,
+      0.0025,
+      -0.257911
+    ],
+    "max": [
+      0.587073,
+      1.2345,
+      0.3285
+    ],
+    "tris": 5492,
+    "vertices": 2852
+  },
+  {
+    "name": "CVP_Transit_Tripod",
+    "pivot": [
+      0.0,
+      0.43,
+      0.0
+    ],
+    "slots": [
+      "CVPIron",
+      "CVPBrass",
+      "CVPPaint",
+      "CVPAlidade",
+      "CVPOxide",
+      "CVPInset"
+    ],
+    "min": [
+      -0.587073,
+      0.0025,
+      -0.257911
+    ],
+    "max": [
+      0.587073,
+      0.9015,
+      0.3285
+    ],
+    "tris": 2384,
+    "vertices": 1236
+  },
+  {
+    "name": "CVP_Transit_Head",
+    "pivot": [
+      0.0,
+      1.04,
+      0.0
+    ],
+    "slots": [
+      "CVPInset",
+      "CVPBrass",
+      "CVPOxide",
+      "CVPPaint",
+      "CVPLens",
+      "CVPPrint",
+      "CVPAlidade"
+    ],
+    "min": [
+      -0.223,
+      0.9015,
+      -0.228977
+    ],
+    "max": [
+      0.244585,
+      1.2345,
+      0.232717
+    ],
+    "tris": 3108,
+    "vertices": 1616
+  }
+]

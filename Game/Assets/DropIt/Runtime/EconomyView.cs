@@ -5,7 +5,7 @@ namespace DropIt
 {
     // Wallet is a compact HUD. A paid, completed fall gets one non-modal
     // printout. Opening Dílna never purchases an upgrade from this surface.
-    internal sealed class EconomyView
+    internal sealed partial class EconomyView
     {
         const float Width=348, Right=-36, Top=-121, BarHeight=53;
         static readonly Color32 Ink=new(22,25,53,255), Panel=new(26,29,69,250),
@@ -20,6 +20,7 @@ namespace DropIt
 
         // Read-only UI signals used by the native playtest proof.
         public string BalanceText=>purse.text;
+        public string AccountText=>purseLabel.text;
         public string Headline=>receipt.Visible?receipt.Total:headline.text;
         public string FirstGate=>noteA.text;
         public string SecondGate=>noteB.text;
@@ -33,8 +34,17 @@ namespace DropIt
         bool available;
         Fall.Phase phase=(Fall.Phase)(-1);
         int match=-1;
+        Core51PublicStatus core51Public;
+        bool importNotice;
+        internal bool Core51Public=>core51Public!=Core51PublicStatus.Off;
+        internal void SetCore51Public(Core51PublicStatus status)
+        {
+            core51Public=status;
+            importNotice=status is Core51PublicStatus.CopiedExisting or Core51PublicStatus.StartedEmpty;
+            if(Core51Public)ReceiptUi.Set(purseLabel,"PILOT FINÁLE / Cr");
+        }
 
-        public EconomyView(Camera lens)
+        public EconomyView(Camera lens,EconomyPricing pricing,bool campaign=false,bool campaignRaz=false)
         {
             var regular=ReceiptTypography.Regular();
             var bold=ReceiptTypography.Bold();
@@ -54,11 +64,17 @@ namespace DropIt
 
             // Both states share an upper-right rail. At 640×480 this uses less
             // than 27% of the width and stays well above both bottom controls.
-            receipt=new DamageReceiptView(root,Right,Top-BarHeight-12,Width,regular,bold);
+            receipt=new DamageReceiptView(root,Right,Top-BarHeight-12,Width,regular,bold,campaign);
             bar=ReceiptUi.Box(root,ReceiptUi.TopRight,Right,Top,Width,BarHeight,"Zůstatek a dílna");
             ReceiptUi.Paint(bar,Panel);
             ReceiptUi.Paint(ReceiptUi.Box(bar,ReceiptUi.TopLeft,0,0,3,BarHeight,"Dílenská linka"),Brass);
-            purseLabel=ReceiptUi.Text(bar,12,2,172,21,regular,16,"ZŮSTATEK",Muted);
+            string account=campaignRaz?"PILOT RÁZ / Cr":campaign?"KAMPAŇ / Cr":pricing switch
+            {
+                EconomyPricing.Mixed24FlatV3=>"24P / JEDNOTNĚ",
+                EconomyPricing.Mixed24BandsV3=>"24P / PÁSMA",
+                _=>"ZŮSTATEK"
+            };
+            purseLabel=ReceiptUi.Text(bar,12,2,172,21,regular,16,account,Muted);
             purse=ReceiptUi.Text(bar,12,21,186,29,bold,22,"",Cream);
             workshop=ReceiptUi.Box(bar,ReceiptUi.TopRight,-5,-5,130,43,"Otevřít dílnu");
             workshopPaint=ReceiptUi.Paint(workshop,Brass);
@@ -79,6 +95,7 @@ namespace DropIt
             phase=(Fall.Phase)(-1);
             ReceiptUi.Visible(bar,false);
             ReceiptUi.Visible(context,false);
+            HideCore51Note();
             receipt.Hide();
         }
 
@@ -95,10 +112,10 @@ namespace DropIt
         bool Over(RectTransform t,Vector2 p)=>t.gameObject.activeInHierarchy&&ScreenBox(t).Contains(p);
         public bool Consume(Vector2 p,out bool openWorkshop)
         {
-            openWorkshop=Over(workshop,p);
+            openWorkshop=Over(workshop,p)||OverCore51Note(p);
             // Clicking paper (without a button) should not accidentally start
             // another drop. Normal Retry, Aim and different layout are elsewhere.
-            return Over(bar,p)||Over(context,p)||Over(receipt.Rect,p);
+            return Over(bar,p)||Over(context,p)||Over(receipt.Rect,p)||OverCore51Note(p);
         }
 
         public void Dispose()
@@ -123,6 +140,7 @@ namespace DropIt
             }
             foreach(var label in labels)
                 if(!Fit(label)){detail=error;return false;}
+            if(core51Message&&(!Fit(core51Message)||!Fit(core51Prompt))){detail=error;return false;}
             bool ok=receipt.Fits(Fit);
             detail=error;
             return ok;
@@ -130,7 +148,7 @@ namespace DropIt
 
         public void Show(Fall sim,EconomyFlow flow)
         {
-            if(sim.State==Fall.Phase.Falling){Hide();return;}
+            if(sim.State==Fall.Phase.Falling){importNotice=false;Hide();return;}
             ReceiptUi.Visible(bar,true);
             var paint=Over(workshop,Input.mousePosition)?Hover:Brass;
             if(workshopPaint.color!=(Color)paint)workshopPaint.color=paint;
@@ -140,6 +158,8 @@ namespace DropIt
             bool remodel=guidance&&!ReferenceEquals(diagrammed,sim.Stack);
             if(remodel){diagrammed=sim.Stack;gates=InsightGates.Read(sim.Stack);}
             int alignment=guidance?gates.Alignment(sim.Stack,sim.AimX):-1;
+            string relayHint=guidance?CampaignRelayControls.Lens(relayGuide,sim):null;
+            if(relayHint!=null)alignment|=4;
             if(phase==sim.State&&available==flow.Available&&shown.Revision==profile.Revision&&
                 last==flow.LastFinish&&match==alignment&&!remodel)
             {
@@ -159,8 +179,18 @@ namespace DropIt
             Color colourA=Muted,colourB=Muted;
             if(!flow.Available)
             {
-                heading="Účet není dostupný";
-                a="Změny se neuložily.";
+                if(core51Public==Core51PublicStatus.NeedsCopy)
+                {heading="Potvrď zkušební kopii";a="Původní postup zůstane.";b="-campaignCore51CopyV1";}
+                else if(core51Public==Core51PublicStatus.PriceUnavailable)
+                {heading="Pilot finále vypnutý";a="Ceník playtestu není platný.";}
+                else if(Core51Public)
+                {heading="Pilotní účet neotevřen";a="Původní postup zůstal.";}
+                else {heading="Účet není dostupný";a="Změny se neuložily.";}
+            }
+            else if(importNotice)
+            {
+                heading=core51Public==Core51PublicStatus.StartedEmpty?"Zkušební účet: 0 Cr":"Zkušební kopie hotová";
+                a="Původní postup je zvlášť.";
             }
             else if(guidance)
             {
@@ -170,6 +200,7 @@ namespace DropIt
                 a=Gate(gates.First,1);b=Gate(gates.Second,2);
                 if((alignment&1)!=0)colourA=Brass;
                 if((alignment&2)!=0)colourB=Brass;
+                if(relayHint!=null)b=ReceiptTypography.Depth(InsightGates.DepthAt(gates.Second))+"  ·  "+relayHint;
             }
             ReceiptUi.Visible(context,heading.Length!=0);
             context.sizeDelta=new Vector2(Width,b.Length>0?89:65);

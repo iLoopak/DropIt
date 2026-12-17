@@ -1,0 +1,679 @@
+{
+  "schema": 1,
+  "purpose": "Asset-only catalog; current Unity generator never instantiates it.",
+  "units": "Unity metres; X across; Y from slab top; camera at -Z; 6 m floors and X +/-6 m outer frame",
+  "phaseRank": "Garage phase ordinal or global archive-only ordinal starting at zero. Never hard-code depth boundary.",
+  "placement": {
+    "bodyLaneZ": "game at Z=0, rear sockets keep >=1.15 m",
+    "rendererOnly": true,
+    "nativePhysics": false,
+    "mirror": "Multiply positions X by -1 only. Do not change transform scale, mesh winding, orientation or fixture local anchor.",
+    "futureFixture": "Recorded candidate, not an actual collider. Instantiate only when the continuing physics plan explicitly owns matching type and X. Keep decorative and fixture stock independent.",
+    "trueSeamCue": "Route owns X. Only attach to explicitly designated true weak opening, not merely cracked, solid or closed braced surface. Unbind on fractured slab with same slab slot. Never add force or reward.",
+    "fixtureContact": "No physical collision claimed. Compare current Desk 1.15 m/fixture radius to the real model if a future runtime uses it; do not silently reuse the prototype BoxCollider."
+  },
+  "selector": {
+    "kind": "Sort 4 template names by hash32(seed XOR phaseSalt XOR nameSum); tie-break ordinal name. Choose phase ordinal modulo 4.",
+    "decorMirror": "hash32(seed XOR phaseSalt XOR ((ordinal+1)*0xf13671b3)) & 1",
+    "phaseSalt": {
+      "garage": "0x5bb1a11d",
+      "archive": "0xa2cc4c15"
+    },
+    "nameSum": "sum((zeroBasedLetterIndex + 89) * ASCII(character)); wrap uint32",
+    "hash32": "x=(x^x>>16)*0x7feb352d; x=(x^x>>15)*0x846ca68b; x^x>>16; all exact uint32"
+  },
+  "rare": {
+    "asset": "UG_Rare404",
+    "truth": "art only; no hit reward/pickup/mass/Cr/impulse",
+    "chance": "hash32(seed XOR 0xb4a710c3) mod 16 == 0",
+    "absoluteArchiveOrdinal": "hash32(seed XOR 0x40b4040b) mod totalArchiveFloors",
+    "limitPerRun": 1,
+    "socketPerTemplate": {
+      "compactus": [
+        -0.53,
+        0,
+        2.055
+      ],
+      "intake": [
+        4.76,
+        0,
+        2.01
+      ],
+      "conservation": [
+        2.05,
+        0,
+        2.005
+      ],
+      "dispatch": [
+        1.057,
+        0,
+        2.022
+      ]
+    }
+  },
+  "kits": {
+    "garage": {
+      "arrival": {
+        "modules": [
+          {
+            "id": "vehicle1",
+            "asset": "UG_ParkedCompact",
+            "pose": [
+              -3.44,
+              0,
+              1.93
+            ],
+            "role": "vehicle"
+          },
+          {
+            "id": "frame1",
+            "asset": "UG_Column",
+            "pose": [
+              -0.35,
+              0,
+              2.14
+            ],
+            "role": "frame"
+          },
+          {
+            "id": "service1",
+            "asset": "UG_ServiceDoor",
+            "pose": [
+              3.53,
+              0,
+              2.42
+            ],
+            "role": "service"
+          },
+          {
+            "id": "vent1",
+            "asset": "UG_Vent",
+            "pose": [
+              -3.18,
+              3.54,
+              2.37
+            ],
+            "role": "vent"
+          },
+          {
+            "id": "light1",
+            "asset": "UG_StripLight",
+            "pose": [
+              -3.65,
+              4.69,
+              2.29
+            ],
+            "role": "light"
+          },
+          {
+            "id": "light2",
+            "asset": "UG_StripLight",
+            "pose": [
+              3.4,
+              4.7,
+              2.29
+            ],
+            "role": "light"
+          },
+          {
+            "id": "placard1",
+            "asset": "UG_Wayfinding",
+            "pose": [
+              1.9,
+              3.67,
+              2.39
+            ],
+            "role": "placard"
+          }
+        ],
+        "futureFixture": {
+          "id": "fixture1",
+          "asset": "UG_GateArm",
+          "pose": [
+            1.54,
+            0,
+            0.03
+          ],
+          "role": "fixtureCandidate"
+        },
+        "rareSocket": null
+      },
+      "maintenance": {
+        "modules": [
+          {
+            "id": "storage1",
+            "asset": "UG_CrateCage",
+            "pose": [
+              -3.38,
+              0,
+              1.98
+            ],
+            "role": "storage"
+          },
+          {
+            "id": "service1",
+            "asset": "UG_ServiceDoor",
+            "pose": [
+              0.72,
+              0,
+              2.39
+            ],
+            "role": "service"
+          },
+          {
+            "id": "frame1",
+            "asset": "UG_Column",
+            "pose": [
+              4.98,
+              0,
+              2.14
+            ],
+            "role": "frame"
+          },
+          {
+            "id": "overhead1",
+            "asset": "UG_Conduit",
+            "pose": [
+              -2.42,
+              4.066,
+              2.36
+            ],
+            "role": "overhead"
+          },
+          {
+            "id": "vent1",
+            "asset": "UG_Vent",
+            "pose": [
+              3.12,
+              3.82,
+              2.35
+            ],
+            "role": "vent"
+          },
+          {
+            "id": "curb1",
+            "asset": "UG_ParkingRail",
+            "pose": [
+              3.05,
+              0,
+              2.2
+            ],
+            "role": "curb"
+          },
+          {
+            "id": "light1",
+            "asset": "UG_StripLight",
+            "pose": [
+              3.28,
+              4.71,
+              2.28
+            ],
+            "role": "light"
+          }
+        ],
+        "futureFixture": {
+          "id": "fixture1",
+          "asset": "UG_CrateCage",
+          "pose": [
+            -1.62,
+            0,
+            0.03
+          ],
+          "role": "fixtureCandidate"
+        },
+        "rareSocket": null
+      },
+      "overflow": {
+        "modules": [
+          {
+            "id": "vehicle1",
+            "asset": "UG_ParkedCompact",
+            "pose": [
+              3.22,
+              0,
+              1.96
+            ],
+            "role": "vehicle"
+          },
+          {
+            "id": "service1",
+            "asset": "UG_ServiceDoor",
+            "pose": [
+              -3.69,
+              0,
+              2.42
+            ],
+            "role": "service"
+          },
+          {
+            "id": "frame1",
+            "asset": "UG_Column",
+            "pose": [
+              0.31,
+              0,
+              2.21
+            ],
+            "role": "frame"
+          },
+          {
+            "id": "storage1",
+            "asset": "UG_CrateCage",
+            "pose": [
+              -1.54,
+              0,
+              1.81
+            ],
+            "role": "storage"
+          },
+          {
+            "id": "vent1",
+            "asset": "UG_Vent",
+            "pose": [
+              3.14,
+              3.42,
+              2.37
+            ],
+            "role": "vent"
+          },
+          {
+            "id": "placard1",
+            "asset": "UG_Wayfinding",
+            "pose": [
+              -3.37,
+              3.87,
+              2.39
+            ],
+            "role": "placard"
+          },
+          {
+            "id": "light1",
+            "asset": "UG_StripLight",
+            "pose": [
+              3.6,
+              4.78,
+              2.26
+            ],
+            "role": "light"
+          },
+          {
+            "id": "light2",
+            "asset": "UG_StripLight",
+            "pose": [
+              -3.7,
+              4.77,
+              2.25
+            ],
+            "role": "light"
+          }
+        ],
+        "futureFixture": null,
+        "rareSocket": null
+      },
+      "service_run": {
+        "modules": [
+          {
+            "id": "service1",
+            "asset": "UG_ServiceDoor",
+            "pose": [
+              -3.31,
+              0,
+              2.44
+            ],
+            "role": "service"
+          },
+          {
+            "id": "storage1",
+            "asset": "UG_CrateCage",
+            "pose": [
+              3.74,
+              0,
+              2.071
+            ],
+            "role": "storage"
+          },
+          {
+            "id": "curb1",
+            "asset": "UG_ParkingRail",
+            "pose": [
+              0,
+              0,
+              2.15
+            ],
+            "role": "curb"
+          },
+          {
+            "id": "overhead1",
+            "asset": "UG_Conduit",
+            "pose": [
+              0,
+              4.09,
+              2.37
+            ],
+            "role": "overhead"
+          },
+          {
+            "id": "light1",
+            "asset": "UG_StripLight",
+            "pose": [
+              -2.65,
+              5.08,
+              2.32
+            ],
+            "role": "light"
+          },
+          {
+            "id": "placard1",
+            "asset": "UG_Wayfinding",
+            "pose": [
+              2.52,
+              3.39,
+              2.39
+            ],
+            "role": "placard"
+          }
+        ],
+        "futureFixture": {
+          "id": "fixture1",
+          "asset": "UG_GateArm",
+          "pose": [
+            0.84,
+            0,
+            0.03
+          ],
+          "role": "fixtureCandidate"
+        },
+        "rareSocket": null
+      }
+    },
+    "archive": {
+      "compactus": {
+        "modules": [
+          {
+            "id": "shelving1",
+            "asset": "UG_ArchiveBank",
+            "pose": [
+              -3.14,
+              0,
+              2.02
+            ],
+            "role": "shelving"
+          },
+          {
+            "id": "service1",
+            "asset": "UG_ArchiveDoor",
+            "pose": [
+              1.48,
+              0,
+              2.42
+            ],
+            "role": "service"
+          },
+          {
+            "id": "storage1",
+            "asset": "UG_ArchiveTrolley",
+            "pose": [
+              3.86,
+              0,
+              2.1
+            ],
+            "role": "storage"
+          },
+          {
+            "id": "light1",
+            "asset": "UG_StripLight",
+            "pose": [
+              -3.43,
+              4.71,
+              2.33
+            ],
+            "role": "light"
+          },
+          {
+            "id": "light2",
+            "asset": "UG_StripLight",
+            "pose": [
+              3.42,
+              4.41,
+              2.28
+            ],
+            "role": "light"
+          }
+        ],
+        "futureFixture": null,
+        "rareSocket": [
+          -0.53,
+          0,
+          2.055
+        ]
+      },
+      "intake": {
+        "modules": [
+          {
+            "id": "service1",
+            "asset": "UG_ArchiveDoor",
+            "pose": [
+              -4.02,
+              0,
+              2.44
+            ],
+            "role": "service"
+          },
+          {
+            "id": "working1",
+            "asset": "UG_ArchiveDesk",
+            "pose": [
+              2.49,
+              0,
+              1.95
+            ],
+            "role": "working"
+          },
+          {
+            "id": "storage1",
+            "asset": "UG_ArchiveTrolley",
+            "pose": [
+              -1.89,
+              0,
+              2.04
+            ],
+            "role": "storage"
+          },
+          {
+            "id": "staging1",
+            "asset": "UG_ArchiveBundles",
+            "pose": [
+              -0.13,
+              0,
+              2.141
+            ],
+            "role": "staging"
+          },
+          {
+            "id": "vent1",
+            "asset": "UG_Vent",
+            "pose": [
+              -3.62,
+              3.87,
+              2.37
+            ],
+            "role": "vent"
+          },
+          {
+            "id": "light1",
+            "asset": "UG_StripLight",
+            "pose": [
+              2.46,
+              4.62,
+              2.26
+            ],
+            "role": "light"
+          }
+        ],
+        "futureFixture": {
+          "id": "fixture1",
+          "asset": "UG_ArchiveTrolley",
+          "pose": [
+            -2.0,
+            0,
+            0.03
+          ],
+          "role": "fixtureCandidate"
+        },
+        "rareSocket": [
+          4.76,
+          0,
+          2.01
+        ]
+      },
+      "conservation": {
+        "modules": [
+          {
+            "id": "working1",
+            "asset": "UG_ArchiveDesk",
+            "pose": [
+              -3.3,
+              0,
+              1.95
+            ],
+            "role": "working"
+          },
+          {
+            "id": "service1",
+            "asset": "UG_ArchiveDoor",
+            "pose": [
+              0.1,
+              0,
+              2.43
+            ],
+            "role": "service"
+          },
+          {
+            "id": "staging1",
+            "asset": "UG_ArchiveBundles",
+            "pose": [
+              3.89,
+              0,
+              2.15
+            ],
+            "role": "staging"
+          },
+          {
+            "id": "light1",
+            "asset": "UG_StripLight",
+            "pose": [
+              -3.21,
+              4.39,
+              2.29
+            ],
+            "role": "light"
+          },
+          {
+            "id": "light2",
+            "asset": "UG_StripLight",
+            "pose": [
+              3.51,
+              4.47,
+              2.28
+            ],
+            "role": "light"
+          },
+          {
+            "id": "vent1",
+            "asset": "UG_Vent",
+            "pose": [
+              2.51,
+              3.48,
+              2.31
+            ],
+            "role": "vent"
+          }
+        ],
+        "futureFixture": null,
+        "rareSocket": [
+          2.05,
+          0,
+          2.005
+        ]
+      },
+      "dispatch": {
+        "modules": [
+          {
+            "id": "shelving1",
+            "asset": "UG_ArchiveBank",
+            "pose": [
+              3.55,
+              0,
+              2.06
+            ],
+            "role": "shelving"
+          },
+          {
+            "id": "service1",
+            "asset": "UG_ArchiveDoor",
+            "pose": [
+              -3.81,
+              0,
+              2.43
+            ],
+            "role": "service"
+          },
+          {
+            "id": "storage1",
+            "asset": "UG_ArchiveTrolley",
+            "pose": [
+              -0.52,
+              0,
+              2.06
+            ],
+            "role": "storage"
+          },
+          {
+            "id": "light1",
+            "asset": "UG_StripLight",
+            "pose": [
+              -3.41,
+              4.42,
+              2.33
+            ],
+            "role": "light"
+          },
+          {
+            "id": "light2",
+            "asset": "UG_StripLight",
+            "pose": [
+              3.49,
+              4.59,
+              2.33
+            ],
+            "role": "light"
+          },
+          {
+            "id": "vent1",
+            "asset": "UG_Vent",
+            "pose": [
+              0.0,
+              3.89,
+              2.31
+            ],
+            "role": "vent"
+          }
+        ],
+        "futureFixture": {
+          "id": "fixture1",
+          "asset": "UG_ArchiveTrolley",
+          "pose": [
+            1.43,
+            0,
+            0.03
+          ],
+          "role": "fixtureCandidate"
+        },
+        "rareSocket": [
+          1.057,
+          0,
+          2.022
+        ]
+      }
+    }
+  }
+}

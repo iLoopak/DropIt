@@ -1,0 +1,262 @@
+{
+  "materials": [
+    {
+      "name": "DVOat",
+      "hex": "#D7CCAF",
+      "smoothness": 0.22,
+      "metallic": 0
+    },
+    {
+      "name": "DVWood",
+      "hex": "#AA8564",
+      "smoothness": 0.31,
+      "metallic": 0
+    },
+    {
+      "name": "DVGrain",
+      "hex": "#806751",
+      "smoothness": 0.22,
+      "metallic": 0
+    },
+    {
+      "name": "DVSteel",
+      "hex": "#627A7B",
+      "smoothness": 0.34,
+      "metallic": 0.08
+    },
+    {
+      "name": "DVInk",
+      "hex": "#323A42",
+      "smoothness": 0.22,
+      "metallic": 0.08
+    },
+    {
+      "name": "DVPetrol",
+      "hex": "#4E7779",
+      "smoothness": 0.27,
+      "metallic": 0
+    },
+    {
+      "name": "DVSeam",
+      "hex": "#AAC1AF",
+      "smoothness": 0.22,
+      "metallic": 0
+    },
+    {
+      "name": "DVSage",
+      "hex": "#789082",
+      "smoothness": 0.22,
+      "metallic": 0
+    },
+    {
+      "name": "DVFelt",
+      "hex": "#667276",
+      "smoothness": 0.22,
+      "metallic": 0.08
+    },
+    {
+      "name": "DVPaper",
+      "hex": "#E3D8B9",
+      "smoothness": 0.22,
+      "metallic": 0
+    },
+    {
+      "name": "DVGlass",
+      "hex": "#3E606B",
+      "smoothness": 0.37,
+      "metallic": 0.08
+    },
+    {
+      "name": "DVAmber",
+      "hex": "#D5A867",
+      "smoothness": 0.22,
+      "metallic": 0
+    },
+    {
+      "name": "DVBed",
+      "hex": "#768E94",
+      "smoothness": 0.22,
+      "metallic": 0
+    },
+    {
+      "name": "DVDuvet",
+      "hex": "#BCBAB6",
+      "smoothness": 0.22,
+      "metallic": 0
+    },
+    {
+      "name": "DVCloth",
+      "hex": "#DDD0B3",
+      "smoothness": 0.22,
+      "metallic": 0
+    },
+    {
+      "name": "DVRust",
+      "hex": "#AA745D",
+      "smoothness": 0.22,
+      "metallic": 0
+    },
+    {
+      "name": "DVTawny",
+      "hex": "#C39B76",
+      "smoothness": 0.22,
+      "metallic": 0
+    },
+    {
+      "name": "DVPeach",
+      "hex": "#B78A73",
+      "smoothness": 0.22,
+      "metallic": 0
+    },
+    {
+      "name": "DVEarth",
+      "hex": "#796252",
+      "smoothness": 0.22,
+      "metallic": 0
+    },
+    {
+      "name": "DVUmber",
+      "hex": "#4A3835",
+      "smoothness": 0.22,
+      "metallic": 0
+    },
+    {
+      "name": "DVBark",
+      "hex": "#785443",
+      "smoothness": 0.22,
+      "metallic": 0
+    },
+    {
+      "name": "DVBarkLight",
+      "hex": "#A17456",
+      "smoothness": 0.22,
+      "metallic": 0
+    },
+    {
+      "name": "DVSoil",
+      "hex": "#90745D",
+      "smoothness": 0.22,
+      "metallic": 0
+    },
+    {
+      "name": "DVClay",
+      "hex": "#A98B73",
+      "smoothness": 0.22,
+      "metallic": 0
+    },
+    {
+      "name": "DVMoss",
+      "hex": "#737956",
+      "smoothness": 0.22,
+      "metallic": 0
+    },
+    {
+      "name": "DVBone",
+      "hex": "#D6BA93",
+      "smoothness": 0.22,
+      "metallic": 0
+    },
+    {
+      "name": "DVBoneDark",
+      "hex": "#A38B70",
+      "smoothness": 0.22,
+      "metallic": 0
+    },
+    {
+      "name": "DVBoneTip",
+      "hex": "#E2CBA5",
+      "smoothness": 0.24,
+      "metallic": 0
+    },
+    {
+      "name": "DVAgate",
+      "hex": "#84AEB0",
+      "smoothness": 0.41,
+      "metallic": 0
+    },
+    {
+      "name": "DVAgateDull",
+      "hex": "#61888D",
+      "smoothness": 0.22,
+      "metallic": 0
+    },
+    {
+      "name": "DVIce",
+      "hex": "#B2C4B8",
+      "smoothness": 0.37,
+      "metallic": 0
+    },
+    {
+      "name": "DVCave",
+      "hex": "#596677",
+      "smoothness": 0.22,
+      "metallic": 0
+    },
+    {
+      "name": "DVCaveRim",
+      "hex": "#7D828B",
+      "smoothness": 0.22,
+      "metallic": 0
+    },
+    {
+      "name": "DVBasalt",
+      "hex": "#504450",
+      "smoothness": 0.22,
+      "metallic": 0
+    },
+    {
+      "name": "DVViolet",
+      "hex": "#6D5869",
+      "smoothness": 0.22,
+      "metallic": 0
+    },
+    {
+      "name": "DVObsidian",
+      "hex": "#393644",
+      "smoothness": 0.29,
+      "metallic": 0
+    },
+    {
+      "name": "DVSpeckle",
+      "hex": "#996C70",
+      "smoothness": 0.22,
+      "metallic": 0
+    },
+    {
+      "name": "DVCoal",
+      "hex": "#33323B",
+      "smoothness": 0.22,
+      "metallic": 0
+    },
+    {
+      "name": "DVMineral",
+      "hex": "#756781",
+      "smoothness": 0.29,
+      "metallic": 0
+    },
+    {
+      "name": "DVAsh",
+      "hex": "#8A7681",
+      "smoothness": 0.22,
+      "metallic": 0
+    },
+    {
+      "name": "DVHotEdge",
+      "hex": "#BB7259",
+      "smoothness": 0.22,
+      "metallic": 0
+    },
+    {
+      "name": "DVCinder",
+      "hex": "#755853",
+      "smoothness": 0.22,
+      "metallic": 0
+    },
+    {
+      "name": "DVSulfur",
+      "hex": "#BD9371",
+      "smoothness": 0.22,
+      "metallic": 0
+    }
+  ]
+}

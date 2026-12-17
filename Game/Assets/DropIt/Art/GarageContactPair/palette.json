@@ -1,0 +1,58 @@
+{
+  "materials": [
+    {
+      "name": "GCPEnamel",
+      "hex": "#CB4E32",
+      "metallic": 0.16,
+      "smoothness": 0.41
+    },
+    {
+      "name": "GCPBurnt",
+      "hex": "#832E29",
+      "metallic": 0.09,
+      "smoothness": 0.29
+    },
+    {
+      "name": "GCPTeal",
+      "hex": "#4C9387",
+      "metallic": 0.18,
+      "smoothness": 0.37
+    },
+    {
+      "name": "GCPCarbon",
+      "hex": "#242F38",
+      "metallic": 0.04,
+      "smoothness": 0.22
+    },
+    {
+      "name": "GCPRubber",
+      "hex": "#343D44",
+      "metallic": 0.01,
+      "smoothness": 0.22
+    },
+    {
+      "name": "GCPTread",
+      "hex": "#46515C",
+      "metallic": 0.02,
+      "smoothness": 0.29
+    },
+    {
+      "name": "GCPSteel",
+      "hex": "#AFBFC0",
+      "metallic": 0.62,
+      "smoothness": 0.49
+    },
+    {
+      "name": "GCPBrass",
+      "hex": "#E9AE57",
+      "metallic": 0.36,
+      "smoothness": 0.4
+    },
+    {
+      "name": "GCPLabel",
+      "hex": "#FCDF9E",
+      "metallic": 0.05,
+      "smoothness": 0.26
+    }
+  ]
+}

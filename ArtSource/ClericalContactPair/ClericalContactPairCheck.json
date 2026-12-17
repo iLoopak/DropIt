@@ -1,0 +1,27 @@
+{
+  "blender": "4.3.2",
+  "fbxSha256": "ca78ee159b6495bb3263e2c40e769e6b3e7060f09ddd0eb1fd7da69cae3ad654",
+  "sourceSha256": "da35d2c52034c23c061545e76c595aa8f5722da4b79c6432d3fde8050a8d3919",
+  "sameAssembledTrianglesAndMaterials": true,
+  "maxRoundedAssembledCoordinateDeltaM": 1e-06,
+  "exactClippedSilhouetteSamples": 608,
+  "envelopeRecords": 114,
+  "stockForeclipProof": [
+    {
+      "shell": "CopyRoom",
+      "staticTrianglesChecked": 13668,
+      "minimumChairZDuringYawM": 1.3406115,
+      "minimumPlantXWithNudgeAndRollM": 4.0572202
+    },
+    {
+      "shell": "Dispatch",
+      "staticTrianglesChecked": 12944,
+      "minimumChairZDuringYawM": 1.3113084,
+      "minimumPlantXWithNudgeAndRollM": 4.0617514
+    }
+  ],
+  "variants": 2,
+  "guardedMirrors": 2,
+  "artOnlyEvidence": true,
+  "nativeUnityTested": false
+}

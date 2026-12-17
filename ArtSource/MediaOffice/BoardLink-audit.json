@@ -1,0 +1,177 @@
+[
+  {
+    "name": "Office_Back",
+    "min": [
+      -6.0,
+      0.0,
+      -1.35
+    ],
+    "max": [
+      6.0,
+      5.35,
+      2.85
+    ],
+    "pivot": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "slots": [
+      "AvRoomLime",
+      "AvRoomWalnut",
+      "AvRoomAsh",
+      "AvRoomOat",
+      "AvRoomMilk",
+      "AvRoomInk",
+      "AvRoomHoney",
+      "AvRoomBlue",
+      "AvRoomWash",
+      "AvRoomMist"
+    ],
+    "vertices": 3060,
+    "tris": 5880
+  },
+  {
+    "name": "Media_Screen",
+    "min": [
+      -4.835,
+      2.166,
+      1.9
+    ],
+    "max": [
+      0.555,
+      4.442,
+      2.442
+    ],
+    "pivot": [
+      -2.14,
+      2.166,
+      2.256
+    ],
+    "slots": [
+      "AvRoomInk",
+      "AvRoomPine",
+      "AvRoomMint",
+      "AvRoomMist",
+      "AvRoomTeal",
+      "AvRoomOat",
+      "AvRoomOcean",
+      "AvRoomClay",
+      "AvRoomSteel",
+      "AvRoomHoney"
+    ],
+    "vertices": 3198,
+    "tris": 6236
+  },
+  {
+    "name": "Media_Camera",
+    "min": [
+      1.999419,
+      0.0,
+      1.319915
+    ],
+    "max": [
+      3.24622,
+      3.006629,
+      2.511296
+    ],
+    "pivot": [
+      2.616,
+      0.0,
+      1.932
+    ],
+    "slots": [
+      "AvRoomInk",
+      "AvRoomSteel",
+      "AvRoomWalnut",
+      "AvRoomHoney",
+      "AvRoomAsh",
+      "AvRoomOcean",
+      "AvRoomMist",
+      "AvRoomClay"
+    ],
+    "vertices": 3364,
+    "tris": 6572
+  },
+  {
+    "name": "Office_Chair",
+    "min": [
+      -4.884258,
+      6.3e-05,
+      1.453142
+    ],
+    "max": [
+      -3.787803,
+      1.465318,
+      2.4845
+    ],
+    "pivot": [
+      -4.363,
+      0.0,
+      1.91
+    ],
+    "slots": [
+      "AvRoomInk",
+      "AvRoomWalnut",
+      "AvRoomAsh"
+    ],
+    "vertices": 712,
+    "tris": 1376
+  },
+  {
+    "name": "Office_Plant",
+    "min": [
+      4.013535,
+      0.0,
+      1.42419
+    ],
+    "max": [
+      5.024429,
+      1.763777,
+      2.236814
+    ],
+    "pivot": [
+      4.48,
+      0.0,
+      1.863
+    ],
+    "slots": [
+      "AvRoomClay",
+      "AvRoomInk",
+      "AvRoomAsh",
+      "AvRoomPine",
+      "AvRoomLeaf",
+      "AvRoomTeal"
+    ],
+    "vertices": 612,
+    "tris": 1172
+  },
+  {
+    "name": "Office_Cabinet",
+    "min": [
+      -3.0575,
+      0.0,
+      1.3445
+    ],
+    "max": [
+      -0.1885,
+      1.324,
+      2.3925
+    ],
+    "pivot": [
+      -1.623,
+      0.0,
+      1.886
+    ],
+    "slots": [
+      "AvRoomInk",
+      "AvRoomWalnut",
+      "AvRoomAsh",
+      "AvRoomDusk",
+      "AvRoomHoney",
+      "AvRoomOat"
+    ],
+    "vertices": 1080,
+    "tris": 2072
+  }
+]

@@ -1,0 +1,377 @@
+{
+  "contract": "original Blender metres / no physics",
+  "objects": [
+    {
+      "name": "Orbit_Globe",
+      "verts": 6162,
+      "edges": 12432,
+      "tris": 12320,
+      "boundary_edges": 0,
+      "volume": 4.1832903,
+      "center": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "slots": [
+        "Orbit_Crust"
+      ],
+      "uv_layers": 1
+    },
+    {
+      "name": "Orbit_Clouds",
+      "verts": 6162,
+      "edges": 12432,
+      "tris": 12320,
+      "boundary_edges": 0,
+      "volume": 4.33570329,
+      "center": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "slots": [
+        "Orbit_CloudSilk"
+      ],
+      "uv_layers": 1
+    },
+    {
+      "name": "Orbit_Rim",
+      "verts": 4514,
+      "edges": 9120,
+      "tris": 9024,
+      "boundary_edges": 0,
+      "volume": 4.54248546,
+      "center": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "slots": [
+        "Orbit_IceRim"
+      ],
+      "uv_layers": 1
+    },
+    {
+      "name": "Orbit_Plate_01",
+      "verts": 610,
+      "edges": 1248,
+      "tris": 1216,
+      "boundary_edges": 0,
+      "volume": 0.1987021,
+      "center": [
+        0.3159338,
+        0.0892123,
+        0.7786219
+      ],
+      "slots": [
+        "Orbit_Crust",
+        "Orbit_Scorch",
+        "Orbit_Shale",
+        "Orbit_HeatVein",
+        "Orbit_LavaInterior"
+      ],
+      "uv_layers": 1
+    },
+    {
+      "name": "Orbit_Plate_02",
+      "verts": 914,
+      "edges": 1872,
+      "tris": 1824,
+      "boundary_edges": 0,
+      "volume": 0.1747451,
+      "center": [
+        -0.4372729,
+        0.2094816,
+        0.6920512
+      ],
+      "slots": [
+        "Orbit_Crust",
+        "Orbit_Scorch",
+        "Orbit_Shale",
+        "Orbit_HeatVein",
+        "Orbit_LavaInterior"
+      ],
+      "uv_layers": 1
+    },
+    {
+      "name": "Orbit_Plate_03",
+      "verts": 914,
+      "edges": 1872,
+      "tris": 1824,
+      "boundary_edges": 0,
+      "volume": 0.23435423,
+      "center": [
+        0.2337695,
+        -0.6134877,
+        0.5319866
+      ],
+      "slots": [
+        "Orbit_Crust",
+        "Orbit_Scorch",
+        "Orbit_Shale",
+        "Orbit_HeatVein",
+        "Orbit_LavaInterior"
+      ],
+      "uv_layers": 1
+    },
+    {
+      "name": "Orbit_Plate_04",
+      "verts": 914,
+      "edges": 1872,
+      "tris": 1824,
+      "boundary_edges": 0,
+      "volume": 0.12029882,
+      "center": [
+        0.2681706,
+        0.6771836,
+        0.4284063
+      ],
+      "slots": [
+        "Orbit_Crust",
+        "Orbit_Scorch",
+        "Orbit_Shale",
+        "Orbit_HeatVein",
+        "Orbit_LavaInterior"
+      ],
+      "uv_layers": 1
+    },
+    {
+      "name": "Orbit_Plate_05",
+      "verts": 762,
+      "edges": 1560,
+      "tris": 1520,
+      "boundary_edges": 0,
+      "volume": 0.20965763,
+      "center": [
+        -0.6621763,
+        -0.4118675,
+        0.3254425
+      ],
+      "slots": [
+        "Orbit_Crust",
+        "Orbit_Scorch",
+        "Orbit_Shale",
+        "Orbit_HeatVein",
+        "Orbit_LavaInterior"
+      ],
+      "uv_layers": 1
+    },
+    {
+      "name": "Orbit_Plate_06",
+      "verts": 914,
+      "edges": 1872,
+      "tris": 1824,
+      "boundary_edges": 0,
+      "volume": 0.21887713,
+      "center": [
+        0.8165471,
+        -0.1216096,
+        0.1802415
+      ],
+      "slots": [
+        "Orbit_Crust",
+        "Orbit_Scorch",
+        "Orbit_Shale",
+        "Orbit_HeatVein",
+        "Orbit_LavaInterior"
+      ],
+      "uv_layers": 1
+    },
+    {
+      "name": "Orbit_Plate_07",
+      "verts": 610,
+      "edges": 1248,
+      "tris": 1216,
+      "boundary_edges": 0,
+      "volume": 0.16513658,
+      "center": [
+        -0.4098163,
+        0.72433,
+        0.1463615
+      ],
+      "slots": [
+        "Orbit_Crust",
+        "Orbit_Scorch",
+        "Orbit_Shale",
+        "Orbit_HeatVein",
+        "Orbit_LavaInterior"
+      ],
+      "uv_layers": 1
+    },
+    {
+      "name": "Orbit_Plate_08",
+      "verts": 610,
+      "edges": 1248,
+      "tris": 1216,
+      "boundary_edges": 0,
+      "volume": 0.13592515,
+      "center": [
+        -0.1235398,
+        -0.8350128,
+        -0.0389439
+      ],
+      "slots": [
+        "Orbit_Crust",
+        "Orbit_Scorch",
+        "Orbit_Shale",
+        "Orbit_HeatVein",
+        "Orbit_LavaInterior"
+      ],
+      "uv_layers": 1
+    },
+    {
+      "name": "Orbit_Plate_09",
+      "verts": 610,
+      "edges": 1248,
+      "tris": 1216,
+      "boundary_edges": 0,
+      "volume": 0.16185975,
+      "center": [
+        0.566974,
+        0.6231493,
+        -0.0651947
+      ],
+      "slots": [
+        "Orbit_Crust",
+        "Orbit_Scorch",
+        "Orbit_Shale",
+        "Orbit_HeatVein",
+        "Orbit_LavaInterior"
+      ],
+      "uv_layers": 1
+    },
+    {
+      "name": "Orbit_Plate_10",
+      "verts": 914,
+      "edges": 1872,
+      "tris": 1824,
+      "boundary_edges": 0,
+      "volume": 0.17084474,
+      "center": [
+        -0.8126602,
+        0.1428723,
+        -0.1821976
+      ],
+      "slots": [
+        "Orbit_Crust",
+        "Orbit_Scorch",
+        "Orbit_Shale",
+        "Orbit_HeatVein",
+        "Orbit_LavaInterior"
+      ],
+      "uv_layers": 1
+    },
+    {
+      "name": "Orbit_Plate_11",
+      "verts": 762,
+      "edges": 1560,
+      "tris": 1520,
+      "boundary_edges": 0,
+      "volume": 0.16685858,
+      "center": [
+        0.5669588,
+        -0.5611989,
+        -0.2786369
+      ],
+      "slots": [
+        "Orbit_Crust",
+        "Orbit_Scorch",
+        "Orbit_Shale",
+        "Orbit_HeatVein",
+        "Orbit_LavaInterior"
+      ],
+      "uv_layers": 1
+    },
+    {
+      "name": "Orbit_Plate_12",
+      "verts": 914,
+      "edges": 1872,
+      "tris": 1824,
+      "boundary_edges": 0,
+      "volume": 0.18699593,
+      "center": [
+        -0.0483112,
+        0.7132823,
+        -0.4504657
+      ],
+      "slots": [
+        "Orbit_Crust",
+        "Orbit_Scorch",
+        "Orbit_Shale",
+        "Orbit_HeatVein",
+        "Orbit_LavaInterior"
+      ],
+      "uv_layers": 1
+    },
+    {
+      "name": "Orbit_Plate_13",
+      "verts": 914,
+      "edges": 1872,
+      "tris": 1824,
+      "boundary_edges": 0,
+      "volume": 0.2087836,
+      "center": [
+        -0.3381537,
+        -0.5249158,
+        -0.5693334
+      ],
+      "slots": [
+        "Orbit_Crust",
+        "Orbit_Scorch",
+        "Orbit_Shale",
+        "Orbit_HeatVein",
+        "Orbit_LavaInterior"
+      ],
+      "uv_layers": 1
+    },
+    {
+      "name": "Orbit_Plate_14",
+      "verts": 914,
+      "edges": 1872,
+      "tris": 1824,
+      "boundary_edges": 0,
+      "volume": 0.23180881,
+      "center": [
+        0.4744242,
+        0.0487354,
+        -0.6975468
+      ],
+      "slots": [
+        "Orbit_Crust",
+        "Orbit_Scorch",
+        "Orbit_Shale",
+        "Orbit_HeatVein",
+        "Orbit_LavaInterior"
+      ],
+      "uv_layers": 1
+    },
+    {
+      "name": "Orbit_Plate_15",
+      "verts": 610,
+      "edges": 1248,
+      "tris": 1216,
+      "boundary_edges": 0,
+      "volume": 0.16346694,
+      "center": [
+        -0.2616203,
+        0.1792632,
+        -0.783227
+      ],
+      "slots": [
+        "Orbit_Crust",
+        "Orbit_Scorch",
+        "Orbit_Shale",
+        "Orbit_HeatVein",
+        "Orbit_LavaInterior"
+      ],
+      "uv_layers": 1
+    }
+  ],
+  "atlas": {
+    "globe": 3,
+    "solid_plates": 15,
+    "tris_globe_with_air": 33664,
+    "tris_plates": 23712
+  }
+}

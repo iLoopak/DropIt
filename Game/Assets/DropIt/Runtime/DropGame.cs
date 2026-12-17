@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace DropIt
 {
-    public sealed class DropGame : MonoBehaviour
+    public sealed partial class DropGame : MonoBehaviour
     {
         [Header("Drop It • Blender prefab bindings")]
         public GameObject washer,office,desk,slab,penthouse,boardDesk;
@@ -23,13 +23,41 @@ namespace DropIt
         internal bool UsesUpper {get; private set;}
         internal bool CompactProof {get; private set;}
         internal bool MixedProof {get; private set;}
+        internal bool SpinVisualProof {get; private set;}
         internal bool UsesMixed {get; private set;}
         internal ulong Availability {get; private set;}
         internal bool EconomyProof {get; private set;}
+        internal bool MixedEconomyProof {get; private set;}
+        internal bool SideImpulseProof {get; private set;}
+        internal bool SideImpulsePilot {get; private set;}
+        internal bool ForkLessonProof {get; private set;}
+        internal bool ForkLessonPilot {get; private set;}
+        internal SideLoanView Loan {get; private set;}
+        internal bool FastStartProof {get; private set;}
+        internal FastStart Quick {get; private set;}
+        internal bool LandingViewProof {get; private set;}
+        internal bool LandingViewPilot {get; private set;}
+        internal ForkTokenView LessonToken {get; private set;}
+        ForkPracticeClock forkClock;
         internal EconomyMode EconomyAccess {get; private set;}
+        internal EconomyPricing EconomyPlan {get; private set;}
         internal EconomyFlow Economy {get; private set;}
+        internal TowerSkyBackdrop Skyline {get; private set;}
         internal EconomyView Wallet {get; private set;}
         internal WorkshopView Workshop {get; private set;}
+        InkStartupSplash startup;
+        static bool splashClaimed;
+        internal bool CampaignPilot=>Journey!=null;
+        internal bool CampaignProof {get; private set;}
+        internal bool CampaignMicro {get; private set;}
+        internal CampaignRun Journey {get; private set;}
+        internal CampaignArt CampaignModels {get; private set;}
+        internal CampaignEnding Ending {get; private set;}
+        internal CampaignCoreHit? LastCore {get; private set;}
+        CampaignDeck campaignDeck;
+        Core51Pilot core51;
+        bool campaignDiagnostic;
+        bool PresentationBlocks=>startup?.Blocking==true||Ending?.Blocking==true;
         internal GameObject Room(RoomShell shell)
         {
             if(shell==RoomShell.Executive)return penthouse;
@@ -41,7 +69,7 @@ namespace DropIt
         TowerDeck shortDeck;
         StackDeck deck;
         UpperDeck upperDeck;
-        bool dragging, proof;
+        bool dragging, proof, reducedMotion, spinVisualPilot, campaignRazPilot;
         double rest;
         int contacts;
         internal int Contacts=>contacts;
@@ -49,13 +77,48 @@ namespace DropIt
         void Awake()
         {
             string[] args=Environment.GetCommandLineArgs();
+            bool desktop=!Application.isBatchMode&&!Application.isEditor&&!Debug.isDebugBuild;
+            var relayIntent=CampaignRelayEntry.Select(args,desktop);
+            bool cuePreview=Array.IndexOf(args,CampaignRelayEntry.CueFlag)>=0;
+            if(relayIntent==FirstMilestoneLaunch.Intent.Refuse)
+            {
+                RefuseRelay(cuePreview?"Náhled Průsvitu vyžaduje -campaignSlice -campaignRelayPilot v plném buildu.":
+                    "Použij jen -campaignSlice -campaignRelayPilot v plném buildu.");
+                return;
+            }
+            if(OpenFirstMilestonePreview(args))return;
+            if(OpenUpperRoutesPreview(args))return;
+            // Do not open the normal deck, PB, wallet, audio or input loop in
+            // the explicitly requested art review. All normal flags stay as before.
+            if(BelowDeckShowroom.Requested(args))
+            {
+                enabled=false;
+                BelowDeckShowroom.Open(this,args);
+                return;
+            }
             bool Has(string flag)=>Array.IndexOf(args,flag)>=0;
+            reducedMotion=Has("-reducedMotion");
+            SpinVisualProof=Has("-spinVisualProof");
+            spinVisualPilot=Has("-spinVisualPilot")||SpinVisualProof;
             PickupProof=Has("-pickupProof")&&!Has("-devInfiniteMass")&&!Has("-legacyProof")&&!Has("-wave06Proof");
             CompactProof=Has("-compactProof");
             MixedProof=Has("-mixedProof");
             bool otherProof=Has("-dropProof")||Has("-legacyProof")||Has("-wave06Proof")||PickupProof||CompactProof||MixedProof;
             EconomyProof=Has("-economyProof");
-            proof=otherProof||EconomyProof;
+            MixedEconomyProof=Has("-economy24Proof");
+            SideImpulseProof=Has("-sideImpulseProof");
+            bool sideRequested=Has("-sideImpulsePilot")||SideImpulseProof;
+            ForkLessonProof=Has("-sideForkProof");
+            bool forkRequested=Has("-sideForkLesson")||ForkLessonProof;
+            bool loanRequested=sideRequested||forkRequested;
+            FastStartProof=Has("-fastStartProof");
+            bool fastStartPilot=Has("-fastStartPilot");
+            bool fastStartRequested=fastStartPilot||FastStartProof;
+            LandingViewProof=Has("-landingViewProof");
+            bool landingRequested=Has("-landingViewPilot");
+            CampaignProof=Has("-campaignProof");
+            proof=otherProof||EconomyProof||MixedEconomyProof||SpinVisualProof||SideImpulseProof||ForkLessonProof||
+                FastStartProof||LandingViewProof||CampaignProof;
             ShortFixture=Has("-wave06Proof")&&!Has("-legacyProof");
             DeveloperMass=Has("-devInfiniteMass");
             BoardFixture=!DeveloperMass&&(Has("-legacyProof")||Has("-devBoard"));
@@ -69,35 +132,195 @@ namespace DropIt
             bool preserveSix=Has("-sixFloorTower");
             UsesUpper=!BoardFixture&&!ShortFixture&&!preserveSix&&UpperTower.CanBuild(Availability,
                 desk,boardDesk,conferenceFixture,bistroFixture);
-            bool pilot=Has("-economyPilot");
-            UsesMixed=UsesUpper&&!Has("-shortTower")&&!pilot&&!EconomyProof&&(!otherProof||MixedProof)
+            bool pilot=Has("-economyPilot"), bands=Has("-economyBandsPilot"), shortTower=Has("-shortTower");
+            bool mixedFlat=Has("-economyFlat24Pilot"), mixedBands=Has("-economyBands24Pilot");
+            bool mixedEconomy=mixedFlat||mixedBands||MixedEconomyProof;
+            // Keep the 12-storey pilots on Trial12. The two new rates only
+            // observe the normal Mixed24 profile: they never force a tower.
+            UsesMixed=UsesUpper&&!shortTower&&!pilot&&!bands&&!EconomyProof&&(!otherProof||MixedProof)
                 &&UpperTower.CanBuild(Availability,desk,boardDesk,conferenceFixture,bistroFixture,UpperProfile.Mixed24);
-            InitDeck(entropy,explicitSeed?seed:(uint?)null);
+            CampaignMicro=Has("-campaignMicro");
+            bool wantsCampaign=Has("-campaignSlice")||CampaignMicro||CampaignProof;
+            bool campaignConflict=otherProof||EconomyProof||LandingViewProof||pilot||bands||mixedEconomy||
+                loanRequested||fastStartRequested||spinVisualPilot||shortTower;
+            if(wantsCampaign&&UsesMixed&&!campaignConflict)
+            {
+                CampaignModels=CampaignArt.Open(requireCurvedCore:!CampaignMicro,
+                    requestDecor:Has(CampaignDecor.Flag),verifyDecor:CampaignProof&&Has("-campaignDecorSamples"));
+                if(CampaignModels!=null)
+                {
+                    var candidate=TowerSkyBackdrop.OpenCampaign(lens,Has("-inkHudPilot")||!Has("-campaignPlainHud"));
+                    if(candidate?.CampaignReady==true)
+                    {
+                        Skyline=candidate;
+                        Journey=new CampaignRun();
+                        campaignDiagnostic=proof||CampaignMicro||seedArg>=0;
+                        UsesMixed=false;
+                    }
+                    else
+                    {
+                        candidate?.Dispose();
+                        CampaignModels=null;
+                        Debug.LogWarning("DROPIT CAMPAIGN won't open without every authored phase backdrop.");
+                    }
+                }
+            }
+            else if(wantsCampaign)
+                Debug.LogWarning("DROPIT CAMPAIGN conflicts with another pilot or does not have the upper authored catalog.");
+            bool loanEligible=UsesMixed&&!DeveloperMass&&!otherProof&&!EconomyProof&&!SpinVisualProof&&
+                !mixedEconomy&&!pilot&&!bands;
+            SideImpulsePilot=sideRequested&&!forkRequested&&loanEligible&&!fastStartRequested;
+            ForkLessonPilot=forkRequested&&!sideRequested&&loanEligible;
+            if(FastStartEntry.Allows(fastStartPilot,FastStartProof,
+                otherProof||EconomyProof||MixedEconomyProof||SpinVisualProof||SideImpulseProof||ForkLessonProof,
+                UsesMixed,!UsesMixed||DeveloperMass||BoardFixture||preserveSix||sideRequested||
+                mixedEconomy||pilot||bands||shortTower||spinVisualPilot||reducedMotion||seedArg>=0,forkLesson:forkRequested))
+                Quick=new FastStart();
+            LandingViewPilot=(landingRequested||LandingViewProof)&&UsesMixed&&!DeveloperMass&&!BoardFixture&&!ForkLessonPilot;
+            if(relayIntent==FirstMilestoneLaunch.Intent.Open&&!OpenRelay(cuePreview))return;
+            bool wantsService=CampaignServiceEntry.Requested(args);
+            bool serviceCourse=CampaignServiceEntry.SelectCourse(args,desktop,CampaignPilot,campaignDiagnostic||proof);
+            InitDeck(entropy,explicitSeed?seed:serviceCourse?CampaignServiceEntry.Seed:(uint?)null);
 
-            Scene=new Miniature(Sim,this,BoardFixture);
-            Controls=new Hud(lens,BoardFixture,DeveloperMass,UsesUpper);
-            EconomyAccess=EconomyEntry.Choose(pilot,EconomyProof,otherProof||DeveloperMass||BoardFixture||
-                preserveSix||seedArg>=0,!Application.isBatchMode&&!Application.isEditor&&!Debug.isDebugBuild,UsesUpper);
+            // Old -towerSkyBackdrop invocations still get the default. Explicit
+            // cobalt wins when both flags are present.
+            bool inkHud=(Has("-inkHudPilot")||CampaignPilot&&!Has("-campaignPlainHud"))&&UsesUpper&&!DeveloperMass&&!BoardFixture;
+            if(Skyline==null&&TowerSkyMotion.PreferSkyline(UsesUpper,Has("-cobaltBackdrop")))
+                Skyline=TowerSkyBackdrop.Open(lens,inkHud);
+            Scene=new Miniature(Sim,this,BoardFixture,spinVisualPilot,reducedMotion);
+            Controls=new Hud(lens,BoardFixture,DeveloperMass,UsesUpper,Skyline,showFastStart:Quick!=null,
+                inkHud:inkHud,reducedMotion:reducedMotion,forkLesson:ForkLessonPilot);
+            if(SideImpulsePilot||ForkLessonPilot)Loan=new SideLoanView(lens,ForkLessonPilot);
+            if(ForkLessonPilot)
+            {
+                LessonToken=new ForkTokenView(cream,orange,reducedMotion);
+                forkClock=new ForkPracticeClock();
+            }
+            if((pilot?1:0)+(bands?1:0)+(mixedFlat?1:0)+(mixedBands?1:0)>1)
+                Debug.LogWarning("DropIt: choose only one economy pilot; no account was opened.");
+            bool wantsCampaignWallet=Has(CampaignWalletEntry.Flag);
+            bool blocked=wantsCampaignWallet||CampaignPilot||otherProof||DeveloperMass||BoardFixture||preserveSix||seedArg>=0||loanRequested||fastStartRequested||
+                (SpinVisualProof&&!MixedEconomyProof);
+            if(mixedEconomy)
+            {
+                EconomyPlan=mixedBands?EconomyPricing.Mixed24BandsV3:EconomyPricing.Mixed24FlatV3;
+                EconomyAccess=EconomyEntry.ChooseMixed24(mixedFlat,mixedBands,MixedEconomyProof,
+                    blocked||pilot||bands||EconomyProof||shortTower,desktop,UsesMixed&&UpperTower.IsMixed(Sim.Stack));
+            }
+            else
+            {
+                EconomyPlan=bands?EconomyPricing.Trial12BandsV2:EconomyPricing.FlatV1;
+                EconomyAccess=EconomyEntry.ChoosePricing(pilot,bands,EconomyProof,blocked,
+                    desktop,UsesUpper&&!UsesMixed,Sim.Stack?.FloorCount==Trial12Bands.FinalRank+1);
+            }
             if(EconomyAccess!=EconomyMode.Off)
             {
-                IEconomyStore store=EconomyAccess==EconomyMode.TestMemory?
-                    new MemoryEconomyStore():new EconomyFile(Application.persistentDataPath);
-                Economy=new EconomyFlow(store);
-                Wallet=new EconomyView(lens);
+                IEconomyStore store=EconomyAccess==EconomyMode.TestMemory?new MemoryEconomyStore():
+                    new EconomyFile(Application.persistentDataPath,EconomyPlan);
+                Economy=new EconomyFlow(store,EconomyPlan);
+                Wallet=new EconomyView(lens,EconomyPlan);
                 Workshop=new WorkshopView(lens);
             }
-            // Pilot files don't share credits OR a high-water mark with normal releases.
-            Record=new DepthMark(lens,proof||pilot||seedArg>=0||preserveSix||Has("-shortTower"),DeveloperMass||BoardFixture);
+            if(relay!=null)
+            {
+                core51=relay.Ledger;
+                Economy=new EconomyFlow(core51);
+                Wallet=new EconomyView(lens,EconomyPlan,campaign:true);
+                Wallet.SetRelayLabel(relay);
+                relayRing=new CampaignRelayRing(cream,reducedMotion);
+            }
+            else if(CampaignWalletEntry.Allows(args,desktop,CampaignPilot,campaignDiagnostic||proof,Sim)&&
+                (!wantsService||CampaignServiceEntry.Allows(args,desktop,CampaignPilot,campaignDiagnostic||proof,Sim)))
+            {
+                // Triple explicit gate: live campaign wallet, additional flag,
+                // and an offline asset not included in public builds. Never
+                // touch the pilot file for another mode/proof or absent quote.
+                if(wantsService)liveService=new CampaignServicePilot(new CampaignServiceFile(Application.persistentDataPath));
+                var publicCore=wantsService?default:Core51PublicEntry.Open(args,desktop,CampaignPilot,campaignDiagnostic||proof,Sim,
+                    ()=>Resources.Load<TextAsset>(Core51PublicEntry.Resource)?.text,()=>Application.persistentDataPath);
+                if(!wantsService)core51=publicCore.Pilot??Core51Policy.Open(args,desktop,CampaignPilot,campaignDiagnostic||proof,Sim,
+                    ()=>Resources.Load<TextAsset>(Core51Policy.Resource)?.text,Core51OfflineRoot.Authorized);
+                campaignRazPilot=CampaignWalletEntry.WantsRaz(args);
+                ICampaignEconomyFlow authority=(ICampaignEconomyFlow)liveService??(ICampaignEconomyFlow)core51??new CampaignWallet(
+                    new CampaignWalletFile(Application.persistentDataPath,campaignRazPilot),campaignRazPilot);
+                Economy=new EconomyFlow(authority);
+                Wallet=new EconomyView(lens,EconomyPlan,campaign:true,campaignRaz:campaignRazPilot);
+                Wallet.SetCore51Public(publicCore.Status);
+                tryWorkshopFork=Has("-campaignWorkshopPractice");
+                tryWorkshopRaz=Has("-campaignRazPractice")||campaignRazPilot;
+                tryWorkshopService=Has(Fall.ServicePracticeSession.Flag);
+            }
+            OpenFirstCoreLook(args,wantsService);
+            // Neither account nor a shorter tower writes the regular depth record.
+            Record=new DepthMark(lens,wantsCampaignWallet||proof||pilot||bands||mixedEconomy||seedArg>=0||preserveSix||shortTower||loanRequested,
+                DeveloperMass||BoardFixture||fastStartRequested||CampaignPilot,Skyline);
+            if(CampaignPilot)
+            {
+                Ending=new CampaignEnding(lens,reducedMotion);
+                EnableWorkshopTree();
+                Workshop?.SetCore51(core51,Wallet?.Core51Public==true);
+                if(relay!=null)Workshop.SetRelayGuide(relay);
+                ShowJourneyStudy();
+            }
             sound=new Foley(gameObject);
             Sim.Contact+=OnContact;
             if(BoardFixture)Sim.Rebounded+=OnBounce;
             Sim.HitPause=!Has("-noFreeze");
             Scene.Shake=!Has("-noShake");
+            BindCampaignRaz();
             ResetView();
+            if((Has("-inkSplashPilot")||CampaignPilot&&!DeveloperMass&&!CampaignMicro)&&!splashClaimed&&!proof&&
+                !Application.isBatchMode&&UsesUpper&&Scene.WorkshopFocusVisible)
+            {
+                splashClaimed=true;
+                OpenStartup();
+            }
+        }
+        void OpenStartup()
+        {
+            startup=new InkStartupSplash(lens,Scene,reducedMotion);
+            Controls.SplashSurface(false);
+            Loan?.SplashSurface(false);
+            Wallet?.Hide();
+            Workshop?.ShowTreeEntry(false);
+        }
+        void EndStartup()
+        {
+            startup.Dispose();startup=null;
+            Controls.SplashSurface(true);
+            Loan?.SplashSurface(true);
+            Wallet?.Show(Sim,Economy);
+            ShowJourneyStudy();
+        }
+        internal bool StartCampaignIntroProof()
+        {
+            if(!CampaignProof||!CampaignPilot||startup!=null||Sim.State!=Fall.Phase.Aiming)return false;
+            OpenStartup();
+            return true;
+        }
+        internal bool DriveCampaignIntroProof(double seconds,bool press,bool held,bool skip=false)
+        {
+            if(!CampaignProof||startup==null)return false;
+            bool consumed=startup.Drive(seconds,true,press,held,skip);
+            if(!startup.Blocking)EndStartup();
+            return consumed;
         }
         void InitDeck(uint entropy,uint? explicitSeed)
         {
             if(BoardFixture)return;
+            if(CampaignPilot)
+            {
+                campaignDeck=new CampaignDeck(entropy,v=>
+                {
+                    var course=CampaignMicro?CampaignComposer.Build(v,Availability,desk,boardDesk,conferenceFixture,bistroFixture):
+                        CampaignFull.Build(v,Availability,desk,boardDesk,conferenceFixture,bistroFixture);
+                    // Remember the course actually played, not the original
+                    // straight lanes that supplied its rooms and fixtures.
+                    return relay?.Install(course)??course;
+                });
+                InstallStack(campaignDeck.First(explicitSeed??CampaignComposer.StarterSeed));
+                return;
+            }
             if(ShortFixture)
             {
                 shortDeck=new TowerDeck(entropy);
@@ -118,7 +341,18 @@ namespace DropIt
                 initial=explicitSeed.HasValue?deck.First(explicitSeed.Value):
                     DeveloperMass?deck.Next():deck.First(entropy&1u);
             }
-            Sim.SetStack(initial,DeveloperMass,allowPickup:true);
+            InstallStack(initial);
+        }
+        void InstallStack(TowerStack initial)
+        {
+            if(ForkLessonPilot)initial=ForkLessonProfile.ThreeFloors(initial);
+            Sim.SetStack(initial,DeveloperMass,allowPickup:!CampaignPilot,allowSideLoan:SideImpulsePilot||ForkLessonPilot);
+            if(ForkLessonPilot)Sim.Aim(initial.Fork.SafeX);
+            BindCampaignRaz();
+        }
+        void BindCampaignRaz()
+        {
+            if(campaignRazPilot)Sim.BindCampaignRaz(Economy?.CanCampaignPractice==true);
         }
         void Start()
         {
@@ -134,43 +368,69 @@ namespace DropIt
         {
             if(!proof||PlayerProof.Capturing)sound.Rebound();
         }
-        void ResetView()
+        void ResetView(bool preserveSpin=false)
         {
             CancelEconomy();
+            Quick?.Cancel();
+            Journey?.Clear();
+            Ending?.Reset();
+            LastCore=null;
+            Wallet?.ClearCore51Note();
+            firstCoreLook?.Reset();
             contacts=0; rest=0; dragging=false;
             sound.Clear();
             Record.Cancel();
-            Scene.Reset();
+            Scene.Reset(preserveSpin);
             Record.Show(Sim,0);
-            Controls.Show(Sim,Scene.Shake);
+            Controls.Show(Sim,Scene.Shake,rest);
+            Controls.ShowFastStart(Sim,Quick);
+            Loan?.ResetPractice();
+            Loan?.Show(Sim);
+            if(ForkLessonPilot)
+            {
+                forkClock.Reset();
+                LessonToken.Reset();
+                LessonToken.Show(Sim,Scene.VisibleRange.last,Scene.WasherWorkshopFocus);
+            }
             Wallet?.Show(Sim,Economy);
+            ShowJourneyStudy();
         }
         internal void Place(double x)
         {
-            if(Sim.State==Fall.Phase.Falling||Workshop?.Visible==true)return;
-            Sim.Aim(x);
+            if(PresentationBlocks||ServicePending||Sim.State==Fall.Phase.Falling||Workshop?.Visible==true)return;
+            Sim.Aim(ForkLessonPilot?Sim.Stack.Fork.Pick(x):x);
+            BindCampaignRaz();
             ResetView();
         }
         internal bool NewLayout()
         {
-            if(BoardFixture||Sim.State==Fall.Phase.Falling||Workshop?.Visible==true)return false;
+            if(PresentationBlocks||BoardFixture||liveService!=null||Sim.State==Fall.Phase.Falling||Workshop?.Visible==true)return false;
+            Quick?.Invalidate();
             if(ShortFixture)Sim.SetLayout(shortDeck.Next(),DeveloperMass);
-            else Sim.SetStack(UsesUpper?upperDeck.Next():deck.Next(),DeveloperMass,allowPickup:true);
+            else InstallStack(CampaignPilot?campaignDeck.Next():UsesUpper?upperDeck.Next():deck.Next());
             ResetView();
             return true;
         }
         internal bool SeedForProof(uint seed)
         {
             if(!proof||BoardFixture||Sim.State==Fall.Phase.Falling)return false;
+            Quick?.Invalidate();
             InitDeck(seed^95097u,seed);
             ResetView();
             return true;
         }
-        internal void Launch(bool repeat)
+        internal void Launch(bool repeat,bool quick=false)
         {
-            if(Workshop?.Visible==true||!(repeat?Sim.Retry():Sim.Release()))return;
-            ResetView();
+            if(relay!=null&&(!relay.Ledger.Available||relayWriteError))return;
+            if(PresentationBlocks||ServicePending||Workshop?.Visible==true||(quick&&(Quick==null||Quick.Ready(Sim)==0))||
+                !(repeat?Sim.Retry():Sim.Release()))return;
+            if(spinVisualPilot&&!repeat)Scene.SpinRelease();
+            BindCampaignRaz();
+            ResetView(preserveSpin:spinVisualPilot&&!repeat);
+            Quick?.Begin(Sim,quick);
             Economy?.Begin(Sim);
+            if(relay!=null&&relay.Flight==null){relayWriteError=true;return;}
+            Journey?.Begin(Sim,campaignDiagnostic);
             Record.Begin();
             Scene.BeginAttempt();
             if(!proof||PlayerProof.Capturing)sound.Drop();
@@ -179,19 +439,63 @@ namespace DropIt
         void OnDestroy()
         {
             CancelEconomy();
+            startup?.Dispose();
+            relayRing?.Dispose();
+            firstCoreLook?.Dispose();
+            Ending?.Dispose();
+            Skyline?.Dispose();
+            Scene?.DisposeSpinVisual();
+            Scene?.DisposePractice();
+            Scene?.DisposeLandingView();
+            workshopFork?.Dispose();workshopRaz?.Dispose();workshopService?.Dispose();
             Wallet?.Dispose();
             Workshop?.Dispose();
+            Loan?.Dispose();
+            LessonToken?.Dispose();
         }
 
         void OnApplicationFocus(bool active)
         {
-            if(!active)dragging=false;
+            if(!active)
+            {
+                dragging=false;Quick?.Input();startup?.LoseFocus();Ending?.LoseFocus();
+                relay?.Flight?.Freeze();
+                workshopService?.SuspendServiceInput();LoseLiveServiceFocus();Workshop?.CancelServicePurchase(Economy);
+            }
         }
         void Update()
         {
+            UpdatePlayer();
+            if(relayRing!=null)PresentRelay();
+        }
+        void UpdatePlayer()
+        {
             if(proof)return;
+            if(Ending?.Blocking==true)
+            {
+                bool consumed=Ending.Pump(Time.unscaledDeltaTime,Application.isFocused);
+                if(!Ending.Blocking)ShowNormalAfterEnding();
+                if(consumed)return;
+            }
+            if(startup!=null)
+            {
+                bool trapped=startup.Pump(Time.unscaledDeltaTime,Application.isFocused);
+                if(!startup.Blocking)EndStartup();
+                if(trapped)return;
+            }
             if(Workshop?.Visible==true)
             {
+                if(InWorkshopPractice)
+                {
+                    int arrow=(Input.GetKeyDown(KeyCode.RightArrow)?1:0)-(Input.GetKeyDown(KeyCode.LeftArrow)?1:0);
+                    InputStep(Input.mousePosition,press:Input.GetMouseButtonDown(0),space:Input.GetKeyDown(KeyCode.Space),
+                        retry:Input.GetKeyDown(KeyCode.R),workshop:ReadWorkshopInput(),impulse:arrow,forkLane:ReadForkInput(),
+                        charge:InWorkshopRaz&&Input.GetKeyDown(KeyCode.E),
+                        serviceKey:InWorkshopService&&Input.GetKey(KeyCode.E),
+                        servicePointer:InWorkshopService&&Input.GetMouseButton(0));
+                    Step(Time.unscaledDeltaTime);
+                    return;
+                }
                 InputStep(Input.mousePosition,press:Input.GetMouseButtonDown(0),workshop:ReadWorkshopInput());
                 return;
             }
@@ -206,8 +510,20 @@ namespace DropIt
 #endif
                 return;
             }
+            if(relay!=null)
+            {
+                if(relayWriteError||!Application.isFocused)return;
+                if(Sim.State==Fall.Phase.Falling||SampleRelayInput()){Step(frame);return;}
+            }
+            if(SampleServiceInput()){Step(frame);return;}
+            // KeyDown only: an early held key cannot spend a later loan.
+            int impulse=Loan==null?0:(Input.GetKeyDown(KeyCode.RightArrow)?1:0)-
+                (Input.GetKeyDown(KeyCode.LeftArrow)?1:0);
             if(Sim.State==Fall.Phase.Falling)
-                InputStep(Input.mousePosition,press:Input.GetMouseButtonDown(0),charge:Input.GetKeyDown(KeyCode.E));
+            {
+                InputStep(Input.mousePosition,press:Input.GetMouseButtonDown(0),charge:Input.GetKeyDown(KeyCode.E),
+                    impulse:impulse);
+            }
             else
             {
                 int dx=(Input.GetKey(KeyCode.D)?1:0)-(Input.GetKey(KeyCode.A)?1:0);
@@ -220,9 +536,19 @@ namespace DropIt
                 InputStep(Input.mousePosition,Input.GetMouseButtonDown(0),Input.GetMouseButtonUp(0),dx,
                     Input.GetKeyDown(KeyCode.Space),Input.GetKeyDown(KeyCode.R),
                     Input.GetKeyDown(KeyCode.F1),Input.GetKeyDown(KeyCode.F2),boardKey,
-                    workshop:Workshop!=null&&Input.GetKeyDown(KeyCode.P)?WorkshopCommand.Toggle:WorkshopCommand.None);
+                    workshop:Workshop!=null&&Input.GetKeyDown(KeyCode.P)?WorkshopCommand.Toggle:WorkshopCommand.None,
+                    spinPreview:spinVisualPilot&&Sim.State==Fall.Phase.Aiming&&Input.GetKeyDown(KeyCode.F),
+                    fastStart:Quick!=null&&Input.GetKeyDown(KeyCode.G),
+                    forkLane:ForkLessonPilot?ReadForkInput():0,
+                    impulse:ForkLessonPilot&&Sim.State==Fall.Phase.Stopped?impulse:0);
             }
             Step(frame);
+        }
+        static int ReadForkInput()
+        {
+            if(Input.GetKeyDown(KeyCode.Alpha1)||Input.GetKeyDown(KeyCode.Keypad1))return 1;
+            if(Input.GetKeyDown(KeyCode.Alpha2)||Input.GetKeyDown(KeyCode.Keypad2))return 2;
+            return 0;
         }
         static WorkshopCommand ReadWorkshopInput()
         {
@@ -234,49 +560,101 @@ namespace DropIt
             if(Input.GetKeyDown(KeyCode.RightArrow))return WorkshopCommand.Right;
             if(Input.GetKeyDown(KeyCode.UpArrow))return WorkshopCommand.Up;
             if(Input.GetKeyDown(KeyCode.DownArrow))return WorkshopCommand.Down;
+            if(Input.GetKeyDown(KeyCode.K))return WorkshopCommand.Secret;
             if(Input.GetKeyDown(KeyCode.Return)||Input.GetKeyDown(KeyCode.KeypadEnter))return WorkshopCommand.Confirm;
+            if(Input.GetKeyDown(KeyCode.U))return WorkshopCommand.TryService;
+            if(Input.GetKeyDown(KeyCode.B))return WorkshopCommand.OpenServicePurchase;
             return WorkshopCommand.None;
         }
         internal void InputStep(Vector2 mouse,bool press=false,bool up=false,int dx=0,
             bool space=false,bool retry=false,bool shake=false,bool freeze=false,Fall.BoardPlacement? boardKey=null,
-            bool charge=false,WorkshopCommand workshop=WorkshopCommand.None)
+            bool charge=false,WorkshopCommand workshop=WorkshopCommand.None,bool spinPreview=false,int impulse=0,
+            bool fastStart=false,int forkLane=0,bool serviceKey=false,bool servicePointer=false)
         {
+            if(PresentationBlocks||ServicePending)return;
             if(Workshop?.Visible==true)
             {
                 // Capture all controls, including the frame that closes the
                 // screen. Releasing the same click cannot launch or reroll.
                 dragging=false;
+                if(InWorkshopService)
+                {InputWorkshopService(mouse,press,workshop,space,retry,forkLane,serviceKey,servicePointer);return;}
+                if(InWorkshopRaz){InputWorkshopRaz(mouse,press,workshop,space,retry,charge,forkLane);return;}
+                if(InWorkshopPractice){InputWorkshopFork(mouse,press,workshop,space,retry,impulse,forkLane);return;}
                 var intent=Workshop.Input(Economy,workshop,mouse,press);
                 if(intent==WorkshopIntent.Close)
                 {
                     Workshop.Close();
-                    Wallet.Show(Sim,Economy);
+                    Wallet?.Show(Sim,Economy);
+                    ShowJourneyStudy();
+                }
+                else if(intent==WorkshopIntent.Practice)
+                {
+                    if(Workshop.FocusIsRaz)EnterWorkshopRaz();
+                    else EnterWorkshopFork();
+                }
+                else if(intent==WorkshopIntent.PracticeService)EnterWorkshopService();
+                else if(intent==WorkshopIntent.BuyService)
+                {
+                    if(Application.isFocused&&liveService!=null&&Economy?.ServiceOffer.CanBuy==true)Economy.BuyService();
+                    Workshop.Refresh(Economy);
                 }
                 else if(intent==WorkshopIntent.Buy)
-                    Workshop.Refresh(Economy,Economy.BuyInsight()==EconomyPurchase.Bought);
+                    Workshop.Refresh(Economy,Economy?.BuyInsight()==EconomyPurchase.Bought);
                 return;
             }
             if(Sim.State==Fall.Phase.Falling)
             {
+                if(press||charge||impulse!=0)Quick?.Input();
+                int direction=impulse!=0?impulse:(press?Loan?.Click(mouse)??0:0);
+                if(direction!=0)
+                {
+                    bool accepted=Sim.TryPushSide(direction);
+                    if(ForkLessonPilot)Loan.ObservePress(Sim,direction,accepted);
+                    if(accepted)Loan?.Show(Sim);
+                }
                 if(charge||(press&&Controls.Click(mouse)==Hud.Action.Charge))
                 {
                     if(Sim.ArmCharge()&&(!proof||PlayerProof.Capturing))sound.ChargeArmed();
                 }
                 return;
             }
+            if(ForkLessonPilot&&Sim.State==Fall.Phase.Stopped&&impulse!=0)
+            {
+                Loan.ObservePress(Sim,impulse,false);
+                Loan.Show(Sim);
+            }
+            int lane=ForkLessonPilot?(forkLane!=0?forkLane:press?Loan.ClickFork(mouse):0):0;
+            if(lane==1||lane==2)
+            {
+                Place(lane==1?Sim.Stack.Fork.SafeX:Sim.Stack.Fork.RiskyX);
+                return;
+            }
+            if(press&&Loan?.Consumes(mouse)==true){dragging=false;return;}
             bool openClick=false;
             bool walletClick=press&&Wallet!=null&&Wallet.Consume(mouse,out openClick);
+            if(press&&Workshop?.HitTreeEntry(mouse)==true){walletClick=true;openClick=true;}
             if(Workshop!=null&&(walletClick||workshop==WorkshopCommand.Toggle))
             {
                 dragging=false;
                 if(openClick||workshop==WorkshopCommand.Toggle)
                 {
-                    Wallet.Hide();
-                    Workshop.Open(Economy);
+                    Wallet?.Hide();
+                    // The preceding modal guard already rules out a falling washer.
+                    bool intro=!proof&&!reducedMotion&&Scene.WorkshopFocusVisible;
+                    Workshop.SetPracticeOffer(OfferWorkshopFork(),OfferWorkshopRaz());
+                    Workshop.SetServicePracticeOffer(OfferWorkshopService());
+                    Workshop.Open(Economy,intro,Scene.WasherWorkshopFocus);
                 }
                 return;
             }
             var action=press?Controls.Click(mouse):Hud.Action.None;
+            if(Quick!=null&&(action==Hud.Action.FastStart||fastStart))
+            {
+                dragging=false;
+                Launch(Sim.State==Fall.Phase.Stopped,quick:true);
+                return;
+            }
             if(action==Hud.Action.Shake || shake)
             {
                 Scene.Shake=!Scene.Shake;
@@ -292,7 +670,7 @@ namespace DropIt
                 NewLayout();
                 return;
             }
-            if(BoardFixture&&Sim.State==Fall.Phase.Aiming&&(boardKey.HasValue||action>=Hud.Action.BoardOff))
+            if(BoardFixture&&Sim.State==Fall.Phase.Aiming&&(boardKey.HasValue||(action>=Hud.Action.BoardOff&&action<=Hud.Action.BoardRight)))
             {
                 var board=action==Hud.Action.BoardLeft?Fall.BoardPlacement.Left:
                     action==Hud.Action.BoardRight?Fall.BoardPlacement.Right:
@@ -314,31 +692,117 @@ namespace DropIt
                 if(!press && dx==0)return;
                 Place(Sim.AimX);
             }
+            // The visual control is never dispatched from a modal or a falling
+            // attempt; Space, R and E continue to use their existing paths.
+            if(spinVisualPilot&&spinPreview&&Sim.State==Fall.Phase.Aiming)
+                Scene.ToggleSpinPreview();
             if(press)dragging=true;
-            if(dragging)Sim.Aim(Scene.PointerX(mouse));
-            else
+            if(!ForkLessonPilot)
             {
-                if(dx!=0) Sim.Aim(Sim.X+dx*4.3*Mathf.Min(.08f,Time.unscaledDeltaTime));
+                if(dragging)Sim.Aim(Scene.PointerX(mouse));
+                else if(dx!=0)Sim.Aim(Sim.X+dx*4.3*Mathf.Min(.08f,Time.unscaledDeltaTime));
             }
             if((dragging && up) || space)Launch(false);
         }
         internal void Step(double dt)
         {
-            if(Workshop?.Visible==true)return;
-            if(Sim.State==Fall.Phase.Stopped)rest+=dt;
+            if(PresentationBlocks)return;
+            if(Workshop?.Visible==true)
+            {
+                if(InWorkshopService)StepWorkshopService(dt);
+                else if(InWorkshopRaz)StepWorkshopRaz(dt);
+                else if(InWorkshopPractice)StepWorkshopFork(dt);
+                else if(spinVisualPilot)Scene.HideSpinNotice();
+                return;
+            }
+            CampaignCoreHit? gatedCore=null;
+            if(PumpCampaignService(dt)){ /* The decision consumes this frame, including a resume. */ }
+            else if(Sim.State==Fall.Phase.Stopped)rest+=dt;
             else
             {
                 bool wasFalling=Sim.State==Fall.Phase.Falling;
                 var oldCharge=Sim.Charge;
-                Sim.Tick(dt);
-                if(wasFalling&&Sim.State==Fall.Phase.Stopped)Economy?.Finish(Sim);
-                if(oldCharge==Fall.ChargePhase.Ahead&&Sim.Charge==Fall.ChargePhase.Ready&&
+                bool oldLoan=Sim.ForkStock;
+                if(relay!=null&&wasFalling)
+                {
+                    if(relay.Flight==null)return;
+                    StepRelay(dt);
+                }
+                else if(Quick?.Active==true)Sim.TickWithEarlyClock(dt,Quick);
+                else if(ForkLessonPilot&&Sim.ForkRisk)forkClock.Tick(Sim,dt);
+                else Sim.Tick(dt);
+                Journey?.Observe(Sim);
+                if(wasFalling&&Sim.State==Fall.Phase.Stopped&&!HoldForService())
+                {
+                    Quick?.Finish(Sim);
+                    if(core51!=null&&Journey.TakeCore(out var candidate)&&core51.AttachCore(core51.ActiveRun,Sim,candidate))
+                        gatedCore=candidate;
+                    Economy?.Finish(Sim);
+                    if(relay!=null&&Economy.LastFinish!=EconomyFinish.Paid)relayWriteError=true;
+                }
+                bool newLoan=!oldLoan&&Sim.ForkStock;
+                if(newLoan)LessonToken?.Collect();
+                if((oldCharge==Fall.ChargePhase.Ahead&&Sim.Charge==Fall.ChargePhase.Ready||newLoan)&&
                     (!proof||PlayerProof.Capturing))sound.ChargeFound();
             }
-            Scene.Draw(rest);
+            Scene.Draw(rest,dt);
             Record.Show(Sim,dt);
-            Controls.Show(Sim,Scene.Shake);
+            Controls.Show(Sim,Scene.Shake,rest);
+            Controls.ShowFastStart(Sim,Quick);
+            Loan?.Show(Sim);
+            LessonToken?.Show(Sim,Scene.VisibleRange.last,Scene.WasherWorkshopFocus,dt);
+            if(!ServicePending)Wallet?.Show(Sim,Economy);
+            if(core51!=null)
+            {
+                var verdict=core51.TakeOutcome();
+                if(gatedCore.HasValue&&verdict!=Core51Outcome.None)
+                {
+                    LastCore=gatedCore.Value;
+                    if(verdict==Core51Outcome.Win)PlayCoreFinale(gatedCore.Value);
+                    else
+                    {
+                        Wallet?.NotifyCore51(verdict);
+                        if(verdict==Core51Outcome.Reveal)firstCoreLook?.Committed(verdict,Sim,gatedCore.Value,FirstCoreSettledAttempt);
+                    }
+                }
+            }
+            else if(Journey!=null&&Journey.TakeCore(out var hit))
+            {
+                LastCore=hit;
+                PlayCoreFinale(hit);
+            }
+            firstCoreLook?.Draw(Sim,rest,lens,Scene,FirstCoreSettledAttempt);
+            ShowJourneyStudy();
+        }
+        void PlayCoreFinale(in CampaignCoreHit hit)
+        {
+            if(!Ending.Kick(hit,Scene.WasherWorkshopFocus))return;
+            Controls.SplashSurface(false);
+            Wallet?.Hide();
+        }
+        internal void ShowNormalAfterEnding()
+        {
+            if(Ending?.Blocking==true)return;
+            Controls.SplashSurface(true);
             Wallet?.Show(Sim,Economy);
+            ShowJourneyStudy();
+        }
+        void ShowJourneyStudy()
+        {
+            if(!CampaignPilot||Workshop?.IsFullTree!=true)return;
+            var m=Journey.Milestones;
+            WorkshopReached flags=WorkshopReached.None;
+            if(m.CompletedIntro)flags|=WorkshopReached.CompletedIntro;
+            if(m.FirstBraced)flags|=WorkshopReached.FirstBraced;
+            if(m.HasReached(CampaignPhase.Ground))flags|=WorkshopReached.Ground;
+            if(m.HasReached(CampaignPhase.Garage))flags|=WorkshopReached.Basement;
+            if(m.HasReached(CampaignPhase.Mantle))flags|=WorkshopReached.Mantle;
+            if(m.PreCore)flags|=WorkshopReached.PreCore;
+            if(core51?.Won??m.Completed)flags|=WorkshopReached.Core;
+            // Pure unlock descriptions only. No fictional transfer,
+            // account, purchasable ability or progression lock.
+            PresentWorkshopMilestones(flags);
+            Workshop.ShowTreeEntry(!PresentationBlocks&&Sim.State!=Fall.Phase.Falling);
         }
     }
 }

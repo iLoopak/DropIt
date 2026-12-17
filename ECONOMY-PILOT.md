@@ -1,6 +1,7 @@
 # DropIt · ověřovací vlna Dílna / Průsvit
 Základ: Wave0.9 `4cbb6f5` (12 skutečných pater), pilot ve vlastní větvi.
 Zvolená zkratka: **Cr** je herní měna, není nákup za skutečné peníze.
+Tato stránka popisuje původní sazbu; viz také [samostatný pilot pásem](ECONOMY-BANDS-PILOT.md).
 
 - Po fyzickém prolomení obou lehkých úvodních desek a dokončení pádu přijde jednorázově **+8 Cr**. Jedna deska nestačí. Části nábytku v prvních dvou patrech se nepočítají.
 - Pod nimi **+4 za skutečně prolomenou desku**, **+2 za zničený velký kus nábytku**. Každý typ výnosu může zaplatit nanejvýš jednou na stejné hloubce v daném pokusu. Skutečná další destrukce při opakovaném pádu se počítá. Střepy, pouhé doteky, přeskočení ani DEV režim neplatí.

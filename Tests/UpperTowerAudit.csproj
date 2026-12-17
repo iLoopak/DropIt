@@ -11,7 +11,7 @@
     <Compile Include="../Game/Assets/DropIt/Runtime/UpperTower.cs"/>
     <Compile Include="$(DropItRuntimeDir)/ApartmentSockets.cs"/>
     <Compile Include="$(DropItRuntimeDir)/TowerLayout.cs"/>
-    <Compile Include="$(DropItRuntimeDir)/TowerStack.cs"/>
+    <Compile Include="$(DropItRuntimeDir)/TowerStack.cs;$(DropItRuntimeDir)/CampaignFull.cs"/>
     <Compile Include="$(DropItRuntimeDir)/Fall.cs"/>
     <Compile Include="$(DropItRuntimeDir)/DepthRecord.cs"/>
     <Compile Include="$(DropItRuntimeDir)/MassPickup.cs" Condition="Exists('$(DropItRuntimeDir)/MassPickup.cs')"/>

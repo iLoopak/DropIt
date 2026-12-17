@@ -1,0 +1,15 @@
+{
+  "projectionOnly": true,
+  "nativeUnity": false,
+  "orthoHalfHeightM": 7.44,
+  "azimuthDeg": 9,
+  "elevationDeg": 4,
+  "1280x720": {
+    "projectedHeightPx": 58.12,
+    "projectedWidthPx": 56.89
+  },
+  "640x360": {
+    "projectedHeightPx": 29.06,
+    "projectedWidthPx": 28.45
+  }
+}

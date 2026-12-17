@@ -1,0 +1,16 @@
+PASS 384 true campaign seeds; 3841 complete actual falls, 25554213 assertions, lane outcomes upper=768 plant=384 deep=384 core=384, actual terminal stops=2305, live=7/7.
+Starter seed=41 fixed natural X=2,40, 38 real slabs, Ground rank 23 / 144m, Core rank 37 / 228m, normal 33,08s debug 30,65s, physical replay 20/30/60/144Hz.
+Game namespace boundaries: 24 pilot unchanged, no currency, real organic/core, retry original, DEV/proof unauthenticated.
+PASS full 381 physically traversable slabs / ground 150 core 380; 32 whole seeds, 321 actual swept falls, 6309767 checks, 32 normal lane core vs 128 genuine other stops; 384 additional deck rerolls; live cap 7/7; cumulative warm stock 22 upper rooms/8 fixtures.
+Natural starter seed 41 X=2,40, 2286m from roof in 317,07s modeled physics + stock hold (not total playing time, no new prices). Real Ground/Catch separation and immutable debug/Retry.
+PASS 153261 assertions / 6936 actual casts (384 charged paths): Mixed24 18/84/132/144 m, 0/52/90/90 flat vs 0/60/132/140 bands, separate V3 receipts and unchanged physics.
+seed=41 sign=-1 rails=-2.40/1.70 stops=12/16.85/18 actualFixture=true
+seed=42 sign=1 rails=2.40/-1.70 stops=12/16.85/18 actualFixture=true
+Three-floor edge 1.30s after cue: 1536/1536 clear.
+Three-floor edge 1.50s after cue: 0/1536 clear.
+Three-floor edge 1.65s after cue: 0/1536 clear.
+PASS 14624 three-floor falls/3084354 checks, 384 active exact-tick maps, both directions 210/174. Actual 120Hz contacts 12/16.85/18m; at an edge 1.15s after cue, wall to stop 4.729..5.074s. Idle cue→contact P10/P50/P90 1.556/1.583/1.600s. 15/20/60/144Hz including 183ms hitches.
+PASS landing-view casts=20992 frames=188946 checks=3016919 stops=12 1-below=0 2-below=18432 fixture=0 terminal=2560 stock=7 body-min=6.6 % authored-below-height-min=19.5 % right-min=23.9 %
+PASS BelowDeck showroom: 19 FBX modules / 33 swatches, 15360 exact plans and 121432 mounting coordinates, 322183 disjoint pairs, 52 rare proofs, 5945303 checks; signature=70737d3b632fa071
+PASS 1694 workshop assertions; available/planned/owned/locked states and mutable account boundary.
+PASS 1778 checks; exact fifty places through mouse and keyboard, all prerequisites and optional phase status, only actual pilot Průsvit; read-only campaign.

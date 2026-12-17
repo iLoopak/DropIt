@@ -1,0 +1,165 @@
+{
+  "schema": "dropit.workshop.mass-branch-concept.v1",
+  "status": "ui_concept_offline_sensitivity_no_live_effects",
+  "baseGit": "b986e379d75280efd36bfdcca6d624fe28745bd1",
+  "parentProjectionSha256": "2ef04d88d6e4720b7ed861c336d2ccb06e41d0739710f6bd3f56f27668d1bbbe",
+  "displayBranch": {
+    "stableId": "strike",
+    "label": "Průraz",
+    "group": "mass",
+    "groupTitle": "Stálá hmotnost"
+  },
+  "inventory": {
+    "total": 50,
+    "keptExactIds": 47,
+    "newIds": [
+      "strike.mass_sock",
+      "strike.mass_frame",
+      "strike.mass_ballast"
+    ],
+    "notAnActivation": true,
+    "priceCr": null
+  },
+  "slot": {
+    "id": "washer.mass",
+    "ownership": "permanent_after_future_unlock",
+    "equipmentSelection": "choose_one_preset_between_attempts",
+    "abilityCharge": false,
+    "defaultStage": "washer.mass.stock",
+    "livePersistenceChange": false,
+    "stockCanCompleteProgram": true,
+    "canReturnToStockWithoutRepaying": true,
+    "stackTiersWithinSlot": false,
+    "allowedToMakeAnyStoryGateMandatory": false
+  },
+  "cosmetics": {
+    "artOwner": "separate art lane",
+    "stockVisualId": "washer.mass.stock",
+    "physicsColliderUnchangedInArtPrototype": true,
+    "requireNativelyReadableAt640": true,
+    "fallbackWhenMissing": "sériová pračka; hráče neuvádět v omyl o vybavené sadě",
+    "neverModify": [
+      "Ráz pickup body/ring/color",
+      "existing cable route",
+      "hoist anchor",
+      "washer aim position",
+      "collision hull"
+    ]
+  },
+  "tiers": [
+    {
+      "nodeId": "strike.mass_sock",
+      "tierIndex": 1,
+      "zone": "bench",
+      "previousNodeId": null,
+      "stageId": "washer.mass.sock_load",
+      "artBrief": "Přidané jasné barevné ponožky v bubnu/čele, čitelné i na tmavém pozadí. Bez značky a bez zvuku aktivace.",
+      "comicFlavor": "O kilo víc!",
+      "priceCr": null,
+      "liveMassFactor": null,
+      "liveSideResponse": null
+    },
+    {
+      "nodeId": "strike.mass_frame",
+      "tierIndex": 2,
+      "zone": "upper",
+      "previousNodeId": "strike.mass_sock",
+      "stageId": "washer.mass.cast_frame",
+      "artBrief": "Tmavý litinový spodní rám, doplněný skutečným horním závažím pod stříbrnou páskou. Páska objímá viditelný díl, ne kabel ani závěs.",
+      "comicFlavor": "Kov navrch!",
+      "priceCr": null,
+      "liveMassFactor": null,
+      "liveSideResponse": null
+    },
+    {
+      "nodeId": "strike.mass_ballast",
+      "tierIndex": 3,
+      "zone": "ground",
+      "previousNodeId": "strike.mass_frame",
+      "stageId": "washer.mass.side_ballast",
+      "artBrief": "Vlastní mohutnější silueta se dvěma viditelnými bočními bloky a stříbrnou páskou přes skutečnou horní zátěž. Horní rám nechá plně průchozí vedení kabelu.",
+      "comicFlavor": "Ztěžklo to!",
+      "priceCr": null,
+      "liveMassFactor": null,
+      "liveSideResponse": null
+    }
+  ],
+  "relatedNotRepurposed": {
+    "launch.weight": "selects a release branch, does not add mass",
+    "strike.coupler": "separate manually armed impact, no unlock prerequisite for mass",
+    "stock_raz": "found temporary one eligible structural impact at a time; ordinary verified use is not changed"
+  },
+  "parkedNotCancelled": {
+    "group": {
+      "id": "fixture",
+      "label": "Překážky v patře",
+      "nodes": [
+        "strike.ram",
+        "strike.hinge",
+        "strike.debris"
+      ]
+    },
+    "nodes": [
+      {
+        "id": "strike.ram",
+        "title": "Beranidlo",
+        "zone": "ground",
+        "preview": "Obětuje náboj na jednu pevnou překážku místo příští podlahy.",
+        "allOf": [
+          "strike.coupler"
+        ],
+        "anyOf": []
+      },
+      {
+        "id": "strike.hinge",
+        "title": "Na pant",
+        "zone": "basement",
+        "preview": "Jeden náraz vyrazí pant skutečné branky. Její pevný rám zůstane.",
+        "allOf": [
+          "strike.ram"
+        ],
+        "anyOf": []
+      },
+      {
+        "id": "strike.debris",
+        "title": "Zasunutá suť",
+        "zone": "basement",
+        "preview": "Vlastní nesený kus suti uvolní označený kryt, nikoli pevnou desku.",
+        "allOf": [
+          "strike.hinge"
+        ],
+        "anyOf": []
+      }
+    ],
+    "reason": "All three were plans about directing a transient hit into fixtures, not permanent mass. Kept for a future fixture system, not assigned unrelated mass IDs."
+  },
+  "dependencyOnlyReattachment": {
+    "node": "read.combo",
+    "old": {
+      "allOf": [
+        "read.target"
+      ],
+      "anyOf": [
+        "read.overlap",
+        "strike.ram"
+      ]
+    },
+    "current": {
+      "allOf": [
+        "read.target",
+        "read.overlap"
+      ],
+      "anyOf": []
+    },
+    "reason": "Removed only the unavailable fixture alternative; the prior read.overlap route and every other node stay unchanged."
+  },
+  "integrationGuards": [
+    "Use actual complete/structural/ground evidence, never 72/144m test tip, overlay, forced/developer/preview",
+    "Only one owned reversible preset, no midfall mass edits or recoil timing",
+    "Keep gravity/vertical limit and physical terminal; no reward per equipping or synthetic contact",
+    "No stacking with Ráz or a second mass tier in the initial independent model; factorial interaction only as a later test if approved",
+    "Compare fixed-actuator response and same lateral response quantitatively; no chosen live penalty yet",
+    "Flavor is decorative only, depicts no numeric effect and never a separate prompt below buttons",
+    "Hide all action/purchase controls for these design-only cards even when their phase is reached"
+  ]
+}

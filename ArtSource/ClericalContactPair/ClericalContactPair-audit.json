@@ -1,0 +1,172 @@
+[
+  {
+    "name": "CCP_Shredder_Intact",
+    "pivot": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "slots": [
+      "CCPInk",
+      "CCPAlloy",
+      "CCPTeal",
+      "CCPEnamel",
+      "CCPPaper",
+      "CCPGold",
+      "CCPTape",
+      "CCPLamp"
+    ],
+    "min": [
+      -0.4835,
+      0.003,
+      -0.34
+    ],
+    "max": [
+      0.4835,
+      1.20145,
+      0.3025
+    ],
+    "tris": 2392,
+    "vertices": 1296
+  },
+  {
+    "name": "CCP_Shredder_Bin",
+    "pivot": [
+      0.0,
+      0.395,
+      0.0
+    ],
+    "slots": [
+      "CCPInk",
+      "CCPAlloy",
+      "CCPTeal",
+      "CCPEnamel",
+      "CCPPaper"
+    ],
+    "min": [
+      -0.471,
+      0.003,
+      -0.34
+    ],
+    "max": [
+      0.471,
+      0.725,
+      0.284
+    ],
+    "tris": 1732,
+    "vertices": 936
+  },
+  {
+    "name": "CCP_Shredder_Head",
+    "pivot": [
+      0.0,
+      0.89,
+      0.0
+    ],
+    "slots": [
+      "CCPInk",
+      "CCPEnamel",
+      "CCPGold",
+      "CCPAlloy",
+      "CCPTape",
+      "CCPLamp",
+      "CCPPaper"
+    ],
+    "min": [
+      -0.4835,
+      0.723,
+      -0.3025
+    ],
+    "max": [
+      0.4835,
+      1.20145,
+      0.3025
+    ],
+    "tris": 660,
+    "vertices": 360
+  },
+  {
+    "name": "CCP_Scale_Intact",
+    "pivot": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "slots": [
+      "CCPInk",
+      "CCPTeal",
+      "CCPTape",
+      "CCPGold",
+      "CCPAlloy",
+      "CCPPaper",
+      "CCPKraft"
+    ],
+    "min": [
+      -0.512,
+      0.0,
+      -0.37
+    ],
+    "max": [
+      0.512,
+      1.13,
+      0.2915
+    ],
+    "tris": 2388,
+    "vertices": 1296
+  },
+  {
+    "name": "CCP_Scale_Stand",
+    "pivot": [
+      0.0,
+      0.375,
+      0.0
+    ],
+    "slots": [
+      "CCPInk",
+      "CCPTeal",
+      "CCPTape",
+      "CCPGold",
+      "CCPAlloy",
+      "CCPPaper"
+    ],
+    "min": [
+      -0.512,
+      0.0,
+      -0.37
+    ],
+    "max": [
+      0.512,
+      0.6655,
+      0.2915
+    ],
+    "tris": 1356,
+    "vertices": 736
+  },
+  {
+    "name": "CCP_Scale_Parcel",
+    "pivot": [
+      0.0,
+      0.91,
+      0.0
+    ],
+    "slots": [
+      "CCPKraft",
+      "CCPTape",
+      "CCPPaper",
+      "CCPInk",
+      "CCPGold"
+    ],
+    "min": [
+      -0.4,
+      0.6625,
+      -0.273
+    ],
+    "max": [
+      0.36,
+      1.13,
+      0.287
+    ],
+    "tris": 1032,
+    "vertices": 560
+  }
+]
