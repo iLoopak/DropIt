@@ -5,12 +5,13 @@ using System.IO;
 using System.Linq;
 using DropIt;
 using Intent=DropIt.FirstMilestoneLaunch.Intent;
+using InputIntent=DropIt.CampaignRelayControls.Intent;
 
 internal static class CampaignRelayAccountAudit
 {
     const string QuoteFile="Game/Assets/DropIt/Resources/DropIt/Core51/PublicPlaytest-v1.txt";
     static string quote;
-    static int checks,paid,absorbed,won,repeatZero,failures;
+    static int checks,paid,absorbed,won,repeatZero,failures,echoIncome;
     static double minTime=double.MaxValue,maxTime;
     static void Check(bool t,string why){checks++;if(!t)throw new InvalidOperationException(why);}
     static TowerStack Stock(uint seed)=>CampaignFull.Build(seed,3839,true,true,true,true);
@@ -50,7 +51,12 @@ internal static class CampaignRelayAccountAudit
         {
             Check(Body.State!=Fall.Phase.Falling,"previous run finished");
             Economy.Cancel();Journey.Clear();
-            Body.Aim(echo?Mode.Notes.Aim:aim);
+            var action=CampaignRelayControls.Select(Mode,Body,true,false,!echo&&aim==Plan.Approach,echo);
+            if(echo)Check(action==InputIntent.Repeat,"T replays earned inputs");
+            if(!echo&&aim==Plan.Approach)Check(action==InputIntent.Align,"S accepted after paid intro");
+            Body.Aim(action==InputIntent.Repeat?Mode.Notes.Aim:action==InputIntent.Align?Plan.Approach:aim);
+            var card=CampaignRelayCard.Project(Mode,Body);
+            Check(!card.Prompt&&(Mode.Capacity==0||card.Charges==Mode.Capacity),"readable aim, no early key request");
             if(echo)Check(Mode.Repeat(Body),"rehearse a proved prefix only");
             Check(Body.Release(),"real release");
             Economy.Begin(Body);Journey.Begin(Body,false);
@@ -76,9 +82,13 @@ internal static class CampaignRelayAccountAudit
                         if(fumble)failed=true;
                         else
                         {
-                            var t=Plan[i];
-                            k=t.Split?(risk&&t.BonusSide!=0?t.BonusSide:
-                                t.BonusSide!=0?-t.BonusSide:(Plan.Mirror==1?-1:1)):t.Hint(Body.X);
+                            // Choose only from the same cue shown by the player.
+                            var card=CampaignRelayCard.Project(Mode,Body);
+                            Check(card.Prompt&&card.Meter>0&&card.Meter<=1&&card.Charges==r.Available-i&&
+                                card.Heading.Length>0&&card.Detail.Length>0,"visible directions and charge");
+                            int choice=card.Direction!=0?card.Direction:card.Bonus==0?(Plan.Mirror==1?-1:1):
+                                risk?card.Bonus:-card.Bonus;
+                            k=CampaignRelayControls.Arrows(choice<0,choice>0);
                             playerKey++;
                         }
                     }
@@ -147,6 +157,8 @@ internal static class CampaignRelayAccountAudit
             "-campaignProof","-economyProof","-campaignMicro","-screen-height","-rewind","-shortTower","-fastStartPilot",
             "-campaignWorkshopPractice","-campaignServicePractice","-belowDeckShowroom"})
             Check(CampaignRelayEntry.Select(seed.Append(bad).ToArray(),true)==Intent.Refuse,"conflict escaped: "+bad);
+        Check(CampaignRelayControls.Arrows(false,false)==0&&CampaignRelayControls.Arrows(true,true)==2&&
+            CampaignRelayControls.Arrows(true,false)==-1&&CampaignRelayControls.Arrows(false,true)==1,"one fresh arrow");
         var normal=new Memory{RelayOnly=false};var special=new Memory();
         Check(!new CampaignRelayAccount(normal,48).Ledger.Available&&normal.Reads==0,"new route cannot read old ledger");
         Check(!new Core51Pilot(special,48).Available&&special.Reads==0,"old route cannot read new ledger");
@@ -172,6 +184,8 @@ internal static class CampaignRelayAccountAudit
     {
         var file=new Memory();
         var p=new Player(new CampaignRelayAccount(file,48),41);
+        Check(CampaignRelayControls.Select(p.Mode,p.Body,true,false,true,false)==InputIntent.None&&
+            CampaignRelayControls.Select(p.Mode,p.Body,true,false,false,true)==InputIntent.None,"no unearned alignment or replay");
         p.Start(0,false);p.Drive(false);
         var h=p.Body.Events[0];
         p.Body.Events[0]=new Fall.Impact(h.Floor,h.X+.1,h.Time,h.Speed,h.NominalResistance,storey:h.Storey);
@@ -193,7 +207,32 @@ internal static class CampaignRelayAccountAudit
         Check(q.Mode.Capacity==1&&q.Ledger.Profile.Balance==8,"abandoned reservation recovered");
         q.Try(q.Plan.Approach);
         Check(q.Mode.Capacity==2&&q.Mode.CanRepeat,"ground truth earned");
-        q.Change(163);Check(q.Mode.Capacity==2&&!q.Mode.CanRepeat,"another layout keeps rack, not keys");
+        foreach(bool align in new[]{true,false})
+        {
+            Check(CampaignRelayControls.Select(q.Mode,q.Body,false,false,align,!align)==InputIntent.None&&
+                CampaignRelayControls.Select(q.Mode,q.Body,true,true,align,!align)==InputIntent.None&&
+                CampaignRelayControls.Select(q.Mode,q.Body,true,false,true,true)==InputIntent.None,
+                "modal, focus and ambiguous input");
+        }
+        q.Start(0,true);
+        Check(CampaignRelayControls.Select(q.Mode,q.Body,true,false,true,false)==InputIntent.None,"no alignment during flight");
+        var flight=q.Mode.Flight;
+        flight.Frame(.1,0);flight.Frame(.1,1);
+        Check(!flight.Repeating,"arrow cancels autopilot before a cue");
+        while(flight.Offer<0&&flight.Live)flight.Frame(.1,1);
+        Check(flight.Offer==0&&flight.Spent==0,"early held arrow cannot commit");
+        var then=flight.Body.Time;
+        flight.Frame(50,1,false);
+        Check(flight.Remaining==CampaignRelayCourse.Window&&then==flight.Body.Time,"lost focus does not drain the cue");
+        flight.Frame(.1,1);flight.Frame(.1,0);flight.Frame(.1,2);
+        Check(flight.Spent==0&&flight.Offer==0,"both directions rejected");
+        flight.Frame(.1,0);
+        int right=CampaignRelayCard.Project(q.Mode,q.Body).Direction;
+        flight.Frame(.1,right);
+        Check(flight.Spent==1&&flight.AutoMoves==0,"fresh manual choice after focus");
+        q.Economy.Cancel();
+        var replacement=new Player(q.Mode,163);
+        Check(replacement.Mode.Capacity==2&&!replacement.Mode.CanRepeat,"another layout keeps rack, not keys");
     }
 
     static void Files()
@@ -231,6 +270,32 @@ internal static class CampaignRelayAccountAudit
         }
     }
 
+    static void ExactPrefix()
+    {
+        int n=0;
+        var rates=new[]{15,24,60,144};
+        foreach(int learn in rates)foreach(int replay in rates)foreach(bool pause in new[]{true,false})
+        {
+            var p=new Player(new CampaignRelayAccount(new Memory(),48),41,learn);
+            p.Body.HitPause=pause;
+            p.Try(0,manual:false);
+            p.Body.Aim(p.Plan.Approach);
+            Check(CampaignRelayControls.Lens(p.Mode,p.Body)==null,"no paid lens hint before purchase");
+            Check(p.Economy.BuyInsight()==EconomyPurchase.Bought&&CampaignRelayControls.Lens(p.Mode,p.Body)=="Impuls vlevo",
+                "earned insight predicts the first correction, not a second impossible static opening");
+            p.Try(p.Plan.Approach);
+            for(int i=0;i<5;i++)p.Try(0,true);
+            var events=p.Body.Events.Take(p.Body.Count).ToArray();
+            int learned=p.Mode.Notes.Learned;
+            p.Hz=replay;p.Body.HitPause=!pause;
+            p.Try(0,true,manual:false,noIncome:true);
+            Check(p.Mode.Notes.Learned==learned&&p.Body.Count==events.Length&&
+                p.Body.Events.Take(p.Body.Count).SequenceEqual(events),"T keeps all contacts across frame rate / F2 changes");
+            n++;
+        }
+        Console.WriteLine($"PASS {n} exact learned prefixes with a frame-rate change and/or swapped F2 setting.");
+    }
+
     static (double,double,double,int,int,int) Campaign(uint seed,int hz,bool risk,bool errors)
     {
         var mem=new Memory();
@@ -256,7 +321,12 @@ internal static class CampaignRelayAccountAudit
             x=unchecked(x*1664525u+1013904223u);
             bool error=errors&&x>>30==0;
             var outcome=p.Try(0,true,risk:risk,fumble:error);
-            if(error)Check(p.Mode.Capacity==old,"no reward for missing the new turn");
+            if(error)
+            {
+                if(p.Ledger.Profile.Receipt.Credited>0)echoIncome++;
+                Check(p.Mode.Capacity==old&&p.Ledger.Profile.Receipt.Credited==0,
+                    "no slot or cabinet drift for missing the new turn");
+            }
             else Check(p.Mode.Capacity>old||p.Ledger.Seen,"advance through a real seam");
             Check(outcome==(p.Ledger.Seen?Core51Outcome.Reveal:Core51Outcome.None)&&!p.Ledger.Won,"first hit is never a win");
         }
@@ -278,7 +348,10 @@ internal static class CampaignRelayAccountAudit
         bool all=args.SequenceEqual(new[]{"--holdout"});
         Check(all||args.Length==0,"optional --holdout");
         quote=File.ReadAllText(QuoteFile);
-        Policy();Negative();Files();
+        Policy();Negative();Files();ExactPrefix();
+        // Keep integration and adverse-path samples out of campaign totals.
+        paid=absorbed=won=repeatZero=failures=echoIncome=0;
+        minTime=double.MaxValue;maxTime=0;
         var times=new List<(double upper,double plant,double deep,int runs,int skips,int auto)>();
         uint seed=0x1eabd874;
         int n=all?512:4;
@@ -294,6 +367,7 @@ internal static class CampaignRelayAccountAudit
         double Median(IEnumerable<double> numbers){var a=numbers.OrderBy(t=>t).ToArray();return (a[a.Length/2]+a[(a.Length-1)/2])*.5;}
         Console.WriteLine($"Actual releases: {n} fresh campaigns, {paid} committed receipts, {repeatZero} same-route zeros; {absorbed} refills, {won} second-hit wins.");
         Console.WriteLine($"Rollbacks, stale reservations, invalid accounts, tampering, foreign layouts, false starts and mixed flags refused. {failures} missed turns.");
+        Console.WriteLine($"Recorded prefix on a missed new turn: {echoIncome} nonzero receipts.");
         Console.WriteLine($"Manual responses {minTime:F3}–{maxTime:F3}s. No measurements of players, rendering or network.");
         for(int i=0;i<4;i++)
         {

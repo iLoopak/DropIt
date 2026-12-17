@@ -9,7 +9,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="CampaignRelayAccountAudit.cs"/>
-    <Compile Include="$(Runtime)CampaignRelayAccount.cs;$(Runtime)FirstMilestone.cs;$(Runtime)FirstMilestonePreviewInput.cs;$(Runtime)CampaignRelayCourse.cs;$(Runtime)CampaignRelayFlight.cs;$(Runtime)UpperPoolDemand.cs" />
+    <Compile Include="$(Runtime)CampaignRelayControls.cs;$(Runtime)CampaignRelayAccount.cs;$(Runtime)FirstMilestone.cs;$(Runtime)FirstMilestonePreviewInput.cs;$(Runtime)CampaignRelayCourse.cs;$(Runtime)CampaignRelayFlight.cs;$(Runtime)UpperPoolDemand.cs" />
     <Compile Include="$(Runtime)Fall.cs;$(Runtime)TowerLayout.cs;$(Runtime)TowerStack.cs;$(Runtime)UpperTower.cs;$(Runtime)ApartmentSockets.cs;$(Runtime)MassPickup.cs;$(Runtime)CampaignPlan.cs;$(Runtime)CampaignFull.cs;$(Runtime)RunEconomy.cs;$(Runtime)EconomyFlow.cs;$(Runtime)EconomyFile.cs;$(Runtime)CampaignWallet.cs;$(Runtime)CampaignWalletFile.cs;$(Runtime)CampaignCore51Store.cs;$(Runtime)CampaignCore51Pilot.cs;$(Runtime)CampaignCore51Public.cs;$(Runtime)WorkshopModel.cs;$(Runtime)WorkshopSkillCatalog.cs;$(Runtime)WorkshopSkillData.cs;$(Runtime)WorkshopSkillNavigator.cs;$(Runtime)WorkshopDagFocus.cs"/>
   </ItemGroup>
 </Project>
