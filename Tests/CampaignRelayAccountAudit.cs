@@ -231,8 +231,16 @@ internal static class CampaignRelayAccountAudit
         flight.Frame(.1,right);
         Check(flight.Spent==1&&flight.AutoMoves==0,"fresh manual choice after focus");
         q.Economy.Cancel();
-        var replacement=new Player(q.Mode,163);
-        Check(replacement.Mode.Capacity==2&&!replacement.Mode.CanRepeat,"another layout keeps rack, not keys");
+        var next=new CampaignDeck(163,v=>q.Mode.Install(Stock(v)));
+        var played=new Queue<ulong>();
+        for(int i=0;i<32;i++)
+        {
+            var tower=next.Next();
+            Check(q.Mode.Capacity==2&&!q.Mode.CanRepeat&&q.Mode.Course.Deck==tower&&!played.Contains(tower.RouteKey),
+                "another layout keeps rack, not keys or a recently played route");
+            played.Enqueue(tower.RouteKey);
+            if(played.Count>4)played.Dequeue();
+        }
     }
 
     static void Files()

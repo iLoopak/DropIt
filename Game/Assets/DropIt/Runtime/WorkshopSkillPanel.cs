@@ -177,6 +177,14 @@ namespace DropIt
             treeFrame.gameObject.SetActive(true);
             UpdateDiagram(flow,fullTree.Focus,-1,bought);
         }
+        CampaignRelayAccount relayGuide;
+        internal void SetRelayGuide(CampaignRelayAccount mode)=>relayGuide=mode;
+        WorkshopMark DisplayMark(string id,in WorkshopTreeContext view)
+        {
+            if(relayGuide?.Ledger.Available==true&&id=="steer.impulse")
+                return relayGuide.Capacity>0?WorkshopMark.Fitted:WorkshopMark.Locked;
+            return WorkshopSheet.Mark(id,view);
+        }
         void UpdateDiagram(EconomyFlow flow,int selection,int hover,bool bought=false)
         {
             var view=TreeContext(flow);
@@ -191,7 +199,7 @@ namespace DropIt
             for(int i=0;i<treeNodes.Length;i++)
             {
                 var n=treeNodes[i];
-                var stamp=WorkshopSheet.Mark(WorkshopDagChart.Node(i).Id,view);
+                var stamp=DisplayMark(WorkshopDagChart.Node(i).Id,view);
                 n.Socket.Mark(stamp);n.Icon.Mark(stamp);
                 n.Socket.Emphasis(i==selection,pinned&&i==hover&&i!=selection);
                 n.Icon.Emphasis(i==selection,false);
@@ -204,9 +212,16 @@ namespace DropIt
             var skill=WorkshopSkillCatalog.Skill(point.Id);
             SetSized(treeLane,$"{point.Lane+1:00} / {branch.Label.ToUpperInvariant()}",20,17);
             SetSized(treeLabel,skill.Title.ToUpperInvariant(),46,31);
-            var mark=WorkshopSheet.Mark(point.Id,view);
-            SetSized(treeCopy,WorkshopSheet.Preview(skill,mark),26,22);
-            SetSized(treeState,WorkshopSheet.Status(skill,mark,view),21,18);
+            var mark=DisplayMark(point.Id,view);
+            bool playing=relayGuide?.Ledger.Available==true;
+            bool relayImpulse=playing&&point.Id=="steer.impulse";
+            string copy=relayImpulse?"Po sebrání stiskni šipku ke spáře. Průrazem získáš další impuls.":
+                playing&&point.Id=="read.prusvit"?"Ukáže spáry při míření a napoví směr ještě před kroužkem.":
+                WorkshopSheet.Preview(skill,mark);
+            string state=relayImpulse?(relayGuide.Capacity>0?$"IMPULSY NA PÁD: {relayGuide.Capacity}":"PO DVOU STROPECH"):
+                WorkshopSheet.Status(skill,mark,view);
+            SetSized(treeCopy,copy,26,22);
+            SetSized(treeState,state,21,18);
 
             // Never enable an action on a preview. The pinned target and
             // context are checked again by the input handler at confirmation.

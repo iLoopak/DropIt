@@ -158,6 +158,8 @@ namespace DropIt
             bool remodel=guidance&&!ReferenceEquals(diagrammed,sim.Stack);
             if(remodel){diagrammed=sim.Stack;gates=InsightGates.Read(sim.Stack);}
             int alignment=guidance?gates.Alignment(sim.Stack,sim.AimX):-1;
+            string relayHint=guidance?CampaignRelayControls.Lens(relayGuide,sim):null;
+            if(relayHint!=null)alignment|=4;
             if(phase==sim.State&&available==flow.Available&&shown.Revision==profile.Revision&&
                 last==flow.LastFinish&&match==alignment&&!remodel)
             {
@@ -198,6 +200,7 @@ namespace DropIt
                 a=Gate(gates.First,1);b=Gate(gates.Second,2);
                 if((alignment&1)!=0)colourA=Brass;
                 if((alignment&2)!=0)colourB=Brass;
+                if(relayHint!=null)b=ReceiptTypography.Depth(InsightGates.DepthAt(gates.Second))+"  ·  "+relayHint;
             }
             ReceiptUi.Visible(context,heading.Length!=0);
             context.sizeDelta=new Vector2(Width,b.Length>0?89:65);

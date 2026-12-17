@@ -55,6 +55,10 @@ namespace DropIt
             }
             if(sim.State==Fall.Phase.Stopped)
             {
+                if(book.Won&&sim.StopFloor==course.Deck.Campaign.Core)
+                    return new CampaignRelayCard(Style.Reward,"VÝHRA ULOŽENA","Další pády už jsou jen tak.");
+                if(book.Equipped&&!book.Won)
+                    return new CampaignRelayCard(Style.Reward,"DÍL JE NASAZENÝ",mode.CanRepeat?Repeat:Align,cap);
                 if(book.Seen&&!book.Owned)
                     return new CampaignRelayCard(Style.Reward,"V DÍLNĚ JE NOVINKA","P · dílna, pak K · nový díl",cap);
                 if(mode.Gained&&mode.CanRepeat)

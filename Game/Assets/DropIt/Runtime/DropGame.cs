@@ -77,6 +77,13 @@ namespace DropIt
         void Awake()
         {
             string[] args=Environment.GetCommandLineArgs();
+            bool desktop=!Application.isBatchMode&&!Application.isEditor&&!Debug.isDebugBuild;
+            var relayIntent=CampaignRelayEntry.Select(args,desktop);
+            if(relayIntent==FirstMilestoneLaunch.Intent.Refuse)
+            {
+                RefuseRelay("Použij jen -campaignSlice -campaignRelayPilot v plném buildu.");
+                return;
+            }
             if(OpenFirstMilestonePreview(args))return;
             if(OpenUpperRoutesPreview(args))return;
             // Do not open the normal deck, PB, wallet, audio or input loop in
@@ -168,7 +175,7 @@ namespace DropIt
                 mixedEconomy||pilot||bands||shortTower||spinVisualPilot||reducedMotion||seedArg>=0,forkLesson:forkRequested))
                 Quick=new FastStart();
             LandingViewPilot=(landingRequested||LandingViewProof)&&UsesMixed&&!DeveloperMass&&!BoardFixture&&!ForkLessonPilot;
-            bool desktop=!Application.isBatchMode&&!Application.isEditor&&!Debug.isDebugBuild;
+            if(relayIntent==FirstMilestoneLaunch.Intent.Open&&!OpenRelay())return;
             bool wantsService=CampaignServiceEntry.Requested(args);
             bool serviceCourse=CampaignServiceEntry.SelectCourse(args,desktop,CampaignPilot,campaignDiagnostic||proof);
             InitDeck(entropy,explicitSeed?seed:serviceCourse?CampaignServiceEntry.Seed:(uint?)null);
@@ -212,7 +219,15 @@ namespace DropIt
                 Wallet=new EconomyView(lens,EconomyPlan);
                 Workshop=new WorkshopView(lens);
             }
-            if(CampaignWalletEntry.Allows(args,desktop,CampaignPilot,campaignDiagnostic||proof,Sim)&&
+            if(relay!=null)
+            {
+                core51=relay.Ledger;
+                Economy=new EconomyFlow(core51);
+                Wallet=new EconomyView(lens,EconomyPlan,campaign:true);
+                Wallet.SetRelayLabel(relay);
+                relayRing=new CampaignRelayRing(cream,reducedMotion);
+            }
+            else if(CampaignWalletEntry.Allows(args,desktop,CampaignPilot,campaignDiagnostic||proof,Sim)&&
                 (!wantsService||CampaignServiceEntry.Allows(args,desktop,CampaignPilot,campaignDiagnostic||proof,Sim)))
             {
                 // Triple explicit gate: live campaign wallet, additional flag,
@@ -242,6 +257,7 @@ namespace DropIt
                 Ending=new CampaignEnding(lens,reducedMotion);
                 EnableWorkshopTree();
                 Workshop?.SetCore51(core51,Wallet?.Core51Public==true);
+                if(relay!=null)Workshop.SetRelayGuide(relay);
                 ShowJourneyStudy();
             }
             sound=new Foley(gameObject);
@@ -292,9 +308,14 @@ namespace DropIt
             if(BoardFixture)return;
             if(CampaignPilot)
             {
-                campaignDeck=new CampaignDeck(entropy,v=>CampaignMicro?
-                    CampaignComposer.Build(v,Availability,desk,boardDesk,conferenceFixture,bistroFixture):
-                    CampaignFull.Build(v,Availability,desk,boardDesk,conferenceFixture,bistroFixture));
+                campaignDeck=new CampaignDeck(entropy,v=>
+                {
+                    var course=CampaignMicro?CampaignComposer.Build(v,Availability,desk,boardDesk,conferenceFixture,bistroFixture):
+                        CampaignFull.Build(v,Availability,desk,boardDesk,conferenceFixture,bistroFixture);
+                    // Remember the course actually played, not the original
+                    // straight lanes that supplied its rooms and fixtures.
+                    return relay?.Install(course)??course;
+                });
                 InstallStack(campaignDeck.First(explicitSeed??CampaignComposer.StarterSeed));
                 return;
             }
@@ -398,6 +419,7 @@ namespace DropIt
         }
         internal void Launch(bool repeat,bool quick=false)
         {
+            if(relay!=null&&(!relay.Ledger.Available||relayWriteError))return;
             if(PresentationBlocks||ServicePending||Workshop?.Visible==true||(quick&&(Quick==null||Quick.Ready(Sim)==0))||
                 !(repeat?Sim.Retry():Sim.Release()))return;
             if(spinVisualPilot&&!repeat)Scene.SpinRelease();
@@ -405,6 +427,7 @@ namespace DropIt
             ResetView(preserveSpin:spinVisualPilot&&!repeat);
             Quick?.Begin(Sim,quick);
             Economy?.Begin(Sim);
+            if(relay!=null&&relay.Flight==null){relayWriteError=true;return;}
             Journey?.Begin(Sim,campaignDiagnostic);
             Record.Begin();
             Scene.BeginAttempt();
@@ -415,6 +438,7 @@ namespace DropIt
         {
             CancelEconomy();
             startup?.Dispose();
+            relayRing?.Dispose();
             firstCoreLook?.Dispose();
             Ending?.Dispose();
             Skyline?.Dispose();
@@ -433,10 +457,16 @@ namespace DropIt
             if(!active)
             {
                 dragging=false;Quick?.Input();startup?.LoseFocus();Ending?.LoseFocus();
+                relay?.Flight?.Freeze();
                 workshopService?.SuspendServiceInput();LoseLiveServiceFocus();Workshop?.CancelServicePurchase(Economy);
             }
         }
         void Update()
+        {
+            UpdatePlayer();
+            if(relayRing!=null)PresentRelay();
+        }
+        void UpdatePlayer()
         {
             if(proof)return;
             if(Ending?.Blocking==true)
@@ -477,6 +507,11 @@ namespace DropIt
                 Application.Quit();
 #endif
                 return;
+            }
+            if(relay!=null)
+            {
+                if(relayWriteError||!Application.isFocused)return;
+                if(Sim.State==Fall.Phase.Falling||SampleRelayInput()){Step(frame);return;}
             }
             if(SampleServiceInput()){Step(frame);return;}
             // KeyDown only: an early held key cannot spend a later loan.
@@ -686,7 +721,12 @@ namespace DropIt
                 bool wasFalling=Sim.State==Fall.Phase.Falling;
                 var oldCharge=Sim.Charge;
                 bool oldLoan=Sim.ForkStock;
-                if(Quick?.Active==true)Sim.TickWithEarlyClock(dt,Quick);
+                if(relay!=null&&wasFalling)
+                {
+                    if(relay.Flight==null)return;
+                    StepRelay(dt);
+                }
+                else if(Quick?.Active==true)Sim.TickWithEarlyClock(dt,Quick);
                 else if(ForkLessonPilot&&Sim.ForkRisk)forkClock.Tick(Sim,dt);
                 else Sim.Tick(dt);
                 Journey?.Observe(Sim);
@@ -696,6 +736,7 @@ namespace DropIt
                     if(core51!=null&&Journey.TakeCore(out var candidate)&&core51.AttachCore(core51.ActiveRun,Sim,candidate))
                         gatedCore=candidate;
                     Economy?.Finish(Sim);
+                    if(relay!=null&&Economy.LastFinish!=EconomyFinish.Paid)relayWriteError=true;
                 }
                 bool newLoan=!oldLoan&&Sim.ForkStock;
                 if(newLoan)LessonToken?.Collect();

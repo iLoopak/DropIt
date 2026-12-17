@@ -304,6 +304,7 @@ namespace DropIt
                 var practice=window.Plan.Fork;
                 bool target=window.Plan.Campaign?.IsCoreTarget(row.Storey)==true;
                 bool visibleBrace=practice.Enabled&&row.Storey==practice.Gate||
+                    window.Plan.Recipe==TowerRecipe.CampaignRelay&&floor.Material==FloorMaterial.Braced||
                     window.Plan.IsServiceShortPractice&&row.Storey==Fall.ServicePracticeSession.Brace;
                 frame.Bay.Bind(row.Storey,floor,visibleBrace?art.cream:null,hideSlab:target);
                 if(frame.Campaign!=null&&window.Plan.Campaign!=null&&!window.Plan.Campaign.IsUpper(row.Storey))

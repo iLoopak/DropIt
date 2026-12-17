@@ -16,6 +16,7 @@ namespace DropIt
         readonly List<int> metal=new List<int>(96), stripes=new List<int>(128);
         readonly List<Vector2> intervals=new List<Vector2>(TowerStack.Lanes+2);
         int mask;
+        double shift;
         bool opened;
         internal bool Visible=>plate.activeInHierarchy;
         internal bool HasCollider=>plate.GetComponent<Collider>();
@@ -41,7 +42,7 @@ namespace DropIt
 
         internal void Bind(FloorModule floor)
         {
-            mask=floor.WeakMask;
+            mask=floor.WeakMask;shift=floor.WeakShift;
             opened=false;
             Rebuild(float.PositiveInfinity);
             plate.SetActive(true);
@@ -63,7 +64,7 @@ namespace DropIt
             for(int i=0;i<TowerStack.Lanes;i++)
             {
                 if((mask&(1<<i))==0)continue;
-                float seam=(float)TowerStack.LaneX(i);
+                float seam=(float)(TowerStack.LaneX(i)+shift);
                 Segment(start,seam-edge,hole);
                 start=seam+edge;
             }
