@@ -9,6 +9,7 @@ namespace DropIt
         internal readonly CampaignRelayCourse Course;
         internal int Learned {get; private set;}
         internal double Aim {get; private set;}
+        internal double EndOfProof {get; private set;}
         readonly (double Time,int Key)[] keys;
         internal (double Time,int Key) Stroke(int index)=>keys[index];
         internal CampaignRelayNotes(CampaignRelayCourse course)
@@ -26,6 +27,9 @@ namespace DropIt
             if(n<=Learned)return;
             for(int i=0;i<n;i++)keys[i]=flight.Stroke(i);
             Learned=n;Aim=flight.Body.AimX;
+            // Do not fast-forward below the shallower of the settled stop
+            // and the next still-manual pickup, even on a long empty bay.
+            EndOfProof=Math.Max(flight.Body.Bottom,Course[n].Plane);
         }
     }
 
@@ -43,6 +47,14 @@ namespace DropIt
             internal bool WaitingForRefill=>Live&&!Refilled&&spent>0&&spent==Capacity&&spent<Course.Count&&
                 Course[spent-1].BonusSide==Turn(spent-1)&&Body.OpenedCount<=Course[spent-1].BonusRank;
             internal bool Repeating {get; private set;}
+            const double MaxFrame=.20;
+            // Keep one full cue window of unaccelerated approach before the
+            // first unlearned pickup, even at the speed limit with a stalled
+            // frame and the maximum fractional fixed-step carry.
+            const double HandoffGuard=(CampaignRelayCourse.Window+2*MaxFrame+Step)*Limit;
+            internal bool HandoffSoon=>Live&&Repeating&&Body.Bottom-notes.EndOfProof<=HandoffGuard;
+            bool MayHurry=>Live&&Repeating&&!HandoffSoon&&Body.IsOpen(1);
+            internal bool Fast {get; private set;}
             internal bool Proved {get; private set;}
             internal bool Live=>!disposed&&Body.State==Phase.Falling&&Body.Stack==Course.Deck;
             internal int Offer=>Live&&active>=0&&(age<CampaignRelayCourse.Window-1e-10||
@@ -62,7 +74,7 @@ namespace DropIt
             readonly int prior;
             int next,spent,active=-1;
             double previous=Start,age;
-            bool held=true,disposed;
+            bool held=true,disposed,releaseTempo;
 
             internal static bool Eligible(Fall sim,CampaignRelayCourse course)=>
                 course!=null&&sim?.Stack==course.Deck&&course.Deck.Recipe==TowerRecipe.CampaignRelay&&
@@ -85,19 +97,30 @@ namespace DropIt
                 if(disposed)return;
                 Body.Position-=Position;Body.Contact-=Contact;disposed=true;
             }
-            internal void Freeze()=>held=true;
-            internal void Frame(double wall,int key,bool focused=true)
+            internal void Freeze(){held=releaseTempo=true;Fast=false;}
+            internal void Frame(double wall,int key,bool focused=true,bool holdT=false)
             {
+                Fast=false;
                 if(!focused){Freeze();return;}
+                if(!holdT)releaseTempo=false;
                 if(!Live||!double.IsFinite(wall)||wall<=0)return;
                 // dt is charged only after the cue has actually appeared.
                 // At the speed limit a pickup has >=2.2125 physical seconds
                 // until the brace: .20 frame + 1.55 choice + .28 movement.
-                double dt=Math.Min(.20,wall);
-                int old=active;
+                double dt=Math.Min(MaxFrame,wall);
                 bool edge=key!=0&&!held;held=key!=0;
                 if(key!=0)Repeating=false;
                 if(Offer>=0&&edge&&Move(key))LastPress=age;
+                bool hurry=holdT&&!releaseTempo&&MayHurry;
+                TickFrame(dt);
+                // Only spend a second ordinary frame if *both* frames still
+                // start on the proven prefix. No increased physics step,
+                // forced move, skip or speed change for a manual choice.
+                if(hurry&&MayHurry){Fast=true;TickFrame(dt);}
+            }
+            void TickFrame(double dt)
+            {
+                int old=active;
                 if(Repeating&&spent<notes.Learned)Replay(dt);
                 else Body.Tick(dt);
                 if(active==old&&active>=0)age+=dt;

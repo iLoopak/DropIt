@@ -7,7 +7,7 @@ using DropIt;
 using Intent=DropIt.FirstMilestoneLaunch.Intent;
 using InputIntent=DropIt.CampaignRelayControls.Intent;
 
-internal static class CampaignRelayAccountAudit
+internal static partial class CampaignRelayAccountAudit
 {
     const string QuoteFile="Game/Assets/DropIt/Resources/DropIt/Core51/PublicPlaytest-v1.txt";
     static string quote;
@@ -39,6 +39,8 @@ internal static class CampaignRelayAccountAudit
         public CampaignRelayCourse Plan=>Mode.Course;
         public int Attempts,Skipped,Turns,Automatic;
         public double Wall,Ground,Plant;
+        public bool HoldT {get;set;}
+        public double FirstCue,LastFast,TwoDecks;
         public int Hz;
         public Player(CampaignRelayAccount mode,uint seed,int hz=24)
         {
@@ -68,6 +70,8 @@ internal static class CampaignRelayAccountAudit
         {
             var r=Mode.Flight;
             int playerKey=0,stalls=0,last=-1,cap=Mode.Capacity;
+            double started=Wall;
+            FirstCue=LastFast=TwoDecks=0;
             bool failed=false;
             for(int frame=0;frame<500*Hz&&Body.State==Fall.Phase.Falling;frame++)
             {
@@ -93,7 +97,18 @@ internal static class CampaignRelayAccountAudit
                         }
                     }
                 }
-                r.Frame(dt,k);Journey.Observe(Body);Wall+=dt;
+                r.Frame(dt,k,holdT:HoldT);Journey.Observe(Body);Wall+=dt;
+                if(r.Fast)
+                {
+                    if(TwoDecks==0||!r.Repeating||k!=0||FirstCue>0)throw new InvalidOperationException("unsafe acceleration");
+                    LastFast=Wall-started;
+                }
+                if(TwoDecks==0&&Body.IsOpen(1))TwoDecks=Wall-started;
+                if(FirstCue==0&&r.Offer>=0&&!r.Borrowing)
+                {
+                    FirstCue=Wall-started;
+                    if(r.Remaining!=CampaignRelayCourse.Window)throw new InvalidOperationException("shortened cue");
+                }
                 if(k!=0)
                 {
                     Check(r.Spent==i+1&&r.LastPress>=1.20-1e-9&&r.LastPress<CampaignRelayCourse.Window,
@@ -353,9 +368,12 @@ internal static class CampaignRelayAccountAudit
     static void Main(string[] args)
     {
         CultureInfo.CurrentCulture=CultureInfo.InvariantCulture;
+        bool tempo=args.Length>0&&args[0]=="--tempo";
+        if(tempo)args=args.Skip(1).ToArray();
         bool all=args.SequenceEqual(new[]{"--holdout"});
-        Check(all||args.Length==0,"optional --holdout");
+        Check(all||args.Length==0,"optional --tempo then --holdout");
         quote=File.ReadAllText(QuoteFile);
+        if(tempo){Tempo(all?512:4);return;}
         Policy();Negative();Files();ExactPrefix();
         // Keep integration and adverse-path samples out of campaign totals.
         paid=absorbed=won=repeatZero=failures=echoIncome=0;

@@ -35,6 +35,18 @@ dotnet run -c Release --project Tests/FirstMilestoneStockParityAudit.csproj
 - Dalších 512 seedů od nulového účtu, 39 346 účtenek v kampaních. 1 024 přesných opakování a 5 241 vynechaných nových voleb při T bez jediného dalšího Cr. 1 223 dobití zásahem. 512 výher po druhém zásahu. Vedle toho 32 párových kontrol totožnosti přehrání při změně snímkové frekvence a F2.
 - S vždy využitým T dovolují předpoklady simulace při 25% pravděpodobnosti minutí nové výzvy medián 161–174 minut **letu**, bez chyb 126–133. Nejde o délku hry člověka. Víc než dva tisíce automaticky opakovaných pohybů jsou rizikem pro tempo, ne důkazem zábavnosti. Neřešit to dalším čekáním ani skokovým zvýšením hmotnosti.
 
+## Varianta B: rychlý návrat
+
+V A (`777daa0`) i B krátké **T** zopakuje zvládnutou trasu v původním tempu. V B **držet T**: až po prvních dvou stropech se známý průlet rozběhne 2×. Pustit T vrací běžnou rychlost. Šipka kdykoli přebírá řízení. Po přepnutí okna je ke zrychlení třeba T pustit a znovu stisknout. **R** je pořád ruční.
+
+Ověřit, že nápis **PŘIPRAV SE!** předchází první nové volbě při běžné rychlosti nejméně o 1,55 s. Dalších plných 1,55 s na samotnou šipku se počítá až po sebrání. Ani trvale držené T nesmí rozhodnout novou nebo poslední zatáčku. Při fyzickém testu porovnat s A čas do výzvy, přesnost a čitelnost zejména po šestatřicátém impulzu. Použít oddělené čisté testovací profily, obě verze úmyslně používají tentýž zkušební formát.
+
+```sh
+dotnet run -c Release --project Tests/CampaignRelayAccountAudit.csproj -- --tempo --holdout
+```
+
+512 dalších párů kampaní, 38 891 párů pádů: shodných 6 801 773 kontaktů, shodné účty a obě finále, 5 335 vynechaných výzev na známé trase za 0 Cr. Nejméně 2,067 s od konce zrychlení k ruční výzvě při 15/24/60/144 Hz. Jakmile hráč zvládl alespoň polovinu zatáček, u 19 150 návratů klesla doba od střechy k první ruční výzvě nejméně o 47,1 % (medián 48,3 %, požadavek 35 %). Medián samotné doby letu přes čtyři modelové strategie klesl ze 136,4 na 75,3 minuty. Neměříme lidskou herní dobu ani nedokládáme splnění cílové délky kampaně. Chybějící smysluplná rozhodnutí nenahrazovat delšími prostoji.
+
 ## Před případným převodem na výchozí kampaň
 
 Změřit opakovanou a aktivní část zvlášť, zkontrolovat s lidmi srozumitelnost S/R/T a dobrovolných tras. Pro boční pohyb znovu ověřit volitelné výtvarné sady rozbíjení, které dosud předpokládají konstantní X. Zkontrolovat vývoj skutečných cen a užití schopností. Pro starou peněženku připravit výslovný plán přechodu: z hloubky starého přímého průletu nelze odvodit zvládnutou štafetu. Teprve po těchto kontrolách lze rozhodnout o výchozí trase pro nové hráče.

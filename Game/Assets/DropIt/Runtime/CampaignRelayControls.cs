@@ -73,8 +73,12 @@ namespace DropIt
             if(run==null)return new CampaignRelayCard(Style.Warning,"PÁD BEZ ZÁPISU","Zavři hru a otevři ji znovu.");
             if(cap==0)return new CampaignRelayCard(Style.Tip,"PRVNÍ PÁD","Dva stropy a máš impuls.");
             int left=run.Available-run.Spent;
+            if(run.HandoffSoon)
+                return new CampaignRelayCard(Style.Reward,"PŘIPRAV SE!","Šipku až po sebrání.",left);
+            if(run.Fast)
+                return new CampaignRelayCard(Style.Repeat,"RYCHLÝ NÁVRAT","2× tempo · pusť T pro 1×",left);
             if(run.Repeating)
-                return new CampaignRelayCard(Style.Repeat,"ZNÁMÁ TRASA","Šipkou převezmeš řízení.",left);
+                return new CampaignRelayCard(Style.Repeat,"ZNÁMÁ TRASA","Drž T · 2×    Šipka · ručně",left);
             int i=run.Offer;
             if(i>=0)
             {

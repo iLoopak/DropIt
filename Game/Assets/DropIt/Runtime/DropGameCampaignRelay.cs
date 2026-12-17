@@ -55,7 +55,7 @@ namespace DropIt
             double prior=run.LastCue;
             bool refill=run.Refilled;
             int key=CampaignRelayControls.Arrows(Input.GetKey(KeyCode.LeftArrow),Input.GetKey(KeyCode.RightArrow));
-            run.Frame(dt,key,Application.isFocused);
+            run.Frame(dt,key,Application.isFocused,Input.GetKey(KeyCode.T));
             if((prior!=run.LastCue&&!run.Borrowing)||(!refill&&run.Refilled))sound.ChargeFound();
             if(before<run.Spent&&!run.Repeating)sound.Rebound();
         }
