@@ -51,7 +51,7 @@ namespace DropIt
 
         // First two decks, every room, every hit-test fixture, the true
         // ground, curved target and cap are copied from the approved builder.
-        internal CampaignRelayCourse(TowerStack stock)
+        internal CampaignRelayCourse(TowerStack stock,bool forkPreview=false)
         {
             if(stock?.Recipe!=TowerRecipe.CampaignSlice||stock.Campaign?.DetachedCore!=true||
                 stock.FloorCount!=CampaignFull.FloorCount||stock.Campaign.FirstBraced!=Entry||
@@ -149,6 +149,17 @@ namespace DropIt
                     }
                 }
             }
+            if(forkPreview)
+            {
+                // Outboard, so the other real lane never touches the desk.
+                // Keep the original room and slab strength.
+                const int rank=9;
+                var f=slab[rank];
+                var fork=turns[1];
+                double outer=Mirror>0?fork.ToLeft:fork.ToRight;
+                slab[rank]=new FloorModule(f.Shell,f.Role,f.Material,FloorFixture.Desk,
+                    outer+Math.Sign(outer)*1.40,2.50,f.Strong,f.Weak,f.WeakMask,f.SupportLane,f.Section,f.Style,f.WeakShift);
+            }
             // Only advertise an extra charge when a real, visible fixture
             // is guaranteed on one branch and missed on the other across
             // the entire pickup width. It still has to be struck in play.
@@ -157,6 +168,7 @@ namespace DropIt
                 var t=turns[i];if(!t.Split)continue;
                 for(int r=t.Rank;r<=turns[i+1].Before;r++)
                 {
+                    if(forkPreview&&i==1&&r!=9)continue;
                     var f=slab[r];if(f.Fixture==FloorFixture.None)continue;
                     bool Left(double dx)=>f.TouchesFixture(t.ToLeft+dx);
                     bool Right(double dx)=>f.TouchesFixture(t.ToRight+dx);

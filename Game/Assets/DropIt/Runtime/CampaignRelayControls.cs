@@ -102,6 +102,12 @@ namespace DropIt
                     return new CampaignRelayCard(Style.Reward,"DÍL JE NASAZENÝ",mode.CanRepeat?Repeat:Align,cap);
                 if(book.Seen&&!book.Owned)
                     return new CampaignRelayCard(Style.Reward,"V DÍLNĚ JE NOVINKA","P · dílna, pak K · nový díl",cap);
+                if(mode.PlayerMode&&mode.Gained&&cap==2&&sim.StopFloor==8&&book.DeepestOpen==8)
+                    return new CampaignRelayCard(Style.Reward,"DRUHÝ IMPULS","Odteď máš 2 impulsy na pád.",cap);
+                if(mode.FirstMiss==CampaignRelayAccount.OpeningMiss.Ring)
+                    return new CampaignRelayCard(Style.Tip,"KROUŽEK MINUT","S · zarovnat, pak mezerník.",cap);
+                if(mode.FirstMiss==CampaignRelayAccount.OpeningMiss.Arrow)
+                    return new CampaignRelayCard(Style.Tip,"CHYBĚLA ŠIPKA","R · znovu, pak šipka na výzvu.",cap);
                 if(mode.Gained&&mode.CanRepeat)
                     return new CampaignRelayCard(Style.Reward,mode.LastRefill?"DOBITO ZA ZÁSAH!":"VÍC IMPULSŮ!",Repeat,cap);
                 if(mode.CanRepeat)
@@ -129,7 +135,9 @@ namespace DropIt
                 int dir=truth.Direction,bonus=truth.Bonus;
                 double meter=run.Remaining/CampaignRelayCourse.Window;
                 if(t.Split)return new CampaignRelayCard(Style.Fork,"VYBER ŠIPKU!",
-                    bonus<0?"Vlevo: dobití   ·   vpravo: průlet":bonus>0?"Vlevo: průlet   ·   vpravo: dobití":
+                    mode.PlayerMode&&i==1&&bonus!=0
+                    ?(bonus<0?"Vlevo: stůl +1 · vpravo: volno":"Vlevo: volno · vpravo: stůl +1")
+                    :bonus<0?"Vlevo: dobití   ·   vpravo: průlet":bonus>0?"Vlevo: průlet   ·   vpravo: dobití":
                     "Stiskni šipku vlevo nebo vpravo.",left,meter,bonus:bonus);
                 return new CampaignRelayCard(Style.Direction,dir<0?"TEĎ DOLEVA!":"TEĎ DOPRAVA!",
                     dir<0?"Stiskni šipku vlevo.":"Stiskni šipku vpravo.",left,meter,dir);

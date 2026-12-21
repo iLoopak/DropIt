@@ -319,11 +319,84 @@ internal static partial class CampaignRelayAccountAudit
         Console.WriteLine($"PASS {n} exact learned prefixes with a frame-rate change and/or swapped F2 setting.");
     }
 
-    static (double,double,double,int,int,int) Campaign(uint seed,int hz,bool risk,bool errors)
+    static void PlayerModeIntegration()
+    {
+        quote=File.ReadAllText(QuoteFile);
+        var normal=new[]{"DropIt"};
+        Check(DropItModeMenu.Available(normal,true)&&!DropItModeMenu.Relay(normal,true,false)&&
+            DropItModeMenu.Relay(normal,true,true)&&!DropItModeMenu.Relay(normal,false,true),"normal entry and back");
+        foreach(var f in new[]{"-layoutSeed","-campaignSlice","-campaignRelayPilot","-campaignProof","-devInfiniteMass","-economyFlat24Pilot"})
+            Check(!DropItModeMenu.Available(new[]{"DropIt",f},true),"flag entered game menu");
+        for(uint i=0;i<64;i++)
+        {
+            uint seed=41+i*67301;
+            var dir=Directory.CreateTempSubdirectory("dropit-mode-check-");
+            try
+            {
+                string root=dir.FullName;
+                var wallet=new CampaignWalletFile(root);
+                Check(wallet.TryCommit(default,CampaignCredits.Settle(default,1,2,0)),"valid legacy account");
+                var unrelated=new EconomyFile(root,EconomyPricing.Mixed24FlatV3);
+                var oldMixed=new EconomyProfile(1,RunEconomy.WarmupReward,true,false,false,false,
+                    new EconomyReceipt(1,0,0,RunEconomy.WarmupReward,0,0,RunEconomy.WarmupReward));
+                Check(unrelated.TryCommit(default,oldMixed)&&unrelated.TryLoad(out var beforeMix)&&beforeMix.Equals(oldMixed),"valid Mixed24 account");
+                string[] before=Directory.GetFiles(root,"*",SearchOption.AllDirectories);
+                var oldFiles=before.ToDictionary(n=>n,n=>File.ReadAllBytes(n));
+                var a=new Player(CampaignRelayAccount.Open(root,quote,true),seed,24);
+                a.Try(0,manual:false);a.Try(0,manual:false);
+                Check(a.Body.Depth==18&&CampaignRelayCard.Project(a.Mode,a.Body).Heading=="KROUŽEK MINUT","first ring hint");
+                a.Try(a.Plan.Approach,manual:false);
+                Check(a.Body.Depth==36&&a.Mode.Capacity==1&&CampaignRelayCard.Project(a.Mode,a.Body).Heading=="CHYBĚLA ŠIPKA","miss");
+                a.Try(a.Plan.Approach);
+                Check(a.Body.Depth==54&&a.Mode.Capacity==2&&CampaignRelayCard.Project(a.Mode,a.Body).Heading=="DRUHÝ IMPULS","paid breakthrough");
+                a.Try(0,true,manual:false,noIncome:true);
+                Check(a.Body.Depth==54&&CampaignRelayCard.Project(a.Mode,a.Body).Heading!="DRUHÝ IMPULS","silent repeat");
+                a.Economy.Cancel();
+                var legacy=new Player(CampaignRelayAccount.Open(root,quote),seed,24);
+                Check(legacy.Mode.Capacity==2&&!legacy.Mode.CanRepeat&&legacy.Ledger.Profile.Balance==a.Ledger.Profile.Balance&&legacy.Ledger.DeepestOpen==a.Ledger.DeepestOpen,"existing CLI account reads same player data");
+                legacy.Economy.Cancel();
+                var b=new Player(CampaignRelayAccount.Open(root,quote,true),seed,24);
+                Check(b.Mode.Capacity==2&&!b.Mode.CanRepeat&&b.Plan[1].BonusRank==9,"same account and real fork across reload");
+                b.Try(b.Plan.Approach);
+                Check(b.Body.Depth==78&&!b.Mode.LastRefill,"manual clear branch");
+                b.Economy.Cancel();
+                Check(unrelated.TryLoad(out var returned)&&returned.Equals(oldMixed),"return to untouched Mixed24");
+                Check(oldFiles.All(x=>File.ReadAllBytes(x.Key).SequenceEqual(x.Value)),"unrelated profiles mutated");
+            }
+            finally { dir.Delete(true); }
+            var other=Directory.CreateTempSubdirectory("dropit-mode-risk-");
+            try
+            {
+                var risk=new Player(CampaignRelayAccount.Open(other.FullName,quote,true),seed,24);
+                risk.Try(0,manual:false);risk.Try(risk.Plan.Approach);
+                risk.Try(0,true,risk:true);
+                Check(risk.Body.Depth==108&&risk.Mode.LastRefill&&risk.Body.Events.Take(risk.Body.Count)
+                    .Any(x=>x.Storey==9&&x.IsFixture&&x.Open),"real fork hit, refill and fresh stroke");
+                risk.Try(0,true,manual:false,noIncome:true);
+                Check(!risk.Mode.LastRefill,"no reused refill");
+            }
+            finally { other.Delete(true); }
+        }
+        for(uint i=0;i<4;i++)
+        {
+            var dir=Directory.CreateTempSubdirectory("dropit-mode-core-");
+            try
+            {
+                Campaign(0x1eabd874u+i*67301,24,i%2==0,false,dir.FullName);
+                Check(CampaignRelayAccount.Open(dir.FullName,quote,true).Ledger.Won,"saved win after physical second hit");
+            }
+            finally { dir.Delete(true); }
+        }
+        Console.WriteLine("PASS four full selected-mode campaigns: locked cap, first contact, real purchase, second impact, reopened win.");
+        Console.WriteLine("PASS 64 seeds: normal selection, diagnostic isolation, disk reopen in either Relay entry, 36/54/78/108, repeat +0.");
+    }
+
+    static (double,double,double,int,int,int) Campaign(uint seed,int hz,bool risk,bool errors,string playerRoot=null)
     {
         var mem=new Memory();
         Check(Core51PublicEntry.ReadPrice(quote,out int price)&&price==48,"original price resource");
-        var p=new Player(new CampaignRelayAccount(mem,price),seed,hz);
+        var p=new Player(playerRoot==null?new CampaignRelayAccount(mem,price):
+            CampaignRelayAccount.Open(playerRoot,quote,true),seed,hz);
         Check(p.Mode.Capacity==0&&!p.Mode.CanRepeat&&p.Ledger.Profile.Balance==0,"empty start");
         p.Try(0,manual:false);
         var intro=p.Ledger.Profile.Receipt;
@@ -368,6 +441,7 @@ internal static partial class CampaignRelayAccountAudit
     static void Main(string[] args)
     {
         CultureInfo.CurrentCulture=CultureInfo.InvariantCulture;
+        if(args.SequenceEqual(new[]{"--player-mode"})){PlayerModeIntegration();return;}
         bool tempo=args.Length>0&&args[0]=="--tempo";
         bool cue=args.Length>0&&args[0]=="--cue";
         if(tempo||cue)args=args.Skip(1).ToArray();

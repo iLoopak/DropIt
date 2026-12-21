@@ -84,6 +84,8 @@ namespace DropIt
             string[] args=Environment.GetCommandLineArgs();
             bool desktop=!Application.isBatchMode&&!Application.isEditor&&!Debug.isDebugBuild;
             var relayIntent=CampaignRelayEntry.Select(args,desktop);
+            modeMenuAvailable=DropItModeMenu.Available(args,desktop);
+            bool playerRelay=DropItModeMenu.Relay(args,desktop,relaySelected);
             bool cuePreview=Array.IndexOf(args,CampaignRelayEntry.CueFlag)>=0;
             if(relayIntent==FirstMilestoneLaunch.Intent.Refuse)
             {
@@ -145,7 +147,7 @@ namespace DropIt
             UsesMixed=UsesUpper&&!shortTower&&!pilot&&!bands&&!EconomyProof&&(!otherProof||MixedProof)
                 &&UpperTower.CanBuild(Availability,desk,boardDesk,conferenceFixture,bistroFixture,UpperProfile.Mixed24);
             CampaignMicro=Has("-campaignMicro");
-            bool wantsCampaign=Has("-campaignSlice")||CampaignMicro||CampaignProof;
+            bool wantsCampaign=playerRelay||Has("-campaignSlice")||CampaignMicro||CampaignProof;
             bool campaignConflict=otherProof||EconomyProof||LandingViewProof||pilot||bands||mixedEconomy||
                 loanRequested||fastStartRequested||spinVisualPilot||shortTower;
             if(wantsCampaign&&UsesMixed&&!campaignConflict)
@@ -183,6 +185,14 @@ namespace DropIt
                 Quick=new FastStart();
             LandingViewPilot=(landingRequested||LandingViewProof)&&UsesMixed&&!DeveloperMass&&!BoardFixture&&!ForkLessonPilot;
             if(relayIntent==FirstMilestoneLaunch.Intent.Open&&!OpenRelay(cuePreview))return;
+            if(playerRelay&&!OpenRelay(false,true))
+            {
+                relaySelected=false;
+                relayModeError=true;
+                ReloadPlayerScene();
+                return;
+            }
+
             bool wantsService=CampaignServiceEntry.Requested(args);
             bool serviceCourse=CampaignServiceEntry.SelectCourse(args,desktop,CampaignPilot,campaignDiagnostic||proof);
             InitDeck(entropy,explicitSeed?seed:serviceCourse?CampaignServiceEntry.Seed:(uint?)null);
@@ -475,7 +485,7 @@ namespace DropIt
         }
         void UpdatePlayer()
         {
-            if(proof)return;
+            if(proof||modeReloading)return;
             if(Ending?.Blocking==true)
             {
                 bool consumed=Ending.Pump(Time.unscaledDeltaTime,Application.isFocused);
@@ -504,6 +514,10 @@ namespace DropIt
                 InputStep(Input.mousePosition,press:Input.GetMouseButtonDown(0),workshop:ReadWorkshopInput());
                 return;
             }
+            if(PlayerModeVisible&&Input.GetKeyDown(KeyCode.M)){SelectPlayerMode();return;}
+            if(PlayerModeVisible&&PlayerModeRect.Contains(new Vector2(Input.mousePosition.x,Screen.height-Input.mousePosition.y))&&
+                (Input.GetMouseButton(0)||Input.GetMouseButtonUp(0)))
+            {dragging=false;return;}
             double frame=Time.unscaledDeltaTime;
             if(Input.GetKeyDown(KeyCode.Escape))
             {

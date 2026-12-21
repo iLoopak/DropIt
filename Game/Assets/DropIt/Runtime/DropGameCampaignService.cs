@@ -51,6 +51,7 @@ namespace DropIt
 
         void OnGUI()
         {
+            DrawPlayerModeEntry();
             var service=liveService;
             if(service==null||PresentationBlocks||Workshop?.Visible==true||Event.current.type!=EventType.Repaint)return;
             bool pending=ServicePending;

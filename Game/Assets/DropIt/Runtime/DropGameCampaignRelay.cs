@@ -11,16 +11,17 @@ namespace DropIt
         CampaignRelayRing relayRing;
         bool relayWriteError;
 
-        bool OpenRelay(bool cuePreview)
+        bool OpenRelay(bool cuePreview,bool playerMode=false)
         {
             if(CampaignPilot&&CampaignModels!=null&&!campaignDiagnostic&&!CampaignMicro&&
                 !proof&&!DeveloperMass&&lens&&cream&&orange&&washer&&slab)
             {
                 var quote=Resources.Load<TextAsset>(Core51PublicEntry.Resource);
                 if(quote)relay=cuePreview?CampaignRelayAccount.PreviewCue(quote.text):
-                    CampaignRelayAccount.Open(Application.persistentDataPath,quote.text);
+                    CampaignRelayAccount.Open(Application.persistentDataPath,quote.text,playerMode);
             }
             if(relay!=null)return true;
+            if(playerMode)return false;
             RefuseRelay("Chybí úplná kampaň nebo nelze otevřít samostatný účet.");
             return false;
         }

@@ -37,6 +37,22 @@ namespace DropIt
         }
     }
 
+    // App-instance choice, never persisted into Mixed24 or a save migration.
+    // Diagnostic command lines keep their existing entry contracts.
+    internal static class DropItModeMenu
+    {
+        internal static bool Available(string[] args,bool desktop)
+        {
+            if(!desktop||args==null||args.Length<1)return false;
+            for(int i=1;i<args.Length;i++)
+                if(args[i]!="-reducedMotion"&&args[i]!="-noShake")return false;
+            return true;
+        }
+
+        internal static bool Relay(string[] args,bool desktop,bool selected)
+            => selected&&Available(args,desktop);
+    }
+
     // Mounted by the real campaign host. Same payment rules, quote, shop
     // and two-impact ending as the existing campaign, different file schema.
     internal sealed class CampaignRelayAccount : IRelayTrace
@@ -49,21 +65,23 @@ namespace DropIt
         internal bool CanRepeat=>Ledger.Available&&Flight==null&&Notes?.Learned>0;
         internal bool Gained {get; private set;}
         internal bool LastRefill {get; private set;}
-        internal readonly bool CuePreview;
+        internal readonly bool CuePreview,PlayerMode;
+        internal enum OpeningMiss { None, Ring, Arrow }
+        internal OpeningMiss FirstMiss {get; private set;}
         bool repeat;
 
-        internal static CampaignRelayAccount Open(string root,string quote)
+        internal static CampaignRelayAccount Open(string root,string quote,bool playerMode=false)
         {
             if(!Core51PublicEntry.ReadPrice(quote,out int price)||!Core51File.TryRelay(root,out var store))return null;
-            var account=new CampaignRelayAccount(store,price);
+            var account=new CampaignRelayAccount(store,price,false,playerMode);
             return account.Ledger.Available?account:null;
         }
         internal static CampaignRelayAccount PreviewCue(string quote)=>
             Core51PublicEntry.ReadPrice(quote,out int price)?new CampaignRelayAccount(new CueLedger(),price,true):null;
         internal CampaignRelayAccount(ICore51Store store,int price):this(store,price,false){}
-        CampaignRelayAccount(ICore51Store store,int price,bool cuePreview)
+        CampaignRelayAccount(ICore51Store store,int price,bool cuePreview,bool playerMode=false)
         {
-            CuePreview=cuePreview;
+            CuePreview=cuePreview;PlayerMode=playerMode;
             Ledger=new Core51Pilot(store,price,this);
         }
         // Same physical receipt and purchase contract, but the explicit
@@ -82,8 +100,8 @@ namespace DropIt
         internal TowerStack Install(TowerStack stock)
         {
             if(Flight!=null)throw new InvalidOperationException("Cannot replace a falling course.");
-            Notes=new CampaignRelayNotes(new CampaignRelayCourse(stock));
-            repeat=Gained=LastRefill=false;
+            Notes=new CampaignRelayNotes(new CampaignRelayCourse(stock,PlayerMode));
+            repeat=Gained=LastRefill=false;FirstMiss=OpeningMiss.None;
             return Course.Deck;
         }
         internal bool Repeat(Fall body)
@@ -98,7 +116,7 @@ namespace DropIt
         void IRelayTrace.Begin(Fall sim,int open)
         {
             Flight=new Fall.RelayFlight(sim,Course,open,repeat?Notes:null);
-            repeat=Gained=LastRefill=false;
+            repeat=Gained=LastRefill=false;FirstMiss=OpeningMiss.None;
         }
         bool IRelayTrace.Prove(Fall sim,int open)=>Flight?.Prove(sim,open)==true;
         void IRelayTrace.Close(bool paid)
@@ -106,6 +124,8 @@ namespace DropIt
             if(Flight==null)return;
             if(paid)
             {
+                if(PlayerMode&&Flight.Capacity==1&&Flight.Spent==0&&Flight.Body.StopFloor<=Course[0].Rank)
+                    FirstMiss=Flight.LastCue<0?OpeningMiss.Ring:OpeningMiss.Arrow;
                 Notes.Remember(Flight);
                 Gained=Capacity>Flight.Capacity;
                 LastRefill=Flight.Refilled;
