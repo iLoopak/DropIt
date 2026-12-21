@@ -56,6 +56,10 @@ namespace DropIt
         // The rehearsal is allowed to borrow prefabs but never the mutable
         // live campaign art plan or its phase placement bindings.
         readonly CampaignArt campaignModels;
+        readonly MantleContactView[] mantleViews;
+        readonly Mesh mantleMesh;
+        MantleContactPreview mantleContact;
+
         readonly CampaignArt.Piece[][] breakables,domestic,archives;
         internal CampaignSmash Smash {get; private set;}
         internal CampaignSmash Kitchen {get; private set;}
@@ -197,11 +201,25 @@ namespace DropIt
             }
             reserve=new GameObject("Hidden shell and fixture stock").transform;
             reserve.SetParent(parent,false);reserve.gameObject.SetActive(false);
+            if(campaignModels!=null&&art.CampaignPilot&&!art.CampaignMicro&&!art.DeveloperMass&&
+                Array.IndexOf(Environment.GetCommandLineArgs(),MantleContactPreview.Flag)>=0)
+            {
+                mantleMesh=MantleContactView.CreateMesh();
+                mantleViews=new[]{new MantleContactView(reserve,mantleMesh,art.cream,art.orange),
+                    new MantleContactView(reserve,mantleMesh,art.cream,art.orange)};
+            }
+
             for(int i=0;i<frames.Length;i++)frames[i]=new Frame(new Bay(art,i,parent),campaignModels!=null);
         }
         public void Begin(Fall simulation)
         {
             foreach(var frame in frames)Unbind(frame);
+            if(mantleViews!=null)
+            {
+                if(mantleContact==null)mantleContact=new MantleContactPreview(simulation);
+                else mantleContact.Begin();
+            }
+
             if(breakables!=null)
             {
                 if(Smash==null)Smash=new CampaignSmash(simulation);
@@ -281,6 +299,9 @@ namespace DropIt
         {
             if(!frame.Bound)return;
             frame.Bay.Anchor.gameObject.SetActive(false);
+            if(mantleViews!=null)
+                foreach(var view in mantleViews)view.Unbind(frame.Binding.Storey,reserve);
+
             frame.Room?.Park(reserve);
             frame.Campaign?.Hide();
             if(frame.Fixture!=null)frame.Fixture.Anchor.SetParent(reserve,false);
@@ -409,11 +430,23 @@ namespace DropIt
                         throw new InvalidOperationException("Archive contact would displace protected stock.");
                     frame.Campaign.BindSmash(archives,archive.Layout,archive:true);
                 }
+                var mantle=mantleContact?.At(row.Storey)??default;
+                if(mantle.Rank==row.Storey)
+                    mantleViews[mantle.Form].Bind(mantle,frame.Bay.Anchor,simulation.Time,mantleContact.Hit(row.Storey));
                 Bindings++;
             }
         }
         internal PracticeBeam PracticeFace(int storey)=>storey>=First&&storey<=Last?At(storey).Bay.PracticeFace:null;
-        internal void DisposePractice(){foreach(var f in frames)f.Bay.PracticeFace?.Dispose();}
+        internal void DisposePractice()
+        {
+            foreach(var f in frames)f.Bay.PracticeFace?.Dispose();
+            DisposeMantlePreview();
+        }
+        internal void DisposeMantlePreview()
+        {
+            mantleContact?.Dispose();mantleContact=null;
+            if(mantleMesh)Object.Destroy(mantleMesh);
+        }
         public void Strike(Fall.Impact hit,uint take)
         {
             var frame=At(hit.Storey);
@@ -438,6 +471,9 @@ namespace DropIt
                 frame.Fixture?.Draw(now,bottom,window.Plan[storey].TouchesFixture(x),rubble);
                 frame.Bay.Update(now,rubble);
                 frame.Room?.Update(now);
+                var mantle=mantleContact?.At(storey)??default;
+                if(mantle.Rank==storey)mantleViews[mantle.Form].Draw(mantle,now,mantleContact.Hit(storey));
+
                 if(Smash?.Layout.Rank==storey&&Smash.Count>0)
                     frame.Campaign.DrawSmash(breakables,Smash,now,rubble);
                 if(Kitchen?.Layout.Rank==storey&&Kitchen.Count>0)

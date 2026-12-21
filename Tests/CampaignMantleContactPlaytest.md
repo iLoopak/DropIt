@@ -1,0 +1,14 @@
+# Plášť: tlaková komora / přepad · private opt-in playtest
+
+Apply the patch only onto PR #9 base 95e8fbf87f170e292e746a6cbdb1c7b00ff8ff0b in a distinct copy. Build full `BuildCampaignDecor` with Unity 6000.3.29f1; use a QA-only company/product/application identifier and separate per-build player log. Do not mix in Štafeta, the opening fork, Second Impulse, Průsvit, art/recharge flags or any user production saves. This is not a new game mode or unlock, only two optional render/sweep set pieces on the normal campaign spine.
+
+Native launch (after building a separately signed QA app):
+```sh
+"$PLAYER" -force-metal -screen-fullscreen 0 -screen-width 640 -screen-height 480 -logFile "$QA/mantle.log" -campaignSlice -campaignMantleContactPreview -layoutSeed 699731890
+```
+
+Seed 699731890 reaches both examples via the central shaft. From the start, aim very slightly right, X +0.115 m (tested +0.040 to +0.190 in the paired solver); then release. Fresh launch aim slightly left, X −0.115 m (tested −0.190 to −0.040). Do not use board or lateral activation midfall for the parity case. Mouse release launches normally; no injected input, teleport, late unlock or shortened tower. R retains prior aim, so use a fresh launch for switching side. The two examples are rank 351/354 (0-based), before the mantle cap, with two untouched spacer decks. The first is a tall, vertically split pressure lip beside a lintel; the second is a low, wide spill lip between two offset low walls. Each lip's two halves should visibly peel apart (white framing remains; two orange halves rotate and separate fore/aft), before breaking the physical floor. On the other side they should stay intact. Unchanged ordinary restart must not credit the lip or grant a duplicate payout; -layoutSeed also disables ordinary profile telemetry and is not the profile/economy test route. Test synthetic award parity with the .NET audit rather than enabling a wallet in QA. Compare the same seed without the opt-in flag `-campaignMantleContactPreview` (remove that flag only, keep `-layoutSeed 699731890`). Try 498×366 for readability after the first clear pass.
+
+Capture three views: intact stage, transformed two halves, clear path intact (both layouts), and note if the normal camera/washer obscures the contact. No screenshot or Unity test has been done in the cloud. The sensor is top-plane swept-X: each measured front box contains Z=0; proof covers straight falls and retained path intervals, not a fully general three-axis collision or lateral tackle below the upper face. This is no runtime physics change.
+
+.NET test: `dotnet run --project Tests/CampaignMantleContactAudit.csproj -c Release`. Tests unchanged ordinary solver impact data, Core witness, campaign settlement and repeated launch; checks the exact render/sensor shared box extents and motion bounds, up to 4 × 12 triangles per opted-in bay, but no actual render or FPS measurement.

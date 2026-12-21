@@ -258,6 +258,7 @@ namespace DropIt
             }
             if(tower.FloorCount>UpperTower.TrialCount)
                 throw new InvalidOperationException("The selected recipe is a capacity test, not a built tower.");
+            streamed?.DisposeMantlePreview();
             if(stage){stage.gameObject.SetActive(false);Object.Destroy(stage.gameObject);}
             streamed=null;
             displayed=tower;
