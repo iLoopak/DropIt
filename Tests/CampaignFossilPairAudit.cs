@@ -92,13 +92,13 @@ internal static class CampaignFossilPairAudit
             $"object={(prop<0?"clean":prop==0?"egg":"ammonite")} hit={time:F5} slab={slab:F5} stop={stop+1} contacts={hash}");
     }
 
-    static void Fly(TowerStack tower,double aim,SortedDictionary<int,int> targets,bool replay=false,bool display=false)
+    static void Fly(TowerStack tower,double aim,SortedDictionary<int,int> targets,bool replay=false,bool display=false,bool accent=false)
     {
         var a=new Fall();var b=new Fall();
         Check(a.SetStack(tower)&&b.SetStack(tower),"stack setup");
         a.Aim(aim);b.Aim(aim);
         var baseRoute=new CampaignRun();var newRoute=new CampaignRun();
-        var swarm=new R(b,true);
+        var swarm=new R(b,true,accent);
         var caveA=new R(a);var caveB=new R(b);
         var existingA=new GarageSmashRoster(a);var existingB=new GarageSmashRoster(b);
         var deepA=new CampaignSmash(a);var deepB=new CampaignSmash(b);
@@ -274,8 +274,37 @@ internal static class CampaignFossilPairAudit
         Check(before&&impact&&rest&&fall.StopFloor>room.Rank+4,"native guard frame schedule fails stock model");
     }
 
+    static void AccentProof()
+    {
+        var ranks=new HashSet<int>();
+        var styles=new HashSet<(bool,bool)>();
+        int coverage=0,passed=0;
+        for(uint i=0;i<512;i++)
+        {
+            var tower=Tower(i);
+            var active=R.Build(tower,true,true).Where(x=>x.Rank>=0).ToArray();
+            Check(active.Length<=1&&R.Build(tower,true,true).Where(x=>x.Rank>=0)
+                .SequenceEqual(active),"seeded geology is bounded and deterministic");
+            if(active.Length==0)continue;
+            var room=active[0];
+            Check(tower.Campaign.PhaseAt(room.Rank)==CampaignPhase.Deep&&
+                R.Build(tower,true).Any(x=>x.Equals(room)),"ordinary geology retains only a certified authored kit");
+            coverage++;ranks.Add(room.Rank);styles.Add((room.Mirror,room.SplitLeft));
+            if(i%11==0)
+            {
+                foreach(int choice in new[]{-1,0,1})
+                    Fly(tower,room.Aim(choice),new SortedDictionary<int,int>{{room.Rank,choice}},replay:true,accent:true);
+                passed++;
+            }
+        }
+        Check(coverage>=400&&ranks.Count>=16&&styles.Count==4&&passed>=32&&core>0,"insufficient coverage or lost Core access");
+        Console.WriteLine($"PASS Deep accent: {coverage}/512, {ranks.Count} real ranks, {styles.Count} layouts, "+
+            $"{passed*6} paired stock/observer launches, {impacts} identical impacts, {receipts} receipts, {core} Core contacts.");
+    }
+
     static void Main(string[] args)
     {
+        if(args.Contains("--accents")){AccentProof();return;}
         bool only=args.Contains("--inventory");
         R.Room demonstration=default;TowerStack sample=null;
         Check(R.Build(null,true).Length==0&&R.Build(CampaignComposer.Build(42,Shells,true,true,true,true),true).Length==0,"short or missing layout entered roster");

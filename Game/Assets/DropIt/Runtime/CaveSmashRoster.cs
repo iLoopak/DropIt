@@ -55,7 +55,7 @@ namespace DropIt
         // not three. A thin edge of one authentic route can clip a prop or
         // pass it; the other route reaches only the opposite object. No
         // snapping, recentering, powerup or joining dead intervals.
-        internal static Room[] Build(TowerStack tower,bool fossil=false)
+        internal static Room[] Build(TowerStack tower,bool fossil=false,bool accent=false)
         {
             var map=tower?.Campaign;
             if(map?.DetachedCore!=true||tower.Recipe!=TowerRecipe.CampaignSlice||map.Count!=CampaignFull.FloorCount||
@@ -101,6 +101,25 @@ namespace DropIt
                     rooms[rank-first]=new Room(rank,ha,hb,la,ra,ca,mirror,splitLeft,fossil);
                     break;
                 }
+            }
+            if(accent)
+            {
+                // Spotlight a single seed-selected contact room in each
+                // phase rather than line every bay with identical props.
+                var phase=fossil?CampaignPhase.Deep:CampaignPhase.Cavern;
+                int chosen=-1;uint best=uint.MaxValue;
+                for(int i=0;i<rooms.Length;i++)
+                {
+                    if(rooms[i].Rank<0||map.PhaseAt(rooms[i].Rank)!=phase)continue;
+                    uint h=unchecked(tower.Seed+(uint)rooms[i].Rank*0x85ebca6bu+(fossil?0xc2b2ae35u:0x9e3779b9u));
+                    h=unchecked((h^(h>>16))*0x7feb352du);
+                    h=unchecked((h^(h>>15))*0x846ca68bu);
+                    h^=h>>16;
+                    if(chosen<0||h<best){chosen=i;best=h;}
+                }
+                var detail=chosen<0?default:rooms[chosen];
+                Array.Clear(rooms,0,rooms.Length);
+                if(chosen>=0)rooms[chosen]=detail;
             }
             return rooms;
         }
@@ -192,7 +211,7 @@ namespace DropIt
         }
 
         readonly Fall body;
-        readonly bool fossil;
+        readonly bool fossil,accent;
         TowerStack loaded;
         Room[] rooms=Array.Empty<Room>();
         Contact[] hits=Array.Empty<Contact>();
@@ -201,14 +220,14 @@ namespace DropIt
         readonly double[] heights=new double[2];
         double priorT,priorX,priorY;
 
-        internal CaveSmashRoster(Fall body,bool fossil=false)
-        {this.body=body;this.fossil=fossil;body.Position+=Sweep;Begin();}
+        internal CaveSmashRoster(Fall body,bool fossil=false,bool accent=false)
+        {this.body=body;this.fossil=fossil;this.accent=accent;body.Position+=Sweep;Begin();}
         internal void Begin()
         {
             if(!ReferenceEquals(loaded,body.Stack)||dev!=body.DeveloperMass)
             {
                 loaded=body.Stack;dev=body.DeveloperMass;
-                rooms=dev?Array.Empty<Room>():Build(loaded,fossil);
+                rooms=dev?Array.Empty<Room>():Build(loaded,fossil,accent);
                 hits=new Contact[rooms.Length];start=rooms.Length==0?0:loaded.Campaign.At(CampaignPhase.Shallow).First;
             }
             else Array.Clear(hits,0,hits.Length);

@@ -85,6 +85,7 @@ namespace DropIt
             return At(rank).Room?.GuestFurnishings(campaignModels?.UpperOriginal(rank)=="Hotel_Bed")==true;
         }
         readonly CampaignArt.Piece[][] caveKits,fossilKits;
+        readonly bool caveAccent,fossilAccent;
         internal CaveSmashRoster Fossil {get; private set;}
         internal CaveSmashRoster Cave {get; private set;}
         internal bool CaveStockAt(int rank)=>campaignModels!=null&&window.SlotFor(rank)>=0&&
@@ -185,15 +186,19 @@ namespace DropIt
                     CampaignResourceKeys.RoomDirectory+CampaignResourceKeys.ClericalPair));
                 if(clericalKits==null)Debug.LogWarning("DROPIT CLERICAL CONTACT no valid kit; original office unchanged.");
             }
+            bool explicitCave=Array.IndexOf(Environment.GetCommandLineArgs(),CaveSmashRoster.Flag)>=0;
+            bool explicitFossil=Array.IndexOf(Environment.GetCommandLineArgs(),CaveSmashRoster.FossilFlag)>=0;
+            caveAccent=art.NaturalGeology&&!explicitCave;
+            fossilAccent=art.NaturalGeology&&!explicitFossil;
             if(campaignModels!=null&&art.CampaignPilot&&!art.CampaignMicro&&!art.DeveloperMass&&
-                Array.IndexOf(Environment.GetCommandLineArgs(),CaveSmashRoster.Flag)>=0)
+                (explicitCave||caveAccent))
             {
                 caveKits=CampaignArt.CaveContact(Resources.Load<GameObject>(
                     CampaignResourceKeys.RoomDirectory+CampaignResourceKeys.CavePair));
                 if(caveKits==null)Debug.LogWarning("DROPIT CAVE CONTACT no valid kit; original cave unchanged.");
             }
             if(campaignModels!=null&&art.CampaignPilot&&!art.CampaignMicro&&!art.DeveloperMass&&
-                Array.IndexOf(Environment.GetCommandLineArgs(),CaveSmashRoster.FossilFlag)>=0)
+                (explicitFossil||fossilAccent))
             {
                 fossilKits=CampaignArt.CaveContact(Resources.Load<GameObject>(
                     CampaignResourceKeys.RoomDirectory+CampaignResourceKeys.FossilPair),true);
@@ -257,12 +262,12 @@ namespace DropIt
             }
             if(caveKits!=null)
             {
-                if(Cave==null)Cave=new CaveSmashRoster(simulation);
+                if(Cave==null)Cave=new CaveSmashRoster(simulation,accent:caveAccent);
                 else Cave.Begin();
             }
             if(fossilKits!=null)
             {
-                if(Fossil==null)Fossil=new CaveSmashRoster(simulation,true);
+                if(Fossil==null)Fossil=new CaveSmashRoster(simulation,true,fossilAccent);
                 else Fossil.Begin();
             }
             if(!ReferenceEquals(window.Plan,simulation.Stack))

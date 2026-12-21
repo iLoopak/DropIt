@@ -57,6 +57,8 @@ namespace DropIt
         CampaignDeck campaignDeck;
         Core51Pilot core51;
         bool campaignDiagnostic;
+        internal bool NaturalGeology=>CampaignPilot&&!CampaignMicro&&!campaignDiagnostic&&!proof&&!DeveloperMass&&
+            Sim.Stack?.Recipe==TowerRecipe.CampaignSlice;
         internal bool MantleContactEnabled=>MantleContactPreview.Enabled(
             CampaignPilot,CampaignMicro,campaignDiagnostic,proof,DeveloperMass,
             Sim.Stack?.Recipe,
