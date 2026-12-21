@@ -325,6 +325,15 @@ internal static partial class CampaignRelayAccountAudit
         var normal=new[]{"DropIt"};
         Check(DropItModeMenu.Available(normal,true)&&!DropItModeMenu.Relay(normal,true,false)&&
             DropItModeMenu.Relay(normal,true,true)&&!DropItModeMenu.Relay(normal,false,true),"normal entry and back");
+        var framed=new[]{"DropIt","-force-metal","-screen-width","498","-screen-height","366",
+            "-screen-fullscreen","0","-logFile","relay player.log"};
+        Check(DropItModeMenu.Available(framed,true)&&DropItModeMenu.Relay(framed,true,true)&&
+            !DropItModeMenu.Relay(framed,true,false)&&!DropItModeMenu.Available(framed,false),"framed real launch");
+        foreach(var invalid in new[]{new[]{"-logFile","-layoutSeed"},new[]{"-logFile"," "},new[]{"-logFile"},
+            new[]{"-screen-width","498","-devInfiniteMass"},new[]{"-screen-height","0"},
+            new[]{"-screen-width","99999"},new[]{"-screen-fullscreen","2"},new[]{"-screen-width","498.5"},
+            new[]{"-screen-height","-campaignSlice"}})
+            Check(!DropItModeMenu.Available(normal.Concat(invalid).ToArray(),true),"invalid display option escaped");
         foreach(var f in new[]{"-layoutSeed","-campaignSlice","-campaignRelayPilot","-campaignProof","-devInfiniteMass","-economyFlat24Pilot"})
             Check(!DropItModeMenu.Available(new[]{"DropIt",f},true),"flag entered game menu");
         for(uint i=0;i<64;i++)

@@ -1,6 +1,8 @@
 # Štafeta from normal DropIt · private Unity gate
 
-Base: 5bd2596d522acb1a54c7bb422e96c2c25cce2670. Apply the patch to an exact isolated copy and build full BuildCampaignDecor on Unity 6000.3.29f1; distinct company/product/identifier and isolated persistentDataPath. Start the signed release Player with no gameplay flags. The launcher admits strictly bare launches and the two existing harmless accessibility flags; it does not replace forced proof/debug/legacy entry points.
+Base: 5bd2596d522acb1a54c7bb422e96c2c25cce2670. Apply the patch to an exact isolated copy and build full BuildCampaignDecor on Unity 6000.3.29f1; distinct company/product/identifier and isolated persistentDataPath. Start the signed release Player with no gameplay flags. The launcher admits bare launches, the two existing accessibility flags and allowlisted display/log flags; it does not replace forced proof/debug/legacy entry points.
+
+For a deliberate 498x366 smoke, run the signed QA executable with `-force-metal -screen-fullscreen 0 -screen-width 498 -screen-height 366 -logFile "/absolute/QA/relay.log"`. Do not add a gameplay flag.
 
 1. Choose nothing: the usual Mixed24 start still opens. Confirm normal launch, exit/relaunch, and old ordinary personal best (a prepared QA fixture, not user data). Verify diagnostic & explicit launch modes don't display the mode button. M is a keyboard alternative at rest; validate it as well as a click.
 2. At rest open **Hrát Štafetu**. It must not drop or drag the washer as the button consumes the pointer. Startup/camera/audio must load exactly once. Confirm this becomes **Běžná hra · M** after startup; hidden in flight, intro, ending and Workshop.

@@ -45,7 +45,19 @@ namespace DropIt
         {
             if(!desktop||args==null||args.Length<1)return false;
             for(int i=1;i<args.Length;i++)
-                if(args[i]!="-reducedMotion"&&args[i]!="-noShake")return false;
+            {
+                string flag=args[i];
+                if(flag=="-reducedMotion"||flag=="-noShake"||flag=="-force-metal")continue;
+                if(flag!="-screen-width"&&flag!="-screen-height"&&flag!="-screen-fullscreen"&&flag!="-logFile")
+                    return false;
+                if(++i>=args.Length||string.IsNullOrEmpty(args[i])||args[i].StartsWith("-",StringComparison.Ordinal))
+                    return false;
+                string value=args[i];
+                if(flag=="-logFile"){if(string.IsNullOrWhiteSpace(value))return false;continue;}
+                if(flag=="-screen-fullscreen"){if(value!="0"&&value!="1")return false;continue;}
+                if(!int.TryParse(value,System.Globalization.NumberStyles.None,
+                    System.Globalization.CultureInfo.InvariantCulture,out int pixels)||pixels<1||pixels>16384)return false;
+            }
             return true;
         }
 
