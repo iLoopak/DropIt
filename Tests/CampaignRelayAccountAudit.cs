@@ -42,6 +42,7 @@ internal static partial class CampaignRelayAccountAudit
         public bool HoldT {get;set;}
         public double FirstCue,LastFast,TwoDecks;
         public int Hz;
+        public int ManualLimit=int.MaxValue;
         public Player(CampaignRelayAccount mode,uint seed,int hz=24)
         {
             Mode=mode;Hz=hz;
@@ -76,7 +77,7 @@ internal static partial class CampaignRelayAccountAudit
             for(int frame=0;frame<500*Hz&&Body.State==Fall.Phase.Falling;frame++)
             {
                 double dt=1d/Hz;int k=0,i=r.Offer;
-                if(i>=0&&!r.Borrowing&&manual)
+                if(i>=0&&!r.Borrowing&&manual&&i<ManualLimit)
                 {
                     if(last!=i){last=i;stalls=0;}
                     double age=CampaignRelayCourse.Window-r.Remaining;
@@ -407,14 +408,19 @@ internal static partial class CampaignRelayAccountAudit
                     UpperPoolDemand.Read(p.Plan.Deck,shells,fixtures);UpperPoolDemand.Validate(shells,fixtures);
                     return p;
                 }
-                var bypass=Walk("clear");var strike=Walk("conference");
+                var bypass=Walk("clear");var strike=Walk("conference");var miss=Walk("unused");
                 bool Broke(Player p)=>p.Body.Events.Take(p.Body.Count).Any(x=>x.Storey==19&&x.IsFixture&&x.Open);
                 bypass.Try(0,true,risk:false);
                 strike.Try(0,true,risk:true);
+                miss.ManualLimit=4;miss.Try(0,true,risk:true);
                 Check(bypass.Body.Depth==138&&!bypass.Body.Events.Take(bypass.Body.Count).Any(x=>x.Storey==19&&x.IsFixture)&&!bypass.Mode.LastRefill,"clear path survives but does not refill");
                 Check(strike.Body.Depth==156&&Broke(strike)&&strike.Mode.LastRefill,"conference breaks, refills and allows a new stroke");
+                Check(CampaignRelayCard.Project(bypass.Mode,bypass.Body).Heading=="ČISTÝ PRŮLET"&&
+                    CampaignRelayCard.Project(strike.Mode,strike.Body).Heading=="STŮL ROZBITÝ"&&
+                    miss.Body.Depth==138&&Broke(miss)&&miss.Mode.LastRefill&&
+                    CampaignRelayCard.Project(miss.Mode,miss.Body).Heading=="STŮL DOBIL IMPULS","distinct outcomes from real falls");
                 strike.Try(0,true,manual:false,noIncome:true);
-                Check(!strike.Mode.LastRefill&&strike.Ledger.Profile.Receipt.Credited==0,"repeat cannot farm conference");
+                Check(!strike.Mode.LastRefill&&strike.Mode.SecondForkResult==CampaignRelayAccount.ConferenceResult.None&&strike.Ledger.Profile.Receipt.Credited==0,"repeat cannot farm conference");
             }
             finally { dir.Delete(true); }
         }

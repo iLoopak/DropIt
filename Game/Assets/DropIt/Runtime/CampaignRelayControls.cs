@@ -108,6 +108,12 @@ namespace DropIt
                     return new CampaignRelayCard(Style.Tip,"KROUŽEK MINUT","S · zarovnat, pak mezerník.",cap);
                 if(mode.FirstMiss==CampaignRelayAccount.OpeningMiss.Arrow)
                     return new CampaignRelayCard(Style.Tip,"CHYBĚLA ŠIPKA","R · znovu, pak šipka na výzvu.",cap);
+                if(mode.SecondForkResult==CampaignRelayAccount.ConferenceResult.SpentRefill)
+                    return new CampaignRelayCard(Style.Reward,"STŮL ROZBITÝ","Dobitý impuls tě pustil dál. T · zopakovat",cap);
+                if(mode.SecondForkResult==CampaignRelayAccount.ConferenceResult.Refilled)
+                    return new CampaignRelayCard(Style.Reward,"STŮL DOBIL IMPULS","Příště ho použij u dalšího kroužku.",cap);
+                if(mode.SecondForkResult==CampaignRelayAccount.ConferenceResult.Clear)
+                    return new CampaignRelayCard(Style.Reward,"ČISTÝ PRŮLET","Bez dobití. T · známá trasa",cap);
                 if(mode.Gained&&mode.CanRepeat)
                     return new CampaignRelayCard(Style.Reward,mode.LastRefill?"DOBITO ZA ZÁSAH!":"VÍC IMPULSŮ!",Repeat,cap);
                 if(mode.CanRepeat)
@@ -153,7 +159,9 @@ namespace DropIt
             }
             if(!lined)return new CampaignRelayCard(Style.Warning,"MIMO KROUŽEK","Příště se zarovnej klávesou S.",left);
             if(run.Upcoming<0)return new CampaignRelayCard(Style.Warning,"POZDĚ!","Příště stiskni šipku hned.",left);
-            if(run.Refilled&&run.Spent==cap)return new CampaignRelayCard(Style.Reward,"DOBITO!","Počkej na další kroužek.",left);
+            if(run.Refilled&&run.Spent==cap)return mode.PlayerMode&&cap==4&&course[3].BonusRank==19
+                    ?new CampaignRelayCard(Style.Reward,"STŮL DOBIL IMPULS","Použij ho u dalšího kroužku.",left)
+                    :new CampaignRelayCard(Style.Reward,"DOBITO!","Počkej na další kroužek.",left);
             if(book.Profile.Insight&&(!mode.CuePreview||run.Upcoming<course.Count-1))
             {
                 var next=course[run.Upcoming];

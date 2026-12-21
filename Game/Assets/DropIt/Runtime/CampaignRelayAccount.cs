@@ -80,6 +80,8 @@ namespace DropIt
         internal readonly bool CuePreview,PlayerMode;
         internal enum OpeningMiss { None, Ring, Arrow }
         internal OpeningMiss FirstMiss {get; private set;}
+        internal enum ConferenceResult { None, Clear, Refilled, SpentRefill }
+        internal ConferenceResult SecondForkResult {get; private set;}
         bool repeat;
 
         internal static CampaignRelayAccount Open(string root,string quote,bool playerMode=false)
@@ -113,7 +115,7 @@ namespace DropIt
         {
             if(Flight!=null)throw new InvalidOperationException("Cannot replace a falling course.");
             Notes=new CampaignRelayNotes(new CampaignRelayCourse(stock,PlayerMode));
-            repeat=Gained=LastRefill=false;FirstMiss=OpeningMiss.None;
+            repeat=Gained=LastRefill=false;FirstMiss=OpeningMiss.None;SecondForkResult=ConferenceResult.None;
             return Course.Deck;
         }
         internal bool Repeat(Fall body)
@@ -128,7 +130,7 @@ namespace DropIt
         void IRelayTrace.Begin(Fall sim,int open)
         {
             Flight=new Fall.RelayFlight(sim,Course,open,repeat?Notes:null);
-            repeat=Gained=LastRefill=false;FirstMiss=OpeningMiss.None;
+            repeat=Gained=LastRefill=false;FirstMiss=OpeningMiss.None;SecondForkResult=ConferenceResult.None;
         }
         bool IRelayTrace.Prove(Fall sim,int open)=>Flight?.Prove(sim,open)==true;
         void IRelayTrace.Close(bool paid)
@@ -141,6 +143,12 @@ namespace DropIt
                 Notes.Remember(Flight);
                 Gained=Capacity>Flight.Capacity;
                 LastRefill=Flight.Refilled;
+                if(PlayerMode&&Gained&&Flight.Capacity==4&&Flight.Spent>=4&&Flight.AutoMoves<4&&
+                    Flight.Body.StopFloor>=Course[4].Rank)
+                    SecondForkResult=Flight.Refilled
+                        ?Flight.Spent>4?ConferenceResult.SpentRefill:ConferenceResult.Refilled
+                        :Flight.Turn(3)==-Course[3].BonusSide?ConferenceResult.Clear:ConferenceResult.None;
+
             }
             Flight.Dispose();Flight=null;repeat=false;
         }
