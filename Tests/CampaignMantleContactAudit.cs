@@ -74,6 +74,14 @@ internal static class CampaignMantleContactAudit
 
     public static void Main()
     {
+
+        Check(MantleContactPreview.Enabled(true,false,false,false,false,TowerRecipe.CampaignSlice,false),"campaign default off");
+        Check(!MantleContactPreview.Enabled(false,false,false,false,false,TowerRecipe.MixedResidential,false),"Mixed24 changed");
+        Check(!MantleContactPreview.Enabled(true,false,false,false,false,TowerRecipe.CampaignRelay,true),"Relay inherited straight lane planner");
+        Check(!MantleContactPreview.Enabled(true,true,false,false,false,TowerRecipe.CampaignSlice,true),"micro inherited");
+        Check(!MantleContactPreview.Enabled(true,false,true,true,false,TowerRecipe.CampaignSlice,true),"proof inherited");
+        Check(!MantleContactPreview.Enabled(true,false,true,false,false,TowerRecipe.CampaignSlice,false)&&
+            MantleContactPreview.Enabled(true,false,true,false,false,TowerRecipe.CampaignSlice,true),"diagnostic flags");
         const ulong shells=3839;
         var micro=CampaignComposer.Build(42,shells,true,true,true,true);
         Check(MantleContactPreview.Plan(null).Length==0&&MantleContactPreview.Plan(micro).Length==0,"micro inherited");

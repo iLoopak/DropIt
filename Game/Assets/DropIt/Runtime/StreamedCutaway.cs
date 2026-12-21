@@ -201,8 +201,7 @@ namespace DropIt
             }
             reserve=new GameObject("Hidden shell and fixture stock").transform;
             reserve.SetParent(parent,false);reserve.gameObject.SetActive(false);
-            if(campaignModels!=null&&art.CampaignPilot&&!art.CampaignMicro&&!art.DeveloperMass&&
-                Array.IndexOf(Environment.GetCommandLineArgs(),MantleContactPreview.Flag)>=0)
+            if(campaignModels!=null&&art.MantleContactEnabled)
             {
                 mantleMesh=MantleContactView.CreateMesh();
                 mantleViews=new[]{new MantleContactView(reserve,mantleMesh,art.cream,art.orange),

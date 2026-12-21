@@ -57,6 +57,11 @@ namespace DropIt
         CampaignDeck campaignDeck;
         Core51Pilot core51;
         bool campaignDiagnostic;
+        internal bool MantleContactEnabled=>MantleContactPreview.Enabled(
+            CampaignPilot,CampaignMicro,campaignDiagnostic,proof,DeveloperMass,
+            Sim.Stack?.Recipe,
+            Array.IndexOf(Environment.GetCommandLineArgs(),MantleContactPreview.Flag)>=0);
+
         bool PresentationBlocks=>startup?.Blocking==true||Ending?.Blocking==true;
         internal GameObject Room(RoomShell shell)
         {

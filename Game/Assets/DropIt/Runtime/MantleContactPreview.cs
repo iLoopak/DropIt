@@ -6,6 +6,10 @@ namespace DropIt
     internal sealed class MantleContactPreview
     {
         internal const string Flag="-campaignMantleContactPreview";
+        internal static bool Enabled(bool campaign,bool micro,bool diagnostic,bool proof,bool dev,
+            TowerRecipe? recipe,bool requested)=>
+            campaign&&!micro&&!proof&&!dev&&recipe==TowerRecipe.CampaignSlice&&(!diagnostic||requested);
+
         internal const double HalfWasher=CampaignCoreShape.WasherHalfWidth, Margin=.075;
         internal readonly struct Box
         {
