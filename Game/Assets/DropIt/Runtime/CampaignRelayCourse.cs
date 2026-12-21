@@ -89,7 +89,26 @@ namespace DropIt
 
             // Same milestone ranks for every seed; different physics, not
             // just different desk colours. Later groups have longer coasts.
-            var ranks=new List<int>{25,29};
+            if(forkPreview)
+            {
+                // Both paths meet the same next receiver. The café is a
+                // physical detour for destruction, not a third refill.
+                Steel(25,outboard);
+                turns.Add(new Switch(25,0,0,-1.2,1.2));
+                Steel(29,1<<2);
+                turns.Add(new Switch(29,-1.2,1.2,0,0));
+                var source=slab[26];
+                slab[26]=new FloorModule(RoomShell.Bistro,FloorRole.Dining,source.Material,
+                    FloorFixture.Bistro,2.38*Mirror,9,source.Strong,source.Weak,
+                    source.WeakMask,source.SupportLane,FloorSection.Events,0,source.WeakShift);
+                for(int rank=27;rank<=29;rank++)
+                {
+                    var spacer=slab[rank];
+                    slab[rank]=new FloorModule(spacer.Shell,spacer.Role,spacer.Material,FloorFixture.None,0,0,
+                        spacer.Strong,spacer.Weak,spacer.WeakMask,spacer.SupportLane,spacer.Section,spacer.Style,spacer.WeakShift);
+                }
+            }
+            var ranks=forkPreview?new List<int>():new List<int>{25,29};
             for(int r=32;r<150;r+=13)
             {
                 ranks.Add(r);
@@ -177,7 +196,7 @@ namespace DropIt
             // the entire pickup width. It still has to be struck in play.
             for(int i=0;i+1<turns.Count;i++)
             {
-                var t=turns[i];if(!t.Split)continue;
+                var t=turns[i];if(!t.Split||forkPreview&&i==5)continue;
                 for(int r=t.Rank;r<=turns[i+1].Before;r++)
                 {
                     if(forkPreview&&((i==1&&r!=9)||(i==3&&r!=19)))continue;

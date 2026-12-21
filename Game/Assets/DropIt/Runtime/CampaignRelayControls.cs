@@ -142,7 +142,9 @@ namespace DropIt
                 if(mode.PlayerMode&&i==3&&(run.Capacity!=4||run.Refilled))bonus=0;
                 double meter=run.Remaining/CampaignRelayCourse.Window;
                 if(t.Split)return new CampaignRelayCard(Style.Fork,"VYBER ŠIPKU!",
-                    mode.PlayerMode&&i==3&&bonus!=0
+                    mode.PlayerMode&&i==5
+                    ?(course.Deck[26].FixtureX<0?"Vlevo: bufet · vpravo: volná šachta":"Vlevo: volná šachta · vpravo: bufet")
+                    :mode.PlayerMode&&i==3&&bonus!=0
                     ?(bonus<0?"Vlevo: konferenční stůl +1 · vpravo: průlet":"Vlevo: průlet · vpravo: konferenční stůl +1")
                     :mode.PlayerMode&&i==1&&bonus!=0
                     ?(bonus<0?"Vlevo: stůl +1 · vpravo: volno":"Vlevo: volno · vpravo: stůl +1")

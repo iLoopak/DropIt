@@ -42,6 +42,7 @@ internal static partial class CampaignRelayAccountAudit
         public bool HoldT {get;set;}
         public double FirstCue,LastFast,TwoDecks;
         public int Hz;
+        public bool TakeBistro;
         public int ManualLimit=int.MaxValue;
         public Player(CampaignRelayAccount mode,uint seed,int hz=24)
         {
@@ -91,7 +92,7 @@ internal static partial class CampaignRelayAccountAudit
                             var card=CampaignRelayCard.Project(Mode,Body);
                             Check(card.Prompt&&card.Meter>0&&card.Meter<=1&&card.Charges==r.Available-i&&
                                 card.Heading.Length>0&&card.Detail.Length>0,"visible directions and charge");
-                            int choice=card.Direction!=0?card.Direction:card.Bonus==0?(Plan.Mirror==1?-1:1):
+                            int choice=Mode.PlayerMode&&i==5&&TakeBistro?Plan.Mirror:card.Direction!=0?card.Direction:card.Bonus==0?(Plan.Mirror==1?-1:1):
                                 risk?card.Bonus:-card.Bonus;
                             k=CampaignRelayControls.Arrows(choice<0,choice>0);
                             playerKey++;
@@ -425,6 +426,43 @@ internal static partial class CampaignRelayAccountAudit
             finally { dir.Delete(true); }
         }
         Console.WriteLine("PASS 64 second forks: 138m clean or 156m after physically breaking conference table and using a fresh stroke; no repeat reward.");
+
+        for(uint i=0;i<64;i++)
+        {
+            uint seed=347u+i*56393;
+            var dir=Directory.CreateTempSubdirectory("dropit-bistro-fork-");
+            try
+            {
+                Player Walk(string name,bool bistro)
+                {
+                    string root=Directory.CreateDirectory(Path.Combine(dir.FullName,name)).FullName;
+                    var p=new Player(CampaignRelayAccount.Open(root,quote,true),seed,new[]{15,24,60,144}[i%4]);
+                    p.Try(0,manual:false);p.Try(p.Plan.Approach);
+                    for(int step=0;step<4;step++)p.Try(p.Plan.Approach,risk:false);
+                    Check(p.Body.Depth==156&&p.Mode.Capacity==6,"sixth ring actually earned");
+                    Check(p.Plan[5].Split&&p.Plan[5].BonusSide==0&&p.Plan.Deck[26].Fixture==FloorFixture.Bistro&&
+                        p.Plan.Deck[26].Shell==RoomShell.Bistro,"real bistro not a hidden extra recharge");
+                    var shells=new int[UpperPoolDemand.Kinds];var fixtures=new int[UpperPoolDemand.Fixtures];
+                    UpperPoolDemand.Read(p.Plan.Deck,shells,fixtures);UpperPoolDemand.Validate(shells,fixtures);
+                    p.TakeBistro=bistro;p.Try(0,true);
+                    Check(p.Body.Depth==180&&!p.Mode.LastRefill,"both routes reach shared next seam with no refill");
+                    return p;
+                }
+                var bypass=Walk("clear",false);var strike=Walk("bistro",true);
+                var a=bypass.Body.Events.Take(bypass.Body.Count).ToArray();
+                var b=strike.Body.Events.Take(strike.Body.Count).ToArray();
+                Check(!a.Any(x=>x.Storey==26&&x.IsFixture)&&b.Count(x=>x.Storey==26&&x.IsFixture&&x.Open)==1,
+                    "real counter break and real clear line");
+                var counter=b.Single(x=>x.Storey==26&&x.IsFixture&&x.Open);
+                Check(!counter.Bypassed&&counter.Energy-counter.Left==9&&
+                    strike.Ledger.Profile.Receipt.Fixtures==bypass.Ledger.Profile.Receipt.Fixtures+1,
+                    "real resistance and one earned cabinet credit on previously undiscovered zone");
+                strike.Try(0,true,manual:false,noIncome:true);
+                Check(!strike.Mode.LastRefill&&strike.Ledger.Profile.Receipt.Credited==0,"no point farming");
+            }
+            finally { dir.Delete(true); }
+        }
+        Console.WriteLine("PASS 64 post-156m forks: genuine café break vs no-contact bypass, 180m shared, one earned cabinet Cr vs none, replay +0.");
 
         for(uint i=0;i<4;i++)
         {
