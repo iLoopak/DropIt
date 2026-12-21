@@ -77,11 +77,11 @@ namespace DropIt
             Steel(8,Mirror>0?6:12,c+.60*Mirror);
             turns.Add(new Switch(8,c,c,c-.62,c+.62));
             Steel(12,1<<2,c);
-            turns.Add(new Switch(12,c-.62,c+.62,c-.28,c+.28));
+            turns.Add(new Switch(12,c-.62,c+.62,forkPreview?c:c-.28,forkPreview?c:c+.28));
             Steel(14,1<<2,c);
             const int outboard=(1<<1)|(1<<3);
             Steel(17,outboard,c);Steel(19,outboard,c);
-            turns.Add(new Switch(17,c-.28,c+.28,c-1.02,c+1.02));
+            turns.Add(new Switch(17,forkPreview?c:c-.28,forkPreview?c:c+.28,c-1.02,c+1.02));
             // No receiving cap after the blue switch: a real return stroke
             // joins the two paths and the remainder is still on this deck.
             Steel(22,1<<2);
@@ -159,6 +159,18 @@ namespace DropIt
                 double outer=Mirror>0?fork.ToLeft:fork.ToRight;
                 slab[rank]=new FloorModule(f.Shell,f.Role,f.Material,FloorFixture.Desk,
                     outer+Math.Sign(outer)*1.40,2.50,f.Strong,f.Weak,f.WeakMask,f.SupportLane,f.Section,f.Style,f.WeakShift);
+                // In the next outboard split the opposite side has a real
+                // wide conference table. It must be struck after both
+                // structural receivers and before the return-ring plane.
+                const int conferenceRank=19;
+                var conference=slab[conferenceRank];
+                var nextFork=turns[3];
+                double target=Mirror>0?nextFork.ToRight:nextFork.ToLeft;
+                slab[conferenceRank]=new FloorModule(conference.Shell,conference.Role,
+                    conference.Material,FloorFixture.Conference,target+Math.Sign(target)*1.05,2.50,
+                    conference.Strong,conference.Weak,conference.WeakMask,conference.SupportLane,
+                    conference.Section,conference.Style,conference.WeakShift);
+
             }
             // Only advertise an extra charge when a real, visible fixture
             // is guaranteed on one branch and missed on the other across
@@ -168,7 +180,7 @@ namespace DropIt
                 var t=turns[i];if(!t.Split)continue;
                 for(int r=t.Rank;r<=turns[i+1].Before;r++)
                 {
-                    if(forkPreview&&i==1&&r!=9)continue;
+                    if(forkPreview&&((i==1&&r!=9)||(i==3&&r!=19)))continue;
                     var f=slab[r];if(f.Fixture==FloorFixture.None)continue;
                     bool Left(double dx)=>f.TouchesFixture(t.ToLeft+dx);
                     bool Right(double dx)=>f.TouchesFixture(t.ToRight+dx);

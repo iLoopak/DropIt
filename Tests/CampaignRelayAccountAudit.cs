@@ -386,6 +386,40 @@ internal static partial class CampaignRelayAccountAudit
             }
             finally { other.Delete(true); }
         }
+        for(uint i=0;i<64;i++)
+        {
+            uint seed=127u+i*93697;
+            var dir=Directory.CreateTempSubdirectory("dropit-conference-fork-");
+            try
+            {
+                Player Walk(string name)
+                {
+                    string root=Directory.CreateDirectory(Path.Combine(dir.FullName,name)).FullName;
+                    var p=new Player(CampaignRelayAccount.Open(root,quote,true),seed,new[]{15,24,60,144}[i%4]);
+                    p.Try(0,manual:false);
+                    p.Try(p.Plan.Approach);
+                    p.Try(p.Plan.Approach,risk:false);
+                    p.Try(p.Plan.Approach,risk:false);
+                    Check(p.Body.Depth==108&&p.Mode.Capacity==4,"prepaid progression to second fork");
+                    Check(p.Plan[3].BonusRank==19&&p.Plan[3].BonusSide==p.Plan.Mirror&&
+                        p.Plan.Deck[19].Fixture==FloorFixture.Conference,"real mirrored conference receiver");
+                    var shells=new int[UpperPoolDemand.Kinds];var fixtures=new int[UpperPoolDemand.Fixtures];
+                    UpperPoolDemand.Read(p.Plan.Deck,shells,fixtures);UpperPoolDemand.Validate(shells,fixtures);
+                    return p;
+                }
+                var bypass=Walk("clear");var strike=Walk("conference");
+                bool Broke(Player p)=>p.Body.Events.Take(p.Body.Count).Any(x=>x.Storey==19&&x.IsFixture&&x.Open);
+                bypass.Try(0,true,risk:false);
+                strike.Try(0,true,risk:true);
+                Check(bypass.Body.Depth==138&&!bypass.Body.Events.Take(bypass.Body.Count).Any(x=>x.Storey==19&&x.IsFixture)&&!bypass.Mode.LastRefill,"clear path survives but does not refill");
+                Check(strike.Body.Depth==156&&Broke(strike)&&strike.Mode.LastRefill,"conference breaks, refills and allows a new stroke");
+                strike.Try(0,true,manual:false,noIncome:true);
+                Check(!strike.Mode.LastRefill&&strike.Ledger.Profile.Receipt.Credited==0,"repeat cannot farm conference");
+            }
+            finally { dir.Delete(true); }
+        }
+        Console.WriteLine("PASS 64 second forks: 138m clean or 156m after physically breaking conference table and using a fresh stroke; no repeat reward.");
+
         for(uint i=0;i<4;i++)
         {
             var dir=Directory.CreateTempSubdirectory("dropit-mode-core-");
