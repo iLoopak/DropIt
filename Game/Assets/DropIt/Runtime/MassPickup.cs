@@ -13,11 +13,12 @@ namespace DropIt
         public readonly double X, HalfWidth;
         public readonly bool Enabled;
         public readonly int Storey;
-        public double WorldY=>Fall.SlabY(Storey)+5;
+        readonly double rise;
+        public double WorldY=>Fall.SlabY(Storey)+5+rise;
         public double SweepY=>WorldY-Fall.BodyHalfHeight;
         internal readonly int UsefulSlab; // Test/placement metadata, never chosen automatically by play.
-        MassPickup(double x,int slab,int storey=WarmupSlabs,double halfWidth=Radius)
-        {X=x;Enabled=true;UsefulSlab=slab;Storey=storey;HalfWidth=halfWidth;}
+        MassPickup(double x,int slab,int storey=WarmupSlabs,double halfWidth=Radius,double offset=0)
+        {X=x;Enabled=true;UsefulSlab=slab;Storey=storey;HalfWidth=halfWidth;rise=offset;}
         // The paired native test may force a pickup over a bearing that
         // the fair placement filter deliberately avoids in the normal game.
         internal static MassPickup AtProofSocket(double x) => new MassPickup(x,-1);
@@ -124,6 +125,37 @@ namespace DropIt
             return default;
         }
 
+        // Paid bench: only a solid hit actually witnessed on this very tower.
+        // No new geometry, no terminal target, no route into the Core for free.
+        // Stay near the recorded aim and verify the whole narrow pickup window.
+        internal static MassPickup AtRecordedBrace(TowerStack tower,int rank,double aim)
+        {
+            if(!CampaignGeometry(tower)||rank<WarmupSlabs||rank>=tower.Campaign.CoreCeiling||
+                tower[rank].Material!=FloorMaterial.Braced||!double.IsFinite(aim))return default;
+            int cap=Math.Min(rank+40,tower.Campaign.CoreCeiling);
+            if(cap<=rank+1)return default;
+            var bounds=Boundaries(tower,cap+1,actualShift:true);
+            bool useful(double at)
+            {
+                if(Forecast(tower,at,-1,rank+1)!=rank)return false;
+                int next=Forecast(tower,at,rank,cap);return next>rank&&next<cap;
+            }
+            const double half=.10;
+            for(int i=0;i<=24;i++)
+            {
+                double x=aim+(i%2==0?1:-1)*((i+1)/2)*.10,lo=x-half,hi=x+half;
+                if(lo< -Fall.AimLimit||hi>Fall.AimLimit||!useful(x)||!useful(lo)||!useful(hi))continue;
+                double before=lo;bool ok=true;
+                foreach(double p in bounds)
+                {
+                    if(p<=before)continue;if(p>=hi)break;
+                    if(!useful((before+p)*.5)||!useful(p)){ok=false;break;}before=p;
+                }
+                if(ok&&useful((before+hi)*.5))return new MassPickup(x,rank,rank,half,tower.SurfaceY(rank,x)-Fall.SlabY(rank));
+            }
+            return default;
+        }
+
         static MassPickup TryCampaignGate(TowerStack tower,int gate,int cap,double half,List<double> bounds)
         {
             int bestMax=int.MaxValue, bestMin=0;
@@ -200,7 +232,7 @@ namespace DropIt
             return best;
         }
 
-        static List<double> Boundaries(TowerStack tower,int until=int.MaxValue,bool actualShift=false)
+        internal static List<double> Boundaries(TowerStack tower,int until=int.MaxValue,bool actualShift=false)
         {
             // The profile is piecewise constant between fixture, seam and
             // bearing boundaries. Check the whole 40 cm window, not a pixel.

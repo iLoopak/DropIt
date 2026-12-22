@@ -79,6 +79,7 @@ namespace DropIt
         StackDeck deck;
         UpperDeck upperDeck;
         bool dragging, proof, reducedMotion, spinVisualPilot, campaignRazPilot;
+        CampaignBench bench;
         double rest;
         int contacts;
         internal int Contacts=>contacts;
@@ -255,7 +256,9 @@ namespace DropIt
                 var playable=DropItModeMenu.OpenCampaign(args,desktop,picked,NaturalFull,Sim,
                     ()=>new CampaignWalletFile(Application.persistentDataPath));
                 if(playable==null){ReturnFromUnavailable(DropItModeMenu.Mode.Campaign);return;}
-                Economy=new EconomyFlow(playable);
+                bench=new CampaignBench(playable,new CampaignPartsFile(Application.persistentDataPath));
+                if(!bench.Available){ReturnFromUnavailable(DropItModeMenu.Mode.Campaign);return;}
+                bench.Layout(Sim);Economy=new EconomyFlow(bench);
                 Wallet=new EconomyView(lens,EconomyPlan,campaign:true);
             }
             else if(CampaignWalletEntry.Allows(args,desktop,CampaignPilot,campaignDiagnostic||proof,Sim)&&
@@ -272,6 +275,11 @@ namespace DropIt
                 campaignRazPilot=CampaignWalletEntry.WantsRaz(args);
                 ICampaignEconomyFlow authority=(ICampaignEconomyFlow)liveService??(ICampaignEconomyFlow)core51??new CampaignWallet(
                     new CampaignWalletFile(Application.persistentDataPath,campaignRazPilot),campaignRazPilot);
+                if(authority is CampaignWallet plain&&publicCore.Status==Core51PublicStatus.Off&&!campaignRazPilot&&NaturalFull&&CampaignSurvey.Ordinary(args))
+                {
+                    bench=new CampaignBench(plain,new CampaignPartsFile(Application.persistentDataPath));
+                    bench.Layout(Sim);authority=bench;
+                }
                 Economy=new EconomyFlow(authority);
                 Wallet=new EconomyView(lens,EconomyPlan,campaign:true,campaignRaz:campaignRazPilot);
                 Wallet.SetCore51Public(publicCore.Status);
@@ -280,6 +288,7 @@ namespace DropIt
                 tryWorkshopService=Has(Fall.ServicePracticeSession.Flag);
             }
             Wallet?.SetSurvey(survey);
+            Wallet?.SetBench(bench);
             OpenFirstCoreLook(args,wantsService);
             // Neither account nor a shorter tower writes the regular depth record.
             Record=new DepthMark(lens,wantsCampaignWallet||proof||pilot||bands||mixedEconomy||seedArg>=0||preserveSix||shortTower||loanRequested,
@@ -289,6 +298,7 @@ namespace DropIt
                 Ending=new CampaignEnding(lens,reducedMotion);
                 EnableWorkshopTree();
                 Workshop?.SetCore51(core51,Wallet?.Core51Public==true);
+                Workshop?.SetBench(bench);
                 if(relay!=null)Workshop.SetRelayGuide(relay);
                 ShowJourneyStudy();
             }
@@ -378,12 +388,14 @@ namespace DropIt
             if(ForkLessonPilot)initial=ForkLessonProfile.ThreeFloors(initial);
             survey?.Layout(initial);
             Sim.SetStack(initial,DeveloperMass,allowPickup:!CampaignPilot,allowSideLoan:SideImpulsePilot||ForkLessonPilot);
+            bench?.Layout(Sim);
             if(ForkLessonPilot)Sim.Aim(initial.Fork.SafeX);
             BindCampaignRaz();
         }
         void BindCampaignRaz()
         {
-            if(campaignRazPilot)Sim.BindCampaignRaz(Economy?.CanCampaignPractice==true);
+            if(bench!=null)Sim.BindBenchStrike(bench.RazInThisTower?bench.Target:default);
+            else if(campaignRazPilot)Sim.BindCampaignRaz(Economy?.CanCampaignPractice==true);
         }
         void Start()
         {
@@ -490,7 +502,7 @@ namespace DropIt
         {
             if(!active)
             {
-                dragging=false;Quick?.Input();survey?.Cancel();startup?.LoseFocus();Ending?.LoseFocus();
+                dragging=false;Sim?.CancelBenchInput();Quick?.Input();survey?.Cancel();startup?.LoseFocus();Ending?.LoseFocus();
                 relay?.Flight?.Freeze();
                 workshopService?.SuspendServiceInput();LoseLiveServiceFocus();Workshop?.CancelServicePurchase(Economy);
             }
@@ -597,6 +609,8 @@ namespace DropIt
             if(Input.GetKeyDown(KeyCode.Return)||Input.GetKeyDown(KeyCode.KeypadEnter))return WorkshopCommand.Confirm;
             if(Input.GetKeyDown(KeyCode.U))return WorkshopCommand.TryService;
             if(Input.GetKeyDown(KeyCode.B))return WorkshopCommand.OpenServicePurchase;
+            if(Input.GetKeyDown(KeyCode.Alpha1)||Input.GetKeyDown(KeyCode.Keypad1))return WorkshopCommand.ShowScanner;
+            if(Input.GetKeyDown(KeyCode.Alpha2)||Input.GetKeyDown(KeyCode.Keypad2))return WorkshopCommand.ShowRam;
             return WorkshopCommand.None;
         }
         internal void InputStep(Vector2 mouse,bool press=false,bool up=false,int dx=0,
@@ -630,6 +644,13 @@ namespace DropIt
                 else if(intent==WorkshopIntent.BuyService)
                 {
                     if(Application.isFocused&&liveService!=null&&Economy?.ServiceOffer.CanBuy==true)Economy.BuyService();
+                    Workshop.Refresh(Economy);
+                }
+                else if(bench!=null&&Application.isFocused&&(intent is WorkshopIntent.BuyScanner or WorkshopIntent.BuyRam or WorkshopIntent.FitScanner or WorkshopIntent.FitRam))
+                {
+                    var p=intent is WorkshopIntent.BuyScanner or WorkshopIntent.FitScanner?BenchPart.Scanner:BenchPart.Ram;
+                    if(intent is WorkshopIntent.BuyScanner or WorkshopIntent.BuyRam)bench.Order(p);
+                    else {bench.Fit(p);BindCampaignRaz();}
                     Workshop.Refresh(Economy);
                 }
                 else if(intent==WorkshopIntent.Buy)

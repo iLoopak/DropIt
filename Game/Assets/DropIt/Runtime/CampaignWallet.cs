@@ -234,12 +234,18 @@ namespace DropIt
         }
         public bool Available {get; private set;}
         public EconomyProfile Profile=>state.ForView;
+        internal int OpenHistory=>state.DeepestOpen;
+        internal ulong FixtureHistory=>state.Cabinets;
         public bool CanBuy=>Available&&running==0&&state.VerifiedIntro&&!state.Insight&&state.Balance>=RunEconomy.InsightCost;
         public bool CanPractice=>Available&&running==0&&state.VerifiedIntro;
-        public long Begin(Fall sim)
+        public long Begin(Fall sim)=>BeginGuarded(sim,razPilot);
+        // Only the ordinary bench calls this after validating its purchased,
+        // explicitly equipped part. Old wallets and other pilots keep their gate.
+        internal long BeginWithOwnedRaz(Fall sim)=>BeginGuarded(sim,true);
+        long BeginGuarded(Fall sim,bool allowRaz)
         {
             if(!Available||running!=0||!CampaignCredits.IsFull(sim)||sim.State!=Fall.Phase.Falling||
-                (sim.HasCampaignRaz&&(!razPilot||!state.VerifiedIntro))||
+                (sim.HasCampaignRaz&&(!allowRaz||!state.VerifiedIntro))||
                 sim.Count!=0||sim.OpenedCount!=0||sim.Time!=0||sim.Depth!=0||serial>=long.MaxValue-2)return 0;
             activeBody=sim;activeStack=sim.Stack;activeRaz=sim.HasCampaignRaz;
             return running=++serial;

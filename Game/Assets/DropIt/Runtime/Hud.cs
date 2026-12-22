@@ -372,16 +372,23 @@ namespace DropIt
                     sim.HasCampaignRaz?(sim.X<pick.X?"Závaží je vpravo od startu.":"Závaží je vlevo od startu."):
                     "Srovnej střed s bodem v řezu.";
                 if(sim.HasCampaignRaz)pickupPreviewTitle.text=$"Ráz · {pick.Storey+1}. patro";
+                if(sim.BenchStrike&&onCourse)pickupPreviewNote.text="Před minulým nárazem stiskni E.";
                 pickupPreviewTitle.color=InkPilot?InkDark:(onCourse?paper:gold);
             }
-            chargeClickable=sim.CanArm;
-            bool show=(sim.State==Fall.Phase.Falling&&(state==Fall.ChargePhase.Ready||state==Fall.ChargePhase.Armed))||
+            chargeClickable=sim.CanArm||sim.CanQueueBenchStrike;
+            bool pending=sim.BenchStrike&&(sim.CanQueueBenchStrike||sim.QueuedBenchStrike);
+            bool show=(sim.State==Fall.Phase.Falling&&(pending||state==Fall.ChargePhase.Ready||state==Fall.ChargePhase.Armed))||
                 state==Fall.ChargePhase.Spent;
             chargePanel.gameObject.SetActive(show);
             if(!show)return;
             chargePanel.anchoredPosition=new Vector2(-36,sim.State==Fall.Phase.Stopped?143:48);
             chargePaper.color=state==Fall.ChargePhase.Armed?gold:paper;
-            if(state==Fall.ChargePhase.Ready)
+            if(pending)
+            {
+                chargeTitle.text=sim.QueuedBenchStrike?"Ráz připraven":"VÝZTUHA · E TEĎ";
+                chargeNote.text=sim.QueuedBenchStrike?"Čeká na skutečné závaží.":"E nebo klik před nárazem.";
+            }
+            else if(state==Fall.ChargePhase.Ready)
             {
                 chargeTitle.text=chargeClickable?(sim.HasCampaignRaz?"RÁZ · E TEĎ":"Závaží sebráno · E"):"Závaží nevyužito";
                 chargeNote.text=chargeClickable?

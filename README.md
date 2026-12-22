@@ -6,7 +6,9 @@ Pusť pračku do 24patrové nadzemní věže. Podle seedu se střídají celé k
 
 V plném desktopovém sestavení začínáš v krátké věži. **Kampaň (K)** ve spodní části okna otevře dlouhou věž a její uloženou Dílnu; **Štafeta (M)** má vlastní účet. Stejná klávesa tě vrátí do krátké hry. Přepínat lze v klidu, ne během pádu. Otevření kampaně nic nekupuje.
 
-V kampani dostaneš za první dva proražené stropy jednorázovou prémii 8 Cr až při dopadu. Za 8 Cr si můžeš v **Dílně (P)** po prohlédnutí samostatně potvrdit Průsvit, nebo rovnou zkusit jinou stopu. **R** opakuje stejný hod; za stejnou škodu další kredity nedostaneš. [Krátký postup pro kontrolu nové kampaně v Playeru](Tests/CampaignOpeningPlaytest.md).
+V kampani dostaneš za první dva proražené stropy jednorázovou prémii 8 Cr až při dopadu. Za 8 Cr si můžeš v **Dílně (P)** po prohlédnutí samostatně potvrdit Průsvit, nebo rovnou zkusit jinou stopu. **R** opakuje stejný hod; za stejnou škodu další kredity nedostaneš. [Jak zkontrolovat začátek v Playeru](Tests/CampaignOpeningPlaytest.md).
+
+Po Průsvitu máš v Dílně jeden volný držák a dvě různé možnosti. **Rázová spojka (16 Cr)** pomůže při opakovaném nárazu do konkrétní výztuhy, pokud vlastní stopu s předstihem potvrdíš klávesou **E**. **Stíny nábytku (28 Cr)** navedou při míření k dosud neproplacenému stolu nebo bufetu. Díl se dá koupit pouze pro skutečnou příležitost. **P → 1** ukáže Stíny, **P → 2** spojku; prohlídka, nákup a nasazení jsou tři oddělené kroky. [Podrobný test obou variant](Tests/CampaignBenchPlaytest.md).
 
 ## Jak hrát
 

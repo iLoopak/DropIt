@@ -123,6 +123,11 @@ namespace DropIt
     internal sealed class WorkshopDagFocus
     {
         internal int Focus {get; private set;}
+        internal bool Inspect(string id)
+        {
+            for(int i=0;i<WorkshopDagChart.Count;i++)if(WorkshopDagChart.Node(i).Id==id){Focus=i;Pinned=true;return true;}
+            return false;
+        }
         internal bool Pinned {get; private set;}
         internal string ItemId=>WorkshopDagChart.Node(Focus).Id;
         internal string BranchId=>WorkshopSkillCatalog.Branch(WorkshopDagChart.Node(Focus).Lane).Id;

@@ -10,15 +10,17 @@ namespace DropIt
         internal readonly EconomyProfile Profile;
         internal readonly bool WalletAvailable, CanBuy, CanTry, CanTryRaz;
         internal readonly WorkshopReached Reached;
+        readonly Func<string,WorkshopIntent> bench;
         internal WorkshopTreeContext(in EconomyProfile profile,bool wallet,bool buy,bool trial,WorkshopReached reached,
-            bool campaignPractice=false,bool razTrial=false)
+            bool campaignPractice=false,bool razTrial=false,Func<string,WorkshopIntent> bench=null)
         {
-            Profile=profile;WalletAvailable=wallet;CanBuy=wallet&&buy;Reached=reached;
+            Profile=profile;WalletAvailable=wallet;CanBuy=wallet&&buy;Reached=reached;this.bench=bench;
             bool valid=campaignPractice&&wallet&&profile.Warmup&&profile.Receipt.Attempt>0;
             CanTry=valid&&trial;CanTryRaz=valid&&razTrial;
         }
         internal WorkshopIntent For(string node)
         {
+            if(bench!=null){var intent=bench(node);if(intent!=WorkshopIntent.None)return intent;}
             if(node=="read.prusvit"&&CanBuy&&WorkshopModel.Status(WorkshopNode.Insight,Profile,WalletAvailable)==WorkshopStatus.Ready)
                 return WorkshopIntent.Buy;
             if((node=="steer.impulse"&&CanTry)||(node=="strike.coupler"&&CanTryRaz))return WorkshopIntent.Practice;

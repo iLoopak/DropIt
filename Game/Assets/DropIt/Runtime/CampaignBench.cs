@@ -1,0 +1,237 @@
+using System;
+using System.IO;
+using System.Text;
+
+namespace DropIt
+{
+    // One slot, two different jobs. Never transfer an ordinary V1 balance to
+    // another account. Only a player who already paid its sole debit (Průsvit)
+    // can use the bench; after that the old gross balance can only increase.
+    internal interface ICampaignPartsStore
+    {
+        bool Read(out int owned);
+        bool Add(int expected,int next);
+    }
+
+    internal sealed class CampaignPartsFile : ICampaignPartsStore
+    {
+        readonly string file;
+        const string Header="DROPIT-WORKBENCH-1:";
+        internal CampaignPartsFile(string root)=>file=Path.Combine(root,CampaignWalletFile.Namespace,"fitted-parts-v1.txt");
+        static bool Io(Exception e)=>e is IOException||e is UnauthorizedAccessException||e is NotSupportedException||e is System.Security.SecurityException;
+        public bool Read(out int owned)
+        {
+            owned=0;
+            try
+            {
+                using var f=new FileStream(file,FileMode.Open,FileAccess.Read,FileShare.Read|FileShare.Delete);
+                if(f.Length!=Header.Length+1)return false;
+                using var r=new StreamReader(f,Encoding.ASCII,false);string s=r.ReadToEnd();
+                if(!s.StartsWith(Header,StringComparison.Ordinal))return false;
+                int value=s[Header.Length]-'0';if(value<1||value>3)return false;
+                owned=value;return true;
+            }
+            catch(FileNotFoundException){return true;}catch(DirectoryNotFoundException){return true;}
+            catch(Exception e) when(Io(e)){return false;}
+        }
+        public bool Add(int expected,int next)
+        {
+            if(expected<0||expected>2||next<1||next>3||(next&expected)!=expected||
+                (next^expected)!=1&&(next^expected)!=2)return false;
+            string temp=null;
+            try
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(file));
+                using var held=new FileStream(file+".lock",FileMode.OpenOrCreate,FileAccess.ReadWrite,FileShare.None);
+                if(!Read(out int now)||now!=expected)return false;
+                temp=file+"."+Guid.NewGuid().ToString("N")+".stage";
+                using(var f=new FileStream(temp,FileMode.CreateNew,FileAccess.Write,FileShare.None))
+                {var b=Encoding.ASCII.GetBytes(Header+(char)('0'+next));f.Write(b,0,b.Length);f.Flush(true);}
+                if(now==0)File.Move(temp,file);else File.Replace(temp,file,null);
+                return true;
+            }
+            catch(Exception e) when(Io(e)){return false;}
+            finally{if(temp!=null)try{File.Delete(temp);}catch(Exception e)when(Io(e)){}}
+        }
+    }
+
+    internal enum BenchPart { None=0, Scanner=1, Ram=2 }
+
+    internal readonly struct FurnitureSignal
+    {
+        internal readonly int Rank;internal readonly double X;internal readonly bool Found;
+        internal FurnitureSignal(int rank,double x){Rank=rank;X=x;Found=true;}
+        internal const double Window=.085;
+        internal int Direction(double x)=>Math.Abs(x-X)<=Window?0:x<X?1:-1;
+        internal static FurnitureSignal Find(TowerStack tower,int seen,ulong paid)
+        {
+            if(tower?.Recipe!=TowerRecipe.CampaignSlice||tower.Campaign==null)return default;
+            int end=Math.Min(Math.Min(tower.Campaign.Ground,seen+32),tower.FloorCount);
+            if(end<=CampaignCredits.FirstBrace||(paid&CampaignCredits.CabinetMask)==CampaignCredits.CabinetMask)return default;
+            System.Collections.Generic.List<double> edges=null;
+            for(int i=CampaignCredits.FirstBrace;i<end;i++)
+            {
+                var m=tower[i];int group=(i-CampaignCredits.FirstBrace)/CampaignCredits.CabinetGroup;
+                if((paid&(1UL<<group))!=0||m.Fixture is not (FloorFixture.Desk or FloorFixture.ExecutiveDesk or FloorFixture.Conference or FloorFixture.Bistro))continue;
+                // Sample a real reachable strip, not a designated winning lane.
+                // The pickup survey extends only
+                // 32 floors past the confirmed depth. Check the advertised band including
+                // fixed internal boundaries; the live collision still earns it.
+                edges??=MassPickup.Boundaries(tower,end,actualShift:true);
+                bool Good(double x)=>m.TouchesFixture(x)&&tower.PredictThrough(x,i+1)>i;
+                for(int step=0;step<=60;step++)
+                {
+                    int k=step==0?0:((step+1)/2)*(step%2==1?-1:1);
+                    double x=m.FixtureX+k*.1,lo=x-Window,hi=x+Window;
+                    if(lo < -Fall.AimLimit||hi>Fall.AimLimit||!Good(lo)||!Good(x)||!Good(hi))continue;
+                    bool ok=true;double previous=lo;
+                    foreach(double b in edges)
+                    {
+                        if(b<=previous)continue;if(b>=hi)break;
+                        if(!Good(b)||!Good((previous+b)*.5)){ok=false;break;}
+                        previous=b;
+                    }
+                    if(ok&&Good((previous+hi)*.5))return new FurnitureSignal(i,x);
+                }
+            }
+            return default;
+        }
+    }
+
+    internal sealed class CampaignBench : ICampaignEconomyFlow
+    {
+        internal const int ScannerCost=28,RamCost=16;
+        internal const string ScannerId="read.fixture",RamId="strike.coupler";
+        readonly CampaignWallet wallet;readonly ICampaignPartsStore store;
+        int owned;bool trusted;Fall current;long running;
+        TowerStack lastTower;int lastDepth=-1;ulong lastPaid;
+        int recorded=-1;double recordedX;TowerStack observed;bool adjusted;
+        MassPickup strike;
+        internal MassPickup Target
+        {
+            get
+            {
+                if(!HasSlot||recorded<0||!ReferenceEquals(current?.Stack,observed))return default;
+                if(!adjusted){strike=MassPickup.AtRecordedBrace(observed,recorded,recordedX);adjusted=true;}
+                return strike;
+            }
+        }
+        internal FurnitureSignal Signal {get;private set;}
+        internal BenchPart Equipped {get;private set;}
+        internal bool HasSlot=>Available&&wallet.Profile.Insight;
+        internal int Owned=>owned;
+        internal static int Cost(BenchPart p)=>p==BenchPart.Scanner?ScannerCost:p==BenchPart.Ram?RamCost:0;
+        internal static BenchPart Part(string id)=>id==ScannerId?BenchPart.Scanner:id==RamId?BenchPart.Ram:BenchPart.None;
+        static int Debits(int set)=>((set&1)!=0?ScannerCost:0)+((set&2)!=0?RamCost:0);
+        internal CampaignBench(CampaignWallet wallet,ICampaignPartsStore store)
+        {
+            this.wallet=wallet??throw new ArgumentNullException(nameof(wallet));this.store=store??throw new ArgumentNullException(nameof(store));
+            trusted=store.Read(out owned)&&owned>=0&&owned<=3&&(owned==0||wallet.Profile.Insight&&wallet.Profile.Balance>=Debits(owned));
+        }
+        public bool Available=>trusted&&wallet.Available;
+        public bool CanBuy=>Available&&wallet.CanBuy;
+        public bool CanPractice=>Available&&wallet.CanPractice;
+        public EconomyProfile Profile
+        {
+            get{var p=wallet.Profile;return new EconomyProfile(p.Revision,Available?p.Balance-Debits(owned):0,p.Warmup,p.Risk,p.Catch,p.Insight,p.Receipt);}
+        }
+        internal bool Has(BenchPart p)=>p!=BenchPart.None&&(owned&(int)p)!=0;
+        internal void Layout(Fall f)
+        {
+            if(!ReferenceEquals(observed,f?.Stack)){observed=f?.Stack;recorded=-1;adjusted=false;strike=default;}
+            current=f;UpdateSignal();
+        }
+        void UpdateSignal()
+        {
+            if(!HasSlot||current?.Stack==null||!CampaignCredits.IsFull(current)){Signal=default;lastTower=null;return;}
+            if(ReferenceEquals(lastTower,current.Stack)&&lastDepth==wallet.OpenHistory&&lastPaid==wallet.FixtureHistory)return;
+            lastTower=current.Stack;lastDepth=wallet.OpenHistory;lastPaid=wallet.FixtureHistory;
+            Signal=FurnitureSignal.Find(lastTower,lastDepth,lastPaid);
+        }
+        internal bool HasJob(BenchPart p)=>HasSlot&&current!=null&&CampaignCredits.IsFull(current)&&
+            (p==BenchPart.Scanner?Signal.Found:p==BenchPart.Ram&&Target.Enabled);
+        internal bool CanOrder(BenchPart p)=>HasJob(p)&&!Has(p)&&running==0&&current.State!=Fall.Phase.Falling&&Profile.Balance>=Cost(p);
+        internal WorkshopIntent Intent(string id)
+        {
+            var p=Part(id);
+            if(CanOrder(p))return p==BenchPart.Scanner?WorkshopIntent.BuyScanner:WorkshopIntent.BuyRam;
+            if(CanFit(p))return p==BenchPart.Scanner?WorkshopIntent.FitScanner:WorkshopIntent.FitRam;
+            return WorkshopIntent.None;
+        }
+        int goalOptions=-1,goalBalance=-1;string nextGoal;
+        internal string Goal()
+        {
+            if(!HasSlot||running!=0||current==null||current.State==Fall.Phase.Falling)return null;
+            int options=(!Has(BenchPart.Scanner)&&HasJob(BenchPart.Scanner)?1:0)|(!Has(BenchPart.Ram)&&HasJob(BenchPart.Ram)?2:0);
+            int balance=Profile.Balance;
+            if(goalOptions!=options||goalBalance!=balance)
+            {goalOptions=options;goalBalance=balance;nextGoal=GoalFor(options,balance);}
+            return nextGoal;
+        }
+        static string GoalFor(int options,int balance)
+        {
+            bool s=(options&1)!=0&&balance>=ScannerCost,r=(options&2)!=0&&balance>=RamCost;
+            if(s||r)return s&&r?"P: Stíny (1) / Ráz (2).":s?"P, 1: Stíny nábytku.":"P, 2: Rázová spojka.";
+            // A real, currently usable option is just out of reach; never
+            // claim an unavailable tool or promise coins for a duplicate run.
+            if((options&1)!=0&&balance<ScannerCost)return "Stíny: chybí "+(ScannerCost-balance)+" Cr.";
+            if((options&2)!=0&&balance<RamCost)return "Ráz: chybí "+(RamCost-balance)+" Cr.";
+            return null;
+        }
+        internal bool CanFit(BenchPart p)=>HasSlot&&Has(p)&&running==0&&current!=null&&current.State!=Fall.Phase.Falling&&(Equipped==p||HasJob(p));
+        internal bool Fit(BenchPart p)
+        {
+            if(!CanFit(p))return false;
+            Equipped=Equipped==p?BenchPart.None:p;
+            return true;
+        }
+        internal EconomyPurchase Order(BenchPart p)
+        {
+            if(!Available)return EconomyPurchase.Unavailable;
+            if(Has(p))return EconomyPurchase.Owned;
+            if(!HasJob(p)||running!=0||current.State==Fall.Phase.Falling)return EconomyPurchase.NotReady;
+            if(Profile.Balance<Cost(p))return EconomyPurchase.NotEnough;
+            int next=owned|(int)p;
+            if(!store.Add(owned,next))
+            {
+                // Refuse the stale edit. A subsequent deliberate click may use
+                // refreshed stock, but cannot repeat a debit or confirm for free.
+                trusted=store.Read(out int live)&&live>=owned&&live<=3&&(live&owned)==owned&&wallet.Profile.Balance>=Debits(live);
+                if(trusted)owned=live;
+                return EconomyPurchase.Unavailable;
+            }
+            owned=next;return EconomyPurchase.Bought;
+        }
+        internal bool RazInThisTower=>HasSlot&&Equipped==BenchPart.Ram&&Has(BenchPart.Ram)&&HasJob(BenchPart.Ram);
+        public long Begin(Fall f)
+        {
+            if(!Available||!ReferenceEquals(f,current))return 0;
+            if(running!=0)return 0;
+            if(f.HasCampaignRaz&&(!RazInThisTower||!f.BenchStrike||Target.Storey!=f.Pickup.Storey||Target.X!=f.Pickup.X))return 0;
+            running=f.HasCampaignRaz?wallet.BeginWithOwnedRaz(f):wallet.Begin(f);return running;
+        }
+        public EconomyFinish Finish(long attempt,Fall f)
+        {
+            if(!Available||attempt!=running||attempt==0)return EconomyFinish.None;
+            var result=wallet.Finish(attempt,f);
+            if(result==EconomyFinish.Paid)
+            {
+                running=0;
+                // Keep a charged retry bound to the same learned gate. A
+                // neutral real stop can teach a different gate on this seed.
+                if(!f.HasCampaignRaz&&f.Count>0&&ReferenceEquals(f.Stack,observed))
+                {
+                    var hit=f.Events[f.Count-1];
+                    if(!hit.Open&&!hit.Bypassed&&!hit.IsFixture&&!hit.IsCoreTarget&&hit.Storey==f.StopFloor&&
+                        observed[hit.Storey].Material==FloorMaterial.Braced&&(recorded!=hit.Storey||recordedX!=hit.X))
+                    {recorded=hit.Storey;recordedX=hit.X;adjusted=false;}
+                }
+                UpdateSignal();
+            }
+            return result;
+        }
+        public void Cancel(){running=0;wallet.Cancel();}
+        public EconomyPurchase BuyInsight()
+        {var v=Available?wallet.BuyInsight():EconomyPurchase.Unavailable;if(v==EconomyPurchase.Bought)UpdateSignal();return v;}
+    }
+}

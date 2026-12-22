@@ -33,6 +33,9 @@ namespace DropIt
         int observedGate=-1;
         bool learnedGates;
         internal void SetSurvey(CampaignSurvey mode)=>survey=mode;
+        CampaignBench ordinaryBench;
+        int shownPart=-1,shownRank=-1,shownDirection=9;string shownGoal;
+        internal void SetBench(CampaignBench value)=>ordinaryBench=value;
         EconomyProfile shown;
         EconomyFinish last;
         bool available;
@@ -170,19 +173,26 @@ namespace DropIt
             if(guidance&&learnedGates&&survey.BeforeFocus(sim))alignment|=8;
             string relayHint=guidance?CampaignRelayControls.Lens(relayGuide,sim):null;
             if(relayHint!=null)alignment|=4;
-            if(phase==sim.State&&available==flow.Available&&shown.Revision==profile.Revision&&
+            int tool=(int)(ordinaryBench?.Equipped??BenchPart.None);
+            var signal=ordinaryBench?.Signal??default;
+            int rank=tool==(int)BenchPart.Scanner&&signal.Found?signal.Rank:-1;
+            int side=rank>=0?signal.Direction(sim.AimX):0;
+            string goal=ordinaryBench?.Goal();
+            if(shownGoal==goal&&shownPart==tool&&shownRank==rank&&shownDirection==side&&shown.Balance==profile.Balance&&
+                phase==sim.State&&available==flow.Available&&shown.Revision==profile.Revision&&
                 last==flow.LastFinish&&match==alignment&&!remodel)
             {
                 receipt.Tick(!sim.HitPause);
                 return;
             }
+            shownPart=tool;shownRank=rank;shownDirection=side;shownGoal=goal;
             phase=sim.State;available=flow.Available;shown=profile;last=flow.LastFinish;match=alignment;
             ReceiptUi.Set(purse,ReceiptTypography.Credits(profile.Balance));
 
             bool paid=flow.Available&&sim.State==Fall.Phase.Stopped&&last==EconomyFinish.Paid;
             if(paid)
                 receipt.Present(profile.Receipt,sim.Depth,profile.Warmup,!sim.HitPause,
-                    survey!=null?CampaignOpening.ReceiptTip(sim,profile,flow.CanBuy):null);
+                    profile.Insight&&profile.Receipt.Credited>0&&goal!=null?goal:survey!=null?CampaignOpening.ReceiptTip(sim,profile,flow.CanBuy):null);
             else
                 receipt.Hide();
 
@@ -233,6 +243,19 @@ namespace DropIt
                 }
                 if(relayHint!=null)b=ReceiptTypography.Depth(InsightGates.DepthAt(gates.Second))+"  ·  "+relayHint;
             }
+            if(guidance&&tool==(int)BenchPart.Scanner)
+            {
+                heading="Stíny nábytku";
+                if(rank<0){a="V dosahu nic nového.";b="P: změnit výbavu.";}
+                else
+                {
+                    bool buffet=sim.Stack[rank].Fixture==FloorFixture.Bistro;
+                    a=(buffet?"Bufet":"Stůl")+" · "+(rank+1)+". patro";
+                    b=side==0?"V ose · rozbij ho.":side>0?"Přesuň pračku doprava.":"Přesuň pračku doleva.";
+                    colourB=side==0?Brass:Muted;
+                }
+            }
+            if(ordinaryBench!=null)ReceiptUi.Set(purseLabel,goal!=null&&tool==0?"DÍLY V DÍLNĚ · P":"KAMPAŇ / Cr");
             ReceiptUi.Visible(context,heading.Length!=0);
             context.sizeDelta=new Vector2(Width,b.Length>0?89:65);
             ReceiptUi.Set(headline,heading);
