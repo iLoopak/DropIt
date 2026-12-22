@@ -29,6 +29,10 @@ namespace DropIt
 
         TowerStack diagrammed;
         InsightGates gates;
+        CampaignSurvey survey;
+        int observedGate=-1;
+        bool learnedGates;
+        internal void SetSurvey(CampaignSurvey mode)=>survey=mode;
         EconomyProfile shown;
         EconomyFinish last;
         bool available;
@@ -155,9 +159,16 @@ namespace DropIt
 
             var profile=flow.Profile;
             bool guidance=flow.Available&&profile.Insight&&sim.State==Fall.Phase.Aiming&&sim.Stack!=null;
-            bool remodel=guidance&&!ReferenceEquals(diagrammed,sim.Stack);
-            if(remodel){diagrammed=sim.Stack;gates=InsightGates.Read(sim.Stack);}
+            int focus=guidance?(survey?.Focus??-1):-1;
+            bool remodel=guidance&&(!ReferenceEquals(diagrammed,sim.Stack)||observedGate!=focus);
+            if(remodel)
+            {
+                diagrammed=sim.Stack;observedGate=focus;gates=InsightGates.Read(sim.Stack);
+                learnedGates=survey!=null&&survey.PreviousGate>=0&&focus>gates.Second;
+                if(learnedGates)gates=new InsightGates(survey.PreviousGate,focus);
+            }
             int alignment=guidance?gates.Alignment(sim.Stack,sim.AimX):-1;
+            if(guidance&&learnedGates&&survey.BeforeFocus(sim))alignment|=8;
             string relayHint=guidance?CampaignRelayControls.Lens(relayGuide,sim):null;
             if(relayHint!=null)alignment|=4;
             if(phase==sim.State&&available==flow.Available&&shown.Revision==profile.Revision&&
@@ -194,12 +205,18 @@ namespace DropIt
             }
             else if(guidance)
             {
-                heading="Průsvit";
-                string Gate(int rank,int bit)=>rank<0?"":ReceiptTypography.Depth(InsightGates.DepthAt(rank))+"  ·  "+
+                heading=learnedGates?"Průsvit · poslední náraz":"Průsvit";
+                string GateDepth(int rank)=>ReceiptTypography.Depth(learnedGates?Fall.DepthAt(sim.Stack.SurfaceY(rank,sim.AimX)):InsightGates.DepthAt(rank));
+                string Gate(int rank,int bit)=>rank<0?"":GateDepth(rank)+"  ·  "+
                     ((alignment&bit)!=0?"Ve spáře":"Mimo spáru");
                 a=Gate(gates.First,1);b=Gate(gates.Second,2);
                 if((alignment&1)!=0)colourA=Brass;
                 if((alignment&2)!=0)colourB=Brass;
+                if((alignment&8)!=0)
+                {
+                    b=GateDepth(gates.Second)+"  ·  Dřív narazíš";
+                    colourB=Muted;
+                }
                 if(relayHint!=null)b=ReceiptTypography.Depth(InsightGates.DepthAt(gates.Second))+"  ·  "+relayHint;
             }
             ReceiptUi.Visible(context,heading.Length!=0);

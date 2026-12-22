@@ -55,6 +55,7 @@ namespace DropIt
         internal CampaignEnding Ending {get; private set;}
         internal CampaignCoreHit? LastCore {get; private set;}
         CampaignDeck campaignDeck;
+        CampaignSurvey survey;
         Core51Pilot core51;
         bool campaignDiagnostic;
         internal bool NaturalGeology=>NaturalCampaign(Sim.Stack);
@@ -198,6 +199,7 @@ namespace DropIt
 
             bool wantsService=CampaignServiceEntry.Requested(args);
             bool serviceCourse=CampaignServiceEntry.SelectCourse(args,desktop,CampaignPilot,campaignDiagnostic||proof);
+            if(NaturalFull&&relay==null&&CampaignSurvey.Ordinary(args))survey=new CampaignSurvey();
             InitDeck(entropy,explicitSeed?seed:serviceCourse?CampaignServiceEntry.Seed:(uint?)null);
 
             // Old -towerSkyBackdrop invocations still get the default. Explicit
@@ -207,7 +209,7 @@ namespace DropIt
                 Skyline=TowerSkyBackdrop.Open(lens,inkHud);
             Scene=new Miniature(Sim,this,BoardFixture,spinVisualPilot,reducedMotion);
             Controls=new Hud(lens,BoardFixture,DeveloperMass,UsesUpper,Skyline,showFastStart:Quick!=null,
-                inkHud:inkHud,reducedMotion:reducedMotion,forkLesson:ForkLessonPilot);
+                inkHud:inkHud,reducedMotion:reducedMotion,forkLesson:ForkLessonPilot,showSurvey:survey!=null);
             if(SideImpulsePilot||ForkLessonPilot)Loan=new SideLoanView(lens,ForkLessonPilot);
             if(ForkLessonPilot)
             {
@@ -268,6 +270,7 @@ namespace DropIt
                 tryWorkshopRaz=Has("-campaignRazPractice")||campaignRazPilot;
                 tryWorkshopService=Has(Fall.ServicePracticeSession.Flag);
             }
+            Wallet?.SetSurvey(survey);
             OpenFirstCoreLook(args,wantsService);
             // Neither account nor a shorter tower writes the regular depth record.
             Record=new DepthMark(lens,wantsCampaignWallet||proof||pilot||bands||mixedEconomy||seedArg>=0||preserveSix||shortTower||loanRequested,
@@ -364,6 +367,7 @@ namespace DropIt
         void InstallStack(TowerStack initial)
         {
             if(ForkLessonPilot)initial=ForkLessonProfile.ThreeFloors(initial);
+            survey?.Layout(initial);
             Sim.SetStack(initial,DeveloperMass,allowPickup:!CampaignPilot,allowSideLoan:SideImpulsePilot||ForkLessonPilot);
             if(ForkLessonPilot)Sim.Aim(initial.Fork.SafeX);
             BindCampaignRaz();
@@ -389,7 +393,7 @@ namespace DropIt
         void ResetView(bool preserveSpin=false)
         {
             CancelEconomy();
-            Quick?.Cancel();
+            Quick?.Cancel();survey?.Cancel();
             Journey?.Clear();
             Ending?.Reset();
             LastCore=null;
@@ -402,6 +406,7 @@ namespace DropIt
             Record.Show(Sim,0);
             Controls.Show(Sim,Scene.Shake,rest);
             Controls.ShowFastStart(Sim,Quick);
+            Controls.ShowSurvey(Sim,survey);
             Loan?.ResetPractice();
             Loan?.Show(Sim);
             if(ForkLessonPilot)
@@ -440,12 +445,12 @@ namespace DropIt
         internal void Launch(bool repeat,bool quick=false)
         {
             if(relay!=null&&(!relay.Ledger.Available||relayWriteError))return;
-            if(PresentationBlocks||ServicePending||Workshop?.Visible==true||(quick&&(Quick==null||Quick.Ready(Sim)==0))||
+            if(PresentationBlocks||ServicePending||Workshop?.Visible==true||(quick&&(Quick?.Ready(Sim)??survey?.Ready(Sim)??0)==0)||
                 !(repeat?Sim.Retry():Sim.Release()))return;
             if(spinVisualPilot&&!repeat)Scene.SpinRelease();
             BindCampaignRaz();
             ResetView(preserveSpin:spinVisualPilot&&!repeat);
-            Quick?.Begin(Sim,quick);
+            Quick?.Begin(Sim,quick);survey?.Begin(Sim,quick);
             Economy?.Begin(Sim);
             if(relay!=null&&relay.Flight==null){relayWriteError=true;return;}
             Journey?.Begin(Sim,campaignDiagnostic);
@@ -476,7 +481,7 @@ namespace DropIt
         {
             if(!active)
             {
-                dragging=false;Quick?.Input();startup?.LoseFocus();Ending?.LoseFocus();
+                dragging=false;Quick?.Input();survey?.Cancel();startup?.LoseFocus();Ending?.LoseFocus();
                 relay?.Flight?.Freeze();
                 workshopService?.SuspendServiceInput();LoseLiveServiceFocus();Workshop?.CancelServicePurchase(Economy);
             }
@@ -544,7 +549,7 @@ namespace DropIt
             if(Sim.State==Fall.Phase.Falling)
             {
                 InputStep(Input.mousePosition,press:Input.GetMouseButtonDown(0),charge:Input.GetKeyDown(KeyCode.E),
-                    impulse:impulse);
+                    impulse:impulse,fastStart:survey?.Active==true&&Input.GetKeyDown(KeyCode.G));
             }
             else
             {
@@ -560,7 +565,7 @@ namespace DropIt
                     Input.GetKeyDown(KeyCode.F1),Input.GetKeyDown(KeyCode.F2),boardKey,
                     workshop:Workshop!=null&&Input.GetKeyDown(KeyCode.P)?WorkshopCommand.Toggle:WorkshopCommand.None,
                     spinPreview:spinVisualPilot&&Sim.State==Fall.Phase.Aiming&&Input.GetKeyDown(KeyCode.F),
-                    fastStart:Quick!=null&&Input.GetKeyDown(KeyCode.G),
+                    fastStart:(Quick!=null||survey!=null)&&Input.GetKeyDown(KeyCode.G),
                     forkLane:ForkLessonPilot?ReadForkInput():0,
                     impulse:ForkLessonPilot&&Sim.State==Fall.Phase.Stopped?impulse:0);
             }
@@ -627,7 +632,7 @@ namespace DropIt
             }
             if(Sim.State==Fall.Phase.Falling)
             {
-                if(press||charge||impulse!=0)Quick?.Input();
+                if(press||charge||impulse!=0||fastStart){Quick?.Input();survey?.Cancel();}
                 int direction=impulse!=0?impulse:(press?Loan?.Click(mouse)??0:0);
                 if(direction!=0)
                 {
@@ -671,7 +676,7 @@ namespace DropIt
                 return;
             }
             var action=press?Controls.Click(mouse):Hud.Action.None;
-            if(Quick!=null&&(action==Hud.Action.FastStart||fastStart))
+            if((Quick!=null||survey!=null)&&(action==Hud.Action.FastStart||fastStart))
             {
                 dragging=false;
                 Launch(Sim.State==Fall.Phase.Stopped,quick:true);
@@ -750,13 +755,14 @@ namespace DropIt
                     if(relay.Flight==null)return;
                     StepRelay(dt);
                 }
+                else if(survey?.Active==true)Sim.TickSurveyed(dt,survey);
                 else if(Quick?.Active==true)Sim.TickWithEarlyClock(dt,Quick);
                 else if(ForkLessonPilot&&Sim.ForkRisk)forkClock.Tick(Sim,dt);
                 else Sim.Tick(dt);
                 Journey?.Observe(Sim);
                 if(wasFalling&&Sim.State==Fall.Phase.Stopped&&!HoldForService())
                 {
-                    Quick?.Finish(Sim);
+                    Quick?.Finish(Sim);survey?.Learn(Sim);
                     if(core51!=null&&Journey.TakeCore(out var candidate)&&core51.AttachCore(core51.ActiveRun,Sim,candidate))
                         gatedCore=candidate;
                     Economy?.Finish(Sim);
@@ -771,6 +777,7 @@ namespace DropIt
             Record.Show(Sim,dt);
             Controls.Show(Sim,Scene.Shake,rest);
             Controls.ShowFastStart(Sim,Quick);
+            Controls.ShowSurvey(Sim,survey);
             Loan?.Show(Sim);
             LessonToken?.Show(Sim,Scene.VisibleRange.last,Scene.WasherWorkshopFocus,dt);
             if(!ServicePending)Wallet?.Show(Sim,Economy);

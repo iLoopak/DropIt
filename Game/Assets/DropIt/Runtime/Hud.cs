@@ -59,7 +59,7 @@ namespace DropIt
         static readonly Vector2 TL=new Vector2(0,1),TR=Vector2.one,BL=Vector2.zero,BR=new Vector2(1,0);
 
         public Hud(Camera lens,bool showBoardTools,bool developerMass,bool showUpperGuide,TowerSkyBackdrop skyline=null,
-            bool showFastStart=false,bool inkHud=false,bool reducedMotion=false,bool forkLesson=false)
+            bool showFastStart=false,bool inkHud=false,bool reducedMotion=false,bool forkLesson=false,bool showSurvey=false)
         {
             cam=lens;
             this.skyline=skyline;
@@ -116,7 +116,7 @@ namespace DropIt
             layoutRoot=Panel(parent,BR,-36,43,264,83);
             newLayout=Panel(layoutRoot,BL,0,29,264,48);
             newLayout.gameObject.AddComponent<Image>().color=paper;
-            Label(newLayout,"Nový pokus",14,0,236,48,20,ink);
+            Label(newLayout,showSurvey?"Jiná věž":"Nový pokus",14,0,236,48,20,ink);
             towerStrip=Panel(parent,TL,40,-153,upperGuide?248:204,stripHeight);
             towerTitle=Label(towerStrip,"",0,stripHeight-36,204,28,upperGuide?19:17,paper);
             for(int i=0;i<towerLabels.Length;i++)
@@ -161,9 +161,10 @@ namespace DropIt
             chargePaper=chargePanel.gameObject.AddComponent<Image>();
             chargeTitle=Label(chargePanel,"",14,24,237,29,18,brassInk);
             chargeNote=Label(chargePanel,"",14,4,237,23,14,brassInk);
-            if(showFastStart)
+            if(showFastStart||showSurvey)
             {
-                fastPanel=Panel(parent,TR,-36,-127,242,58);
+                // Lower right, above New layout. Never over the campaign wallet/Průsvit.
+                fastPanel=showSurvey?Panel(parent,BR,-36,146,264,58):Panel(parent,TR,-36,-127,242,58);
                 fastBack=fastPanel.gameObject.AddComponent<Image>();
                 fastTitle=Label(fastPanel,"",12,29,220,25,18,paper);
                 fastTitle.fontStyle=FontStyle.Bold;
@@ -441,6 +442,29 @@ namespace DropIt
                     !FastStart.ClearCourse(sim)?"Tahle trasa zůstává normální":
                     mode.Progress(sim)==1?FastStart.AwaitSecond:FastStart.AwaitFirst;
             }
+        }
+
+        int surveyEnd=-1;
+        bool surveyMoving;
+        internal void ShowSurvey(Fall sim,CampaignSurvey survey)
+        {
+            if(fastPanel==null||survey==null)return;
+            bool falling=sim.State==Fall.Phase.Falling;
+            int end=falling?survey.Through:survey.Ready(sim);
+            bool shown=end>=CampaignSurvey.Minimum&&(!falling||survey.Active);
+            if(fastPanel.gameObject.activeSelf!=shown)fastPanel.gameObject.SetActive(shown);
+            if(!shown){surveyEnd=-1;return;}
+            // A full receipt owns the right rail. On a short widescreen keep the
+            // second launch choice beside the layout switch, outside the paper.
+            float logicalHeight=canvas.pixelRect.height/Mathf.Max(.01f,canvas.scaleFactor);
+            Vector2 launchPosition=logicalHeight<804?new Vector2(-408,72):new Vector2(-36,146);
+            if(fastPanel.anchoredPosition!=launchPosition)fastPanel.anchoredPosition=launchPosition;
+            if(surveyEnd==end&&surveyMoving==falling)return;
+            surveyEnd=end;surveyMoving=falling;
+            fastBack.color=falling?(InkPilot?InkDark:ink):(InkPilot?InkCyan:gold);
+            fastTitle.color=falling?paper:brassInk;fastNote.color=falling?dim:brassInk;
+            fastTitle.text=falling?"Známá trasa · 4×":"Zrychlit známou trasu";
+            fastNote.text=falling?"G / klik: zpátky na 1×":$"G / klik · prvních {end} pater";
         }
 
         public void Show(Fall sim,bool shakeEnabled,double visualRest=0)

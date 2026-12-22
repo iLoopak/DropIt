@@ -16,7 +16,7 @@ namespace DropIt
     {
         public const int Slots=3;
         static readonly WorkshopPart[] Read={
-            new("read.prusvit","Průsvit","Při míření ukáže spáry prvních dvou výztuh. Směr ani sílu pádu nemění.",0),
+            new("read.prusvit","Průsvit","Při míření ukáže spáry výztuh. Směr ani sílu pádu nemění.",0),
             new("read.support","Rentgen výztuh","Návrh: při míření obkreslí nejbližší výztuhu a její nosníky.",1),
             new("read.fixture","Stíny nábytku","Návrh: v řezu označí nábytek, který pračka může skutečně trefit.",2)
         };

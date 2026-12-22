@@ -8,7 +8,7 @@ namespace DropIt
     internal static partial class WorkshopSkillCatalog
     {
         static readonly WorkshopSkill[] nodes={
-            new("read.prusvit","Průsvit","bench","Při míření ukáže spáry prvních dvou výztuh. Směr ani sílu nemění.",Array.Empty<string>(),Array.Empty<string>()),
+            new("read.prusvit","Průsvit","bench","Při míření ukáže spáry výztuh. Směr ani sílu nemění.",Array.Empty<string>(),Array.Empty<string>()),
             new("read.support","Rentgen výztuh","upper","Obrys nosníků nejbližší výztuhy dřív, než k ní pračka doletí.",new[]{"read.prusvit"},Array.Empty<string>()),
             new("read.overlap","Překryv spár","upper","Společný slabý pás dvou výztuh, pokud se jejich spáry opravdu překrývají.",new[]{"read.support"},Array.Empty<string>()),
             new("read.probe","Sondáž","block","Hrubý odhad odolnosti jednoho vybraného řezu mimo běžný dosah Průsvitu.",new[]{"read.overlap"},Array.Empty<string>()),

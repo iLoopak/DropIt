@@ -281,7 +281,9 @@ namespace DropIt
         internal double BudgetToStep=>Held+Math.Max(0,Step-remainder);
         public void Tick(double elapsed)=>TickCore(elapsed,null);
         internal void TickWithEarlyClock(double wall,IEarlyClock pilot)=>TickCore(wall,pilot);
-        void TickCore(double elapsed,IEarlyClock pilot)
+        // Campaign alone can request the wider, voluntary known-route playback budget.
+        internal void TickSurveyed(double wall,IEarlyClock pilot)=>TickCore(wall,pilot,4);
+        void TickCore(double elapsed,IEarlyClock pilot,double maximum=2)
         {
             if(State!=Phase.Falling)return;
             if(!double.IsFinite(elapsed)){pilot?.InvalidElapsed();return;}
@@ -289,7 +291,7 @@ namespace DropIt
             double rate=pilot?.RateAtFrameStart(this,elapsed)??1;
             // Presentation budget only. The solver below still advances
             // exactly one original fixed step per iteration.
-            if(!(rate>1&&rate<=2))rate=1;
+            if(!(rate>1&&rate<=maximum))rate=1;
             remainder+=rate==1?elapsed:elapsed*rate;
             while(State==Phase.Falling)
             {
@@ -305,7 +307,7 @@ namespace DropIt
                 {
                     // A fixed step (and any hold before it) consumed the old
                     // carry before this switch. Only the unused fraction of
-                    // *this* elapsed frame is still double-budgeted.
+                    // *this* elapsed frame still carries the old multiplier.
                     remainder/=rate;
                     rate=1;
                 }

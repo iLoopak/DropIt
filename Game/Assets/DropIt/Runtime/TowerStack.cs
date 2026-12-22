@@ -497,8 +497,16 @@ namespace DropIt
         internal double SurfaceY(int i,double x)=>floors[i].LiftQuarters!=0?BedY(i):Campaign?.SurfaceY(i,x)??Fall.SlabY(i);
         public int PredictStopFloor(double x)
         {
+            int stop=PredictThrough(x,floors.Length);
+            if(stop==floors.Length)throw new InvalidOperationException("The terminal floor is not solid.");
+            return stop;
+        }
+        // Exclusive ceiling for route study. Reading an explored prefix must not
+        // inspect or reveal the next unseen floor's geometry or rewards.
+        internal int PredictThrough(double x,int exclusive)
+        {
             double e=0,from=Fall.Start;
-            for(int i=0;i<floors.Length;i++)
+            for(int i=0;i<exclusive;i++)
             {
                 var f=floors[i];double y=SurfaceY(i,x);
                 if(f.TouchesFixture(x))
@@ -512,7 +520,7 @@ namespace DropIt
                 if(e+1e-8<f.Resistance(x))return i;
                 e-=f.Resistance(x);from=y;
             }
-            throw new InvalidOperationException("The terminal floor is not solid.");
+            return exclusive;
         }
         void Validate()
         {

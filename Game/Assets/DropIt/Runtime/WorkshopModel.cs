@@ -33,7 +33,7 @@ namespace DropIt
         public static string Description(WorkshopNode id)=>id switch
         {
             WorkshopNode.Washer=>"Odtud vedou tři větve úprav. Vyber uzel ve schématu a prohlédni si, co umí.",
-            WorkshopNode.Insight=>"Při míření ukáže, jestli dráha pračky míří do spár prvních dvou výztuh. Pád ani sílu nemění.",
+            WorkshopNode.Insight=>"Při míření ukáže, jestli pračka míří do spár výztuh. Směr ani sílu pádu nemění.",
             WorkshopNode.Nudge=>"Návrh: krátký boční impuls by dovolil upravit dráhu během pádu.",
             WorkshopNode.Transfer=>"Návrh: přeskočit z jedné věže do sousední a padat dál jinou cestou.",
             WorkshopNode.Bounce=>"Návrh: při odrazu by šlo krátce zpomalit čas a zvolit další směr.",
