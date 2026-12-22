@@ -145,7 +145,7 @@ namespace DropIt
                 var f=t[i];
                 if(f.Fixture!=FloorFixture.None)
                 {
-                    var r=f.Fixture==FloorFixture.Conference||f.Fixture==FloorFixture.Bistro?1.95:Fall.Edge;
+                    var r=f.FixtureReach;
                     Add(f.FixtureX,r);
                 }
                 if(f.Supported)Add(f.SupportX,.57);

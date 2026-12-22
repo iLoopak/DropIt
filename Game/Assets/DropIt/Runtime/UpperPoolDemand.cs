@@ -6,7 +6,7 @@ namespace DropIt
     // release; a cache miss during a swept contact is a broken layout contract.
     internal static class UpperPoolDemand
     {
-        public const int Kinds=(int)RoomShell.Apartment+1, Fixtures=(int)FloorFixture.Bistro+1;
+        public const int Kinds=(int)RoomShell.Apartment+1, Fixtures=(int)FloorFixture.RootShelf+1;
         public const int ShellBudget=23, FixtureBudget=10;
         public static void Read(TowerStack tower,int[] shells,int[] fixtures)
         {
@@ -47,7 +47,9 @@ namespace DropIt
             int a=0,b=0;
             foreach(int n in shells)a+=n;
             foreach(int n in fixtures)b+=n;
-            if(a>ShellBudget||b>FixtureBudget)
+            // Exactly two root shelves can coexist; do not relax any furniture pool limit.
+            int roots=fixtures[(int)FloorFixture.RootShelf];
+            if(a>ShellBudget||b-roots>FixtureBudget||roots>2)
                 throw new InvalidOperationException($"Mixed cutaway exceeded its pool cap ({a} shell, {b} fixture).");
         }
     }

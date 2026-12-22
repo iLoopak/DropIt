@@ -120,7 +120,7 @@ namespace DropIt
     public enum FloorRole { Leadership, Meeting, Workplace, Service, Lounge, Guest, Dining, Arrival, Residential }
     public enum FloorMaterial { Plaster, Braced, Terminal }
     public enum FloorSection { None, Business, Hospitality, Homes, Events, Service, Catch }
-    public enum FloorFixture { None, Desk, ExecutiveDesk, Conference, Bistro }
+    public enum FloorFixture { None, Desk, ExecutiveDesk, Conference, Bistro, RootShelf }
 
     public readonly struct FloorModule
     {
@@ -156,8 +156,16 @@ namespace DropIt
         }
         public bool AtSupport(double x)=>Supported&&Math.Abs(x-SupportX)<=.57;
         public double Resistance(double x)=>AtSeam(x)?Weak:Strong+(AtSupport(x)?12:0);
-        public bool TouchesFixture(double x)=>Fixture!=FloorFixture.None&&
-            Math.Abs(x-FixtureX)<((Fixture==FloorFixture.Conference||Fixture==FloorFixture.Bistro)?1.95:Fall.Edge);
+        // The root shelf's contact lip is flat across this full half-width at Fall.Desk.
+        // Match the footprint already used by the washer on the curved core.
+        internal const double RootHalfWidth=.75;
+        public double FixtureReach=>Fixture switch
+        {
+            FloorFixture.RootShelf=>RootHalfWidth+CampaignCoreShape.WasherHalfWidth,
+            FloorFixture.Conference or FloorFixture.Bistro=>1.95,
+            _=>Fall.Edge
+        };
+        public bool TouchesFixture(double x)=>Fixture!=FloorFixture.None&&Math.Abs(x-FixtureX)<FixtureReach;
     }
 
     public readonly struct FloorDressing

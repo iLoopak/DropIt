@@ -10,18 +10,24 @@ namespace DropIt
         FloorModule module;
         int storey;
         readonly Table desk;
+        readonly RootShelfView shelf;
         readonly Part top, basePart;
         readonly Transform frame;
         readonly Renderer topMesh,baseMesh;
         double hitTime=-1;
-        float direction;
+        float direction,strikeX;
         public bool Clean=>hitTime<0&&(desk==null||desk.Clean);
         public float X=>desk!=null?desk.X:frame.localPosition.x;
         public float SurfaceY=>(float)Fall.SlabY(storey)+(float)Fall.Desk;
         public Transform Anchor=>desk!=null?desk.Anchor:frame;
-        public StackFixture(DropGame art,Transform parent,int storey,FloorModule module)
+        public StackFixture(DropGame art,Transform parent,int storey,FloorModule module,RootShelfView.Kit roots=null)
         {
             this.storey=storey;this.module=module;
+            if(module.Fixture==FloorFixture.RootShelf)
+            {
+                frame=new GameObject("Kořenový val").transform;frame.SetParent(parent,false);
+                shelf=new RootShelfView(frame,roots);return;
+            }
             if(module.Fixture==FloorFixture.Desk||module.Fixture==FloorFixture.ExecutiveDesk)
             {
                 desk=new Table(module.Fixture==FloorFixture.Desk?art.desk:art.boardDesk,parent);
@@ -46,6 +52,7 @@ namespace DropIt
             hitTime=-1;
             if(desk!=null){desk.Reset((float)module.FixtureX);return;}
             frame.localPosition=Vector3.right*(float)module.FixtureX;
+            if(shelf!=null){shelf.Reset(module.FixtureResistance==CampaignRootShelf.LowerCost);return;}
             top.Pose(Vector3.zero,Vector3.zero);
             basePart.Pose(Vector3.zero,Vector3.zero);
             top.Show(true);basePart.Show(true);
@@ -53,7 +60,7 @@ namespace DropIt
         public void Strike(Fall.Impact hit,uint attempt)
         {
             if(!hit.Open)return;
-            hitTime=hit.Time;
+            hitTime=hit.Time;strikeX=(float)hit.X;
             float relative=(float)(hit.X-module.FixtureX);
             direction=Mathf.Abs(relative)<.07f?((attempt&1)==0?-1:1):-Mathf.Sign(relative);
             if(desk!=null)
@@ -67,6 +74,7 @@ namespace DropIt
             if(desk!=null){desk.Update(now,bottom+storey*(float)Fall.Spacing,coming,rubble,storey);return;}
             if(hitTime<0)return;
             float t=(float)(now-hitTime);
+            if(shelf!=null){shelf.Draw(t,(float)module.FixtureX,strikeX,direction);return;}
             float open=Mathf.SmoothStep(0,1,t/.21f);
             float settle=Mathf.SmoothStep(0,1,t/.42f);
             // Move below the rim first, tip into the room, then rest. The

@@ -58,6 +58,7 @@ namespace DropIt
         readonly CampaignArt campaignModels;
         readonly MantleContactView[] mantleViews;
         readonly Mesh mantleMesh;
+        RootShelfView.Kit rootShelfKit;
         MantleContactPreview mantleContact;
 
         readonly CampaignArt.Piece[][] breakables,domestic,archives;
@@ -294,8 +295,9 @@ namespace DropIt
             for(int i=1;i<neededFixtures.Length;i++)
                 while(warmFixtures[i]<neededFixtures[i])
                 {
+                    if((FloorFixture)i==FloorFixture.RootShelf&&rootShelfKit==null)rootShelfKit=new RootShelfView.Kit(art.cream);
                     fixtures[i,warmFixtures[i]++]=new StackFixture(art,reserve,0,
-                        new FloorModule(default,default,default,(FloorFixture)i,0,0,0,0,0,-1));
+                        new FloorModule(default,default,default,(FloorFixture)i,0,0,0,0,0,-1),rootShelfKit);
                     NumFixtures++;
                 }
         }
@@ -448,6 +450,7 @@ namespace DropIt
         }
         internal void DisposeMantlePreview()
         {
+            rootShelfKit?.Dispose();rootShelfKit=null;
             mantleContact?.Dispose();mantleContact=null;
             if(mantleMesh)Object.Destroy(mantleMesh);
         }

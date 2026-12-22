@@ -57,8 +57,9 @@ namespace DropIt
         CampaignDeck campaignDeck;
         Core51Pilot core51;
         bool campaignDiagnostic;
-        internal bool NaturalGeology=>CampaignPilot&&!CampaignMicro&&!campaignDiagnostic&&!proof&&!DeveloperMass&&
-            Sim.Stack?.Recipe==TowerRecipe.CampaignSlice;
+        internal bool NaturalGeology=>NaturalCampaign(Sim.Stack);
+        bool NaturalCampaign(TowerStack tower)=>CampaignPilot&&!CampaignMicro&&!campaignDiagnostic&&!proof&&!DeveloperMass&&
+            tower?.Recipe==TowerRecipe.CampaignSlice;
         internal bool MantleContactEnabled=>MantleContactPreview.Enabled(
             CampaignPilot,CampaignMicro,campaignDiagnostic,proof,DeveloperMass,
             Sim.Stack?.Recipe,
@@ -333,7 +334,7 @@ namespace DropIt
                         CampaignFull.Build(v,Availability,desk,boardDesk,conferenceFixture,bistroFixture);
                     // Remember the course actually played, not the original
                     // straight lanes that supplied its rooms and fixtures.
-                    return relay?.Install(course)??course;
+                    return relay!=null?relay.Install(course):NaturalCampaign(course)?CampaignRootShelf.Install(course):course;
                 });
                 InstallStack(campaignDeck.First(explicitSeed??CampaignComposer.StarterSeed));
                 return;

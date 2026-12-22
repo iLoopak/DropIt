@@ -210,7 +210,7 @@ namespace DropIt
                 var f=tower[i];
                 if(f.Fixture!=FloorFixture.None)
                 {
-                    double width=f.Fixture==FloorFixture.Conference||f.Fixture==FloorFixture.Bistro?1.95:Fall.Edge;
+                    double width=f.FixtureReach;
                     edges.Add(f.FixtureX-width);edges.Add(f.FixtureX+width);
                 }
                 if(f.Supported){edges.Add(f.SupportX-.57);edges.Add(f.SupportX+.57);}
