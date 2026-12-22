@@ -133,18 +133,23 @@ namespace DropIt
         public readonly byte Style;
         public readonly double FixtureX, FixtureResistance, Strong, Weak;
         public readonly double WeakShift;
+        // Actual elevation of the bed relative to its nominal survey rank (steps of 25 cm).
+        internal readonly sbyte LiftQuarters;
+        internal double BedY(int rank)=>Fall.SlabY(rank)+LiftQuarters*.25;
+        internal FloorModule Raised(sbyte quarters)=>new(Shell,Role,Material,Fixture,FixtureX,FixtureResistance,
+            Strong,Weak,WeakMask,SupportLane,Section,Style,WeakShift,quarters);
         public readonly int SupportLane;
         public double SupportX=>Supported?TowerStack.LaneX(SupportLane):0;
         public readonly int WeakMask;
         public bool Supported=>SupportLane>=0;
         internal FloorModule(RoomShell shell,FloorRole role,FloorMaterial material,FloorFixture fixture,
             double fixtureX,double fixtureResistance,double strong,double weak,int weakMask,int supportLane,
-            FloorSection section=FloorSection.None,byte style=0,double weakShift=0)
+            FloorSection section=FloorSection.None,byte style=0,double weakShift=0,sbyte liftQuarters=0)
         {
             Shell=shell;Role=role;Material=material;Fixture=fixture;
             Section=section;Style=style;
             FixtureX=fixtureX;FixtureResistance=fixtureResistance;Strong=strong;Weak=weak;WeakShift=weakShift;
-            WeakMask=weakMask;SupportLane=supportLane;
+            WeakMask=weakMask;SupportLane=supportLane;LiftQuarters=liftQuarters;
         }
         public bool HasWeakLane(int lane)=>(WeakMask&(1<<lane))!=0;
         public double WeakX(int lane)=>TowerStack.LaneX(lane)+WeakShift;
@@ -229,7 +234,7 @@ namespace DropIt
         public readonly double CertifiedX;
         internal readonly ForkLessonPlan Fork;
         internal readonly CampaignPlan Campaign;
-        internal readonly bool IsRazShortPractice, IsServiceShortPractice;
+        internal readonly bool IsRazShortPractice, IsServiceShortPractice, HasUnevenBeds;
         public int FloorCount=>floors.Length;
         public int LowestAuthoredFloor=>floors.Length-1;
         public FloorModule this[int index]=>floors[index];
@@ -458,6 +463,7 @@ namespace DropIt
                 hash=Mix(hash,(uint)((f.FixtureX+3)*100));hash=Mix(hash,(uint)(f.FixtureResistance*2));
                 hash=Mix(hash,f.Supported?(uint)((f.SupportX+3)*100):999u);
                 if(f.WeakShift!=0)hash=Mix(hash,unchecked((ulong)BitConverter.DoubleToInt64Bits(f.WeakShift)));
+                if(f.LiftQuarters!=0){HasUnevenBeds=true;hash=Mix(hash,unchecked((uint)f.LiftQuarters));}
                 if(f.Section!=FloorSection.None||f.Style!=0)
                 {
                     seq=Mix(seq,(uint)f.Section);
@@ -486,7 +492,9 @@ namespace DropIt
 
         // Analytic energy check at real colliders, independent of fixed-step
         // scheduling. The released player still uses the normal swept solver.
-        internal double SurfaceY(int i,double x)=>Campaign?.SurfaceY(i,x)??Fall.SlabY(i);
+        internal double BedY(int rank)=>floors[rank].BedY(rank);
+        internal double BayHeight(int rank)=>(rank==0?Fall.Start:BedY(rank-1))-BedY(rank);
+        internal double SurfaceY(int i,double x)=>floors[i].LiftQuarters!=0?BedY(i):Campaign?.SurfaceY(i,x)??Fall.SlabY(i);
         public int PredictStopFloor(double x)
         {
             double e=0,from=Fall.Start;

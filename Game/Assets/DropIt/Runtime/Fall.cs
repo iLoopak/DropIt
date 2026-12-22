@@ -351,7 +351,7 @@ namespace DropIt
         bool NextFixture(FloorModule room,int storey)
         {
             if(!sideMoved)return stackFixture;
-            double y=SlabY(storey)+Desk;
+            double y=Stack.BedY(storey)+Desk;
             return !sweptFixture&&room.Fixture!=FloorFixture.None&&Bottom>=y&&
                 room.TouchesFixture(SideX(Time+TimeToFall(Bottom-y,Velocity)));
         }

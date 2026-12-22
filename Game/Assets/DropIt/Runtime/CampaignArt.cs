@@ -315,7 +315,7 @@ namespace DropIt
 
     internal sealed partial class CampaignRoomFrame
     {
-        readonly Transform root;
+        readonly Transform root,shellHeight;
         readonly MeshFilter[] geometry=new MeshFilter[CampaignArt.PiecesPerLiveBay];
         readonly MeshRenderer[] paint=new MeshRenderer[CampaignArt.PiecesPerLiveBay];
         public int ActiveParts {get; private set;}
@@ -323,10 +323,12 @@ namespace DropIt
         {
             root=new GameObject("Reused campaign room mount").transform;
             root.SetParent(parent,false);
+            shellHeight=new GameObject("Bedrock roof fit").transform;
+            shellHeight.SetParent(root,false);
             for(int i=0;i<geometry.Length;i++)
             {
                 var child=new GameObject("Inert campaign slot",typeof(MeshFilter),typeof(MeshRenderer));
-                child.transform.SetParent(root,false);
+                child.transform.SetParent(i==0?shellHeight:root,false);
                 geometry[i]=child.GetComponent<MeshFilter>();
                 paint[i]=child.GetComponent<MeshRenderer>();
                 paint[i].shadowCastingMode=ShadowCastingMode.Off;
@@ -335,8 +337,12 @@ namespace DropIt
             }
             root.gameObject.SetActive(false);
         }
-        public void Bind(CampaignArt.Mounted[] parts)
+        public void Bind(CampaignArt.Mounted[] parts,double bayHeight=Fall.Spacing)
         {
+            // The authored mantle shell spans 5.35 m between a bed and the underside
+            // of the 0.65 m ceiling. Only that shell scales in WORLD-up, independent
+            // of FBX import rotation. Vents and other mounted details keep their size.
+            shellHeight.localScale=new Vector3(1,(float)((bayHeight-.65)/(Fall.Spacing-.65)),1);
             for(int i=0;i<geometry.Length;i++)
             {
                 var t=geometry[i].transform;

@@ -24,9 +24,10 @@ namespace DropIt
         readonly DropGame art;
         readonly Transform reserve;
         readonly UpperWindow window=new UpperWindow(true);
-        readonly Frame[] frames=new Frame[UpperWindow.Slots];
-        readonly StreamedRoom[,] rooms=new StreamedRoom[UpperPoolDemand.Kinds,UpperWindow.Slots];
-        readonly StackFixture[,] fixtures=new StackFixture[UpperPoolDemand.Fixtures,UpperWindow.Slots];
+        readonly Frame[] frames;
+        readonly StreamedRoom[,] rooms;
+        readonly StackFixture[,] fixtures;
+        internal bool CanHost(TowerStack plan)=>frames.Length>=UpperWindow.StreamSlots(plan);
         readonly int[] warmShells=new int[UpperPoolDemand.Kinds], warmFixtures=new int[UpperPoolDemand.Fixtures];
         readonly int[] neededShells=new int[UpperPoolDemand.Kinds], neededFixtures=new int[UpperPoolDemand.Fixtures];
         public int NumShells {get; private set;}
@@ -141,9 +142,13 @@ namespace DropIt
             return sweep!=null&&sweep.Layout.Rank>=0&&window.SlotFor(sweep.Layout.Rank)>=0&&
                 At(sweep.Layout.Rank).Campaign.VerifySmash(home?domestic:breakables,sweep,out pieces);
         }
-        public StreamedCutaway(DropGame art,Transform parent,bool isolatedPractice=false)
+        public StreamedCutaway(DropGame art,Transform parent,TowerStack plan,bool isolatedPractice=false)
         {
             this.art=art;
+            int capacity=UpperWindow.StreamSlots(plan);
+            frames=new Frame[capacity];
+            rooms=new StreamedRoom[UpperPoolDemand.Kinds,capacity];
+            fixtures=new StackFixture[UpperPoolDemand.Fixtures,capacity];
             campaignModels=isolatedPractice?null:art.CampaignModels;
             if(campaignModels!=null&&art.CampaignPilot&&!art.CampaignMicro&&
                 Array.IndexOf(Environment.GetCommandLineArgs(),CampaignSmash.Flag)>=0)
@@ -317,7 +322,7 @@ namespace DropIt
         {
             int cursor=window.Cursor;
             window.Sync(simulation);
-            if(cursor==window.Cursor&&frames[window.First%frames.Length].Bound)return;
+            if(cursor==window.Cursor&&frames[window.SlotFor(window.First)].Bound)return;
             // Release every retired shell/fixture before claiming any incoming
             // ones. This is what makes a per-type peak *simultaneous* bound valid.
             for(int slot=0;slot<frames.Length;slot++)
@@ -336,7 +341,7 @@ namespace DropIt
                 frame.Bay.Bind(row.Storey,floor,visibleBrace?art.cream:null,hideSlab:target);
                 if(frame.Campaign!=null&&window.Plan.Campaign!=null&&!window.Plan.Campaign.IsUpper(row.Storey))
                 {
-                    frame.Campaign.Bind(campaignModels.At(row.Storey));
+                    frame.Campaign.Bind(campaignModels.At(row.Storey),window.Plan.BayHeight(row.Storey));
                     campaignModels.ReportDecorBind(row.Storey,frame.Campaign);
                 }
                 else

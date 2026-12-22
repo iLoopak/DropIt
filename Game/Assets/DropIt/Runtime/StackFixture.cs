@@ -18,7 +18,7 @@ namespace DropIt
         float direction,strikeX;
         public bool Clean=>hitTime<0&&(desk==null||desk.Clean);
         public float X=>desk!=null?desk.X:frame.localPosition.x;
-        public float SurfaceY=>(float)Fall.SlabY(storey)+(float)Fall.Desk;
+        public float SurfaceY=>(float)module.BedY(storey)+(float)Fall.Desk;
         public Transform Anchor=>desk!=null?desk.Anchor:frame;
         public StackFixture(DropGame art,Transform parent,int storey,FloorModule module,RootShelfView.Kit roots=null)
         {
@@ -71,7 +71,7 @@ namespace DropIt
         }
         public void Draw(double now,float bottom,bool coming,RubbleCourse.Surfaces rubble)
         {
-            if(desk!=null){desk.Update(now,bottom+storey*(float)Fall.Spacing,coming,rubble,storey);return;}
+            if(desk!=null){desk.Update(now,bottom-(float)module.BedY(storey),coming,rubble,storey);return;}
             if(hitTime<0)return;
             float t=(float)(now-hitTime);
             if(shelf!=null){shelf.Draw(t,(float)module.FixtureX,strikeX,direction);return;}
@@ -91,7 +91,7 @@ namespace DropIt
         void ClearFloor(Part piece,Renderer r)
         {
             if(!r)return;
-            float lift=(float)Fall.SlabY(storey)+.008f-r.bounds.min.y;
+            float lift=(float)module.BedY(storey)+.008f-r.bounds.min.y;
             if(lift>0)piece.t.position+=Vector3.up*lift;
         }
     }

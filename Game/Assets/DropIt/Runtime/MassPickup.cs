@@ -240,7 +240,7 @@ namespace DropIt
             for(int i=0;i<until;i++)
             {
                 var f=tower[i];
-                double y=Fall.SlabY(i);
+                double y=tower.SurfaceY(i,x);
                 if(f.TouchesFixture(x))
                 {
                     double surface=y+Fall.Desk;

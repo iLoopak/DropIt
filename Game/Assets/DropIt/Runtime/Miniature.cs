@@ -246,11 +246,12 @@ namespace DropIt
         {
             if(UpperTower.IsMixed(tower)||tower.Fork.IsShort||tower.IsServiceShortPractice||tower.Campaign!=null)
             {
-                if(streamed==null)
+                if(streamed==null||!streamed.CanHost(tower))
                 {
+                    streamed?.DisposeMantlePreview();
                     if(stage){stage.gameObject.SetActive(false);Object.Destroy(stage.gameObject);}
                     stage=new GameObject("Streamed mixed-use cutaway").transform;
-                    streamed=new StreamedCutaway(art,stage,isolatedPractice);
+                    streamed=new StreamedCutaway(art,stage,tower,isolatedPractice);
                     rooms=Array.Empty<Bay>();fixtures=Array.Empty<StackFixture>();
                 }
                 displayed=tower;
@@ -339,7 +340,7 @@ namespace DropIt
                 Board?.Reset();
                 foreach(var room in rooms)room.Reset(sim.Layout);
             }
-            rubble.Reset(sim.Stack?.FloorCount??0);
+            rubble.Reset(sim.Stack?.FloorCount??0,sim.Stack);
             cord.Reset();
             Draw(0);
         }
@@ -600,7 +601,7 @@ namespace DropIt
             anchor=new GameObject(stacked?module.Shell+" · "+module.Role:
                 executive?"Penthouse · executive":"Office bay "+(floor+1)).transform;
             if(parent)anchor.SetParent(parent,false);
-            anchor.localPosition=Vector3.up*(float)Fall.SlabY(floor);
+            anchor.localPosition=Vector3.up*(float)module.BedY(floor);
             var office=Object.Instantiate(stacked?shell:executive?art.penthouse:art.office,anchor,false).transform;
             chair=new Part(office,"Office_Chair",!stacked);
             plant=new Part(office,"Office_Plant",!stacked);
@@ -759,7 +760,7 @@ namespace DropIt
                 PracticeFace.Bind(layout);
             }
             else PracticeFace?.Hide();
-            anchor.localPosition=Vector3.up*(float)Fall.SlabY(floor);
+            anchor.localPosition=Vector3.up*(float)layout.BedY(floor);
             target=-1; Broken=false; shove=0; motion=default;
             for(int i=0;i<tiles.Length;i++)
             {
@@ -932,7 +933,7 @@ namespace DropIt
             // Two heavy positional scraps and an optional smaller follower.
             // Reuse the original tiles rather than spending new instances every run.
             readonly RubbleCourse.Mark[] starts=new RubbleCourse.Mark[3];
-            readonly int[] parkedOn=new int[3];
+            readonly float[] parkedY=new float[3];
             int started, parked, followed;
 
             public void Show(bool visible)=>frame.gameObject.SetActive(visible);
@@ -1014,6 +1015,9 @@ namespace DropIt
                 shift.y=-.058f*Miniature.Bend(t);
                 frame.localPosition=shift;
                 if(!broke || t<ImpactChoreography.OpenAt)return;
+                // The short-lived chips do not enter a still-intact bed in a compressed bay.
+                float maxDrop=rubble!=null&&floor+1<rubble.Count?Mathf.Min(ImpactChoreography.MaxFall,
+                    rubble.BedY(floor)-rubble.BedY(floor+1)-.55f):ImpactChoreography.MaxFall;
                 intact.Show(false); seam.Show(false);
                 for(int i=0;i<pieces.Length;i++)
                 {
@@ -1031,7 +1035,7 @@ namespace DropIt
                                 var at=pattern.Shard(i,p.p.x,RubbleCourse.Handoff);
                                 var current=frame.localPosition;
                                 frame.localPosition=new Vector3(current.x,-.058f*Miniature.Bend(RubbleCourse.Handoff),current.z);
-                                ViewBurst(i,at);
+                                ViewBurst(i,at,maxDrop);
                                 starts[i]=RubbleView.Mark(skins[i],at);
                                 frame.localPosition=current;
                                 started|=1<<i;
@@ -1042,18 +1046,18 @@ namespace DropIt
                             if(pose.Resting)
                             {
                                 parked|=1<<i;
-                                parkedOn[i]=pose.Floor;
+                                parkedY[i]=rubble.BedY(pose.Floor)+RubbleCourse.Clearance;
                                 if(pose.Passed>0)followed|=1<<i;
                             }
                             continue;
                         }
                     }
-                    ViewBurst(i,pattern.Shard(i,p.p.x,t));
+                    ViewBurst(i,pattern.Shard(i,p.p.x,t),maxDrop);
                 }
             }
             internal void RubbleSnapshot(ref int total,ref int visible,ref int through,ref ulong pose,ref float error)
             {
-                for(int i=0;i<parkedOn.Length;i++)
+                for(int i=0;i<parkedY.Length;i++)
                 {
                     if((parked&(1<<i))==0)continue;
                     total++;
@@ -1061,14 +1065,14 @@ namespace DropIt
                     if(!pieces[i].t.gameObject.activeInHierarchy)continue;
                     visible++;
                     Vector3 p=pieces[i].t.position;
-                    float expected=RubbleCourse.FloorY(parkedOn[i])+RubbleCourse.Clearance;
+                    float expected=parkedY[i];
                     error=Mathf.Max(error,Mathf.Abs(skins[i].bounds.min.y-expected));
                     pose=unchecked((pose^(uint)Mathf.RoundToInt(p.x*1000))*1099511628211UL);
                     pose=unchecked((pose^(uint)Mathf.RoundToInt(p.y*1000))*1099511628211UL);
                     pose=unchecked((pose^(uint)Mathf.RoundToInt(p.z*1000))*1099511628211UL);
                 }
             }
-            void ViewBurst(int i,ImpactChoreography.Pose pose)
+            void ViewBurst(int i,ImpactChoreography.Pose pose,float maxDrop)
             {
                 var p=pieces[i];
                 p.Show(pose.Scale>0);
@@ -1079,7 +1083,7 @@ namespace DropIt
                 Bounds b=skins[i].bounds;
                 float landing=frame.parent.position.y;
                 var guard=ImpactChoreography.ContainShard(b.min.x,b.max.x,b.min.y-landing,b.max.z,
-                    b.max.y-landing,frame.position.x);
+                    b.max.y-landing,frame.position.x,maxDrop);
                 p.t.position+=new Vector3(guard.X,guard.Y,guard.Z);
             }
         }

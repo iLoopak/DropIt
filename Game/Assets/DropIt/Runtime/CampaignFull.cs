@@ -15,7 +15,7 @@ namespace DropIt
         };
         static readonly int[] Neighbourhood={0,0,1,1,3,2,2,1,0,3,2,2,0,1,3};
 
-        public static TowerStack Build(uint seed,ulong rooms,bool desk,bool executive,bool conference,bool bistro)
+        public static TowerStack Build(uint seed,ulong rooms,bool desk,bool executive,bool conference,bool bistro,bool mantleVault=false)
         {
             if(!UpperTower.CanBuild(rooms,desk,executive,conference,bistro,UpperProfile.Mixed24))
                 throw new InvalidOperationException("The upper campaign must use all approved structures.");
@@ -116,7 +116,40 @@ namespace DropIt
                     fixture,left,deskCost,ultimate?48:cap?CampaignCoreShape.CapResistance:brace?34:i<2?10:11+Draw(4),
                     weakMask==0?0:8+Draw(4),weakMask,support,section,look,weakShift);
             }
+            if(mantleVault)FoldMantle(seed,map.At(CampaignPhase.Mantle),floors);
             return TowerStack.Compose(seed,TowerRecipe.CampaignSlice,floors,TowerStack.LaneX(lanes[4]),campaign:map);
+        }
+        // One three-storey basalt formation: exactly 18 m of rock, but nearly two storeys
+        // of open air and two close beds. Moving two existing floors changes gravity/time
+        // between real contacts; the roof, outlet, sockets and Core stay at survey height.
+        static void FoldMantle(uint seed,CampaignPlan.Band band,FloorModule[] floors)
+        {
+            static uint Mix(uint x)
+            {
+                unchecked{x=(x^(x>>16))*0x7feb352du;x=(x^(x>>15))*0x846ca68bu;return x^(x>>16);}
+            }
+            int first=-1;uint best=0;
+            // Keep the entry/pressure chambers, structural gates and the cap untouched.
+            for(int i=band.First+15;i+2<=band.Last-2;i++)
+            {
+                bool free=true;
+                for(int n=0;n<3;n++)
+                {
+                    var f=floors[i+n];
+                    free&=f.Material==FloorMaterial.Plaster&&!f.Supported&&f.Fixture==FloorFixture.None;
+                }
+                if(!free)continue;
+                uint h=Mix(unchecked(seed^((uint)(i+1)*0x9e3779b9u)^0x59414e54u));
+                if(first<0||h>best){first=i;best=h;}
+            }
+            if(first<0)return; // a future authored course may not have a safe formation
+            uint draw=Mix(seed^0xb4782de3u);
+            int a=13+(int)((draw>>6)%3), b=14+(int)((draw>>12)%3); // 3.25–4 m
+            int high=72-a-b; // three six-metre bays, measured in quarter-metres
+            int where=(int)(draw%3);
+            int gap0=where==0?high:a, gap1=where==1?high:where==0?a:b;
+            floors[first]=floors[first].Raised((sbyte)(24-gap0));
+            floors[first+1]=floors[first+1].Raised((sbyte)(48-gap0-gap1));
         }
     }
 }

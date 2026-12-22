@@ -175,7 +175,7 @@ namespace DropIt
             bandCount=count;
             for(int i=0;i<count;i++)
             {
-                float top=(float)Fall.SlabY(i);
+                float top=(float)(sim.Stack?.BedY(i)??Fall.SlabY(i));
                 bands[i]=new Slab(top-.71f,top+.018f,apertureX[i],RubbleCourse.HalfHole,opensAt[i]<=now);
             }
         }

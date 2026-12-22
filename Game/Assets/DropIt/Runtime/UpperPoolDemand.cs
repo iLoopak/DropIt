@@ -25,7 +25,7 @@ namespace DropIt
             int a=0,b=-1;
             for(int i=0;i<tower.FloorCount;i++)
             {
-                var (first,last)=UpperWindow.StreamRange(i,tower.FloorCount);
+                var (first,last)=UpperWindow.StreamRange(i,tower.FloorCount,tower);
                 while(a<first)
                 {
                     var hide=tower[a];
