@@ -45,6 +45,7 @@ namespace DropIt
         readonly WasherSpinVisual spinVisual;
         readonly DropGame art;
         CampaignStrataView strataView;
+        DeepLandmarkView monuments;
         Bay[] rooms=Array.Empty<Bay>();
         StackFixture[] fixtures=Array.Empty<StackFixture>();
         Transform stage;
@@ -306,6 +307,9 @@ namespace DropIt
                 uint take=unchecked(attempt+(uint)(impact.Storey*23));
                 if(!impact.IsFixture&&sim.IsOpen(impact.Storey))
                     rubble.Open(impact.Storey,(float)impact.X,impact.Time+ImpactChoreography.OpenAt);
+                if(!isolatedPractice&&sim.Strata is StrataSnapshot&&
+                    (impact.StrataBit!=0||impact.IsCoreTarget||impact.Storey==sim.Stack.Campaign.CoreCeiling))
+                {monuments??=new DeepLandmarkView(art.cream,landingReducedMotion);monuments.Hit(sim,impact);}
                 if(impact.StrataBit!=0)
                 {
                     if(!isolatedPractice&&sim.Strata is StrataSnapshot)
@@ -326,7 +330,7 @@ namespace DropIt
         }
         public void Reset(bool preserveSpin=false)
         {
-            phasePop?.Reset();strataView?.Reset();
+            phasePop?.Reset();strataView?.Reset();monuments?.Reset();
             if(!preserveSpin)spinVisual?.Reset();
             impacted=false;
             age=0;
@@ -415,7 +419,7 @@ namespace DropIt
         internal void DisposeLandingView()
         {
             shaft?.Dispose();
-            phasePop?.Dispose();strataView?.Dispose();
+            phasePop?.Dispose();strataView?.Dispose();monuments?.Dispose();
         }
         internal bool SetLandingForProof(bool enable)
         {
@@ -452,6 +456,8 @@ namespace DropIt
             }
             if(!isolatedPractice&&sim.Strata is StrataSnapshot)strataView??=new CampaignStrataView(art.cream,landingReducedMotion);
             strataView?.Draw(sim,visibleFirst,visibleLast,now);
+            if(!isolatedPractice&&sim.Strata is StrataSnapshot)monuments??=new DeepLandmarkView(art.cream,landingReducedMotion);
+            monuments?.Draw(sim,visibleFirst,visibleLast,now);
             Board?.Draw(now);
             MassView?.Draw(now);
             DrawRail(aiming,x);

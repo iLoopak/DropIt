@@ -129,6 +129,7 @@ internal static partial class StrataAudit
     }
     static void Main(string[] args)
     {
+        if(args.Length>0&&args[0]=="landmarks"){Landmarks(args);return;}
         int count=args.Length==0?128:int.Parse(args[0]);uint seed=41;
         IndependentAudit(args.Length>1?args[1]:null);
         var times=new List<double>();var runs=new List<int>();var roof=new List<double>();var untreated=new List<double>();var passive=new List<double>();var fast=new List<double>();var old=new List<double>();var maps=new HashSet<string>();
