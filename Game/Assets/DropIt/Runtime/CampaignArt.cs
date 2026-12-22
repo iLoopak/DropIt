@@ -339,6 +339,7 @@ namespace DropIt
         }
         public void Bind(CampaignArt.Mounted[] parts,double bayHeight=Fall.Spacing)
         {
+            RestoreSeaStock();
             // The authored mantle shell spans 5.35 m between a bed and the underside
             // of the 0.65 m ceiling. Only that shell scales in WORLD-up, independent
             // of FBX import rotation. Vents and other mounted details keep their size.
@@ -376,6 +377,7 @@ namespace DropIt
         }
         public void Hide()
         {
+            RestoreSeaStock();
             ActiveParts=0;
             root.gameObject.SetActive(false);
         }

@@ -57,6 +57,7 @@ namespace DropIt
         // The rehearsal is allowed to borrow prefabs but never the mutable
         // live campaign art plan or its phase placement bindings.
         readonly CampaignArt campaignModels;
+        readonly PetrifiedSeaView petrifiedSea;
         readonly MantleContactView[] mantleViews;
         readonly Mesh mantleMesh;
         RootShelfView.Kit rootShelfKit;
@@ -196,6 +197,7 @@ namespace DropIt
             bool explicitFossil=Array.IndexOf(Environment.GetCommandLineArgs(),CaveSmashRoster.FossilFlag)>=0;
             caveAccent=art.NaturalGeology&&!explicitCave;
             fossilAccent=art.NaturalGeology&&!explicitFossil;
+            if(campaignModels!=null&&art.NaturalGeology&&!explicitCave&&!explicitFossil)petrifiedSea=new PetrifiedSeaView(parent,campaignModels.SeaStone);
             if(campaignModels!=null&&art.CampaignPilot&&!art.CampaignMicro&&!art.DeveloperMass&&
                 (explicitCave||caveAccent))
             {
@@ -281,6 +283,7 @@ namespace DropIt
                 if(simulation.Stack?.Campaign!=null)campaignModels?.Plan(simulation.Stack);
                 Warm(simulation.Stack);
             }
+            petrifiedSea?.Begin(simulation.Stack);
             window.Begin(simulation.Stack);
             Bindings=0;
             Sync(simulation);
@@ -322,6 +325,7 @@ namespace DropIt
         {
             int cursor=window.Cursor;
             window.Sync(simulation);
+            petrifiedSea?.Sync(window.First,window.Last);
             if(cursor==window.Cursor&&frames[window.SlotFor(window.First)].Bound)return;
             // Release every retired shell/fixture before claiming any incoming
             // ones. This is what makes a per-type peak *simultaneous* bound valid.
@@ -445,6 +449,9 @@ namespace DropIt
                 var mantle=mantleContact?.At(row.Storey)??default;
                 if(mantle.Rank==row.Storey)
                     mantleViews[mantle.Form].Bind(mantle,frame.Bay.Anchor,simulation.Time,mantleContact.Hit(row.Storey));
+                // Bind and validate any real breakables against stock first. Only the
+                // whitelisted inert meshes are hidden once the replacement is visible.
+                if(petrifiedSea?.Covers(row.Storey)==true)frame.Campaign.ReplaceSeaStock(campaignModels,campaignModels.At(row.Storey));
                 Bindings++;
             }
         }
@@ -456,6 +463,7 @@ namespace DropIt
         }
         internal void DisposeMantlePreview()
         {
+            petrifiedSea?.Dispose();
             rootShelfKit?.Dispose();rootShelfKit=null;
             mantleContact?.Dispose();mantleContact=null;
             if(mantleMesh)Object.Destroy(mantleMesh);

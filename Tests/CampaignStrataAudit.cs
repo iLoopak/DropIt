@@ -38,7 +38,7 @@ internal static partial class StrataAudit
         public readonly double Seconds; public readonly int Rank,New,Credits;public readonly bool Won;
         public Result(double sec,int rank,int bits,int credits,bool won){Seconds=sec;Rank=rank;New=bits;Credits=credits;Won=won;}
     }
-    static Result Drop(Fall f,CampaignBench bank,CampaignSurvey survey,double x,bool quick=true,int hz=30,bool active=true)
+    static Result Drop(Fall f,CampaignBench bank,CampaignSurvey survey,double x,bool quick=true,int hz=30,bool active=true,Action<Fall> sample=null)
     {
         double seconds=0,dt=1d/hz;var old=bank.Layers?.Initial??0;int origin=f.LaunchRank;
         f.Aim(x);f.BindBenchStrike(bank.RazInThisTower?bank.Target:default);bank.BindLayers(f);Check(f.Release(),"actual release");
@@ -50,7 +50,7 @@ internal static partial class StrataAudit
             if(active&&f.CanPulseStrata)Check(f.PulseStrata(),"physically arm latch");
             if(f.CanQueueBenchStrike)f.ArmCharge();
             if(survey.Active)f.TickSurveyed(dt,survey);else f.Tick(dt);
-            journey.Observe(f);seconds+=dt;Check(seconds<445,"fall timeout");
+            journey.Observe(f);sample?.Invoke(f);seconds+=dt;Check(seconds<445,"fall timeout");
         }
         survey.Learn(f);
         int observed=0;
@@ -130,6 +130,7 @@ internal static partial class StrataAudit
     static void Main(string[] args)
     {
         if(args.Length>0&&args[0]=="landmarks"){Landmarks(args);return;}
+        if(args.Length>0&&args[0]=="sea"){Sea(args);return;}
         int count=args.Length==0?128:int.Parse(args[0]);uint seed=41;
         IndependentAudit(args.Length>1?args[1]:null);
         var times=new List<double>();var runs=new List<int>();var roof=new List<double>();var untreated=new List<double>();var passive=new List<double>();var fast=new List<double>();var old=new List<double>();var maps=new HashSet<string>();

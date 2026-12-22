@@ -66,7 +66,7 @@ internal static partial class StrataAudit
         }
         Check(maxX-minX>=7.4&&maxY-minY>=5.6&&maxZ-minZ>=.38&&maxX<8.5&&minX> -8.5&&maxY<12&&minY> -2.0,"unbounded/flat landmark "+room.Kind+" "+minX+".."+maxX+" "+minY+".."+maxY+" "+minZ+".."+maxZ);
     }
-    static void PlayLandmarks(TowerStack tower,ref long pairs,ref long contacts,int[] counts,int[] visible)
+    static void PlayLandmarks(TowerStack tower,ref long pairs,ref long contacts,int[] counts,int[] visible,Action<Fall> sample=null)
     {
         var f=Body(tower);var g=Body(tower);var b=Ordinary(f,new Funds(),new Equipment(),new Pieces());var twin=Ordinary(g,new Funds(),new Equipment(),new Pieces());
         var survey=new CampaignSurvey();survey.Layout(tower);var plain=new CampaignSurvey();plain.Layout(tower);
@@ -122,7 +122,7 @@ internal static partial class StrataAudit
         {
             if(r>0&&b.GarageReady&&f.LaunchRank==0)Check(b.ChangeStation()&&twin.ChangeStation(),"paired garage");
             double x=b.SawFormation?Follow(b,f,f.AimX,true):(r==0?0:tower.CertifiedX);lastX=x;
-            archived=b.Layers.Initial;verifyArchive=true;motion.Reset();stream.Begin(tower);var a=Drop(f,b,survey,x);var d=Drop(g,twin,plain,x);
+            archived=b.Layers.Initial;verifyArchive=true;motion.Reset();stream.Begin(tower);var a=Drop(f,b,survey,x,sample:sample);var d=Drop(g,twin,plain,x);
             Check(a.Rank==d.Rank&&a.Won==d.Won&&a.Credits==d.Credits&&a.New==d.New&&Math.Abs(a.Seconds-d.Seconds)<1e-9&&b.Profile.Balance==twin.Profile.Balance&&f.Count==g.Count,"art changed account or trajectory");
             for(int j=0;j<f.Count;j++)
             {var u=f.Events[j];var v=g.Events[j];Check(u.Storey==v.Storey&&u.Open==v.Open&&u.StrataBit==v.StrataBit&&u.Time==v.Time&&u.X==v.X&&u.Speed==v.Speed&&u.Resistance==v.Resistance,"contact moved for display");}
