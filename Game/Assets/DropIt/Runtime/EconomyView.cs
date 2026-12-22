@@ -163,9 +163,8 @@ namespace DropIt
             bool remodel=guidance&&(!ReferenceEquals(diagrammed,sim.Stack)||observedGate!=focus);
             if(remodel)
             {
-                diagrammed=sim.Stack;observedGate=focus;gates=InsightGates.Read(sim.Stack);
-                learnedGates=survey!=null&&survey.PreviousGate>=0&&focus>gates.Second;
-                if(learnedGates)gates=new InsightGates(survey.PreviousGate,focus);
+                diagrammed=sim.Stack;observedGate=focus;learnedGates=false;
+                gates=survey!=null?survey.Lens(sim.Stack,out learnedGates):InsightGates.Read(sim.Stack);
             }
             int alignment=guidance?gates.Alignment(sim.Stack,sim.AimX):-1;
             if(guidance&&learnedGates&&survey.BeforeFocus(sim))alignment|=8;
@@ -182,7 +181,8 @@ namespace DropIt
 
             bool paid=flow.Available&&sim.State==Fall.Phase.Stopped&&last==EconomyFinish.Paid;
             if(paid)
-                receipt.Present(profile.Receipt,sim.Depth,profile.Warmup,!sim.HitPause);
+                receipt.Present(profile.Receipt,sim.Depth,profile.Warmup,!sim.HitPause,
+                    survey!=null?CampaignOpening.ReceiptTip(sim,profile,flow.CanBuy):null);
             else
                 receipt.Hide();
 
@@ -202,6 +202,20 @@ namespace DropIt
             {
                 heading=core51Public==Core51PublicStatus.StartedEmpty?"Zkušební účet: 0 Cr":"Zkušební kopie hotová";
                 a="Původní postup je zvlášť.";
+            }
+            else if(survey!=null&&!guidance)
+            {
+                var opening=CampaignOpening.Aim(sim,profile,flow.IsCampaignWallet&&flow.Available,flow.CanBuy);
+                if(opening==CampaignOpening.AimCard.FirstFall)
+                {
+                    heading="Kampaň · první pád";a="Proraz dva stropy.";
+                    b=$"Za první dva získáš {CampaignCredits.Warmup} Cr.";
+                }
+                else if(opening==CampaignOpening.AimCard.OptionalPart)
+                {
+                    heading="Co zkusit dál";a=$"P: Průsvit za {RunEconomy.InsightCost} Cr.";
+                    b="A / D: zkus jinou stopu.";
+                }
             }
             else if(guidance)
             {

@@ -89,7 +89,9 @@ namespace DropIt
             bool desktop=!Application.isBatchMode&&!Application.isEditor&&!Debug.isDebugBuild;
             var relayIntent=CampaignRelayEntry.Select(args,desktop);
             modeMenuAvailable=DropItModeMenu.Available(args,desktop);
-            bool playerRelay=DropItModeMenu.Relay(args,desktop,relaySelected);
+            var picked=DropItModeMenu.Select(args,desktop,menuChoice);
+            bool playerRelay=picked==DropItModeMenu.Mode.Relay;
+            bool playerCampaign=picked==DropItModeMenu.Mode.Campaign;
             bool cuePreview=Array.IndexOf(args,CampaignRelayEntry.CueFlag)>=0;
             if(relayIntent==FirstMilestoneLaunch.Intent.Refuse)
             {
@@ -151,13 +153,13 @@ namespace DropIt
             UsesMixed=UsesUpper&&!shortTower&&!pilot&&!bands&&!EconomyProof&&(!otherProof||MixedProof)
                 &&UpperTower.CanBuild(Availability,desk,boardDesk,conferenceFixture,bistroFixture,UpperProfile.Mixed24);
             CampaignMicro=Has("-campaignMicro");
-            bool wantsCampaign=playerRelay||Has("-campaignSlice")||CampaignMicro||CampaignProof;
+            bool wantsCampaign=playerCampaign||playerRelay||Has("-campaignSlice")||CampaignMicro||CampaignProof;
             bool campaignConflict=otherProof||EconomyProof||LandingViewProof||pilot||bands||mixedEconomy||
                 loanRequested||fastStartRequested||spinVisualPilot||shortTower;
             if(wantsCampaign&&UsesMixed&&!campaignConflict)
             {
                 CampaignModels=CampaignArt.Open(requireCurvedCore:!CampaignMicro,
-                    requestDecor:Has(CampaignDecor.Flag),verifyDecor:CampaignProof&&Has("-campaignDecorSamples"));
+                    requestDecor:playerCampaign||Has(CampaignDecor.Flag),verifyDecor:CampaignProof&&Has("-campaignDecorSamples"));
                 if(CampaignModels!=null)
                 {
                     var candidate=TowerSkyBackdrop.OpenCampaign(lens,Has("-inkHudPilot")||!Has("-campaignPlainHud"));
@@ -191,15 +193,14 @@ namespace DropIt
             if(relayIntent==FirstMilestoneLaunch.Intent.Open&&!OpenRelay(cuePreview))return;
             if(playerRelay&&!OpenRelay(false,true))
             {
-                relaySelected=false;
-                relayModeError=true;
-                ReloadPlayerScene();
+                ReturnFromUnavailable(DropItModeMenu.Mode.Relay);
                 return;
             }
 
+            if(playerCampaign&&!NaturalFull){ReturnFromUnavailable(DropItModeMenu.Mode.Campaign);return;}
             bool wantsService=CampaignServiceEntry.Requested(args);
             bool serviceCourse=CampaignServiceEntry.SelectCourse(args,desktop,CampaignPilot,campaignDiagnostic||proof);
-            if(NaturalFull&&relay==null&&CampaignSurvey.Ordinary(args))survey=new CampaignSurvey();
+            if(NaturalFull&&relay==null&&(playerCampaign||CampaignSurvey.Ordinary(args)))survey=new CampaignSurvey();
             InitDeck(entropy,explicitSeed?seed:serviceCourse?CampaignServiceEntry.Seed:(uint?)null);
 
             // Old -towerSkyBackdrop invocations still get the default. Explicit
@@ -218,7 +219,7 @@ namespace DropIt
             }
             if((pilot?1:0)+(bands?1:0)+(mixedFlat?1:0)+(mixedBands?1:0)>1)
                 Debug.LogWarning("DropIt: choose only one economy pilot; no account was opened.");
-            bool wantsCampaignWallet=Has(CampaignWalletEntry.Flag);
+            bool wantsCampaignWallet=playerCampaign||Has(CampaignWalletEntry.Flag);
             bool blocked=wantsCampaignWallet||CampaignPilot||otherProof||DeveloperMass||BoardFixture||preserveSix||seedArg>=0||loanRequested||fastStartRequested||
                 (SpinVisualProof&&!MixedEconomyProof);
             if(mixedEconomy)
@@ -248,6 +249,14 @@ namespace DropIt
                 Wallet=new EconomyView(lens,EconomyPlan,campaign:true);
                 Wallet.SetRelayLabel(relay);
                 relayRing=new CampaignRelayRing(cream,reducedMotion);
+            }
+            else if(playerCampaign)
+            {
+                var playable=DropItModeMenu.OpenCampaign(args,desktop,picked,NaturalFull,Sim,
+                    ()=>new CampaignWalletFile(Application.persistentDataPath));
+                if(playable==null){ReturnFromUnavailable(DropItModeMenu.Mode.Campaign);return;}
+                Economy=new EconomyFlow(playable);
+                Wallet=new EconomyView(lens,EconomyPlan,campaign:true);
             }
             else if(CampaignWalletEntry.Allows(args,desktop,CampaignPilot,campaignDiagnostic||proof,Sim)&&
                 (!wantsService||CampaignServiceEntry.Allows(args,desktop,CampaignPilot,campaignDiagnostic||proof,Sim)))
@@ -522,10 +531,7 @@ namespace DropIt
                 InputStep(Input.mousePosition,press:Input.GetMouseButtonDown(0),workshop:ReadWorkshopInput());
                 return;
             }
-            if(PlayerModeVisible&&Input.GetKeyDown(KeyCode.M)){SelectPlayerMode();return;}
-            if(PlayerModeVisible&&PlayerModeRect.Contains(new Vector2(Input.mousePosition.x,Screen.height-Input.mousePosition.y))&&
-                (Input.GetMouseButton(0)||Input.GetMouseButtonUp(0)))
-            {dragging=false;return;}
+            if(ConsumePlayerModeInput())return;
             double frame=Time.unscaledDeltaTime;
             if(Input.GetKeyDown(KeyCode.Escape))
             {
@@ -775,7 +781,7 @@ namespace DropIt
             }
             Scene.Draw(rest,dt);
             Record.Show(Sim,dt);
-            Controls.Show(Sim,Scene.Shake,rest);
+            Controls.Show(Sim,Scene.Shake,rest,survey==null?null:Economy);
             Controls.ShowFastStart(Sim,Quick);
             Controls.ShowSurvey(Sim,survey);
             Loan?.Show(Sim);

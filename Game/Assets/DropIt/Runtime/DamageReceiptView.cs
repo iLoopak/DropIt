@@ -79,6 +79,7 @@ namespace DropIt
         readonly Entry[] entries=new Entry[Capacity];
         readonly Text[] fixedLabels;
         long attempt=-1;
+        string printedTip;
         double revealUntil;
         int line;
 
@@ -171,11 +172,11 @@ namespace DropIt
             ReceiptUi.Visible(e.Holder,true);
             line++;
         }
-        public void Present(in EconomyReceipt r,double metres,bool introAlreadyPaid,bool still)
+        public void Present(in EconomyReceipt r,double metres,bool introAlreadyPaid,bool still,string guidance=null)
         {
-            if(!Visible || attempt!=r.Attempt)
+            if(!Visible || attempt!=r.Attempt || guidance!=printedTip)
             {
-                attempt=r.Attempt;
+                attempt=r.Attempt;printedTip=guidance;
                 ReceiptUi.Visible(shadow,true);
                 ReceiptUi.Visible(Rect,true);
                 var caseId=r.Attempt.ToString("D6",CultureInfo.InvariantCulture);
@@ -195,9 +196,9 @@ namespace DropIt
                 perforation.anchoredPosition=new Vector2(Inset,-y);
                 footer.anchoredPosition=new Vector2(Inset,-y-9);
                 ReceiptUi.Set(total,ReceiptTypography.Added(r.Credited));
-                bool noteVisible=r.Total==0;
-                ReceiptUi.Set(note,noteVisible
-                    ?campaign?"Bez nové placené škody.":introAlreadyPaid?"Úvodní odměna jen jednou.":"Bez bodovaných škod.":"");
+                bool noteVisible=r.Total==0||guidance!=null;
+                ReceiptUi.Set(note,guidance??(noteVisible
+                    ?campaign?"Bez nové placené škody.":introAlreadyPaid?"Úvodní odměna jen jednou.":"Bez bodovaných škod.":""));
                 ReceiptUi.Visible(note.rectTransform,noteVisible);
                 // Pull the stamp and its opposing print bars up when there's no exception line.
                 float shorten=noteVisible?0:24;

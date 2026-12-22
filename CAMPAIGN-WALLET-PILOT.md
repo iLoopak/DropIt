@@ -1,5 +1,5 @@
 # Drop It: pilot kampanového účtu
-Volitelná samostatná větev v opravdové 381patrové kampani. Žádné automatické zapnutí pro stávající hráče, jiné režimy nebo existující soubory. Bez přepínače se hra nezmění.
+Plná kampaň má samostatný účet. V plném desktopovém sestavení ji lze bez přepínačů zvolit tlačítkem **Kampaň** nebo klávesou **K**. Otevírá se stejný řádný účet jako tímto příkazem; pouhé spuštění hry bez volby ho neotevře. Štafeta, Ráz a zkušební finále mají nadále své oddělené účty.
 
     open -n Game/Build/DropIt.app --args -campaignSlice -campaignWalletPilot
 
@@ -9,7 +9,7 @@ Tento pilot nejdřív ověřit ve skutečném desktopovém buildu. Dávej pozor 
 - Úvodní dvě skutečně proražené desky platí 8 Cr jednou. Od třetí fyzické desky: 1 Cr za každé čtyři nově otevřené desky, podle dosavadního maxima skutečně otevřených desek, ne času, rekordu nebo pozice kamery.
 - První opravdové zničené velké vybavení z každé skupiny po osmi nadzemních pozicích platí 1 Cr. První proražená skutečná výztuha +6, skutečně otevřené přízemí +8. Trosek, dekorací, vybraného rozložení, závaží a zavřeného jádra se to netýká.
 - Platí až po skutečném dokončení. Stejný dokončený Retry má nový doklad, ale za jednou proplacenou škodu znovu nedostane nic. Při změně rozložení může přibýt dosud neproplacené vybavení; stejný band nezaplatí dvakrát. Přerušený pád se nevyúčtuje.
-- **Průsvit za 8 Cr** je jediný skutečný nákup. Po dokončeném úvodu otevři **Dílnu** klávesou **P**. Vyber kartu Průsvit a potvrď její samostatné tlačítko **Koupit za 8 Cr**. Koupě a zůstatek se potvrzují spolu; při chybě zápisu se nepřidělí vlastnictví. Průsvit označí, zda při stávajícím X míříš do skutečných spár prvních dvou výztuh. Garantuje informaci, ne průraz.
+- **Průsvit za 8 Cr** je jediný skutečný nákup. Po dokončeném úvodu otevři **Dílnu** klávesou **P**. Vyber kartu Průsvit a potvrď její samostatné tlačítko **Koupit za 8 Cr**. Koupě a zůstatek se potvrzují spolu; při chybě zápisu se nepřidělí vlastnictví. Průsvit před prvním nárazem čte první dvě skutečné výztuhy. Po zastavení na výztuze v téže věži čte právě tuto výztuhu a následující. Ukáže spáru na tvé momentální svislici, ne slib průrazu.
 - Boční impuls tímto commitem neprodáváme ani nedáváme do kampanového pádu. Opravdová třípatrová samostatná ukázka zůstává k dispozici jako předtím (-sideForkLesson); most z nové Dílny je další oddělená změna. #51, nové jádro, platba za konec, ceny 24/48 a schopnost Ráz nejsou součástí tohoto pilota.
 
 Účet má vlastní verzi a jméno v podadresáři dropit-campaign-new-work-pilot-v1. Ostatní Trial12/Mixed24 profily a záznamy se nemigrují, nepřebírají a neupravují. Případný poškozený pilotní soubor zůstane beze změny a Dílna nezobrazí neověřenou nabídku. Zámek + porovnání celé revize a atomická výměna souboru testovány také se dvěma procesy v dočasné složce. Skutečná odolnost zápisu při výpadku napájení není tímto testem doložená.

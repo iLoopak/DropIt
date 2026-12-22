@@ -2,6 +2,12 @@
 
 Pusť pračku do 24patrové nadzemní věže. Podle seedu se střídají celé kancelářské, hotelové, obytné, restaurační a provozní bloky. Dvě první desky pustí každý pád; níž stejnou svislici postupně zavírají pevnější desky. V jednom rozložení najdeš pět různých hloubek, včetně spojité cesty až na pevný záchyt.
 
+## Jak vybrat hru
+
+V plném desktopovém sestavení začínáš v krátké věži. **Kampaň (K)** ve spodní části okna otevře dlouhou věž a její uloženou Dílnu; **Štafeta (M)** má vlastní účet. Stejná klávesa tě vrátí do krátké hry. Přepínat lze v klidu, ne během pádu. Otevření kampaně nic nekupuje.
+
+V kampani dostaneš za první dva proražené stropy jednorázovou prémii 8 Cr až při dopadu. Za 8 Cr si můžeš v **Dílně (P)** po prohlédnutí samostatně potvrdit Průsvit, nebo rovnou zkusit jinou stopu. **R** opakuje stejný hod; za stejnou škodu další kredity nedostaneš. [Krátký postup pro kontrolu nové kampaně v Playeru](Tests/CampaignOpeningPlaytest.md).
+
 ## Jak hrát
 
 - Podrž levé tlačítko myši, táhni do strany a pusť. Nebo použij **A / D** a **mezerník**. Za letu už nesměruješ.

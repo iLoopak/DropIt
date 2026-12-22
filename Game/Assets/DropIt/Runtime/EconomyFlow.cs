@@ -62,6 +62,8 @@ namespace DropIt
         public bool Available=>campaign?.Available??ledger.Available;
         public bool CanBuy=>campaign?.CanBuy??ledger.CanBuy;
         public bool IsCampaignWallet=>campaign!=null;
+        internal bool FirstCampaignFlight(Fall body)=>activeAttempt>0&&ReferenceEquals(activeFall,body)&&campaign!=null&&
+            campaign.Available&&!campaign.Profile.Warmup;
         public bool CanCampaignPractice=>campaign?.CanPractice==true;
         public EconomyFinish LastFinish {get; private set;}
 

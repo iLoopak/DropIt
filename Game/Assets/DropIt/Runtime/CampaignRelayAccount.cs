@@ -61,8 +61,44 @@ namespace DropIt
             return true;
         }
 
+        internal enum Mode { Short,Relay,Campaign }
+        internal static Mode Next(Mode current,Mode button)=>
+            button!=Mode.Relay&&button!=Mode.Campaign||button==current?Mode.Short:button;
+        internal static Mode Select(string[] args,bool desktop,Mode requested)=>
+            Available(args,desktop)&&(requested==Mode.Relay||requested==Mode.Campaign)?requested:Mode.Short;
         internal static bool Relay(string[] args,bool desktop,bool selected)
             => selected&&Available(args,desktop);
+
+        // A genuine player choice reopens the existing ordinary-campaign V1;
+        // it must not imply a private pilot, a migrated save or an instant buy.
+        internal static CampaignWallet OpenCampaign(string[] args,bool desktop,Mode chosen,
+            bool ready,Fall body,Func<ICampaignWalletStore> stock)
+        {
+            if(Select(args,desktop,chosen)!=Mode.Campaign||!ready||body?.State!=Fall.Phase.Aiming||
+                !CampaignCredits.IsFull(body)||body.HasCampaignRaz||body.Count!=0||stock==null)return null;
+            var store=stock();if(store==null)return null;
+            var account=new CampaignWallet(store);return account.Available?account:null;
+        }
+
+        // Pixel-space safe corridor between the original aim/retry and reroll
+        // controls. Tiny portrait windows stack the choices instead of covering them.
+        internal readonly struct Box
+        {
+            internal readonly float X,Y,W,H;
+            internal Box(float x,float y,float width,float height){X=x;Y=y;W=width;H=height;}
+        }
+        internal static Box Slot(int width,int height,float ui,bool campaign)
+        {
+            ui=Math.Max(.01f,ui);
+            float left=264*ui+6,right=width-302*ui-6;
+            bool stacked=right-left<166;
+            float w=Math.Max(1,Math.Min(142,stacked?right-left:(right-left-6)*.5f));
+            float h=Math.Min(34,Math.Max(24,28*ui));
+            float x=(left+right)*.5f;
+            float y=height-Math.Min(12,Math.Max(4,8*ui))-h;
+            return stacked?new Box(x-w*.5f,y-(campaign?0:h+4),w,h):
+                new Box(x+(campaign?3:-w-3),y,w,h);
+        }
     }
 
     // Mounted by the real campaign host. Same payment rules, quote, shop

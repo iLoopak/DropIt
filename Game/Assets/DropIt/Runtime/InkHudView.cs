@@ -190,6 +190,8 @@ namespace DropIt
             }
             if(landed)
             {
+                string type=campaignResult?CampaignOpening.Material(sim):null;
+                if(type!=null&&inkResultWord.text!=type)inkResultWord.text=type;
                 if(inkLastDepth!=sim.Depth){inkLastDepth=sim.Depth;inkResultDepth.text=$"{sim.Depth:0.##}\u00a0m";}
             }
             if(!inkBurst)return;

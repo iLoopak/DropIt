@@ -2,6 +2,49 @@ using System;
 
 namespace DropIt
 {
+    // Opening feedback explains the contact the solver actually reported. No
+    // recommended direction, guessed reward, or future storey is consulted.
+    internal static class CampaignOpening
+    {
+        internal enum AimCard { None,FirstFall,OptionalPart }
+        internal static AimCard Aim(Fall f,in EconomyProfile p,bool live,bool canBuy)
+        {
+            if(!live||f?.State!=Fall.Phase.Aiming||!CampaignCredits.IsFull(f)||p.Insight)return AimCard.None;
+            if(p.Receipt.Attempt==0)return AimCard.FirstFall;
+            return canBuy&&p.Receipt.Attempt<=3?AimCard.OptionalPart:AimCard.None;
+        }
+        internal static string Flight(Fall f,EconomyFlow flow)
+        {
+            if(f?.State!=Fall.Phase.Falling||f.OpenedCount>=7||flow?.FirstCampaignFlight(f)!=true||!CampaignCredits.IsFull(f))return null;
+            if(f.OpenedCount==0)return "Proražené stropy: 0/2";
+            if(f.OpenedCount==1)return "Proražené stropy: 1/2";
+            // This is a pending bonus, never cash or a prediction. After a
+            // handful of real floors the usual live depth takes this line back.
+            return f.IsOpen(1)?"2/2 · prémie 8 Cr po dopadu":null;
+        }
+        internal static string Material(Fall f)
+        {
+            if(f?.State!=Fall.Phase.Stopped||f.Count==0||!CampaignCredits.IsFull(f))return null;
+            var hit=f.Events[f.Count-1];
+            if(hit.Open||hit.Bypassed||hit.Storey!=f.StopFloor)return null;
+            if(hit.IsCoreTarget)return "JÁDRO";
+            if(hit.IsFixture)return f.Stack[hit.Storey].Fixture switch
+            {
+                FloorFixture.RootShelf=>"KOŘENY",FloorFixture.Bistro=>"BUFET",
+                FloorFixture.Desk or FloorFixture.ExecutiveDesk or FloorFixture.Conference=>"STŮL",
+                _=>"VYBAVENÍ"
+            };
+            return f.Stack[hit.Storey].Material==FloorMaterial.Braced?"VÝZTUHA":"DESKA";
+        }
+        internal static string ReceiptTip(Fall f,in EconomyProfile p,bool canBuy)
+        {
+            if(f?.State!=Fall.Phase.Stopped||!CampaignCredits.IsFull(f)||!p.Warmup||p.Receipt.Attempt<=0||p.Receipt.Credited<=0)return null;
+            if(canBuy&&!p.Insight&&p.Receipt.Warmup>0)return $"P: Průsvit za {RunEconomy.InsightCost} Cr.";
+            if(p.Receipt.Risk>0&&f.StopFloor<f.Stack.Campaign.Ground)return "Nová čtveřice desek: 1 Cr.";
+            return null;
+        }
+    }
+
     // A session-local map earned by an actual unassisted descent. Never writes the
     // account, starts a fall, seeks the simulation, or chooses a direction for the player.
     internal sealed class CampaignSurvey : Fall.IEarlyClock
@@ -87,6 +130,12 @@ namespace DropIt
         {
             if(!Clean(f))return 0;
             Read(f.AimX);return cachedEnd;
+        }
+        internal InsightGates Lens(TowerStack place,out bool learned)
+        {
+            var original=InsightGates.Read(place);
+            learned=ReferenceEquals(tower,place)&&PreviousGate>=0&&Focus>original.Second;
+            return learned?new InsightGates(PreviousGate,Focus):original;
         }
         // The lens reports *only* whether this line can reach a known blockade.
         // No endpoint, lane centre, future depth or future force is exposed.

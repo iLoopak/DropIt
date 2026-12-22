@@ -25,6 +25,7 @@ namespace DropIt
         readonly int stripHeight;
         readonly int[] guideStoreys=new int[VisibleRows];
         int flightStorey=-1;
+        string flightOpening;
         public int GuideStorey(int row)=>guideStoreys[row];
         internal void SplashSurface(bool visible)=>canvas.enabled=visible;
         public string FlightLabel=>flightPlace.gameObject.activeSelf?flightPlace.text:"";
@@ -41,6 +42,8 @@ namespace DropIt
         internal Vector2 PickupGuidePosition(int i)=>(i==0?pickupDot:deepPickupDot).anchoredPosition;
         TowerStack diagrammed;
         public bool DeveloperBadge {get;}
+        internal float UiScale=>canvas.scaleFactor;
+        readonly bool campaignResult;
         readonly RectTransform[] boardButtons=new RectTransform[3];
         readonly Image[] boardBacks=new Image[3];
         readonly Text[] boardLabels=new Text[3];
@@ -62,6 +65,7 @@ namespace DropIt
             bool showFastStart=false,bool inkHud=false,bool reducedMotion=false,bool forkLesson=false,bool showSurvey=false)
         {
             cam=lens;
+            campaignResult=showSurvey;
             this.skyline=skyline;
             upperGuide=showUpperGuide;
             stripHeight=upperGuide?64+VisibleRows*RowStep:238;
@@ -403,19 +407,20 @@ namespace DropIt
             FloorSection.Homes=>"Rezidence",FloorSection.Events=>"Restaurace",
             FloorSection.Service=>"Zázemí",_=>"Záchyt"
         };
-        void FlightGuide(Fall sim)
+        void FlightGuide(Fall sim,EconomyFlow firstFlight)
         {
             var journey=sim.Stack?.Campaign;
             bool visible=sim.State==Fall.Phase.Falling&&(journey!=null||UpperTower.IsMixed(sim.Stack)||sim.Stack?.Fork.Enabled==true);
             flightPlace.gameObject.SetActive(visible);
             flightZone.gameObject.SetActive(visible);
-            if(!visible){flightStorey=-1;return;}
+            if(!visible){flightStorey=-1;flightOpening=null;return;}
             int next=sim.OpenedCount;
-            if(next==flightStorey)return;
-            flightStorey=next;
+            string stamp=firstFlight==null?null:CampaignOpening.Flight(sim,firstFlight);
+            if(next==flightStorey&&stamp==flightOpening)return;
+            flightStorey=next;flightOpening=stamp;
             flightPlace.text=journey!=null?CampaignPlan.Label(journey.PhaseAt(next)):
                 sim.Stack.Fork.Enabled?$"Zkouška · patro {next+1}":$"Patro {next+1} z {sim.Stack.FloorCount}";
-            flightZone.text=journey!=null?$"{sim.Depth:0} m pod startem":ZoneLabel(sim.Stack[next].Section);
+            flightZone.text=stamp??(journey!=null?$"{sim.Depth:0} m pod startem":ZoneLabel(sim.Stack[next].Section));
         }
 
         internal void ShowFastStart(Fall sim,FastStart mode)
@@ -467,7 +472,7 @@ namespace DropIt
             fastNote.text=falling?"G / klik: zpátky na 1×":$"G / klik · prvních {end} pater";
         }
 
-        public void Show(Fall sim,bool shakeEnabled,double visualRest=0)
+        public void Show(Fall sim,bool shakeEnabled,double visualRest=0,EconomyFlow firstFlight=null)
         {
             var phase=sim.State;
             bool free=phase!=Fall.Phase.Falling, preparing=phase==Fall.Phase.Aiming;
@@ -479,14 +484,16 @@ namespace DropIt
             {
                 bool atCatch=sim.StopFloor==sim.LowestAuthoredFloor&&(sim.Depth==sim.MaxDepth||
                     sim.Count>0&&sim.Events[sim.Count-1].IsCoreTarget);
-                depthResult.text=atCatch?$"{(sim.Stack?.Campaign!=null?"Jádro":"Záchyt")} · {sim.Depth:0.##}\u00a0m":
+                string material=campaignResult?CampaignOpening.Material(sim):null;
+                if(material!=null)depthResult.text=$"{material} · {sim.Depth:0.##}\u00a0m";
+                else depthResult.text=atCatch?$"{(sim.Stack?.Campaign!=null?"Jádro":"Záchyt")} · {sim.Depth:0.##}\u00a0m":
                     $"Dopad · {sim.Depth:0.##}\u00a0m";
             }
             shake.gameObject.SetActive(free);
             freeze.gameObject.SetActive(free);
             title.gameObject.SetActive(free);
             TowerGuide(sim,preparing);
-            FlightGuide(sim);
+            FlightGuide(sim,firstFlight);
             ChargeGuide(sim);
             InkTick(sim,shakeEnabled,visualRest);
             if(!free)return;
