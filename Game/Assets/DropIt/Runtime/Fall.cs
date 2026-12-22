@@ -2,6 +2,16 @@ using System;
 
 namespace DropIt
 {
+    // Only the normal campaign may attach its settled, immutable map of
+    // destructible formations. The mover owns changes made during this fall.
+    internal interface IStrataCourse
+    {
+        int Initial {get;}
+        bool Lip(int rank,double x,int bits,out int bit,out double resistance);
+        bool NeedsPulse(int rank,int bits,int bit);
+        double Slab(int rank,int bits,double original);
+    }
+
     // One deterministic swept body. Distances are in metres, vertical velocity is signed down.
     public sealed partial class Fall
     {
@@ -24,9 +34,11 @@ namespace DropIt
             public bool IsFixture=>Floor<0;
             public readonly double X, Time, Speed, Energy, Resistance, NominalResistance;
             public readonly bool Open, Bypassed, Boosted, IsCoreTarget;
+            public readonly int StrataBit;
             public double Left => Open ? Bypassed?Energy:Math.Max(0,Energy-Resistance) : 0;
-            public Impact(int floor,double x,double time,double speed,double resistance,bool bypass=false,int storey=-1,bool boost=false,bool coreTarget=false)
+            public Impact(int floor,double x,double time,double speed,double resistance,bool bypass=false,int storey=-1,bool boost=false,bool coreTarget=false,int strataBit=0)
             {
+                StrataBit=strataBit;
                 Floor=floor; Storey=storey>=0?storey:Math.Max(0,floor); X=x; Time=time; Speed=speed; Energy=.5*speed*speed;
                 NominalResistance=resistance;
                 Boosted=boost;IsCoreTarget=coreTarget;
@@ -40,6 +52,40 @@ namespace DropIt
         internal const double HoistHeight=2.90,HoistSpeed=2.35;
         internal int LaunchRank {get;private set;}
         internal int SurveyRank=>LaunchRank+OpenedCount;
+        internal IStrataCourse Strata {get;private set;}
+        internal int NewStrata {get;private set;}
+        int pulsed;
+        double[] pulseTimes;
+        int PulseCandidate()
+        {
+            if(Strata==null||State!=Phase.Falling)return 0;int bits=Strata.Initial|NewStrata;
+            for(int i=stackFloor;i<=Math.Min(stackFloor+2,LowestAuthoredFloor);i++)
+                if(Strata.Lip(i,X,bits,out int bit,out _)&&Strata.NeedsPulse(i,bits,bit)&&(pulsed&bit)==0&&
+                    (i>stackFloor||Bottom>Stack.SurfaceY(i,X)+Desk+.02))return bit;
+            return 0;
+        }
+        internal bool CanPulseStrata=>PulseCandidate()!=0;
+        internal bool PendingStrata=>State==Phase.Falling&&(pulsed&~NewStrata)!=0;
+        internal bool PulseStrata()
+        {
+            int b=PulseCandidate();if(b==0)return false;
+            pulsed|=b;pulseTimes??=new double[30];pulseTimes[BitIndex(b)]=Time;return true;
+        }
+        static int BitIndex(int bit){int i=0;while(bit>1){bit>>=1;i++;}return i;}
+        internal bool ProvesPulse(int bit,double contact)=>bit>0&&(pulsed&bit)!=0&&pulseTimes!=null&&
+            pulseTimes[BitIndex(bit)]>=0&&pulseTimes[BitIndex(bit)]<contact;
+        bool StructuralLip(int rank,out int bit,out double cost)
+        {
+            bit=0;cost=0;if(Strata==null)return false;
+            int bits=Strata.Initial|NewStrata;
+            return Strata.Lip(rank,X,bits,out bit,out cost)&&(!Strata.NeedsPulse(rank,bits,bit)||(pulsed&bit)!=0);
+        }
+        internal bool BindStrata(IStrataCourse course)
+        {
+            if(State==Phase.Stopped||Time!=0||Count!=0||OpenedCount!=0||DeveloperMass||
+                Stack?.Recipe!=TowerRecipe.CampaignSlice||Stack.Campaign?.DetachedCore!=true)return false;
+            Strata=course;NewStrata=pulsed=0;return true;
+        }
         internal double LaunchBottom=>LaunchRank==0?Start:Stack.BedY(LaunchRank)+HoistHeight;
         internal static int GarageBerth(TowerStack tower)
         {
@@ -164,6 +210,7 @@ namespace DropIt
         }
         internal void CancelBenchInput()
         {
+            pulsed&=NewStrata; // lose only an unspent latch command
             if(!BenchStrike)return;
             QueuedBenchStrike=false;
             if(Charge==ChargePhase.Armed){Charge=ChargePhase.Ready;razArmed=-1;}
@@ -214,7 +261,7 @@ namespace DropIt
         public bool SetLayout(TowerLayout layout, bool developerMass=false)
         {
             if(State==Phase.Falling)return false;
-            Layout=layout;Stack=null;LaunchRank=0;DeveloperMass=developerMass;sockets=default;campaignRaz=default;CampaignRazPreview=BenchStrike=false;
+            Layout=layout;Stack=null;Strata=null;LaunchRank=0;DeveloperMass=developerMass;sockets=default;campaignRaz=default;CampaignRazPreview=BenchStrike=false;
             ExtendedSupport=sideLoan=false;
             Board=BoardPlacement.Off;
             Aim(0);
@@ -227,7 +274,7 @@ namespace DropIt
         {
             if(stack==null||stack.IsRazShortPractice||stack.IsServiceShortPractice!=servicePractice||State==Phase.Falling)
                 return false;
-            Stack=stack;Layout=default;LaunchRank=0;DeveloperMass=developerMass;campaignRaz=default;CampaignRazPreview=BenchStrike=false;
+            Stack=stack;Layout=default;Strata=null;LaunchRank=0;DeveloperMass=developerMass;campaignRaz=default;CampaignRazPreview=BenchStrike=false;
             ExtendedSupport=allowExtendedSupport&&stack.Recipe==TowerRecipe.MixedResidential;
             sideLoan=allowSideLoan&&!developerMass&&stack.Recipe==TowerRecipe.MixedResidential&&
                 (stack.FloorCount==24||stack.FloorCount==3&&stack.Fork.IsShort);
@@ -241,7 +288,7 @@ namespace DropIt
         internal bool SetRazShortPractice(TowerStack practice)
         {
             if(practice?.IsRazShortPractice!=true||State==Phase.Falling)return false;
-            Stack=practice;Layout=default;LaunchRank=0;DeveloperMass=false;ExtendedSupport=true;sideLoan=false;
+            Stack=practice;Layout=default;Strata=null;LaunchRank=0;DeveloperMass=false;ExtendedSupport=true;sideLoan=false;
             campaignRaz=default;CampaignRazPreview=BenchStrike=false;
             sockets=new SupportSockets(MassPickup.ForRazShortPractice(),default);
             Board=BoardPlacement.Off;
@@ -275,7 +322,7 @@ namespace DropIt
             Time=Velocity=remainder=Held=lateral=0; Bottom=LaunchBottom;
             Bounced=false;
             Charge=Pickup.Enabled?ChargePhase.Ahead:ChargePhase.Off;
-            seenSockets=0;ResetRazEvidence();
+            seenSockets=0;NewStrata=pulsed=0;ResetRazEvidence();
             StopFloor=-1; next=TouchesDesk ? -1 : 0;
             sideMoved=sweptFixture=ForkStock=ForkPassed=false;
             stackFloor=LaunchRank; stackFixture=Stack!=null&&Stack[stackFloor].TouchesFixture(X);
@@ -392,6 +439,7 @@ namespace DropIt
         // the sweep at an empty footprint or pay twice for the same contact.
         bool NextFixture(FloorModule room,int storey)
         {
+            if(!sweptFixture&&Strata!=null&&StructuralLip(storey,out _,out _))return true;
             if(!sideMoved)return stackFixture;
             double y=Stack.BedY(storey)+Desk;
             return !sweptFixture&&room.Fixture!=FloorFixture.None&&Bottom>=y&&
@@ -454,15 +502,20 @@ namespace DropIt
                 if(!reached)continue;
                 bool charge=!fixture&&bay<LowestAuthoredFloor&&Charge==ChargePhase.Armed;
                 if(charge)Charge=ChargePhase.Spent;
-                double resistance=fixture?module.FixtureResistance:module.Resistance(X);
+                double resistance=fixture?module.FixtureResistance:module.Resistance(X);int structuralBit=0;
+                if(Strata!=null)
+                {
+                    if(fixture&&StructuralLip(bay,out structuralBit,out var lipCost))resistance=lipCost;
+                    if(!fixture)resistance=Strata.Slab(bay,Strata.Initial|NewStrata,resistance);
+                }
                 var contact=new Impact(fixture?-1:bay,X,Time,Velocity,resistance,
-                    DeveloperMass&&bay<Stack.LowestAuthoredFloor,bay,charge,core);
+                    DeveloperMass&&bay<Stack.LowestAuthoredFloor,bay,charge,core,structuralBit);
                 if(charge&&HasCampaignRaz){razSpentAt=Count;razImpact=contact;}
                 Events[Count++]=contact;
                 if(contact.Open&&bay<Stack.LowestAuthoredFloor)
                 {
                     Velocity=Math.Sqrt(2*contact.Left);
-                    if(fixture){stackFixture=false;sweptFixture=true;}
+                    if(fixture){stackFixture=false;sweptFixture=true;NewStrata|=structuralBit;}
                     else
                     {
                         opened[bay]=true;OpenedCount++;

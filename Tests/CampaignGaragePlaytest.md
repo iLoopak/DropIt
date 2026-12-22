@@ -1,6 +1,8 @@
 # Garážový naviják: střecha, nebo podzemí?
 
-V běžném Playeru zvol **K**. Pro nativní zkoušku použij oddělené testovací prostředí, ne osobní účet nebo jeho save. Potvrzený postup na výchozí věži:
+**Historický kontrolní vzorek:** níže uvedené hloubky jsou pro samostatný naviják na revizi `09c3b533`, před přidáním nosných vrstev. Pro současnou novou hru použij [Kampaň: nosné vrstvy](CampaignStrataPlaytest.md).
+
+V tehdejším běžném Playeru zvol **K**. Pro nativní zkoušku použij oddělené testovací prostředí, ne osobní účet nebo jeho save. Potvrzený postup na výchozí věži:
 
 1. Pusť pračku ze středu (78. patro, +42 Cr). V Dílně za 8 Cr pořiď Průsvit; za 28 Cr kup Stíny nábytku a zvlášť je nasaď. Garáž zatím nesmí být přístupná.
 2. Ze střechy miř za dosud neproplaceným nábytkem. Při X kolem +0,95 m skončí pád ve 346. patře, celkem +84 Cr. Až po uzavření účtenky přibude v levé části lišty zůstatku **B: Start z garáže**. Prostý start bez správně dokončeného pádu, samotný nákup ani podobná hloubka ze staré věže nestačí.

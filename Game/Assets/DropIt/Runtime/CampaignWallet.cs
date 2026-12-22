@@ -82,14 +82,16 @@ namespace DropIt
         public static bool Evidence(Fall sim,out int open,out ulong cabinet,bool allowRaz=false,
             Func<int,bool> serviceOpening=null)=>
             Read(sim,out open,out cabinet,allowRaz,serviceOpening,null,0);
+        internal static bool StrataEvidence(Fall sim,IStrataCourse strata,bool allowRaz,out int open,out ulong cabinet)=>
+            Read(sim,out open,out cabinet,allowRaz,null,null,0,0,strata);
 
         // A garage lease starts a fresh local fall. Prior history is required:
         // missed upper floors are neither manufactured contacts nor income.
-        internal static bool GarageEvidence(Fall sim,int origin,int previousOpen,out int open,out ulong cabinet)
+        internal static bool GarageEvidence(Fall sim,int origin,int previousOpen,out int open,out ulong cabinet,IStrataCourse strata=null)
         {
             open=0;cabinet=0;
             return origin>0&&previousOpen>origin&&Fall.GarageBerth(sim?.Stack)==origin&&
-                Read(sim,out open,out cabinet,false,null,null,previousOpen,origin);
+                Read(sim,out open,out cabinet,false,null,null,previousOpen,origin,strata);
         }
 
         internal static bool RelayEvidence(Fall sim,IRelayTrace route,int previousOpen,out int open,out ulong cabinet)
@@ -99,14 +101,14 @@ namespace DropIt
         }
 
         static bool Read(Fall sim,out int open,out ulong cabinet,bool allowRaz,Func<int,bool> serviceOpening,
-            IRelayTrace route,int previousOpen,int origin=0)
+            IRelayTrace route,int previousOpen,int origin=0,IStrataCourse strata=null)
         {
             open=0;cabinet=0;
             if(route==null?!IsFull(sim):!IsRelay(sim)||!route.Prove(sim,previousOpen))return false;
-            if(sim.LaunchRank!=origin||sim.State!=Fall.Phase.Stopped||sim.Count<=0||sim.Count>sim.Events.Length)return false;
+            if(!ReferenceEquals(sim.Strata,strata)||sim.LaunchRank!=origin||sim.State!=Fall.Phase.Stopped||sim.Count<=0||sim.Count>sim.Events.Length)return false;
             var tower=sim.Stack;var map=tower.Campaign;
             if(sim.StopFloor<0||sim.StopFloor>map.Core)return false;
-            int physicalOpen=origin,touchedFixture=-1;
+            int physicalOpen=origin,touchedFixture=-1,changed=0;
             bool verifiedRaz=false;
             ulong cabinets=0;
             double priorTime=0;
@@ -124,9 +126,19 @@ namespace DropIt
                 }
                 if(h.IsFixture)
                 {
-                    if(touchedFixture==physicalOpen||tower[physicalOpen].Fixture==FloorFixture.None)return false;
+                    if(touchedFixture==physicalOpen)return false;
+                    if(h.StrataBit!=0)
+                    {
+                        if(strata==null||tower[physicalOpen].Fixture!=FloorFixture.None||
+                            !strata.Lip(physicalOpen,h.X,strata.Initial|changed,out int bit,out double cost)||
+                            bit!=h.StrataBit||cost!=h.NominalResistance||h.Boosted||
+                            strata.NeedsPulse(physicalOpen,strata.Initial|changed,bit)&&!sim.ProvesPulse(bit,h.Time))return false;
+                        if(h.Open)changed|=bit;
+                    }
+                    else if(tower[physicalOpen].Fixture==FloorFixture.None)return false;
                     touchedFixture=physicalOpen;
                 }
+                if(!h.IsFixture&&strata!=null&&h.NominalResistance!=strata.Slab(physicalOpen,strata.Initial|changed,tower[physicalOpen].Resistance(h.X)))return false;
                 if(!h.Open)
                 {
                     if(!h.IsFixture&&!h.Boosted&&physicalOpen==FirstBrace&&i<sim.Count-1&&sim.IsOpen(physicalOpen)&&
@@ -151,7 +163,7 @@ namespace DropIt
                 }
             }
             if(sim.Events[sim.Count-1].Open||sim.StopFloor!=physicalOpen||sim.OpenedCount!=physicalOpen-origin||
-                sim.SpentCampaignRaz!=verifiedRaz)return false;
+                sim.SpentCampaignRaz!=verifiedRaz||sim.NewStrata!=changed)return false;
             open=Math.Min(physicalOpen,Terminal); // the new roof cap and the target do not pay
             cabinet=cabinets;
             return true;
@@ -233,7 +245,7 @@ namespace DropIt
         long serial, running;
         Fall activeBody;
         TowerStack activeStack;
-        bool activeRaz;int activeOrigin;
+        bool activeRaz;int activeOrigin;IStrataCourse activeStrata;
         public CampaignWallet(ICampaignWalletStore store,bool razPilot=false)
         {
             this.store=store??throw new ArgumentNullException(nameof(store));this.razPilot=razPilot;
@@ -251,19 +263,20 @@ namespace DropIt
         // Only the ordinary bench calls this after validating its purchased,
         // explicitly equipped part. Old wallets and other pilots keep their gate.
         internal long BeginWithOwnedRaz(Fall sim)=>BeginGuarded(sim,true);
-        internal long BeginAtGarage(Fall sim,int origin)=>origin>0&&state.DeepestOpen>origin&&state.Insight&&
-            Fall.GarageBerth(sim?.Stack)==origin?BeginGuarded(sim,false,origin):0;
-        long BeginGuarded(Fall sim,bool allowRaz,int origin=0)
+        internal long BeginForStrata(Fall f,IStrataCourse plan,bool ram)=>plan!=null?BeginGuarded(f,ram,0,plan):0;
+        internal long BeginAtGarage(Fall sim,int origin,IStrataCourse strata=null)=>origin>0&&state.DeepestOpen>origin&&state.Insight&&
+            Fall.GarageBerth(sim?.Stack)==origin?BeginGuarded(sim,false,origin,strata):0;
+        long BeginGuarded(Fall sim,bool allowRaz,int origin=0,IStrataCourse strata=null)
         {
             if(!Available||running!=0||!CampaignCredits.IsFull(sim)||sim.State!=Fall.Phase.Falling||
                 (sim.HasCampaignRaz&&(!allowRaz||!state.VerifiedIntro))||
-                sim.LaunchRank!=origin||sim.Count!=0||sim.OpenedCount!=0||sim.Time!=0||sim.Bottom!=sim.LaunchBottom||
+                !ReferenceEquals(sim.Strata,strata)||sim.LaunchRank!=origin||sim.Count!=0||sim.OpenedCount!=0||sim.Time!=0||sim.Bottom!=sim.LaunchBottom||
                 sim.Velocity!=(origin==0?0:Fall.HoistSpeed)||serial>=long.MaxValue-2)return 0;
-            activeBody=sim;activeStack=sim.Stack;activeRaz=sim.HasCampaignRaz;activeOrigin=origin;
+            activeBody=sim;activeStack=sim.Stack;activeRaz=sim.HasCampaignRaz;activeOrigin=origin;activeStrata=strata;
             return running=++serial;
         }
         public void Cancel()
-        {running=0;activeBody=null;activeStack=null;activeRaz=false;activeOrigin=0;}
+        {running=0;activeBody=null;activeStack=null;activeRaz=false;activeOrigin=0;activeStrata=null;}
         public EconomyFinish Finish(long attempt,Fall sim)
         {
             // Callers carry the serial allocated at actual Release; a late
@@ -272,8 +285,9 @@ namespace DropIt
             if(!Available||attempt==0||attempt!=running||!ReferenceEquals(sim,activeBody)||
                 !ReferenceEquals(sim?.Stack,activeStack)||sim.HasCampaignRaz!=activeRaz||sim.LaunchRank!=activeOrigin)return EconomyFinish.None;
             int open;ulong cabinet;
-            if(!(activeOrigin==0?CampaignCredits.Evidence(sim,out open,out cabinet,activeRaz):
-                    CampaignCredits.GarageEvidence(sim,activeOrigin,state.DeepestOpen,out open,out cabinet)))
+            if(!(activeOrigin==0?(activeStrata==null?CampaignCredits.Evidence(sim,out open,out cabinet,activeRaz):
+                    CampaignCredits.StrataEvidence(sim,activeStrata,activeRaz,out open,out cabinet)):
+                    CampaignCredits.GarageEvidence(sim,activeOrigin,state.DeepestOpen,out open,out cabinet,activeStrata)))
                 return EconomyFinish.None;
             Cancel();
             return Commit(CampaignCredits.Settle(state,attempt,open,cabinet))?EconomyFinish.Paid:EconomyFinish.Unavailable;

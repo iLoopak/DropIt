@@ -1,5 +1,7 @@
 # Dílna po Průsvitu: jeden držák, dvě práce
 
+**Referenční izolovaná zkouška dílů (před nosnými vrstvami):** zdejší srovnání stolu až do 346. patra patří starší verzi. V současné nové Kampani zůstávají nákup, spáry a význam obou dílů; hlubší cestu po první garáži určuje [fyzické rozebrání konstrukcí](CampaignStrataPlaytest.md).
+
 **Vstup hráče:** běžný desktopový Player bez argumentů → **K** → normální pád → **P** → Průsvit za 8 Cr. Pro srovnání použij dvě oddělené testovací identity nebo dvě kopie testovacího profilu po koupi Průsvitu. Nepoužívej ani nemaž osobní savy. Pro úplnou výtvarnou sadu v pracovní kopii: `bash Game/build-mac.command BuildCampaignDecor`.
 
 ## Dva pokusy ze stejného stavu

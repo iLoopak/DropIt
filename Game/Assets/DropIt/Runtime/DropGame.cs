@@ -256,7 +256,7 @@ namespace DropIt
                 var playable=DropItModeMenu.OpenCampaign(args,desktop,picked,NaturalFull,Sim,
                     ()=>new CampaignWalletFile(Application.persistentDataPath));
                 if(playable==null){ReturnFromUnavailable(DropItModeMenu.Mode.Campaign);return;}
-                bench=new CampaignBench(playable,new CampaignPartsFile(Application.persistentDataPath));
+                bench=new CampaignBench(playable,new CampaignPartsFile(Application.persistentDataPath),new StrataFile(Application.persistentDataPath));
                 if(!bench.Available){ReturnFromUnavailable(DropItModeMenu.Mode.Campaign);return;}
                 bench.Layout(Sim);Economy=new EconomyFlow(bench);
                 Wallet=new EconomyView(lens,EconomyPlan,campaign:true);
@@ -277,7 +277,7 @@ namespace DropIt
                     new CampaignWalletFile(Application.persistentDataPath,campaignRazPilot),campaignRazPilot);
                 if(authority is CampaignWallet plain&&publicCore.Status==Core51PublicStatus.Off&&!campaignRazPilot&&NaturalFull&&CampaignSurvey.Ordinary(args))
                 {
-                    bench=new CampaignBench(plain,new CampaignPartsFile(Application.persistentDataPath));
+                    bench=new CampaignBench(plain,new CampaignPartsFile(Application.persistentDataPath),new StrataFile(Application.persistentDataPath));
                     bench.Layout(Sim);authority=bench;
                 }
                 Economy=new EconomyFlow(authority);
@@ -394,7 +394,7 @@ namespace DropIt
         }
         void BindCampaignRaz()
         {
-            if(bench!=null)Sim.BindBenchStrike(bench.RazInThisTower?bench.Target:default);
+            if(bench!=null){Sim.BindBenchStrike(bench.RazInThisTower?bench.Target:default);bench.BindLayers(Sim);}
             else if(campaignRazPilot)Sim.BindCampaignRaz(Economy?.CanCampaignPractice==true);
         }
         void Start()
@@ -465,7 +465,7 @@ namespace DropIt
         }
         internal void Launch(bool repeat,bool quick=false)
         {
-            if(relay!=null&&(!relay.Ledger.Available||relayWriteError))return;
+            if(relay!=null&&(!relay.Ledger.Available||relayWriteError)||bench?.FormationsRequired==true&&(!bench.Available||bench.Layers==null))return;
             if(PresentationBlocks||ServicePending||Workshop?.Visible==true||(quick&&(Quick?.Ready(Sim)??survey?.Ready(Sim)??0)==0)||
                 !(repeat?Sim.Retry():Sim.Release()))return;
             if(spinVisualPilot&&!repeat)Scene.SpinRelease();
@@ -585,6 +585,7 @@ namespace DropIt
                     spinPreview:spinVisualPilot&&Sim.State==Fall.Phase.Aiming&&Input.GetKeyDown(KeyCode.F),
                     fastStart:(Quick!=null||survey!=null)&&Input.GetKeyDown(KeyCode.G),
                     garage:bench?.StationChoice==true&&Input.GetKeyDown(KeyCode.B),
+                    nextPin:bench?.SawFormation==true&&Input.GetKeyDown(KeyCode.Tab),
                     forkLane:ForkLessonPilot?ReadForkInput():0,
                     impulse:ForkLessonPilot&&Sim.State==Fall.Phase.Stopped?impulse:0);
             }
@@ -617,7 +618,7 @@ namespace DropIt
         internal void InputStep(Vector2 mouse,bool press=false,bool up=false,int dx=0,
             bool space=false,bool retry=false,bool shake=false,bool freeze=false,Fall.BoardPlacement? boardKey=null,
             bool charge=false,WorkshopCommand workshop=WorkshopCommand.None,bool spinPreview=false,int impulse=0,
-            bool fastStart=false,int forkLane=0,bool serviceKey=false,bool servicePointer=false,bool garage=false)
+            bool fastStart=false,int forkLane=0,bool serviceKey=false,bool servicePointer=false,bool garage=false,bool nextPin=false)
         {
             if(PresentationBlocks||ServicePending)return;
             if(Workshop?.Visible==true)
@@ -670,7 +671,7 @@ namespace DropIt
                 }
                 if(charge||(press&&Controls.Click(mouse)==Hud.Action.Charge))
                 {
-                    if(Sim.ArmCharge()&&(!proof||PlayerProof.Capturing))sound.ChargeArmed();
+                    if((Application.isFocused&&Sim.PulseStrata()||Sim.ArmCharge())&&(!proof||PlayerProof.Capturing))sound.ChargeArmed();
                 }
                 return;
             }
@@ -692,6 +693,8 @@ namespace DropIt
                 if(Application.isFocused&&bench.ChangeStation()){survey?.Cancel();BindCampaignRaz();ResetView();}
                 return; // consumed click is never an implicit release
             }
+            if(bench?.SawFormation==true&&Sim.State==Fall.Phase.Aiming&&(nextPin||press&&Wallet?.HitFormation(mouse)==true))
+            {dragging=false;if(Application.isFocused)bench.CyclePin();return;}
             bool openClick=false;
             bool walletClick=press&&Wallet!=null&&Wallet.Consume(mouse,out openClick);
             if(press&&Workshop?.HitTreeEntry(mouse)==true){walletClick=true;openClick=true;}
@@ -761,7 +764,7 @@ namespace DropIt
             if(!ForkLessonPilot)
             {
                 if(dragging)Sim.Aim(Scene.PointerX(mouse));
-                else if(dx!=0)Sim.Aim(Sim.X+dx*4.3*Mathf.Min(.08f,Time.unscaledDeltaTime));
+                else if(dx!=0)Sim.Aim(Sim.X+dx*(bench?.SawFormation==true&&(Input.GetKey(KeyCode.LeftShift)||Input.GetKey(KeyCode.RightShift))?.85:4.3)*Mathf.Min(.08f,Time.unscaledDeltaTime));
             }
             if((dragging && up) || space)Launch(false);
         }
@@ -829,7 +832,7 @@ namespace DropIt
                     }
                 }
             }
-            else if(Journey!=null&&Journey.TakeCore(out var hit))
+            else if(Journey!=null&&(bench?.FormationsRequired!=true||bench.AllSettled&&Economy?.LastFinish==EconomyFinish.Paid)&&Journey.TakeCore(out var hit))
             {
                 LastCore=hit;
                 PlayCoreFinale(hit);

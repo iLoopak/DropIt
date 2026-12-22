@@ -34,7 +34,7 @@ namespace DropIt
         bool learnedGates;
         internal void SetSurvey(CampaignSurvey mode)=>survey=mode;
         CampaignBench ordinaryBench;
-        int shownPart=-1,shownRank=-1,shownDirection=9,shownGarage=-1;string shownGoal;
+        int shownKey=-1,shownPart=-1,shownRank=-1,shownDirection=9,shownGarage=-1;string shownGoal;
         internal void SetBench(CampaignBench value)=>ordinaryBench=value;
         EconomyProfile shown;
         EconomyFinish last;
@@ -123,6 +123,7 @@ namespace DropIt
         }
         bool Over(RectTransform t,Vector2 p)=>t.gameObject.activeInHierarchy&&ScreenBox(t).Contains(p);
         internal bool HitGarage(Vector2 p)=>Over(garageButton,p);
+        internal bool HitFormation(Vector2 p)=>ordinaryBench?.SawFormation==true&&Over(context,p);
         public bool Consume(Vector2 p,out bool openWorkshop)
         {
             openWorkshop=Over(workshop,p)||OverCore51Note(p);
@@ -187,21 +188,26 @@ namespace DropIt
             string goal=ordinaryBench?.Goal();
             bool onSeam=local==2&&sim.Stack[sim.LaunchRank].AtSeam(sim.AimX);
             if(onSeam)alignment+=16;
-            if(shownGarage==local&&shownGoal==goal&&shownPart==tool&&shownRank==rank&&shownDirection==side&&shown.Balance==profile.Balance&&
+            int pin=-1,direction=0;
+            bool known=flow.Available&&ordinaryBench?.SawFormation==true;
+            if(known)pin=ordinaryBench.GuidedPin(sim.AimX,out direction);
+            var marker=known?ordinaryBench.SeenFormation:default;
+            int markerKey=pin<0?-1:((marker.Rank*8+marker.Remaining(ordinaryBench.Layers.Initial))*3+pin)*3+direction;
+            if(shownKey==markerKey&&shownGarage==local&&shownGoal==goal&&shownPart==tool&&shownRank==rank&&shownDirection==side&&shown.Balance==profile.Balance&&
                 phase==sim.State&&available==flow.Available&&shown.Revision==profile.Revision&&
                 last==flow.LastFinish&&match==alignment&&!remodel)
             {
                 receipt.Tick(!sim.HitPause);
                 return;
             }
-            shownGarage=local;shownPart=tool;shownRank=rank;shownDirection=side;shownGoal=goal;
+            shownKey=markerKey;shownGarage=local;shownPart=tool;shownRank=rank;shownDirection=side;shownGoal=goal;
             phase=sim.State;available=flow.Available;shown=profile;last=flow.LastFinish;match=alignment;
             ReceiptUi.Set(purse,ReceiptTypography.Credits(profile.Balance));
 
             bool paid=flow.Available&&sim.State==Fall.Phase.Stopped&&last==EconomyFinish.Paid;
             if(paid)
                 receipt.Present(profile.Receipt,sim.Depth,profile.Warmup,!sim.HitPause,
-                    profile.Insight&&profile.Receipt.Credited>0&&goal!=null?goal:survey!=null?CampaignOpening.ReceiptTip(sim,profile,flow.CanBuy):null);
+                    known?(sim.NewStrata!=0?"Ulomeno. Teď ":"Další: ")+marker.Piece(pin).ToLowerInvariant()+".":profile.Insight&&profile.Receipt.Credited>0&&goal!=null?goal:survey!=null?CampaignOpening.ReceiptTip(sim,profile,flow.CanBuy):null);
             else
                 receipt.Hide();
 
@@ -269,6 +275,15 @@ namespace DropIt
                 heading="Garáž · "+(sim.LaunchRank+1)+". patro";
                 a=onSeam?"Spára je pod pračkou.":"A / D: najdi spáru.";
                 b="Krátký rozběh. Mezerník: pusť.";colourA=onSeam?Brass:Muted;
+            }
+            if(known&&pin>=0&&sim.State==Fall.Phase.Aiming)
+            {
+                heading=(marker.Rank+1)+". · "+marker.Name;
+                a=marker.Piece(pin)+(marker.RequiresPulse(ordinaryBench.Layers.Initial,pin)?" · západka E":" · volný dopad");
+                b=direction==0?"V ose: pusť.":direction<0?"Doleva: Shift+A":"Doprava: Shift+D";
+                int candidates=marker.Remaining(ordinaryBench.Layers.Initial);
+                if((candidates&(candidates-1))!=0)b+=" · jiný: Tab/klik";
+                colourA=direction==0?Brass:Muted;
             }
             if(ordinaryBench!=null)
             {

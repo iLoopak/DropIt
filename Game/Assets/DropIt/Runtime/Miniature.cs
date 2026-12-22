@@ -44,6 +44,7 @@ namespace DropIt
         readonly Part sock, hatch;
         readonly WasherSpinVisual spinVisual;
         readonly DropGame art;
+        CampaignStrataView strataView;
         Bay[] rooms=Array.Empty<Bay>();
         StackFixture[] fixtures=Array.Empty<StackFixture>();
         Transform stage;
@@ -305,6 +306,12 @@ namespace DropIt
                 uint take=unchecked(attempt+(uint)(impact.Storey*23));
                 if(!impact.IsFixture&&sim.IsOpen(impact.Storey))
                     rubble.Open(impact.Storey,(float)impact.X,impact.Time+ImpactChoreography.OpenAt);
+                if(impact.StrataBit!=0)
+                {
+                    if(!isolatedPractice&&sim.Strata is StrataSnapshot)
+                    {strataView??=new CampaignStrataView(art.cream,landingReducedMotion);strataView.Hit(sim,impact);}
+                    return; // custom bracket; never fire a different stock prop on this bay
+                }
                 if(streamed!=null)streamed.Strike(impact,take);
                 else if(impact.IsFixture)fixtures[impact.Storey].Strike(impact,take);
                 else rooms[impact.Storey].Strike(impact,ImpactChoreography.Make(take,impact));
@@ -319,7 +326,7 @@ namespace DropIt
         }
         public void Reset(bool preserveSpin=false)
         {
-            phasePop?.Reset();
+            phasePop?.Reset();strataView?.Reset();
             if(!preserveSpin)spinVisual?.Reset();
             impacted=false;
             age=0;
@@ -408,7 +415,7 @@ namespace DropIt
         internal void DisposeLandingView()
         {
             shaft?.Dispose();
-            phasePop?.Dispose();
+            phasePop?.Dispose();strataView?.Dispose();
         }
         internal bool SetLandingForProof(bool enable)
         {
@@ -443,6 +450,8 @@ namespace DropIt
                 if(i<fixtures.Length)fixtures[i]?.Draw(now,b,sim.Stack[i].TouchesFixture(sim.X),rubble);
                 rooms[i].Update(now,sim.Stack==null?null:rubble);
             }
+            if(!isolatedPractice&&sim.Strata is StrataSnapshot)strataView??=new CampaignStrataView(art.cream,landingReducedMotion);
+            strataView?.Draw(sim,visibleFirst,visibleLast,now);
             Board?.Draw(now);
             MassView?.Draw(now);
             DrawRail(aiming,x);

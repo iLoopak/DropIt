@@ -102,7 +102,27 @@ namespace DropIt
     {
         internal const int ScannerCost=28,RamCost=16;
         internal const string ScannerId="read.fixture",RamId="strike.coupler";
-        readonly CampaignWallet wallet;readonly ICampaignPartsStore store;
+        readonly CampaignWallet wallet;readonly ICampaignPartsStore store;readonly IStrataStore strataStore;
+        int savedStrata=-1,seenGate=-1,selectedPin=-1;StrataSnapshot layers;
+        internal StrataSnapshot Layers=>layers;
+        internal bool SawFormation=>layers!=null&&seenGate>=0&&layers.Map.First(layers.Initial)==seenGate;
+        internal StrataMap.Gate SeenFormation=>layers.Map.Gates[seenGate];
+        internal bool FormationsRequired=>strataStore!=null;
+        internal bool AllSettled=>layers!=null&&Available&&layers.Map.First(layers.Initial)<0;
+        internal int GuidedPin(double x,out int direction)
+        {
+            direction=0;if(!SawFormation)return -1;
+            var g=SeenFormation;
+            if(selectedPin<0||(g.Remaining(layers.Initial)&(1<<selectedPin))==0)return g.Guide(layers.Initial,x,out direction);
+            double diff=g.Aim(selectedPin)-x;direction=Math.Abs(diff)<=.045?0:Math.Sign(diff);return selectedPin;
+        }
+        internal bool CyclePin()
+        {
+            if(current?.State!=Fall.Phase.Aiming||!SawFormation)return false;
+            int first=GuidedPin(current.AimX,out _),allowed=SeenFormation.Remaining(layers.Initial);
+            for(int k=1;k<3;k++){int p=(first+k)%3;if((allowed&(1<<p))!=0){selectedPin=p;return true;}}
+            return false;
+        }
         int owned;bool trusted;Fall current;long running;
         TowerStack lastTower;int lastDepth=-1;ulong lastPaid;
         int recorded=-1;double recordedX;TowerStack observed;bool adjusted;
@@ -133,10 +153,12 @@ namespace DropIt
         internal static int Cost(BenchPart p)=>p==BenchPart.Scanner?ScannerCost:p==BenchPart.Ram?RamCost:0;
         internal static BenchPart Part(string id)=>id==ScannerId?BenchPart.Scanner:id==RamId?BenchPart.Ram:BenchPart.None;
         static int Debits(int set)=>((set&1)!=0?ScannerCost:0)+((set&2)!=0?RamCost:0);
-        internal CampaignBench(CampaignWallet wallet,ICampaignPartsStore store)
+        internal CampaignBench(CampaignWallet wallet,ICampaignPartsStore store,IStrataStore strataStore=null)
         {
             this.wallet=wallet??throw new ArgumentNullException(nameof(wallet));this.store=store??throw new ArgumentNullException(nameof(store));
-            trusted=store.Read(out owned)&&owned>=0&&owned<=3&&(owned==0||wallet.Profile.Insight&&wallet.Profile.Balance>=Debits(owned));
+            this.strataStore=strataStore;
+            trusted=store.Read(out owned)&&owned>=0&&owned<=3&&(owned==0||wallet.Profile.Insight&&wallet.Profile.Balance>=Debits(owned))&&
+                (strataStore==null||strataStore.Read(out savedStrata)&&(savedStrata==-1||StrataMap.Valid(savedStrata)));
         }
         public bool Available=>trusted&&wallet.Available;
         public bool CanBuy=>Available&&wallet.CanBuy;
@@ -148,8 +170,33 @@ namespace DropIt
         internal bool Has(BenchPart p)=>p!=BenchPart.None&&(owned&(int)p)!=0;
         internal void Layout(Fall f)
         {
-            if(!ReferenceEquals(observed,f?.Stack)){observed=f?.Stack;recorded=-1;adjusted=false;strike=default;roofPassage=0;Berth=Fall.GarageBerth(observed);}
-            current=f;UpdateSignal();
+            if(!ReferenceEquals(observed,f?.Stack))
+            {
+                observed=f?.Stack;recorded=-1;adjusted=false;strike=default;roofPassage=0;seenGate=selectedPin=-1;Berth=Fall.GarageBerth(observed);
+                if(strataStore!=null&&observed!=null)
+                {
+                    var map=new StrataMap(observed);trusted&=map.Complete;
+                    layers=null;
+                    if(map.Complete)
+                    {
+                        int bits=savedStrata<0?map.PreserveOldDepth(wallet.OpenHistory):savedStrata;
+                        if(map.Consistent(bits))layers=new StrataSnapshot(map,bits);else trusted=false;
+                    }
+                }
+            }
+            current=f;BindLayers(f);UpdateSignal();
+        }
+        internal bool BindLayers(Fall f)=>strataStore==null||Available&&layers!=null&&ReferenceEquals(f?.Stack,layers.Map.Tower)&&f.BindStrata(layers);
+        bool WriteLayers(int next)
+        {
+            if(savedStrata==next)return true;
+            if(!strataStore.Save(savedStrata,next))
+            {
+                if(!strataStore.Read(out int live)||!layers.Map.Consistent(live)||(live&next)!=next)
+                {trusted=false;return false;}
+                next=live;
+            }
+            savedStrata=next;layers=new StrataSnapshot(layers.Map,next);return true;
         }
         void UpdateSignal()
         {
@@ -215,15 +262,18 @@ namespace DropIt
         internal bool RazInThisTower=>HasSlot&&Equipped==BenchPart.Ram&&Has(BenchPart.Ram)&&HasJob(BenchPart.Ram);
         public long Begin(Fall f)
         {
-            if(!Available||!ReferenceEquals(f,current))return 0;
-            if(running!=0)return 0;
-            if(f.LaunchRank!=0)
-            {
-                if(!GarageReady||f.LaunchRank!=Berth||f.HasCampaignRaz)return 0;
-                return running=wallet.BeginAtGarage(f,Berth);
-            }
+            if(!Available||!ReferenceEquals(f,current)||running!=0)return 0;
+            if(f.LaunchRank!=0&&(!GarageReady||f.LaunchRank!=Berth||f.HasCampaignRaz))return 0;
             if(f.HasCampaignRaz&&(!RazInThisTower||!f.BenchStrike||Target.Storey!=f.Pickup.Storey||Target.X!=f.Pickup.X))return 0;
-            running=f.HasCampaignRaz?wallet.BeginWithOwnedRaz(f):wallet.Begin(f);return running;
+            if(strataStore!=null)
+            {
+                // No save on browsing. Capture legacy migration only on a real release.
+                if(f.State!=Fall.Phase.Falling||f.Time!=0||f.Count!=0||layers==null||
+                    !WriteLayers(layers.Initial)||!BindLayers(f))return 0;
+            }
+            if(f.LaunchRank!=0)return running=wallet.BeginAtGarage(f,Berth,layers);
+            running=layers!=null?wallet.BeginForStrata(f,layers,f.HasCampaignRaz):
+                f.HasCampaignRaz?wallet.BeginWithOwnedRaz(f):wallet.Begin(f);return running;
         }
         public EconomyFinish Finish(long attempt,Fall f)
         {
@@ -232,6 +282,14 @@ namespace DropIt
             if(result==EconomyFinish.Paid)
             {
                 running=0;
+                if(layers!=null)
+                {
+                    if(f.NewStrata!=0&&!WriteLayers(layers.Initial|f.NewStrata))return EconomyFinish.Unavailable;
+                    int active=layers.Map.First(layers.Initial),next=layers.Map.IdAt(f.StopFloor);
+                    if(next==active){if(next!=seenGate||f.NewStrata!=0)selectedPin=-1;seenGate=next;}
+                    else if(seenGate!=active){selectedPin=-1;seenGate=-1;}
+                    // Missing a known chamber on a different line does not erase the player's map.
+                }
                 if(f.LaunchRank==0&&ReferenceEquals(f.Stack,observed))roofPassage=Math.Max(roofPassage,f.OpenedCount);
                 // Keep a charged retry bound to the same learned gate. A
                 // neutral real stop can teach a different gate on this seed.

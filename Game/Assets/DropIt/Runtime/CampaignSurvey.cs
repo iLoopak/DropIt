@@ -28,6 +28,7 @@ namespace DropIt
             var hit=f.Events[f.Count-1];
             if(hit.Open||hit.Bypassed||hit.Storey!=f.StopFloor)return null;
             if(hit.IsCoreTarget)return "JÁDRO";
+            if(f.Strata!=null&&(hit.StrataBit!=0||!hit.IsFixture&&hit.NominalResistance>f.Stack[hit.Storey].Resistance(hit.X)))return "NOSNÁ VRSTVA";
             if(hit.IsFixture)return f.Stack[hit.Storey].Fixture switch
             {
                 FloorFixture.RootShelf=>"KOŘENY",FloorFixture.Bistro=>"BUFET",
@@ -91,7 +92,8 @@ namespace DropIt
         internal bool Learn(Fall f)
         {
             Cancel();
-            if(!Clean(f)||!CampaignCredits.Evidence(f,out _,out _))return false;
+            if(!Clean(f)||!(f.Strata==null?CampaignCredits.Evidence(f,out _,out _):
+                CampaignCredits.StrataEvidence(f,f.Strata,false,out _,out _)))return false;
             for(int i=0;i<f.Count;i++)
             {
                 var h=f.Events[i];if(h.IsFixture&&h.Open)sawFixture[h.Storey]=true;
