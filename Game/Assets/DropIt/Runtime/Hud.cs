@@ -421,13 +421,13 @@ namespace DropIt
             flightPlace.gameObject.SetActive(visible);
             flightZone.gameObject.SetActive(visible);
             if(!visible){flightStorey=-1;flightOpening=null;return;}
-            int next=sim.OpenedCount;
+            int next=sim.SurveyRank;
             string stamp=firstFlight==null?null:CampaignOpening.Flight(sim,firstFlight);
             if(next==flightStorey&&stamp==flightOpening)return;
             flightStorey=next;flightOpening=stamp;
             flightPlace.text=journey!=null?CampaignPlan.Label(journey.PhaseAt(next)):
                 sim.Stack.Fork.Enabled?$"Zkouška · patro {next+1}":$"Patro {next+1} z {sim.Stack.FloorCount}";
-            flightZone.text=stamp??(journey!=null?$"{sim.Depth:0} m pod startem":ZoneLabel(sim.Stack[next].Section));
+            flightZone.text=stamp??(journey!=null?(sim.LaunchRank>0?$"{sim.Depth:0} m pod střechou":$"{sim.Depth:0} m pod startem"):ZoneLabel(sim.Stack[next].Section));
         }
 
         internal void ShowFastStart(Fall sim,FastStart mode)

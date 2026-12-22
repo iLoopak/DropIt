@@ -336,10 +336,10 @@ namespace DropIt
         }
         public void Sync(Fall simulation)
         {
-            if(simulation==null||Plan==null||!ReferenceEquals(Plan,simulation.Stack)||simulation.OpenedCount<Cursor)
+            if(simulation==null||Plan==null||!ReferenceEquals(Plan,simulation.Stack)||simulation.SurveyRank<Cursor)
                 throw new InvalidOperationException("Begin a new window for every reset, retry or new layout.");
-            if(Cursor==simulation.OpenedCount)return;
-            Cursor=simulation.OpenedCount;
+            if(Cursor==simulation.SurveyRank)return;
+            Cursor=simulation.SurveyRank;
             extra=capacity>Slots?ExtraLead(Cursor,Plan):0;
         }
         public int SlotFor(int storey)=>storey>=First&&storey<=Last?storey%capacity:-1;

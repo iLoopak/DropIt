@@ -125,7 +125,7 @@ namespace DropIt
             // Fixed X is a proven stock Campaign constraint. A future
             // drifting washer needs a reviewed two-break render budget.
             fixedX&=body.X==priorX;
-            int rank=body.OpenedCount,index=rank-start;
+            int rank=body.SurveyRank,index=rank-start;
             if(fixedX&&(uint)index<rooms.Length&&rooms[index].Rank==rank&&!hits[index].Strike.Broken)
             {
                 var room=rooms[index];

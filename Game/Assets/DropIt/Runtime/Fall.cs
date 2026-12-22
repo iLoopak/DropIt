@@ -35,6 +35,32 @@ namespace DropIt
             }
         }
 
+        // A garage start is a new fall, not a restored roof trajectory. No
+        // skipped slab is marked open and no hit is inserted into Events.
+        internal const double HoistHeight=2.90,HoistSpeed=2.35;
+        internal int LaunchRank {get;private set;}
+        internal int SurveyRank=>LaunchRank+OpenedCount;
+        internal double LaunchBottom=>LaunchRank==0?Start:Stack.BedY(LaunchRank)+HoistHeight;
+        internal static int GarageBerth(TowerStack tower)
+        {
+            if(tower?.Recipe!=TowerRecipe.CampaignSlice||tower.Campaign?.DetachedCore!=true||
+                tower.FloorCount!=382)return 0;
+            var garage=tower.Campaign.At(CampaignPhase.Garage);
+            // Three actual multi-lane structural braces in the garage band.
+            // Picking the berth never chooses an exit or the winning lane.
+            int rank=garage.First+4+7*(int)((unchecked(tower.Seed*2654435761u)>>16)%3);
+            if(rank>garage.Last)return 0;var floor=tower[rank];
+            return floor.Material==FloorMaterial.Braced&&floor.WeakMask!=0&&floor.Fixture==FloorFixture.None&&
+                tower.BayHeight(rank)>=HoistHeight+2*BodyHalfHeight+.75?rank:0;
+        }
+        internal bool SetGarageLaunch(int rank)
+        {
+            if(State==Phase.Falling||DeveloperMass||Stack==null||GarageBerth(Stack)==0||
+                rank!=0&&rank!=GarageBerth(Stack))return false;
+            LaunchRank=rank;sockets=default;campaignRaz=default;CampaignRazPreview=BenchStrike=ExtendedSupport=false;
+            Aim(AimX);return true;
+        }
+
         public const int LowestFloor=2;
         public const double G=3, Limit=8, Step=1d/120, Start=6, Spacing=6, Desk=1.15;
         public static double SlabY(int storey)=>-Spacing*storey;
@@ -188,7 +214,7 @@ namespace DropIt
         public bool SetLayout(TowerLayout layout, bool developerMass=false)
         {
             if(State==Phase.Falling)return false;
-            Layout=layout;Stack=null;DeveloperMass=developerMass;sockets=default;campaignRaz=default;CampaignRazPreview=BenchStrike=false;
+            Layout=layout;Stack=null;LaunchRank=0;DeveloperMass=developerMass;sockets=default;campaignRaz=default;CampaignRazPreview=BenchStrike=false;
             ExtendedSupport=sideLoan=false;
             Board=BoardPlacement.Off;
             Aim(0);
@@ -201,7 +227,7 @@ namespace DropIt
         {
             if(stack==null||stack.IsRazShortPractice||stack.IsServiceShortPractice!=servicePractice||State==Phase.Falling)
                 return false;
-            Stack=stack;Layout=default;DeveloperMass=developerMass;campaignRaz=default;CampaignRazPreview=BenchStrike=false;
+            Stack=stack;Layout=default;LaunchRank=0;DeveloperMass=developerMass;campaignRaz=default;CampaignRazPreview=BenchStrike=false;
             ExtendedSupport=allowExtendedSupport&&stack.Recipe==TowerRecipe.MixedResidential;
             sideLoan=allowSideLoan&&!developerMass&&stack.Recipe==TowerRecipe.MixedResidential&&
                 (stack.FloorCount==24||stack.FloorCount==3&&stack.Fork.IsShort);
@@ -215,7 +241,7 @@ namespace DropIt
         internal bool SetRazShortPractice(TowerStack practice)
         {
             if(practice?.IsRazShortPractice!=true||State==Phase.Falling)return false;
-            Stack=practice;Layout=default;DeveloperMass=false;ExtendedSupport=true;sideLoan=false;
+            Stack=practice;Layout=default;LaunchRank=0;DeveloperMass=false;ExtendedSupport=true;sideLoan=false;
             campaignRaz=default;CampaignRazPreview=BenchStrike=false;
             sockets=new SupportSockets(MassPickup.ForRazShortPractice(),default);
             Board=BoardPlacement.Off;
@@ -246,13 +272,13 @@ namespace DropIt
             if (State==Phase.Falling) return; // no steering and no in-air reset
             State=Phase.Aiming;
             X=AimX=Math.Max(-AimLimit,Math.Min(AimLimit,x));
-            Time=Velocity=remainder=Held=lateral=0; Bottom=Start;
+            Time=Velocity=remainder=Held=lateral=0; Bottom=LaunchBottom;
             Bounced=false;
             Charge=Pickup.Enabled?ChargePhase.Ahead:ChargePhase.Off;
             seenSockets=0;ResetRazEvidence();
             StopFloor=-1; next=TouchesDesk ? -1 : 0;
             sideMoved=sweptFixture=ForkStock=ForkPassed=false;
-            stackFloor=0; stackFixture=Stack!=null&&Stack[0].TouchesFixture(X);
+            stackFloor=LaunchRank; stackFixture=Stack!=null&&Stack[stackFloor].TouchesFixture(X);
             Count=OpenedCount=0;Array.Clear(opened,0,opened.Length);
         }
         internal bool ResetWorkshopFork()
@@ -271,6 +297,7 @@ namespace DropIt
         public bool Release()
         {
             if(State!=Phase.Aiming) return false;
+            if(LaunchRank!=0)Velocity=HoistSpeed; // payout speed of the local hoist, before gravity
             State=Phase.Falling;
             return true;
         }

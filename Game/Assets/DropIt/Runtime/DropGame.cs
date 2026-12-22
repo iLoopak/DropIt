@@ -584,6 +584,7 @@ namespace DropIt
                     workshop:Workshop!=null&&Input.GetKeyDown(KeyCode.P)?WorkshopCommand.Toggle:WorkshopCommand.None,
                     spinPreview:spinVisualPilot&&Sim.State==Fall.Phase.Aiming&&Input.GetKeyDown(KeyCode.F),
                     fastStart:(Quick!=null||survey!=null)&&Input.GetKeyDown(KeyCode.G),
+                    garage:bench?.StationChoice==true&&Input.GetKeyDown(KeyCode.B),
                     forkLane:ForkLessonPilot?ReadForkInput():0,
                     impulse:ForkLessonPilot&&Sim.State==Fall.Phase.Stopped?impulse:0);
             }
@@ -616,7 +617,7 @@ namespace DropIt
         internal void InputStep(Vector2 mouse,bool press=false,bool up=false,int dx=0,
             bool space=false,bool retry=false,bool shake=false,bool freeze=false,Fall.BoardPlacement? boardKey=null,
             bool charge=false,WorkshopCommand workshop=WorkshopCommand.None,bool spinPreview=false,int impulse=0,
-            bool fastStart=false,int forkLane=0,bool serviceKey=false,bool servicePointer=false)
+            bool fastStart=false,int forkLane=0,bool serviceKey=false,bool servicePointer=false,bool garage=false)
         {
             if(PresentationBlocks||ServicePending)return;
             if(Workshop?.Visible==true)
@@ -685,6 +686,12 @@ namespace DropIt
                 return;
             }
             if(press&&Loan?.Consumes(mouse)==true){dragging=false;return;}
+            if(bench?.StationChoice==true&&(garage||press&&Wallet?.HitGarage(mouse)==true))
+            {
+                dragging=false;
+                if(Application.isFocused&&bench.ChangeStation()){survey?.Cancel();BindCampaignRaz();ResetView();}
+                return; // consumed click is never an implicit release
+            }
             bool openClick=false;
             bool walletClick=press&&Wallet!=null&&Wallet.Consume(mouse,out openClick);
             if(press&&Workshop?.HitTreeEntry(mouse)==true){walletClick=true;openClick=true;}

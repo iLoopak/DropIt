@@ -244,7 +244,7 @@ namespace DropIt
         void Sweep(double time,double y)
         {
             fixedX&=body.X==priorX;
-            int rank=body.OpenedCount,index=rank-start;
+            int rank=body.SurveyRank,index=rank-start;
             if(fixedX&&!body.DeveloperMass&&ReferenceEquals(body.Stack,loaded)&&(uint)index<rooms.Length&&
                 rooms[index].Rank==rank&&!hits[index].Strike.Broken)
             {

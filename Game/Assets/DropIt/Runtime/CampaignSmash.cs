@@ -122,7 +122,7 @@ namespace DropIt
         }
         void Observe(double time,double bottom)
         {
-            if(body.OpenedCount==Layout.Rank&&ReferenceEquals(body.Stack,loaded))
+            if(body.SurveyRank==Layout.Rank&&ReferenceEquals(body.Stack,loaded))
             {
                 double bed=Fall.SlabY(Layout.Rank);
                 for(int k=0;k<hits.Length;k++)
@@ -136,7 +136,7 @@ namespace DropIt
             }
             residentialFixed&=body.X==priorX;
             if(residential&&residentialFixed&&!body.DeveloperMass&&ReferenceEquals(body.Stack,loaded))
-                ObserveApartment(body.OpenedCount,time,bottom);
+                ObserveApartment(body.SurveyRank,time,bottom);
             priorTime=time;priorX=body.X;priorY=bottom;
         }
 

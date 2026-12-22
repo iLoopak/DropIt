@@ -84,7 +84,7 @@ namespace DropIt
             if(plan!=null)sawFixture=new bool[plan.FloorCount];
             else sawFixture=Array.Empty<bool>();
         }
-        bool Clean(Fall f)=>f!=null&&ReferenceEquals(f.Stack,tower)&&CampaignCredits.IsFull(f)&&
+        bool Clean(Fall f)=>f!=null&&f.LaunchRank==0&&ReferenceEquals(f.Stack,tower)&&CampaignCredits.IsFull(f)&&
             !f.CampaignRazPreview&&!f.HasCampaignRaz&&!f.ExtendedSupport&&
             f.Board==Fall.BoardPlacement.Off&&!f.Bounced&&f.SideLoan==Fall.SideLoanPhase.Off&&f.AimX==f.X;
 

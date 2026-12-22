@@ -199,7 +199,7 @@ namespace DropIt
         void Sweep(double time,double bottom)
         {
             fixedX&=body.X==priorX;
-            int rank=body.OpenedCount,index=rank;
+            int rank=body.SurveyRank,index=rank;
             // Deliberately exclude lateral/developer states. With stock X
             // the two plan apertures are disjoint, so only one pile is live.
             if(fixedX&&!body.DeveloperMass&&ReferenceEquals(body.Stack,loaded)&&(uint)index<rooms.Length&&

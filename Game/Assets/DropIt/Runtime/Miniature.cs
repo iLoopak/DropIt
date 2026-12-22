@@ -466,7 +466,8 @@ namespace DropIt
                 // Start on a broader cutaway; the full stack is also visible
                 // as a schematic, so low choices are not blind.
                 size=10.72f;
-                centre=sim.Stack.Fork.IsShort||sim.Stack.IsRazShortPractice||sim.Stack.IsServiceShortPractice?-2.02f:-.62f;
+                centre=sim.LaunchRank>0?(float)sim.LaunchBottom-1.10f:
+                    sim.Stack.Fork.IsShort||sim.Stack.IsRazShortPractice||sim.Stack.IsServiceShortPractice?-2.02f:-.62f;
             }
             float sh=Shake?Mathf.Sin(age*88)*Mathf.Exp(-age*18):0;
             if(stopped)sh*=.65f;
@@ -522,17 +523,22 @@ namespace DropIt
         }
         void DrawRail(bool aiming,float x)
         {
-            bool near=aiming||sim.Depth<17;
+            float origin=sim.LaunchRank==0?0:(float)(sim.LaunchBottom-Fall.Start);
+            bool near=aiming||sim.LaunchBottom-sim.Bottom<17;
             rail.positionCount=clamp.positionCount=near?2:0;
             if(!near)return;
             // The hoist releases the washer, not the cable. The roof
             // outlet stays seated while this separate latch retracts.
             float position=aiming?x:(float)sim.AimX;
             float release=aiming?0:Mathf.SmoothStep(0,1,(float)(sim.Time/.22));
-            rail.SetPosition(0,new Vector3(-3.1f,8.52f,.04f));
-            rail.SetPosition(1,new Vector3(4.52f,8.52f,.04f));
-            clamp.SetPosition(0,new Vector3(position,8.7f,.04f));
-            clamp.SetPosition(1,new Vector3(position,8.04f+.57f*release,.04f));
+            // Ceiling-mounted hardware fits inside the 6 m garage bay, below
+            // the underside of the previous slab. The head of the load is at +2.10.
+            bool local=sim.LaunchRank!=0;
+            float y=origin+(local?8.23f:8.52f);
+            rail.SetPosition(0,new Vector3(-3.1f,y,.04f));
+            rail.SetPosition(1,new Vector3(4.52f,y,.04f));
+            clamp.SetPosition(0,new Vector3(position,origin+(local?8.26f:8.7f),.04f));
+            clamp.SetPosition(1,new Vector3(position,origin+8.04f+(local?.18f:.57f)*release,.04f));
         }
     }
 

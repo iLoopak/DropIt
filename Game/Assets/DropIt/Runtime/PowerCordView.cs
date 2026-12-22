@@ -125,6 +125,7 @@ namespace DropIt
             bool aiming=sim.State==Fall.Phase.Aiming;
             double now=sim.Time+rest;
             var home=To(PowerCordShape.SocketTail((float)sim.AimX));
+            if(sim.LaunchRank>0)home.y=(float)sim.LaunchBottom+2.04f;
             socket.position=home+Vector3.forward*.294f;
             plug.SetPositionAndRotation(home,Quaternion.identity);
             Seated=true;
@@ -172,11 +173,11 @@ namespace DropIt
                 opensAt[hit.Floor]=hit.Time+ImpactChoreography.OpenAt;
                 apertureX[hit.Floor]=(float)hit.X;
             }
-            bandCount=count;
-            for(int i=0;i<count;i++)
+            int first=sim.LaunchRank;bandCount=count-first;
+            for(int i=first;i<count;i++)
             {
                 float top=(float)(sim.Stack?.BedY(i)??Fall.SlabY(i));
-                bands[i]=new Slab(top-.71f,top+.018f,apertureX[i],RubbleCourse.HalfHole,opensAt[i]<=now);
+                bands[i-first]=new Slab(top-.71f,top+.018f,apertureX[i],RubbleCourse.HalfHole,opensAt[i]<=now);
             }
         }
         void DrawTube()

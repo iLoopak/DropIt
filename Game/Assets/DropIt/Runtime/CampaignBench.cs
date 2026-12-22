@@ -106,12 +106,22 @@ namespace DropIt
         int owned;bool trusted;Fall current;long running;
         TowerStack lastTower;int lastDepth=-1;ulong lastPaid;
         int recorded=-1;double recordedX;TowerStack observed;bool adjusted;
+        int roofPassage;
+        internal int Berth {get;private set;}
+        internal bool GarageReady=>HasSlot&&owned!=0&&Berth>0&&roofPassage>Berth&&ReferenceEquals(current?.Stack,observed);
+        internal bool StationChoice=>GarageReady&&running==0&&current.State!=Fall.Phase.Falling;
+        internal bool ChangeStation()
+        {
+            if(!StationChoice||!current.SetGarageLaunch(current.LaunchRank==0?Berth:0))return false;
+            UpdateSignal();
+            return true;
+        }
         MassPickup strike;
         internal MassPickup Target
         {
             get
             {
-                if(!HasSlot||recorded<0||!ReferenceEquals(current?.Stack,observed))return default;
+                if(!HasSlot||recorded<0||current?.LaunchRank!=0||!ReferenceEquals(current.Stack,observed))return default;
                 if(!adjusted){strike=MassPickup.AtRecordedBrace(observed,recorded,recordedX);adjusted=true;}
                 return strike;
             }
@@ -138,12 +148,12 @@ namespace DropIt
         internal bool Has(BenchPart p)=>p!=BenchPart.None&&(owned&(int)p)!=0;
         internal void Layout(Fall f)
         {
-            if(!ReferenceEquals(observed,f?.Stack)){observed=f?.Stack;recorded=-1;adjusted=false;strike=default;}
+            if(!ReferenceEquals(observed,f?.Stack)){observed=f?.Stack;recorded=-1;adjusted=false;strike=default;roofPassage=0;Berth=Fall.GarageBerth(observed);}
             current=f;UpdateSignal();
         }
         void UpdateSignal()
         {
-            if(!HasSlot||current?.Stack==null||!CampaignCredits.IsFull(current)){Signal=default;lastTower=null;return;}
+            if(!HasSlot||current?.Stack==null||current.LaunchRank!=0||!CampaignCredits.IsFull(current)){Signal=default;lastTower=null;return;}
             if(ReferenceEquals(lastTower,current.Stack)&&lastDepth==wallet.OpenHistory&&lastPaid==wallet.FixtureHistory)return;
             lastTower=current.Stack;lastDepth=wallet.OpenHistory;lastPaid=wallet.FixtureHistory;
             Signal=FurnitureSignal.Find(lastTower,lastDepth,lastPaid);
@@ -161,7 +171,7 @@ namespace DropIt
         int goalOptions=-1,goalBalance=-1;string nextGoal;
         internal string Goal()
         {
-            if(!HasSlot||running!=0||current==null||current.State==Fall.Phase.Falling)return null;
+            if(!HasSlot||running!=0||current==null||current.State==Fall.Phase.Falling||current.LaunchRank!=0)return null;
             int options=(!Has(BenchPart.Scanner)&&HasJob(BenchPart.Scanner)?1:0)|(!Has(BenchPart.Ram)&&HasJob(BenchPart.Ram)?2:0);
             int balance=Profile.Balance;
             if(goalOptions!=options||goalBalance!=balance)
@@ -207,6 +217,11 @@ namespace DropIt
         {
             if(!Available||!ReferenceEquals(f,current))return 0;
             if(running!=0)return 0;
+            if(f.LaunchRank!=0)
+            {
+                if(!GarageReady||f.LaunchRank!=Berth||f.HasCampaignRaz)return 0;
+                return running=wallet.BeginAtGarage(f,Berth);
+            }
             if(f.HasCampaignRaz&&(!RazInThisTower||!f.BenchStrike||Target.Storey!=f.Pickup.Storey||Target.X!=f.Pickup.X))return 0;
             running=f.HasCampaignRaz?wallet.BeginWithOwnedRaz(f):wallet.Begin(f);return running;
         }
@@ -217,9 +232,10 @@ namespace DropIt
             if(result==EconomyFinish.Paid)
             {
                 running=0;
+                if(f.LaunchRank==0&&ReferenceEquals(f.Stack,observed))roofPassage=Math.Max(roofPassage,f.OpenedCount);
                 // Keep a charged retry bound to the same learned gate. A
                 // neutral real stop can teach a different gate on this seed.
-                if(!f.HasCampaignRaz&&f.Count>0&&ReferenceEquals(f.Stack,observed))
+                if(f.LaunchRank==0&&!f.HasCampaignRaz&&f.Count>0&&ReferenceEquals(f.Stack,observed))
                 {
                     var hit=f.Events[f.Count-1];
                     if(!hit.Open&&!hit.Bypassed&&!hit.IsFixture&&!hit.IsCoreTarget&&hit.Storey==f.StopFloor&&

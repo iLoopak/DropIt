@@ -12,7 +12,7 @@ namespace DropIt
             Cream=new(255,244,220,255), Muted=new(211,217,243,255),
             Brass=new(255,198,103,255), Hover=new(255,223,157,255);
         readonly Canvas canvas;
-        readonly RectTransform root,bar,workshop,context;
+        readonly RectTransform root,bar,workshop,context,garageButton;
         readonly Image workshopPaint;
         readonly Text purse,purseLabel,workshopLabel,hotkey,headline,noteA,noteB;
         readonly DamageReceiptView receipt;
@@ -34,7 +34,7 @@ namespace DropIt
         bool learnedGates;
         internal void SetSurvey(CampaignSurvey mode)=>survey=mode;
         CampaignBench ordinaryBench;
-        int shownPart=-1,shownRank=-1,shownDirection=9;string shownGoal;
+        int shownPart=-1,shownRank=-1,shownDirection=9,shownGarage=-1;string shownGoal;
         internal void SetBench(CampaignBench value)=>ordinaryBench=value;
         EconomyProfile shown;
         EconomyFinish last;
@@ -93,6 +93,10 @@ namespace DropIt
             headline=ReceiptUi.Text(context,12,3,Width-24,28,bold,20,"",Cream);
             noteA=ReceiptUi.Text(context,12,33,Width-24,24,legacy,21,"",Muted);
             noteB=ReceiptUi.Text(context,12,58,Width-24,24,legacy,21,"",Muted);
+            // Reuse the left side of the existing wallet rail. At 640 px it
+            // stays disjoint from Dílna, the animated receipt and bottom keys.
+            garageButton=ReceiptUi.Box(bar,ReceiptUi.TopLeft,4,-1,186,48,"Přestavit naviják");
+            ReceiptUi.Paint(ReceiptUi.Box(garageButton,ReceiptUi.TopLeft,8,-46,150,2,"Volba stanoviště"),Brass);
             labels=new[]{purseLabel,purse,workshopLabel,hotkey,headline,noteA,noteB};
             Hide();
         }
@@ -102,6 +106,7 @@ namespace DropIt
             phase=(Fall.Phase)(-1);
             ReceiptUi.Visible(bar,false);
             ReceiptUi.Visible(context,false);
+            ReceiptUi.Visible(garageButton,false);
             HideCore51Note();
             receipt.Hide();
         }
@@ -117,6 +122,7 @@ namespace DropIt
             return new Rect(origin-Vector2.Scale(size,rect.pivot),size);
         }
         bool Over(RectTransform t,Vector2 p)=>t.gameObject.activeInHierarchy&&ScreenBox(t).Contains(p);
+        internal bool HitGarage(Vector2 p)=>Over(garageButton,p);
         public bool Consume(Vector2 p,out bool openWorkshop)
         {
             openWorkshop=Over(workshop,p)||OverCore51Note(p);
@@ -161,7 +167,8 @@ namespace DropIt
             if(workshopPaint.color!=(Color)paint)workshopPaint.color=paint;
 
             var profile=flow.Profile;
-            bool guidance=flow.Available&&profile.Insight&&sim.State==Fall.Phase.Aiming&&sim.Stack!=null;
+            int local=ordinaryBench?.StationChoice==true?(sim.LaunchRank>0?2:1):0;
+            bool guidance=flow.Available&&profile.Insight&&sim.State==Fall.Phase.Aiming&&sim.Stack!=null&&sim.LaunchRank==0;
             int focus=guidance?(survey?.Focus??-1):-1;
             bool remodel=guidance&&(!ReferenceEquals(diagrammed,sim.Stack)||observedGate!=focus);
             if(remodel)
@@ -178,14 +185,16 @@ namespace DropIt
             int rank=tool==(int)BenchPart.Scanner&&signal.Found?signal.Rank:-1;
             int side=rank>=0?signal.Direction(sim.AimX):0;
             string goal=ordinaryBench?.Goal();
-            if(shownGoal==goal&&shownPart==tool&&shownRank==rank&&shownDirection==side&&shown.Balance==profile.Balance&&
+            bool onSeam=local==2&&sim.Stack[sim.LaunchRank].AtSeam(sim.AimX);
+            if(onSeam)alignment+=16;
+            if(shownGarage==local&&shownGoal==goal&&shownPart==tool&&shownRank==rank&&shownDirection==side&&shown.Balance==profile.Balance&&
                 phase==sim.State&&available==flow.Available&&shown.Revision==profile.Revision&&
                 last==flow.LastFinish&&match==alignment&&!remodel)
             {
                 receipt.Tick(!sim.HitPause);
                 return;
             }
-            shownPart=tool;shownRank=rank;shownDirection=side;shownGoal=goal;
+            shownGarage=local;shownPart=tool;shownRank=rank;shownDirection=side;shownGoal=goal;
             phase=sim.State;available=flow.Available;shown=profile;last=flow.LastFinish;match=alignment;
             ReceiptUi.Set(purse,ReceiptTypography.Credits(profile.Balance));
 
@@ -255,7 +264,18 @@ namespace DropIt
                     colourB=side==0?Brass:Muted;
                 }
             }
-            if(ordinaryBench!=null)ReceiptUi.Set(purseLabel,goal!=null&&tool==0?"DÍLY V DÍLNĚ · P":"KAMPAŇ / Cr");
+            if(local==2&&sim.State==Fall.Phase.Aiming)
+            {
+                heading="Garáž · "+(sim.LaunchRank+1)+". patro";
+                a=onSeam?"Spára je pod pračkou.":"A / D: najdi spáru.";
+                b="Krátký rozběh. Mezerník: pusť.";colourA=onSeam?Brass:Muted;
+            }
+            if(ordinaryBench!=null)
+            {
+                ReceiptUi.Set(purseLabel,local==2?"B: Zpět na střechu":local==1?"B: Start z garáže":
+                    goal!=null&&tool==0?"DÍLY V DÍLNĚ · P":"KAMPAŇ / Cr");
+                purseLabel.color=local!=0?Brass:Muted;
+            }
             ReceiptUi.Visible(context,heading.Length!=0);
             context.sizeDelta=new Vector2(Width,b.Length>0?89:65);
             ReceiptUi.Set(headline,heading);
@@ -263,6 +283,7 @@ namespace DropIt
             ReceiptUi.Set(noteB,b);noteB.color=colourB;
             ReceiptUi.Visible(noteA.rectTransform,a.Length!=0);
             ReceiptUi.Visible(noteB.rectTransform,b.Length!=0);
+            ReceiptUi.Visible(garageButton,local!=0);
         }
     }
 }

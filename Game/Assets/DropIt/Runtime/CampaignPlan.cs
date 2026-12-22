@@ -175,7 +175,7 @@ namespace DropIt
                 }
                 if(reported||hit.Bypassed||hit.Boosted||hit.Storey!=plan.Core||sim.StopFloor!=plan.Core||
                     sim.State!=Fall.Phase.Stopped||layout[hit.Storey].Material!=FloorMaterial.Terminal||
-                    hit.IsCoreTarget!=plan.DetachedCore||sim.OpenedCount!=plan.Core||
+                    hit.IsCoreTarget!=plan.DetachedCore||sim.SurveyRank!=plan.Core||
                     plan.DetachedCore&&!sim.IsOpen(plan.CoreCeiling)||
                     Math.Abs(sim.Bottom-plan.SurfaceY(plan.Core,hit.X))>1e-8)
                     continue;

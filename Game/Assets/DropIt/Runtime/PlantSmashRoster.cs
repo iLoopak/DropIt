@@ -134,7 +134,7 @@ namespace DropIt
         void Sweep(double time,double bottom)
         {
             fixedX&=body.X==priorX;
-            int rank=body.OpenedCount,index=rank-start;
+            int rank=body.SurveyRank,index=rank-start;
             if(fixedX&&(uint)index<rooms.Length&&rooms[index].Rank==rank)
             {
                 double bed=Fall.SlabY(rank);
