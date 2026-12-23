@@ -20,6 +20,19 @@ internal static partial class StrataAudit
             chart.WriteLine(string.Join("\t",r+1,G(p.OriginY-p.Tower.BedY(r)),G(p.OriginY-p.Tower.BedY(r-1)),
                 f.Material,f.WeakMask,G(f.WeakShift),f.SupportLane,map.IdAt(r),CampaignDecor.ExistingDeepShell(p.Tower,r)));
         }
+        using(var cards=new StreamWriter(Path.Combine(dir,"bed-keys.tsv")))
+        {
+            cards.WriteLine("floor\tA\tB\tC\tD\tE");
+            for(int rank=p.First;rank<=p.Last;rank++)cards.WriteLine((rank+1)+"\t"+string.Join("\t",Enumerable.Range(0,5).Select(t=>SeaBedCut.Key(p.Seed,p.First,p.Last,rank,t))));
+        }
+        for(int key=0;key<SeaBedCut.Kinds*SeaBedCut.Patterns;key++)
+        for(int pce=-1;pce<SeaBedCut.Pieces;pce++)
+        {
+            string tag=pce<0?"whole":pce.ToString();
+            using var w=new StreamWriter(Path.Combine(dir,$"bed-{key}-{tag}.tsv"));
+            foreach(var t in SeaBedCut.Build(key,pce))
+                w.WriteLine(string.Join("\t",new[]{(float)t.Mat,t.A.x,t.A.y,t.A.z,t.B.x,t.B.y,t.B.z,t.C.x,t.C.y,t.C.z}.Select(x=>G(x))));
+        }
         for(int c=0;c<p.Count;c++)
         {
             var m=PetrifiedSeaMesh.Build(p,c);using var w=new StreamWriter(Path.Combine(dir,"mesh-"+c.ToString("00")+".tsv"));
@@ -157,10 +170,49 @@ internal static partial class StrataAudit
         }
         Check(report.Designs.Add(design),"two seeds produced the same geological model");
     }
+    static void Beds()
+    {
+        int count=0;double worst=0,nearLip=100;var unique=new HashSet<long>();int triangles=0;
+        for(int key=0;key<SeaBedCut.Kinds*SeaBedCut.Patterns;key++)
+        {
+            double whole=0,shards=0;int wholeCaps=0,shardCaps=0;long stamp=27;
+            for(int p=-1;p<SeaBedCut.Pieces;p++)
+            {
+                var faces=SeaBedCut.Build(key,p);double volume=0;int caps=0;
+                var edges=new Dictionary<((int,int,int),(int,int,int)),(int balance,int count)>();
+                (int,int,int) Point(V3 v)=>((int)Math.Round(v.x*10000),(int)Math.Round(v.y*10000),(int)Math.Round(v.z*10000));
+                void Edge(V3 u,V3 v)
+                {
+                    var a=Point(u);var b=Point(v);int sign=a.CompareTo(b)<0?1:-1;var id=sign>0?(a,b):(b,a);
+                    edges.TryGetValue(id,out var prior);edges[id]=(prior.balance+sign,prior.count+1);
+                }
+                foreach(var t in faces)
+                {
+                    var n=V3.Cross(t.B-t.A,t.C-t.A);
+                    Check(n.Dot(n)>1e-14f&&t.Mat>=0&&t.Mat<6,"degenerate cutting face");
+                    volume+=t.A.Dot(V3.Cross(t.B,t.C))/6d;Edge(t.A,t.B);Edge(t.B,t.C);Edge(t.C,t.A);
+                    if(t.A.y==0&&t.B.y==0&&t.C.y==0){Check(n.y>0,"upside-down real contact face");caps++;}
+                    foreach(var v in new[]{t.A,t.B,t.C})
+                    {
+                        Check(v.y<=.00001f&&v.y>=-.65001f&&Math.Abs(v.x)<=1.20001f&&v.z>=-1.35001f&&v.z<=2.85001f,"stone escaped structural envelope");
+                        if(v.z<-.8f)nearLip=Math.Min(nearLip,v.z+1.355f);
+                        if(p<0)stamp=unchecked(stamp*31+BitConverter.SingleToInt32Bits(v.z));
+                    }
+                }
+                Check(volume>.11&&caps>0&&edges.Values.All(e=>e.balance==0&&e.count==2),$"open, reversed or nonmanifold bed {key}/{p}");
+                if(p<0){whole=volume;wholeCaps=caps;}else{shards+=volume;shardCaps+=caps;count++;}
+                triangles+=faces.Count;
+            }
+            Check(whole>5.45&&whole<6.56&&Math.Abs(whole-shards)<.00001&&wholeCaps==shardCaps,$"real slab {key}: intact={whole:F8}, pieces={shards:F8}, cap tris {wholeCaps}/{shardCaps}");
+            worst=Math.Max(worst,Math.Abs(whole-shards));Check(unique.Add(stamp),"duplicate fracture facing");
+        }
+        Check(nearLip>.005&&nearLip<.08,"new face would cover a real weak seam");
+        Console.WriteLine($"Bed cuts: {unique.Count} separate slab shapes, {count} matched closed fragments; whole/shards volume delta <= {worst:F8} m³, minimum front-seam clearance {nearLip:F4} m ({triangles} triangles over complete cache).");
+    }
     static void Sea(string[] args)
     {
         int seeds=args.Length>1?int.Parse(args[1]):48;string dir=args.Length>2?args[2]:null;
-        uint seed=41;long pairs=0,events=0,sampled=0;var report=new SeaReport();
+        Beds();uint seed=41;long pairs=0,events=0,sampled=0;var report=new SeaReport();
         for(int n=0;n<seeds;n++,seed=unchecked(seed*1664525u+1013904223u))
         {
             var t=Tower(seed);var p=PetrifiedSeaPlan.For(t,true);

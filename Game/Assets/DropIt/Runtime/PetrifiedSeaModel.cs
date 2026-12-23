@@ -259,10 +259,15 @@ namespace DropIt
                 {
                     float t=j/(float)steps,curve=SeaS(t*SeaPi);
                     float x=SeaMix(rootX,tipX,t)+.34f*curve*SeaS(salt+k),d=SeaMix(rootD,tipD,t);
-                    float width=.11f+(.60f+.13f*SeaC(k*2.7f))*SeaS(SeaPi*t*.90f);
+                    float width=.065f+(.44f+.09f*SeaC(k*2.7f))*SeaS(SeaPi*t);
                     float z=2.61f+.17f*SeaS(k*1.1f)+.10f*curve;
                     var a=SeaRibbonSection(side,x,d,z,SeaC(angle),SeaS(angle),width,.17f+.29f*curve,salt+k);
                     if(prior!=null)SeaJoin(prior,a,k%3==0?3:5,j%3==0?4:3,j==1,j==steps);prior=a;
+                    if(j==3||j==4)
+                    {
+                        float sign=j==3?-1:1, reach=.75f+.24f*SeaC(k*1.72f+salt);
+                        SeaFrond(side,x,d,2.52f+.12f*SeaS(k+salt),x+sign*reach+.28f*SeaS(angle),d-1.11f-.21f*SeaC(k+salt),salt+k,k%3==1?4:5);
+                    }
                 }
             }
         }
@@ -332,6 +337,7 @@ namespace DropIt
                     float x=-half+2f*half*j/columns,y=-half+2f*half*(j+1)/columns;
                     SeaLayers(SeaV(x,a,SeaBackZ(x,a,p)),SeaV(y,a,SeaBackZ(y,a,p)),SeaV(y,b,SeaBackZ(y,b,p)),SeaV(x,b,SeaBackZ(x,b,p)),height,p);
                 }
+                SeaReturn(-1,a,b,height,p);SeaReturn(1,a,b,height,p);
                 smoothBack=false;
                 for(int side=-1;side<=1;side+=2)
                 {
@@ -359,7 +365,16 @@ namespace DropIt
                 float intended=height*positions[n];if(intended<top||intended>=bottom)continue;
                 focal=n;float d=SeaClamp(intended,top+5.9f,bottom-5.9f);
                 int sign=(SeaHash(plan.Seed,900+n)>.5f?1:-1);float salt=SeaHash(plan.Seed,680+n)*2f*SeaPi;
-                if(n==0)SeaGreatBreak(sign,d,salt);else if(n==1)SeaGreatReef(sign,d,salt);else if(n==2)SeaGeode(sign,d,salt);else SeaShaleFins(sign,d,salt);
+                if(n==0)SeaGreatBreak(sign,d,salt);else if(n==1)SeaGreatReef(sign,d,salt);else if(n==2){SeaGeode(sign,d,salt);SeaDogtooth(sign,d,salt);}else SeaShaleFins(sign,d,salt);
+            }
+            // Visual beds belong to world depth; keep both ends of each projecting
+            // sill wholly inside its chunk. At most two ledges so the original
+            // 4,500-triangle per-chunk budget remains in force.
+            for(int k=0;k<(focal==1?1:2);k++)
+            {
+                int side=SeaHash(plan.Seed,chunk*13+k+401)>.5f?1:-1;
+                float u=SeaHash(plan.Seed,chunk*17+k+510),d=SeaMix(top+2.9f,bottom-3.1f,(k+.28f+.40f*u)*.5f);
+                SeaCornice(side,d,3.8f+1.55f*u,p+chunk+k,d/height<.30f?0:d/height<.67f?1:2);
             }
             const float pitch=8.1f;
             for(int side=-1;side<=1;side+=2)
@@ -368,10 +383,14 @@ namespace DropIt
                 {
                     float r=SeaHash(plan.Seed,k*13+side*7),d=k*pitch+2.7f+1.4f*(r-.5f)+(side==1?.88f:-.50f);
                     if(d<top+1.8f||d>bottom-1.4f||r<(focal>=0?.74f:.22f))continue;
-                    float scale=.82f+.36f*r,frac=d/height;
+                    int before=Faces.Count;float scale=.82f+.36f*r,frac=d/height;
                     if(frac<.31f)SeaWave(side,d,r*SeaPi,scale);
                     else if(frac<.69f)SeaReef(side,d,r,scale);
                     else SeaAbyss(side,d,r,scale);
+                    // Never cut an authored form in half, or evict the rear solid,
+                    // to fit an unusually crowded seed. Only optional little
+                    // side fossils can be omitted from this stream budget.
+                    if(Faces.Count>4500)Faces.RemoveRange(before,Faces.Count-before);
                 }
             }
         }

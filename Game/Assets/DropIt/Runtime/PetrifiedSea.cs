@@ -58,8 +58,8 @@ namespace DropIt
             if(face.Part==0)return flat;
             var key=(v.x,v.y);if(rearNormals.TryGetValue(key,out var normal))return normal;
             const float e=.18f;float d=-v.y;
-            float dx=SeaBackZ(v.x+e,d,phase)-SeaBackZ(v.x-e,d,phase);
-            float dd=SeaBackZ(v.x,d+e,phase)-SeaBackZ(v.x,d-e,phase);
+            float dx=ReturnRock(v.x+e,d,phase)-ReturnRock(v.x-e,d,phase);
+            float dd=ReturnRock(v.x,d+e,phase)-ReturnRock(v.x,d-e,phase);
             // Y points up whereas geological depth goes down.
             normal=new V3(dx,-dd,-2*e).Unit;rearNormals.Add(key,normal);return normal;
         }

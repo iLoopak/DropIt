@@ -772,7 +772,7 @@ namespace DropIt
             supportPlate.gameObject.SetActive(layout.Supported);
             supportPlate.localPosition=new Vector3((float)layout.SupportX,-.31f,-1.37f);
         }
-        public void Bind(int storey,FloorModule layout,Material lessonFacing=null,bool hideSlab=false)
+        public void Bind(int storey,FloorModule layout,Material lessonFacing=null,bool hideSlab=false,PetrifiedSeaView sea=null)
         {
             floor=storey;
             if(lessonFacing&&layout.Material==FloorMaterial.Braced)
@@ -786,7 +786,7 @@ namespace DropIt
             for(int i=0;i<tiles.Length;i++)
             {
                 tiles[i].Reset((i-2)*2.4f,2.4f,false);
-                tiles[i].Tone(layout.Material);
+                tiles[i].Surface(sea,storey,i,layout.Material);
                 tiles[i].Show(!hideSlab);
             }
             StructuralTilesVisible=!hideSlab;
@@ -799,6 +799,7 @@ namespace DropIt
             PaintSupport(layout);
             anchor.gameObject.SetActive(true);
         }
+        internal void PrepareSea(PetrifiedSeaView sea){if(sea!=null)tiles[0].PrepareSea(sea.Surface);}
         static void SwapSocketMesh(Part piece,GameObject donor,string label,Vector3 padding,float extra)
         {
             if(!donor||!piece.t)return;
@@ -981,6 +982,44 @@ namespace DropIt
                     pieces[i]=new Part(root,"Slab_Shard_"+i.ToString("00"));
                     skins[i]=pieces[i].t.GetComponent<Renderer>();
                 }
+            }
+            MeshFilter[] filters;Mesh[] stockMesh;int geology=-1;FloorMaterial stoneTone;
+            void StoneTone(FloorMaterial type)
+            {
+                stoneTone=type;
+                // Keep the original blue visual cue on braced decks, including
+                // when a pooled slot reuses the same stone key on a new storey.
+                var overrideBlock=type==FloorMaterial.Plaster?null:paint;
+                if(overrideBlock!=null){paint.Clear();paint.SetColor(BaseColour,type==FloorMaterial.Terminal?
+                    new Color(.56f,.71f,.73f,1):new Color(.75f,.86f,.98f,1));}
+                for(int i=0;i<filters.Length;i++)
+                {
+                    var r=i==0?face:skins[i-1];int slots=filters[i].sharedMesh.subMeshCount;
+                    for(int j=0;j<slots;j++)r.SetPropertyBlock(overrideBlock,j);
+                }
+            }
+            internal void PrepareSea(SeaStoneSkin kit)
+            {
+                var shardFrames=new Transform[pieces.Length];for(int i=0;i<shardFrames.Length;i++)shardFrames[i]=pieces[i].t;
+                kit.Calibrate(frame,intact.t,shardFrames);
+            }
+            internal void Surface(PetrifiedSeaView sea,int rank,int tile,FloorMaterial material)
+            {
+                int key=sea?.BedKey(rank,tile)??-1;if(key==geology){if(key<0)Tone(material);else if(stoneTone!=material)StoneTone(material);return;}
+                if(filters==null)
+                {
+                    PrimeTone();filters=new MeshFilter[skins.Length+1];stockMesh=new Mesh[filters.Length];
+                    for(int i=0;i<filters.Length;i++){filters[i]=(i==0?face:skins[i-1]).GetComponent<MeshFilter>();stockMesh[i]=filters[i].sharedMesh;}
+                }
+                for(int i=0;i<filters.Length;i++)
+                {
+                    var r=i==0?face:skins[i-1];
+                    // Remove stock renderer overrides BEFORE changing slot count.
+                    for(int j=0;j<filters[i].sharedMesh.subMeshCount;j++)r.SetPropertyBlock(null,j);
+                    var cut=key<0?null:sea.Surface.Bed(key,i-1);
+                    filters[i].sharedMesh=cut?.Mesh??stockMesh[i];r.sharedMaterials=cut?.Materials??baseColours[i];
+                }
+                geology=key;tone=(FloorMaterial)255;if(key<0)Tone(material);else StoneTone(material);
             }
             public void Tone(FloorMaterial material)
             {

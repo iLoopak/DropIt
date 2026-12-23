@@ -222,6 +222,7 @@ namespace DropIt
             }
 
             for(int i=0;i<frames.Length;i++)frames[i]=new Frame(new Bay(art,i,parent),campaignModels!=null);
+            frames[0].Bay.PrepareSea(petrifiedSea);
         }
         public void Begin(Fall simulation)
         {
@@ -343,7 +344,7 @@ namespace DropIt
                     practice.Enabled&&row.Storey==practice.Gate||
                     window.Plan.Recipe==TowerRecipe.CampaignRelay&&floor.Material==FloorMaterial.Braced||
                     window.Plan.IsServiceShortPractice&&row.Storey==Fall.ServicePracticeSession.Brace;
-                frame.Bay.Bind(row.Storey,floor,visibleBrace?art.cream:null,hideSlab:target);
+                frame.Bay.Bind(row.Storey,floor,visibleBrace?art.cream:null,hideSlab:target,sea:petrifiedSea?.Covers(row.Storey)==true?petrifiedSea:null);
                 if(frame.Campaign!=null&&window.Plan.Campaign!=null&&!window.Plan.Campaign.IsUpper(row.Storey))
                 {
                     frame.Campaign.Bind(campaignModels.At(row.Storey),window.Plan.BayHeight(row.Storey));
