@@ -22,7 +22,8 @@ namespace DropIt
             normals=new Vector3[PowerCordShape.RouteCapacity*Sides];
         readonly float[] c=new float[Sides],s=new float[Sides];
         readonly bool quietCord=Array.IndexOf(Environment.GetCommandLineArgs(),"-reducedMotion")>=0;
-        int live, bandCount, seenContacts;
+        int live, bandCount, seenContacts, launchRings;
+        ExcursionCourse.Flight detached;
         public bool Seated {get; private set;}
         public bool Attached {get; private set;}
         public bool Visible=>live>1;
@@ -114,7 +115,8 @@ namespace DropIt
 
         public void Reset()
         {
-            live=bandCount=seenContacts=OpenPasses=0;BlockedBy=-1;Seated=Attached=false;
+            live=bandCount=seenContacts=OpenPasses=launchRings=0;detached=null;
+            socket.gameObject.SetActive(true);plug.gameObject.SetActive(true);BlockedBy=-1;Seated=Attached=false;
             Payout=Length=0;
             Array.Fill(opensAt,double.PositiveInfinity);
             rubber.enabled=false;
@@ -122,7 +124,20 @@ namespace DropIt
 
         public void Draw(Fall sim,double rest,bool still)
         {
-            if(sim.OutsideFlight!=null){rubber.enabled=false;live=0;return;} // the jump releases the exterior cable
+            if(sim.OutsideFlight!=null)
+            {
+                var flight=sim.OutsideFlight;double age=sim.Time-flight.Start;
+                if(!ReferenceEquals(detached,flight)){detached=flight;launchRings=live;}
+                // Pay-out runs from roof toward rear grommet. Recoil removes
+                // the trailing sleeve along that *same* last lawful route;
+                // it never follows the washer outside, redraws through a wall
+                // or leaves a cable attached to the receiver.
+                Attached=false;
+                live=quietCord||still||!sim.InExcursion||age>=.34?0:Math.Min(launchRings,(int)Math.Ceiling(launchRings*(1-age/.34)*(1-age/.34)));
+                rubber.enabled=Visible;if(Visible)DrawTube();
+                if(!sim.InExcursion){socket.gameObject.SetActive(false);plug.gameObject.SetActive(false);}
+                return;
+            }
             bool aiming=sim.State==Fall.Phase.Aiming;
             double now=sim.Time+rest;
             var home=To(PowerCordShape.SocketTail((float)sim.AimX));

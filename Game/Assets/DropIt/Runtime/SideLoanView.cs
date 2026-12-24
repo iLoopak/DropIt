@@ -12,7 +12,7 @@ namespace DropIt
             Brass=new(255,198,103,255), Inactive=new(63,66,103,255);
         const float Width=286;
         readonly Canvas canvas;
-        readonly RectTransform root,card,left,right;
+        readonly RectTransform root,card,left,right,meterBase,meterFill;
         readonly Text title,stock,note,leftCue,rightCue,leftKey,rightKey,receiptResult,receiptNext;
         readonly RectTransform receipt;
         readonly ForkPracticeFeedback practice;
@@ -52,6 +52,10 @@ namespace DropIt
             leftCue=ReceiptUi.Text(left,4,29,117,22,plain,17,"",Ink,TextAnchor.MiddleCenter);
             rightCue=ReceiptUi.Text(right,4,29,117,22,plain,17,"",Ink,TextAnchor.MiddleCenter);
             note=ReceiptUi.Text(card,12,40,Width-24,28,plain,17,"",Muted);
+            meterBase=ReceiptUi.Box(card,ReceiptUi.TopLeft,12,-133,Width-24,4,"Čas pro volbu");
+            ReceiptUi.Paint(meterBase,Inactive);
+            meterFill=ReceiptUi.Box(meterBase,ReceiptUi.TopLeft,0,0,Width-24,4,"Zbývá");
+            ReceiptUi.Paint(meterFill,Brass);ReceiptUi.Visible(meterBase,false);
             if(lesson)
             {
                 practice=new ForkPracticeFeedback();
@@ -123,9 +127,11 @@ namespace DropIt
             return f.Stack[next].AtSeam(goal)?"Ke spáře":"Mimo spáru";
         }
 
-        internal void Show(Fall f)
+        internal void Show(Fall f,double rest=0)
         {
-            if(campaign){if(f.ExcursionFitted)ShowExcursion(f);else ShowRotor(f);return;}
+            if(campaign&&f.ExcursionFitted){ShowExcursion(f,rest);return;}
+            ResetExcursionCard();
+            if(campaign){ShowRotor(f);return;}
             bool fork=f.Stack?.Fork.Enabled==true;
             picking=fork&&f.State!=Fall.Phase.Falling;
             bool result=picking&&f.State==Fall.Phase.Stopped;
@@ -186,25 +192,39 @@ namespace DropIt
             rightKey.color=rightCue.color=litRight?Ink:Muted;
         }
 
-        void ShowExcursion(Fall f)
+        void ResetExcursionCard()
         {
-            var c=f.Excursion;
-            bool live=f.State==Fall.Phase.Falling&&(f.InExcursion||f.OutsideFlight==null&&f.SurveyRank<=c.Door);
-            ReceiptUi.Visible(card,live);
-            canLeft=live&&f.CanExcursion(-1);canRight=live&&f.CanExcursion(1);
-            if(!live)return;
-            bool choice=canLeft||canRight;
-            var flight=f.OutsideFlight;
-            Set(title,flight!=null?flight.Direction<0?"SVAH · MIMO VĚŽ":"DRUHÁ VĚŽ":f.ExcursionWindow&&choice?"VYSKOČ VEN!":"VÝLET PŘIPRAVEN");
-            Set(stock,flight!=null?"": "1×");
-            ReceiptUi.Visible(left,choice);ReceiptUi.Visible(right,choice);
-            card.sizeDelta=new Vector2(Width,choice?135:81);
-            note.rectTransform.anchoredPosition=new Vector2(12,choice?-100:-39);
-            Set(note,flight!=null?choice?"Uprav stopu dopadu.":"Dopad: "+(flight.Rank+1)+". patro":f.ExcursionWindow?"Vyber směr nebo padni dál.":"Okno: "+(c.Door+1)+". patro");
-            if(!choice)return;
-            SetKey(leftKey,flight==null?"← Svah":"← Vlevo");SetKey(rightKey,flight==null?"Věž →":"Vpravo →");
-            Set(leftCue,flight==null?(c.West+1)+". patro":"Před dopadem");
-            Set(rightCue,flight==null?(c.East+1)+". patro":"Před dopadem");
+            card.anchorMin=card.anchorMax=card.pivot=ReceiptUi.TopRight;
+            card.anchoredPosition=new Vector2(-36,-121);
+            title.rectTransform.sizeDelta=new Vector2(212,25);title.fontSize=18;
+            stock.rectTransform.anchoredPosition=new Vector2(222,-8);
+            stock.rectTransform.sizeDelta=new Vector2(52,25);stock.fontSize=18;
+            note.fontSize=17;ReceiptUi.Visible(meterBase,false);
+        }
+        void ShowExcursion(Fall f,double rest)
+        {
+            var c=ExcursionPilot.Read(f,rest);
+            ReceiptUi.Visible(card,c.Visible);canLeft=c.Left;canRight=c.Right;picking=false;
+            if(!c.Visible)return;
+            // The wide frame belongs to the city; keep the small pilot card
+            // at the lower edge instead of over the moving washer or receiver.
+            var anchor=c.Low?new Vector2(.5f,0):ReceiptUi.TopRight;
+            card.anchorMin=card.anchorMax=card.pivot=anchor;
+            card.anchoredPosition=c.Low?new Vector2(0,28):new Vector2(-36,-121);
+            title.rectTransform.sizeDelta=new Vector2(191,25);
+            title.fontSize=16;
+            stock.rectTransform.anchoredPosition=new Vector2(203,-8);
+            stock.rectTransform.sizeDelta=new Vector2(71,25);stock.fontSize=16;
+            note.fontSize=15;
+            Set(title,c.Title);Set(stock,c.Stock);Set(note,c.Note);
+            ReceiptUi.Visible(left,c.Choices);ReceiptUi.Visible(right,c.Choices);
+            card.sizeDelta=new Vector2(Width,c.Choices?142:81);
+            note.rectTransform.anchoredPosition=new Vector2(12,c.Choices?-101:-39);
+            ReceiptUi.Visible(meterBase,c.Meter);
+            if(c.Meter)meterFill.sizeDelta=new Vector2((Width-24)*c.Remaining,4);
+            if(!c.Choices)return;
+            SetKey(leftKey,c.LeftKey);SetKey(rightKey,c.RightKey);
+            Set(leftCue,c.LeftCue);Set(rightCue,c.RightCue);
             leftPaint.color=canLeft?Brass:Inactive;rightPaint.color=canRight?Brass:Inactive;
             leftKey.color=leftCue.color=canLeft?Ink:Muted;rightKey.color=rightCue.color=canRight?Ink:Muted;
         }

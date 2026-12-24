@@ -319,6 +319,7 @@ namespace DropIt
         readonly MeshFilter[] geometry=new MeshFilter[CampaignArt.PiecesPerLiveBay];
         readonly MeshRenderer[] paint=new MeshRenderer[CampaignArt.PiecesPerLiveBay];
         public int ActiveParts {get; private set;}
+        bool excursionHidden,excursionWasActive;
         public CampaignRoomFrame(Transform parent)
         {
             root=new GameObject("Reused campaign room mount").transform;
@@ -339,6 +340,7 @@ namespace DropIt
         }
         public void Bind(CampaignArt.Mounted[] parts,double bayHeight=Fall.Spacing)
         {
+            excursionHidden=false;
             RestoreSeaStock();
             // The authored mantle shell spans 5.35 m between a bed and the underside
             // of the 0.65 m ceiling. Only that shell scales in WORLD-up, independent
@@ -375,8 +377,18 @@ namespace DropIt
             max=paint[slot].bounds.max-root.position;
             return mesh;
         }
+        internal void ExcursionVisible(bool show)
+        {
+            if(!show)
+            {
+                if(!excursionHidden){excursionWasActive=root.gameObject.activeSelf;excursionHidden=true;}
+                if(root.gameObject.activeSelf)root.gameObject.SetActive(false);
+            }
+            else if(show&&excursionHidden){excursionHidden=false;root.gameObject.SetActive(excursionWasActive);}
+        }
         public void Hide()
         {
+            excursionHidden=false;
             RestoreSeaStock();
             ActiveParts=0;
             root.gameObject.SetActive(false);

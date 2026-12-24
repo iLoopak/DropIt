@@ -181,6 +181,7 @@ namespace DropIt
         readonly LineRenderer rail, clamp;
         LineRenderer recallMark,flightRibbon,flightCore;
         ExcursionView outside;
+        ExcursionCueView exteriorCues;
         readonly SoftFootprint contact;
         readonly Camera cam;
         readonly float stockFar,stockFov;
@@ -335,7 +336,7 @@ namespace DropIt
         }
         public void Reset(bool preserveSpin=false)
         {
-            outside?.Reset();phasePop?.Reset();strataView?.Reset();monuments?.Reset();
+            outside?.Reset();exteriorCues?.Reset();phasePop?.Reset();strataView?.Reset();monuments?.Reset();
             if(!preserveSpin)spinVisual?.Reset();
             impacted=false;
             age=0;
@@ -428,6 +429,7 @@ namespace DropIt
             if(recallMark)Object.Destroy(recallMark.gameObject);
             if(flightRibbon)Object.Destroy(flightRibbon.gameObject);
             if(flightCore)Object.Destroy(flightCore.gameObject);
+            exteriorCues?.Dispose();exteriorCues=null;
             if(outside!=null){outside.Dispose();outside=null;if(cam){cam.orthographic=true;cam.farClipPlane=stockFar;cam.fieldOfView=stockFov;cam.backgroundColor=stockSky;}}
         }
         internal bool SetLandingForProof(bool enable)
@@ -443,7 +445,8 @@ namespace DropIt
             float x=(float)sim.X,b=(float)sim.Bottom,v=(float)sim.Velocity;
             if(!isolatedPractice&&sim.ExcursionFitted)outside??=new ExcursionView(art.cream);
             outside?.Present(sim,rest);
-            if(streamed!=null)streamed.ShowExcursionDoor(sim.ExcursionFitted&&sim.ExcursionGap==0?sim.Excursion.Door:-1);
+            if(!isolatedPractice&&sim.ExcursionFitted)exteriorCues??=new ExcursionCueView(art.cream,art.orange);
+            exteriorCues?.Present(sim,rest,landingReducedMotion);
             if(sim.InExcursion)x=(float)sim.WorldX;
             bool aiming=sim.State==Fall.Phase.Aiming;
             bool landed=sim.State==Fall.Phase.Stopped;
@@ -473,7 +476,7 @@ namespace DropIt
             hatch.Pose(Vector3.zero,new Vector3(0,jolt*8*Mathf.Sin(21*age),0));
             spinVisual?.FrameInlay();
             table?.Update(now,b,sim.TouchesDesk);
-            if(streamed!=null)streamed.Draw(now,b,sim.X,rubble);
+            if(streamed!=null){streamed.Draw(now,b,sim.X,rubble);streamed.PresentExcursion(sim);}
             else for(int i=visibleFirst;i<=visibleLast;i++)
             {
                 if(i<fixtures.Length)fixtures[i]?.Draw(now,b,sim.Stack[i].TouchesFixture(sim.X),rubble);
@@ -521,7 +524,9 @@ namespace DropIt
                 flightRibbon.startWidth=.020f;flightRibbon.endWidth=.26f;
                 flightCore=PathRibbon.Create("Přelet / krémová světelná stopa",art.cream,.10f);flightCore.startWidth=.01f;flightCore.endWidth=.11f;
             }
-            var f=sim.OutsideFlight;double age=sim.Time-f.Start,from=Math.Max(0,age-.50);
+            var f=sim.OutsideFlight;double age=sim.Time-f.Start;
+            double speed=ExcursionPilot.Speed(f.At(age)),from=Math.Max(0,age-(.27+.29*Math.Min(1,speed/36)));
+            flightRibbon.endWidth=.14f+.14f*(float)Math.Min(1,speed/36);
             flightRibbon.positionCount=flightCore.positionCount=14;
             for(int i=0;i<14;i++)
             {

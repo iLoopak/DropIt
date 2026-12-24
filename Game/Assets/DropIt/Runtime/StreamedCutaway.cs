@@ -322,20 +322,29 @@ namespace DropIt
             if(frame.Fixture!=null)frame.Fixture.Anchor.SetParent(reserve,false);
             frame.Binding=default;frame.Room=null;frame.Fixture=null;
         }
-        // A genuine open-sided service bay replaces the normal stock
-        // shell (whose side walls are fused into its rear wall mesh).
-        // The real slab, fixture sockets and pooled identity stay intact.
-        int lastExcursionDoor=-1;
-        internal void ShowExcursionDoor(int rank)
+        // The real roof of the new building is its first receiving slab.
+        // Never show the old source's skipped rooms as extra floors above
+        // that roof during the origin rebase. Keep pooled identities,
+        // contacts, breakable deck and all saved state exactly as they are.
+        int lastExcursionDoor=-1,lastExcursionRoof=-1;
+        internal void PresentExcursion(Fall simulation)
         {
-            if(rank<0&&lastExcursionDoor<0)return;
+            int door=ExcursionPilot.CutawayDoor(simulation),roof=ExcursionPilot.CutawayRoof(simulation);
+            if(door<0&&roof<0&&lastExcursionDoor<0&&lastExcursionRoof<0)return;
             foreach(var frame in frames)
-                if(frame.Bound&&frame.Room!=null&&(frame.Binding.Storey==rank||frame.Binding.Storey==lastExcursionDoor))
+            {
+                if(!frame.Bound)continue;
+                int rank=frame.Binding.Storey;
+                bool bay=ExcursionPilot.BayVisible(simulation,rank);
+                if(frame.Bay.Anchor.gameObject.activeSelf!=bay)frame.Bay.Anchor.gameObject.SetActive(bay);
+                if(rank==door||rank==roof||rank==lastExcursionDoor||rank==lastExcursionRoof)
                 {
-                    bool show=frame.Binding.Storey!=rank;
-                    if(frame.Room.Anchor.gameObject.activeSelf!=show)frame.Room.Anchor.gameObject.SetActive(show);
+                    bool room=ExcursionPilot.RoomVisible(simulation,rank);
+                    if(frame.Room!=null&&frame.Room.Anchor.gameObject.activeSelf!=room)frame.Room.Anchor.gameObject.SetActive(room);
+                    frame.Campaign?.ExcursionVisible(room);
                 }
-            lastExcursionDoor=rank;
+            }
+            lastExcursionDoor=door;lastExcursionRoof=roof;
         }
         public void Sync(Fall simulation)
         {

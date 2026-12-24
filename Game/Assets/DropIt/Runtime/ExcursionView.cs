@@ -156,7 +156,7 @@ namespace DropIt
                 wide=flight!=null&&(f.InExcursion||Wide(f,rest,false)>0);
             root.gameObject.SetActive(aperture||wide);
             root.position=new Vector3(f.ExcursionGap>0?(float)-flight.Offset:0,0,0);
-            door.gameObject.SetActive(aperture||f.InExcursion);
+            door.gameObject.SetActive(aperture||wide);
             city.gameObject.SetActive(wide);
             east.gameObject.SetActive(wide&&flight.Direction>0);
             west.gameObject.SetActive(wide&&flight.Direction<0);
@@ -237,7 +237,7 @@ namespace DropIt
                 return Math.Max((Math.Abs(Dot(Right,p))+margin)/(tan*aspect),(Math.Abs(Dot(Up,p))+margin)/tan)-Dot(Forward,p);
             }
         }
-        internal Shot Camera(Fall f,double rest,float aspect,bool quiet,Vector3 focus,float size)
+        internal Shot Camera(Fall f,double rest,float aspect,bool quiet,Vector3 focus,float size,bool speedLens=true)
         {
             aspect=Math.Max(.45f,aspect);float blend=(float)Wide(f,rest,quiet);
             var flight=f.OutsideFlight;
@@ -261,7 +261,9 @@ namespace DropIt
             // parallel lens, then opens continuously to a cinematographic 39°.
             // At landing the same relative projection survives origin rebase.
             bool perspective=!quiet&&blend>.025f;
-            float fov=perspective?Lerp(4.0f,39,Smooth(.025f,.83f,blend)):39;
+            float speed=(float)ExcursionPilot.Speed(flight.At(f.Time-flight.Start));
+            float rush=(speedLens?1:0)*Smooth(10,38,speed)*Smooth(0,.14f,progress)*(1-Smooth(.78f,1,progress));
+            float fov=perspective?Lerp(4.0f,39+5*rush,Smooth(.025f,.83f,blend)):39;
             float dist=perspective?focalSize/(float)Math.Tan(fov*Math.PI/360):34;
             var shot=new Shot(chosen,focalSize,pitch,yaw,dist,fov,blend,perspective);
             if(!perspective)return shot;

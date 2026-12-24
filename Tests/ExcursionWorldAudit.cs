@@ -8,8 +8,25 @@ using UnityEngine;
 internal static partial class StrataAudit
 {
     static readonly float[] ExteriorAspects={.50f,1f,16f/9,2.4f};
-    static int CameraFrames,WideFrames,Reduced,LandingFrames,Rebases,Restorations;
+    static int CameraFrames,WideFrames,Reduced,LandingFrames,Rebases,Restorations,CardFrames,CardBlocked;
     static float MinMargin=100,MaxDistance,MaxJump,MaxRebase;
+    static void CardFit(Fall z,double rest,ExcursionView.Shot shot,float aspect)
+    {
+        var cue=ExcursionPilot.Read(z,rest);if(!cue.Visible)return;
+        // Same reference resolution, anchor, size and match-width-height as
+        // SideLoanView. Conservative 2.3 m washer bounds in all three axes.
+        float px=(float)(z.InExcursion?z.WorldX:z.X),py=(float)(z.Bottom+Fall.BodyHalfHeight);
+        float l=100,r=-100,b=100,t=-100;
+        foreach(int sx in new[]{-1,1})foreach(int sy in new[]{-1,1})foreach(int sz in new[]{-1,1})
+        {
+            var p=shot.Project(new Vector3(px+sx*1.15f,py+sy*1.15f,sz*1.15f),aspect);
+            l=Math.Min(l,p.x);r=Math.Max(r,p.x);b=Math.Min(b,p.y);t=Math.Max(t,p.y);
+        }
+        double height=900,width=height*aspect,scale=Math.Pow(width/1440,.6)*Math.Pow(height/900,.4),h=cue.Choices?142:81;
+        double x0=cue.Low?-286*scale/width:1-2*(36+286)*scale/width,x1=cue.Low?286*scale/width:1-2*36*scale/width;
+        double y0=cue.Low?-1+2*28*scale/height:1-2*(121+h)*scale/height,y1=cue.Low?-1+2*(28+h)*scale/height:1-2*121*scale/height;
+        CardFrames++;if(l<x1&&r>x0&&b<y1&&t>y0)CardBlocked++;
+    }
     static void CheckFrames(Fall z,double rest)
     {
         if(z.OutsideFlight==null)return;
@@ -19,7 +36,7 @@ internal static partial class StrataAudit
             var baseFocus=new Vector3(0,(float)z.Bottom-.70f,0); // stock follow calculation in flight
             var shot=CameraAt(z,rest,ar,false,baseFocus);
             var position=new Vector3(x,(float)z.Bottom+1.05f,0);
-            var p=shot.Project(position,ar);
+            var p=shot.Project(position,ar);CardFit(z,rest,shot,ar);
             if(shot.Blend>0)
             {
                 Check(float.IsFinite(shot.Distance)&&shot.Distance>0&&shot.Distance<2200&&p.depth>0&&
@@ -43,7 +60,7 @@ internal static partial class StrataAudit
                 }
             }
             var quiet=CameraAt(z,rest,ar,true,baseFocus);
-            Check(!quiet.Perspective,"reduced-motion shot introduced perspective orbit");
+            Check(!quiet.Perspective,"reduced-motion shot introduced perspective orbit");CardFit(z,rest,quiet,ar);
             if(z.InExcursion)
             {
                 var q=quiet.Project(position,ar);Check(Math.Abs(q.x)<.99&&Math.Abs(q.y)<.99,"quiet shot clipped");
@@ -87,6 +104,7 @@ internal static partial class StrataAudit
         string path=args.Length>0?args[0]:"excursion-scenes";Directory.CreateDirectory(path);
         int n=args.Length>1?int.Parse(args[1]):1;
         if(args.Contains("--budget")){BudgetScenes(n);return;}
+        if(args.Contains("--cues")){CueAudit(path,n);return;}
         uint seed=41;
         for(int k=0;k<n;k++,seed=unchecked(seed*1664525u+1013904223u))
         {
@@ -167,6 +185,7 @@ internal static partial class StrataAudit
                 view.Dispose();
             }
         }
+        Console.WriteLine($"PILOT CARD: {CardFrames} projected normal/reduced-motion screen bounds; {CardBlocked} conservative washer-card overlaps across tested aspects.");
         Console.WriteLine($"CAMERA: {2*n} real flights, {CameraFrames} moving projected frames, {WideFrames} full vistas, {Reduced} quiet frames, {LandingFrames} receiving frames across 0.50/1/1.78/2.40; minimum normalized margin {MinMargin:F3}, max telephoto distance {MaxDistance:F2}, observed maximum frame reframing {MaxJump:F3}; {Rebases} true origin rebase comparisons max {MaxRebase:F3}, {Restorations} exact stock lens restores.");
     }
 }

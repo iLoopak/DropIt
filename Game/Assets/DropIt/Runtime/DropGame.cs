@@ -829,7 +829,7 @@ namespace DropIt
             Controls.Show(Sim,Scene.Shake,rest,survey==null?null:Economy);
             Controls.ShowFastStart(Sim,Quick);
             Controls.ShowSurvey(Sim,survey);
-            Loan?.Show(Sim);
+            Loan?.Show(Sim,rest);
             LessonToken?.Show(Sim,Scene.VisibleRange.last,Scene.WasherWorkshopFocus,dt);
             if(!ServicePending)Wallet?.Show(Sim,Economy);
             if(core51!=null)
