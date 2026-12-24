@@ -84,6 +84,12 @@ namespace DropIt
             Read(sim,out open,out cabinet,allowRaz,serviceOpening,null,0);
         internal static bool StrataEvidence(Fall sim,IStrataCourse strata,bool allowRaz,out int open,out ulong cabinet)=>
             Read(sim,out open,out cabinet,allowRaz,null,null,0,0,strata);
+        internal static bool RotorEvidence(Fall sim,IStrataCourse strata,int origin,int previousOpen,out int open,out ulong cabinet)
+        {
+            open=0;cabinet=0;
+            return (origin==0||previousOpen>origin&&Fall.GarageBerth(sim?.Stack)==origin)&&
+                Read(sim,out open,out cabinet,false,null,null,previousOpen,origin,strata,true);
+        }
 
         // A garage lease starts a fresh local fall. Prior history is required:
         // missed upper floors are neither manufactured contacts nor income.
@@ -101,10 +107,11 @@ namespace DropIt
         }
 
         static bool Read(Fall sim,out int open,out ulong cabinet,bool allowRaz,Func<int,bool> serviceOpening,
-            IRelayTrace route,int previousOpen,int origin=0,IStrataCourse strata=null)
+            IRelayTrace route,int previousOpen,int origin=0,IStrataCourse strata=null,bool rotor=false)
         {
             open=0;cabinet=0;
             if(route==null?!IsFull(sim):!IsRelay(sim)||!route.Prove(sim,previousOpen))return false;
+            if(sim.RotorFitted!=rotor||rotor&&!sim.ProvesRotor())return false;
             if(!ReferenceEquals(sim.Strata,strata)||sim.LaunchRank!=origin||sim.State!=Fall.Phase.Stopped||sim.Count<=0||sim.Count>sim.Events.Length)return false;
             var tower=sim.Stack;var map=tower.Campaign;
             if(sim.StopFloor<0||sim.StopFloor>map.Core)return false;
@@ -116,7 +123,7 @@ namespace DropIt
             {
                 var h=sim.Events[i];
                 if(h.Bypassed||h.Storey!=physicalOpen||h.Storey>map.Core||
-                   h.IsCoreTarget!=map.IsCoreTarget(h.Storey)||(route==null&&h.X!=sim.X)||!double.IsFinite(h.Time)||h.Time<=priorTime||
+                   h.IsCoreTarget!=map.IsCoreTarget(h.Storey)||(route==null&&(!rotor||sim.RotorSpent==0)&&h.X!=sim.X)||!double.IsFinite(h.Time)||h.Time<=priorTime||
                    (!h.IsFixture&&h.Floor!=h.Storey))return false;
                 priorTime=h.Time;
                 if(h.Boosted)
@@ -245,7 +252,7 @@ namespace DropIt
         long serial, running;
         Fall activeBody;
         TowerStack activeStack;
-        bool activeRaz;int activeOrigin;IStrataCourse activeStrata;
+        bool activeRaz,activeRotor;int activeOrigin;IStrataCourse activeStrata;
         public CampaignWallet(ICampaignWalletStore store,bool razPilot=false)
         {
             this.store=store??throw new ArgumentNullException(nameof(store));this.razPilot=razPilot;
@@ -266,26 +273,29 @@ namespace DropIt
         internal long BeginForStrata(Fall f,IStrataCourse plan,bool ram)=>plan!=null?BeginGuarded(f,ram,0,plan):0;
         internal long BeginAtGarage(Fall sim,int origin,IStrataCourse strata=null)=>origin>0&&state.DeepestOpen>origin&&state.Insight&&
             Fall.GarageBerth(sim?.Stack)==origin?BeginGuarded(sim,false,origin,strata):0;
-        long BeginGuarded(Fall sim,bool allowRaz,int origin=0,IStrataCourse strata=null)
+        internal long BeginWithFittedRotor(Fall sim,int origin,IStrataCourse strata)=>sim?.RotorFitted==true&&state.Insight&&
+            (origin==0||origin>0&&state.DeepestOpen>origin&&Fall.GarageBerth(sim.Stack)==origin)?BeginGuarded(sim,false,origin,strata,true):0;
+        long BeginGuarded(Fall sim,bool allowRaz,int origin=0,IStrataCourse strata=null,bool rotor=false)
         {
             if(!Available||running!=0||!CampaignCredits.IsFull(sim)||sim.State!=Fall.Phase.Falling||
-                (sim.HasCampaignRaz&&(!allowRaz||!state.VerifiedIntro))||
+                (sim.HasCampaignRaz&&(!allowRaz||!state.VerifiedIntro))||sim.RotorFitted!=rotor||
                 !ReferenceEquals(sim.Strata,strata)||sim.LaunchRank!=origin||sim.Count!=0||sim.OpenedCount!=0||sim.Time!=0||sim.Bottom!=sim.LaunchBottom||
                 sim.Velocity!=(origin==0?0:Fall.HoistSpeed)||serial>=long.MaxValue-2)return 0;
-            activeBody=sim;activeStack=sim.Stack;activeRaz=sim.HasCampaignRaz;activeOrigin=origin;activeStrata=strata;
+            activeBody=sim;activeStack=sim.Stack;activeRaz=sim.HasCampaignRaz;activeRotor=rotor;activeOrigin=origin;activeStrata=strata;
             return running=++serial;
         }
         public void Cancel()
-        {running=0;activeBody=null;activeStack=null;activeRaz=false;activeOrigin=0;activeStrata=null;}
+        {running=0;activeBody=null;activeStack=null;activeRaz=activeRotor=false;activeOrigin=0;activeStrata=null;}
         public EconomyFinish Finish(long attempt,Fall sim)
         {
             // Callers carry the serial allocated at actual Release; a late
             // callback from the same Fall instance and same seed is still old.
             if(attempt>0&&attempt==state.Receipt.Attempt)return EconomyFinish.Duplicate;
             if(!Available||attempt==0||attempt!=running||!ReferenceEquals(sim,activeBody)||
-                !ReferenceEquals(sim?.Stack,activeStack)||sim.HasCampaignRaz!=activeRaz||sim.LaunchRank!=activeOrigin)return EconomyFinish.None;
+                !ReferenceEquals(sim?.Stack,activeStack)||sim.HasCampaignRaz!=activeRaz||sim.RotorFitted!=activeRotor||sim.LaunchRank!=activeOrigin)return EconomyFinish.None;
             int open;ulong cabinet;
-            if(!(activeOrigin==0?(activeStrata==null?CampaignCredits.Evidence(sim,out open,out cabinet,activeRaz):
+            if(!(activeRotor?CampaignCredits.RotorEvidence(sim,activeStrata,activeOrigin,state.DeepestOpen,out open,out cabinet):
+                activeOrigin==0?(activeStrata==null?CampaignCredits.Evidence(sim,out open,out cabinet,activeRaz):
                     CampaignCredits.StrataEvidence(sim,activeStrata,activeRaz,out open,out cabinet)):
                     CampaignCredits.GarageEvidence(sim,activeOrigin,state.DeepestOpen,out open,out cabinet,activeStrata)))
                 return EconomyFinish.None;

@@ -3,7 +3,7 @@ using UnityEngine.UI;
 
 namespace DropIt
 {
-    // Pilot-only HUD. It reports an endpoint on the authored cutaway, not
+    // Shared by the practice loan and the purchased campaign rotor. It reports a crossing, not
     // a forecast of the remaining physics or a hidden hint about the winner.
     internal sealed class SideLoanView
     {
@@ -19,10 +19,12 @@ namespace DropIt
         readonly Image leftPaint,rightPaint;
         readonly Text[] allText;
         bool canLeft,canRight,picking;
+        readonly bool campaign;
 
-        internal SideLoanView(Camera lens,bool lesson=false)
+        internal SideLoanView(Camera lens,bool lesson=false,bool campaign=false)
         {
-            var surface=new GameObject("Zkouška Bočního impulsu",typeof(RectTransform),typeof(Canvas),typeof(CanvasScaler));
+            this.campaign=campaign;
+            var surface=new GameObject(campaign?"Boční impuls":"Zkouška Bočního impulsu",typeof(RectTransform),typeof(Canvas),typeof(CanvasScaler));
             root=(RectTransform)surface.transform;
             canvas=surface.GetComponent<Canvas>();
             canvas.renderMode=RenderMode.ScreenSpaceCamera;
@@ -123,6 +125,7 @@ namespace DropIt
 
         internal void Show(Fall f)
         {
+            if(campaign){ShowRotor(f);return;}
             bool fork=f.Stack?.Fork.Enabled==true;
             picking=fork&&f.State!=Fall.Phase.Falling;
             bool result=picking&&f.State==Fall.Phase.Stopped;
@@ -182,6 +185,36 @@ namespace DropIt
             leftKey.color=leftCue.color=litLeft?Ink:Muted;
             rightKey.color=rightCue.color=litRight?Ink:Muted;
         }
+
+        static string RotorCue(Fall.RotorSight item)=>item switch
+        {Fall.RotorSight.Edge=>"Okraj",Fall.RotorSight.Furniture=>"K vybavení",Fall.RotorSight.Seam=>"Ke spáře",Fall.RotorSight.Solid=>"Plná výztuha",_=>"Volná stopa"};
+        // Only the room currently reached. A cue describes what the washer
+        // will meet, not whether it has the energy to break through.
+        void ShowRotor(Fall f)
+        {
+            bool visible=f.RotorFitted&&f.State==Fall.Phase.Falling&&
+                (f.RotorSpent<Fall.RotorMax||f.Time-f.RotorLastTime<1);
+            ReceiptUi.Visible(card,visible);
+            canLeft=visible&&f.CanRotor(-1);canRight=visible&&f.CanRotor(1);
+            if(!visible)return;
+            bool ready=canLeft||canRight;
+            var n=Fall.RotorMax-f.RotorSpent;
+            Set(title,ready?(f.RotorComboHit?"KOMBO · NABITO":"BOČNÍ IMPULS"):f.RotorMoving?"PŘESKOK":n==0?"BUBEN DOBĚHL":f.RotorComboHit?"KOMBO · VYBAVENÍ":"NABÍJENÍ BUBNU");
+            Set(stock,n==3?"3×":n==2?"2×":n==1?"1×":"0×");
+            ReceiptUi.Visible(left,ready);ReceiptUi.Visible(right,ready);
+            card.sizeDelta=new Vector2(Width,ready?135:81);
+            note.rectTransform.anchoredPosition=new Vector2(12,ready?-100:-39);
+            string hint=ready?"Šipka / klik: přejdi o pruh.":n==0?"Další impulsy při novém pádu.":
+                f.RotorMoving?"Pračka mění dráhu.":f.RotorNeed>0?ChargeCopy(f.RotorNeed):"Před jádrem už nelze uhnout.";
+            Set(note,hint);
+            if(!ready)return;
+            Set(leftCue,RotorCue(f.RotorPreview(-1)));Set(rightCue,RotorCue(f.RotorPreview(1)));
+            leftPaint.color=canLeft?Brass:Inactive;rightPaint.color=canRight?Brass:Inactive;
+            leftKey.color=leftCue.color=canLeft?Ink:Muted;rightKey.color=rightCue.color=canRight?Ink:Muted;
+        }
+        static readonly string[] chargeCopy={"Nabito.","Ještě 1 strop.","Ještě 2 stropy.","Ještě 3 stropy.","Ještě 4 stropy.",
+            "Ještě 5 stropů.","Ještě 6 stropů.","Ještě 7 stropů.","Ještě 8 stropů.","Ještě 9 stropů.","Ještě 10 stropů.","Ještě 11 stropů.","Ještě 12 stropů."};
+        static string ChargeCopy(int n)=>chargeCopy[Mathf.Clamp(n,0,chargeCopy.Length-1)];
 
         internal bool Fits(out string reason)
         {

@@ -80,6 +80,7 @@ namespace DropIt
         UpperDeck upperDeck;
         bool dragging, proof, reducedMotion, spinVisualPilot, campaignRazPilot;
         CampaignBench bench;
+        int rotorSoundFor=-1;
         double rest;
         int contacts;
         internal int Contacts=>contacts;
@@ -212,7 +213,7 @@ namespace DropIt
             Scene=new Miniature(Sim,this,BoardFixture,spinVisualPilot,reducedMotion);
             Controls=new Hud(lens,BoardFixture,DeveloperMass,UsesUpper,Skyline,showFastStart:Quick!=null,
                 inkHud:inkHud,reducedMotion:reducedMotion,forkLesson:ForkLessonPilot,showSurvey:survey!=null);
-            if(SideImpulsePilot||ForkLessonPilot)Loan=new SideLoanView(lens,ForkLessonPilot);
+            if(SideImpulsePilot||ForkLessonPilot||survey!=null)Loan=new SideLoanView(lens,ForkLessonPilot,survey!=null);
             if(ForkLessonPilot)
             {
                 LessonToken=new ForkTokenView(cream,orange,reducedMotion);
@@ -394,7 +395,7 @@ namespace DropIt
         }
         void BindCampaignRaz()
         {
-            if(bench!=null){Sim.BindBenchStrike(bench.RazInThisTower?bench.Target:default);bench.BindLayers(Sim);}
+            if(bench!=null){Sim.BindBenchStrike(bench.RazInThisTower?bench.Target:default);Sim.BindRotor(bench.RotorInThisTower);bench.BindLayers(Sim);}
             else if(campaignRazPilot)Sim.BindCampaignRaz(Economy?.CanCampaignPractice==true);
         }
         void Start()
@@ -406,6 +407,12 @@ namespace DropIt
             contacts++;
             Economy?.Contact(Sim,i);
             if(!proof||PlayerProof.Capturing)sound.Hit(i);
+            if(Sim.RotorFitted&&Sim.State==Fall.Phase.Falling&&Sim.RotorSpent<Fall.RotorMax&&
+                Sim.RotorNeed==0&&rotorSoundFor!=Sim.RotorSpent)
+            {
+                rotorSoundFor=Sim.RotorSpent;
+                if(!proof||PlayerProof.Capturing)sound.ChargeFound();
+            }
         }
         void OnBounce(Fall.Bounce bounce)
         {
@@ -420,7 +427,7 @@ namespace DropIt
             LastCore=null;
             Wallet?.ClearCore51Note();
             firstCoreLook?.Reset();
-            contacts=0; rest=0; dragging=false;
+            contacts=0; rest=0; dragging=false;rotorSoundFor=-1;
             sound.Clear();
             Record.Cancel();
             Scene.Reset(preserveSpin);
@@ -562,8 +569,8 @@ namespace DropIt
             }
             if(SampleServiceInput()){Step(frame);return;}
             // KeyDown only: an early held key cannot spend a later loan.
-            int impulse=Loan==null?0:(Input.GetKeyDown(KeyCode.RightArrow)?1:0)-
-                (Input.GetKeyDown(KeyCode.LeftArrow)?1:0);
+            int impulse=Loan==null||!(Sim.RotorFitted||SideImpulsePilot||ForkLessonPilot)?0:
+                CampaignBench.RotorEdge(Input.GetKeyDown(KeyCode.LeftArrow),Input.GetKeyDown(KeyCode.RightArrow));
             if(Sim.State==Fall.Phase.Falling)
             {
                 InputStep(Input.mousePosition,press:Input.GetMouseButtonDown(0),charge:Input.GetKeyDown(KeyCode.E),
@@ -613,6 +620,7 @@ namespace DropIt
             if(Input.GetKeyDown(KeyCode.B))return WorkshopCommand.OpenServicePurchase;
             if(Input.GetKeyDown(KeyCode.Alpha1)||Input.GetKeyDown(KeyCode.Keypad1))return WorkshopCommand.ShowScanner;
             if(Input.GetKeyDown(KeyCode.Alpha2)||Input.GetKeyDown(KeyCode.Keypad2))return WorkshopCommand.ShowRam;
+            if(Input.GetKeyDown(KeyCode.Alpha3)||Input.GetKeyDown(KeyCode.Keypad3))return WorkshopCommand.ShowRotor;
             return WorkshopCommand.None;
         }
         internal void InputStep(Vector2 mouse,bool press=false,bool up=false,int dx=0,
@@ -648,10 +656,11 @@ namespace DropIt
                     if(Application.isFocused&&liveService!=null&&Economy?.ServiceOffer.CanBuy==true)Economy.BuyService();
                     Workshop.Refresh(Economy);
                 }
-                else if(bench!=null&&Application.isFocused&&(intent is WorkshopIntent.BuyScanner or WorkshopIntent.BuyRam or WorkshopIntent.FitScanner or WorkshopIntent.FitRam))
+                else if(bench!=null&&Application.isFocused&&(intent is WorkshopIntent.BuyScanner or WorkshopIntent.BuyRam or WorkshopIntent.FitScanner or WorkshopIntent.FitRam or WorkshopIntent.BuyRotor or WorkshopIntent.FitRotor))
                 {
-                    var p=intent is WorkshopIntent.BuyScanner or WorkshopIntent.FitScanner?BenchPart.Scanner:BenchPart.Ram;
-                    if(intent is WorkshopIntent.BuyScanner or WorkshopIntent.BuyRam)bench.Order(p);
+                    var p=intent is WorkshopIntent.BuyScanner or WorkshopIntent.FitScanner?BenchPart.Scanner:
+                        intent is WorkshopIntent.BuyRotor or WorkshopIntent.FitRotor?BenchPart.Rotor:BenchPart.Ram;
+                    if(intent is WorkshopIntent.BuyScanner or WorkshopIntent.BuyRam or WorkshopIntent.BuyRotor)bench.Order(p);
                     else {bench.Fit(p);BindCampaignRaz();}
                     Workshop.Refresh(Economy);
                 }
@@ -665,7 +674,8 @@ namespace DropIt
                 int direction=impulse!=0?impulse:(press?Loan?.Click(mouse)??0:0);
                 if(direction!=0)
                 {
-                    bool accepted=Sim.TryPushSide(direction);
+                    bool accepted=Sim.RotorFitted?bench?.UseRotor(Sim,direction,Application.isFocused)==true:Sim.TryPushSide(direction);
+                    if(accepted&&Sim.RotorFitted&&(!proof||PlayerProof.Capturing))sound.Rebound();
                     if(ForkLessonPilot)Loan.ObservePress(Sim,direction,accepted);
                     if(accepted)Loan?.Show(Sim);
                 }

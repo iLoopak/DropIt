@@ -440,6 +440,13 @@ namespace DropIt
             float bounce=landed?.16f*Mathf.Abs(Mathf.Sin(age*23))*Mathf.Exp(-age*9):0;
             float tilt=aiming?0:Mathf.Sin((float)now*3.1f)*v*1.25f;
             tilt+=jolt*9*Mathf.Sin(age*30);
+            if(sim.RotorFitted&&sim.RotorSpent>0&&!landingReducedMotion)
+            {
+                // Brief bank away from the impulse, settled back to the
+                // physical path. No camera displacement or invisible force.
+                float u=Mathf.Clamp01((float)((now-sim.RotorLastTime)/.40));
+                tilt-=sim.RotorLastSide*16*Mathf.Sin(Mathf.PI*u)*(1-u);
+            }
             machine.SetPositionAndRotation(new Vector3(x,b+Fall.BodyHalfHeight+bounce-flex,0),
                 Quaternion.Euler(1,17,tilt));
             if(spinVisual!=null)

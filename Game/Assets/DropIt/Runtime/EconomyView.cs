@@ -270,6 +270,11 @@ namespace DropIt
                     colourB=side==0?Brass:Muted;
                 }
             }
+            if(guidance&&tool==(int)BenchPart.Rotor)
+            {
+                heading="Boční impuls";a="Po 2 stropech: ← nebo →.";
+                b="Pruh změň za letu. Až 3×.";
+            }
             if(local==2&&sim.State==Fall.Phase.Aiming)
             {
                 heading="Garáž · "+(sim.LaunchRank+1)+". patro";

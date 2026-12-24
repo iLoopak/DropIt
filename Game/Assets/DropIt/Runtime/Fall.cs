@@ -74,11 +74,12 @@ namespace DropIt
         static int BitIndex(int bit){int i=0;while(bit>1){bit>>=1;i++;}return i;}
         internal bool ProvesPulse(int bit,double contact)=>bit>0&&(pulsed&bit)!=0&&pulseTimes!=null&&
             pulseTimes[BitIndex(bit)]>=0&&pulseTimes[BitIndex(bit)]<contact;
-        bool StructuralLip(int rank,out int bit,out double cost)
+        bool StructuralLip(int rank,out int bit,out double cost)=>StructuralLip(rank,X,out bit,out cost);
+        bool StructuralLip(int rank,double x,out int bit,out double cost)
         {
             bit=0;cost=0;if(Strata==null)return false;
             int bits=Strata.Initial|NewStrata;
-            return Strata.Lip(rank,X,bits,out bit,out cost)&&(!Strata.NeedsPulse(rank,bits,bit)||(pulsed&bit)!=0);
+            return Strata.Lip(rank,x,bits,out bit,out cost)&&(!Strata.NeedsPulse(rank,bits,bit)||(pulsed&bit)!=0);
         }
         internal bool BindStrata(IStrataCourse course)
         {
@@ -151,10 +152,97 @@ namespace DropIt
         }
         double SideX(double at)
         {
-            double u=(at-sideStart)/SideDuration;
+            return SideCurve(sideOrigin,sideEnd,(at-sideStart)/SideDuration);
+        }
+        static double SideCurve(double start,double end,double u)
+        {
             // Fast off the mark, monotone, then eases to a stop. Its
             // peak horizontal speed is 4/3 times distance / duration.
-            return u<=0?sideOrigin:u>=1?sideEnd:sideOrigin+(sideEnd-sideOrigin)*(u*(1+u*(1-u)));
+            return u<=0?start:u>=1?end:start+(end-start)*(u*(1+u*(1-u)));
+        }
+        // The rotor is a fitted campaign attachment, never a permanent
+        // assist. Its stroke borrows the same continuous horizontal curve as
+        // the short lesson; it cannot change altitude, impact energy or time.
+        internal const int RotorMax=3,RotorPlain=12,RotorCombo=3;
+        internal const double RotorLane=1.20;
+        internal bool RotorFitted {get;private set;}
+        internal int RotorSpent {get;private set;}
+        int rotorSince;bool rotorFixture;
+        (double time,int direction)[] rotorLog;
+        internal bool RotorComboHit=>rotorFixture;
+        internal int RotorNeed=>Math.Max(0,(RotorSpent==0?2:rotorFixture?RotorCombo:RotorPlain)-(OpenedCount-rotorSince));
+        internal double RotorLastTime=>RotorSpent==0?-1:rotorLog[RotorSpent-1].time;
+        internal int RotorLastSide=>RotorSpent==0?0:rotorLog[RotorSpent-1].direction;
+        internal bool RotorMoving=>RotorSpent>0&&Time<sideStart+SideDuration;
+        internal double RotorDestination(int direction)=>Math.Max(-AimLimit,Math.Min(AimLimit,X+direction*RotorLane));
+        internal enum RotorSight { Edge, Lane, Furniture, Seam, Solid }
+        internal RotorSight RotorPreview(int direction)
+        {
+            if(!CanRotor(direction))return RotorSight.Edge;
+            var bay=Stack[stackFloor];
+            double end=RotorDestination(direction),baseY=Stack.BedY(stackFloor),top=baseY+Desk;
+            double At(double y)=>SideCurve(X,end,TimeToFall(Math.Max(0,Bottom-y),Velocity)/SideDuration);
+            if(!sweptFixture&&Bottom>=top&&bay.TouchesFixture(At(top)))return RotorSight.Furniture;
+            return bay.Material!=FloorMaterial.Braced?RotorSight.Lane:bay.AtSeam(At(baseY))?RotorSight.Seam:RotorSight.Solid;
+        }
+        internal bool CanRotor(int direction)=>RotorFitted&&State==Phase.Falling&&
+            (direction==1||direction==-1)&&RotorSpent<RotorMax&&RotorNeed==0&&!RotorMoving&&
+            stackFloor<Stack.Campaign.CoreCeiling-1&&Math.Abs(RotorDestination(direction)-X)>.012;
+        internal bool BindRotor(bool fitted)
+        {
+            if(State==Phase.Stopped||Time!=0||Count!=0||OpenedCount!=0)return false;
+            RotorFitted=fitted&&Stack?.Recipe==TowerRecipe.CampaignSlice&&Stack.Campaign?.DetachedCore==true&&
+                !DeveloperMass&&Board==BoardPlacement.Off&&!HasCampaignRaz&&PickupCount==0&&!sideLoan;
+            return RotorFitted;
+        }
+        internal bool FireRotor(int direction)
+        {
+            if(!CanRotor(direction))return false;
+            rotorLog??=new (double,int)[RotorMax];rotorLog[RotorSpent++]=(Time,direction);
+            rotorSince=OpenedCount;rotorFixture=false;
+            sideEnd=RotorDestination(direction);sideOrigin=X;sideStart=Time;sideMoved=true;
+            return true;
+        }
+        // Re-run the exact command boundaries on fresh physics. Only a
+        // purchased, equipped bench's wallet calls this path at a settled
+        // stop. Rendering, repeat speed and hit-pause never grant stock.
+        internal bool ProvesRotor()
+        {
+            if(!RotorFitted||State!=Phase.Stopped||RotorSpent<0||RotorSpent>RotorMax||
+                HasCampaignRaz||DeveloperMass||Stack?.Recipe!=TowerRecipe.CampaignSlice)return false;
+            if(RotorSpent==0)return !sideMoved&&X==AimX;
+            var replay=new Fall{HitPause=false};
+            if(!replay.SetStack(Stack)||LaunchRank!=0&&!replay.SetGarageLaunch(LaunchRank))return false;
+            replay.Aim(AimX);
+            if(Strata!=null&&!replay.BindStrata(Strata)||!replay.BindRotor(true)||!replay.Release())return false;
+            int moved=0,commands=pulsed;
+            while(moved<RotorSpent||commands!=0)
+            {
+                double stroke=moved<RotorSpent?rotorLog[moved].time:double.PositiveInfinity;
+                double pulse=double.PositiveInfinity;int pin=0;
+                if(commands!=0)for(int j=0;j<30;j++)if((commands&(1<<j))!=0&&pulseTimes[j]<pulse){pulse=pulseTimes[j];pin=1<<j;}
+                double at=Math.Min(stroke,pulse);
+                if(!double.IsFinite(at)||at<replay.Time||at>Time)return false;
+                if(at>replay.Time)replay.Tick(at-replay.Time+Step*.00001);
+                if(replay.Time!=at||replay.State!=Phase.Falling)return false;
+                if(pulse<=stroke)
+                {
+                    if(replay.PulseCandidate()!=pin||!replay.PulseStrata())return false;
+                    commands&=~pin;
+                }
+                else if(!replay.FireRotor(rotorLog[moved++].direction))return false;
+            }
+            replay.Tick(600);
+            if(replay.State!=State||replay.StopFloor!=StopFloor||replay.Count!=Count||replay.Bottom!=Bottom||
+                replay.Time!=Time||replay.X!=X||replay.NewStrata!=NewStrata||replay.OpenedCount!=OpenedCount)return false;
+            for(int i=0;i<Count;i++)
+            {
+                var a=Events[i];var b=replay.Events[i];
+                if(a.Floor!=b.Floor||a.Storey!=b.Storey||a.X!=b.X||a.Time!=b.Time||a.Speed!=b.Speed||
+                    a.Open!=b.Open||a.Bypassed!=b.Bypassed||a.Boosted!=b.Boosted||a.StrataBit!=b.StrataBit||
+                    a.NominalResistance!=b.NominalResistance||a.IsCoreTarget!=b.IsCoreTarget)return false;
+            }
+            return true;
         }
         public bool DeveloperMass { get; private set; }
         SupportSockets sockets;
@@ -323,6 +411,7 @@ namespace DropIt
             Bounced=false;
             Charge=Pickup.Enabled?ChargePhase.Ahead:ChargePhase.Off;
             seenSockets=0;NewStrata=pulsed=0;ResetRazEvidence();
+            RotorFitted=false;RotorSpent=rotorSince=0;rotorFixture=false;
             StopFloor=-1; next=TouchesDesk ? -1 : 0;
             sideMoved=sweptFixture=ForkStock=ForkPassed=false;
             stackFloor=LaunchRank; stackFixture=Stack!=null&&Stack[stackFloor].TouchesFixture(X);
@@ -439,6 +528,16 @@ namespace DropIt
         // the sweep at an empty footprint or pay twice for the same contact.
         bool NextFixture(FloorModule room,int storey)
         {
+            // A lateral command can enter OR leave a formation. Test its
+            // actual footprint at the crossing, never at the start of the
+            // frame. Don't hit an upper lip retroactively after passing it.
+            if(RotorFitted&&sideMoved)
+            {
+                if(sweptFixture)return false;
+                double crossY=Stack.BedY(storey)+Desk;if(Bottom<crossY)return false;
+                double incoming=SideX(Time+TimeToFall(Bottom-crossY,Velocity));
+                return StructuralLip(storey,incoming,out _,out _)||room.TouchesFixture(incoming);
+            }
             if(!sweptFixture&&Strata!=null&&StructuralLip(storey,out _,out _))return true;
             if(!sideMoved)return stackFixture;
             double y=Stack.BedY(storey)+Desk;
@@ -515,7 +614,11 @@ namespace DropIt
                 if(contact.Open&&bay<Stack.LowestAuthoredFloor)
                 {
                     Velocity=Math.Sqrt(2*contact.Left);
-                    if(fixture){stackFixture=false;sweptFixture=true;NewStrata|=structuralBit;}
+                    if(fixture)
+                    {
+                        stackFixture=false;sweptFixture=true;NewStrata|=structuralBit;
+                        if(RotorFitted&&RotorSpent>0&&structuralBit==0&&module.Fixture!=FloorFixture.None)rotorFixture=true;
+                    }
                     else
                     {
                         opened[bay]=true;OpenedCount++;
