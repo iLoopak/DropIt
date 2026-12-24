@@ -68,6 +68,7 @@ internal static partial class StrataAudit
         Check(bank.Layers==null||bank.Layers.Initial==(old|observed),"incorrect persisted pieces");
         bool won=journey.TakeCore(out var hit);
         Check(!won||bank.Layers==null||bank.Layers.Map.First(bank.Layers.Initial)<0,"early core above unfinished material");
+        if(TraceEnabled)TraceFall(f,bank.Profile.Receipt,seconds,won);
         return new Result(seconds,f.StopFloor,observed,bank.Profile.Receipt.Credited,won);
     }
     static double LensAim(Fall f,CampaignSurvey s,List<double> tried)
@@ -129,7 +130,7 @@ internal static partial class StrataAudit
     }
     static void Main(string[] args)
     {
-        if(args.Length>0&&args[0]=="outside"){OutsideAudit(args);return;}
+        if(args.Length>0&&args[0]=="outside"){TraceEnabled=args.Contains("--trace");OutsideAudit(args);if(TraceEnabled)FinishTrace();return;}
         if(args.Length>0&&args[0]=="anchor"){AnchorAudit(args);return;}
         if(args.Length>0&&args[0]=="rotor"){RotorAudit(args);return;}
         if(args.Length>0&&args[0]=="landmarks"){Landmarks(args);return;}

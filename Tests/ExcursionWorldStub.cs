@@ -32,6 +32,7 @@ namespace UnityEngine
         public Material(Material m){}
         public bool HasProperty(string name)=>true;
         public void SetColor(string name,Color32 value)=>color=value;
+        public void SetFloat(string name,float value){}
     }
     internal class GameObject:Object
     {

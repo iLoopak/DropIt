@@ -179,10 +179,12 @@ namespace DropIt
         public float SupportX(int index)=>BayAt(index).SupportX;
         public float SeamX => BayAt(1).VisibleSeamX;
         readonly LineRenderer rail, clamp;
-        LineRenderer recallMark,flightRibbon;
+        LineRenderer recallMark,flightRibbon,flightCore;
         ExcursionView outside;
         readonly SoftFootprint contact;
         readonly Camera cam;
+        readonly float stockFar,stockFov;
+        readonly Color stockSky;
         readonly TechnicalShaftView shaft;
         readonly bool landingReducedMotion;
         readonly CampaignPhasePopView phasePop;
@@ -215,6 +217,7 @@ namespace DropIt
             isolatedPractice=practiceLens!=null;
             if(art.UsesUpper)upperWindow=new UpperWindow();
             cam=isolatedPractice?practiceLens:assets.lens;
+            stockFar=cam.farClipPlane;stockFov=cam.fieldOfView;stockSky=cam.backgroundColor;
             cam.transform.rotation=Quaternion.Euler(4,-9,0);
             landingPilot=!isolatedPractice&&art.LandingViewPilot;
             landingReducedMotion=reducedMotion;
@@ -424,7 +427,8 @@ namespace DropIt
             phasePop?.Dispose();strataView?.Dispose();monuments?.Dispose();
             if(recallMark)Object.Destroy(recallMark.gameObject);
             if(flightRibbon)Object.Destroy(flightRibbon.gameObject);
-            outside?.Dispose();outside=null;
+            if(flightCore)Object.Destroy(flightCore.gameObject);
+            if(outside!=null){outside.Dispose();outside=null;if(cam){cam.orthographic=true;cam.farClipPlane=stockFar;cam.fieldOfView=stockFov;cam.backgroundColor=stockSky;}}
         }
         internal bool SetLandingForProof(bool enable)
         {
@@ -449,11 +453,6 @@ namespace DropIt
             float bounce=landed?.16f*Mathf.Abs(Mathf.Sin(age*23))*Mathf.Exp(-age*9):0;
             float tilt=aiming?0:Mathf.Sin((float)now*3.1f)*v*1.25f;
             tilt+=jolt*9*Mathf.Sin(age*30);
-            if(sim.InExcursion&&!landingReducedMotion)
-            {
-                var f=sim.OutsideFlight;var pose=f.At(sim.Time-f.Start);
-                tilt=Mathf.Clamp((float)(pose.VX*-1.1),-33,33)+Mathf.Sin((float)now*6)*6;
-            }
             if(sim.RotorFitted&&sim.RotorSpent>0&&!landingReducedMotion)
             {
                 // Brief bank away from the impulse, settled back to the
@@ -461,7 +460,12 @@ namespace DropIt
                 float u=Mathf.Clamp01((float)((now-sim.RotorLastTime)/.40));
                 tilt-=sim.RotorLastSide*16*Mathf.Sin(Mathf.PI*u)*(1-u);
             }
-            machine.SetPositionAndRotation(new Vector3(x,b+Fall.BodyHalfHeight+bounce-flex,0),
+            if(sim.InExcursion)
+            {
+                var flight=sim.OutsideFlight;var visual=ExcursionView.PositionOf(flight,sim.Time-flight.Start,landingReducedMotion);
+                machine.SetPositionAndRotation(new Vector3(visual.X,visual.Y,visual.Z),Quaternion.Euler(0,visual.Yaw,visual.Roll));
+            }
+            else machine.SetPositionAndRotation(new Vector3(x,b+Fall.BodyHalfHeight+bounce-flex,0),
                 Quaternion.Euler(1,17,tilt));
             if(spinVisual!=null)
                 spinVisual.PoseFrame(aiming,landed,sim.Time,visualDt,sim.Bottom-sim.NextSurface);
@@ -510,18 +514,20 @@ namespace DropIt
             // Trace only elapsed physical positions; this is a speed/readability
             // cue, not a future spline or a route that drives the washer.
             if(!sim.InExcursion||landingReducedMotion)
-            {if(flightRibbon)flightRibbon.positionCount=0;return;}
+            {if(flightRibbon)flightRibbon.positionCount=0;if(flightCore)flightCore.positionCount=0;return;}
             if(!flightRibbon)
             {
                 flightRibbon=PathRibbon.Create("Přelet / proběhlá stopa",art.orange,.135f);
-                flightRibbon.startWidth=.025f;flightRibbon.endWidth=.19f;
+                flightRibbon.startWidth=.020f;flightRibbon.endWidth=.26f;
+                flightCore=PathRibbon.Create("Přelet / krémová světelná stopa",art.cream,.10f);flightCore.startWidth=.01f;flightCore.endWidth=.11f;
             }
             var f=sim.OutsideFlight;double age=sim.Time-f.Start,from=Math.Max(0,age-.50);
-            flightRibbon.positionCount=14;
+            flightRibbon.positionCount=flightCore.positionCount=14;
             for(int i=0;i<14;i++)
             {
                 var p=f.At(from+(age-from)*i/13);
                 flightRibbon.SetPosition(i,new Vector3((float)p.X,(float)p.Y+Fall.BodyHalfHeight,-.96f));
+                flightCore.SetPosition(i,new Vector3((float)p.X,(float)p.Y+Fall.BodyHalfHeight,-1.035f));
             }
         }
         internal static float Bend(float t)
@@ -570,12 +576,20 @@ namespace DropIt
             }
             if(outside!=null)
             {
-                outside.Frame(sim,rest,cam.aspect,landingReducedMotion,ref focus,ref ortho);
-                float wide=outside.Zoom(sim,rest,landingReducedMotion);
-                cam.transform.rotation=Quaternion.Euler(4+14*wide,-9-3*wide,0);
+                var shot=outside.Camera(sim,rest,cam.aspect,landingReducedMotion,focus,ortho);
+                focus=shot.Focus;ortho=shot.Size;
+                cam.orthographic=!shot.Perspective;
+                cam.fieldOfView=shot.Perspective?shot.Fov:stockFov;
+                cam.farClipPlane=shot.Blend>0?Mathf.Max(stockFar,shot.Distance+250):stockFar;
+                cam.backgroundColor=Color.Lerp(stockSky,new Color32(165,202,214,255),shot.Blend);
+                cam.transform.rotation=Quaternion.Euler(shot.Pitch,shot.Yaw,0);
+                cam.orthographicSize=ortho;cam.transform.position=shot.Position;
             }
-            cam.orthographicSize=ortho;
-            cam.transform.position=focus-cam.transform.forward*34;
+            else
+            {
+                cam.orthographicSize=ortho;
+                cam.transform.position=focus-cam.transform.forward*34;
+            }
             if(!isolatedPractice)
             {
                 if(art.CampaignPilot&&sim.Stack?.Campaign!=null)

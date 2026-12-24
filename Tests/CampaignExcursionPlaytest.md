@@ -35,6 +35,6 @@ Na věži 41, stejné počáteční X = 2,4, dojede rovný pád do 172. patra. V
 
 Další přesná alternativa: seed 1082149748, X = -2,4. Rovně zastaví na 69. patře. Ruční výhoz vpravo a následná pravá korekce přistane v 9. patře a pokračuje až do 172. patra. Uložený průchod již měl 171 otevřených stropů, proto tento návrat dostane +0 Cr; nedochází ke znovuproplacení přeskočených stropů.
 
-Výhled je **první modelovaný průmyslový prototyp**, nikoli finální art direction. Terasový svah je geometricky přesná technická komunikace; ještě nemá přirozený modelovaný kopec a okolní budovy potřebují vlastní siluety, fasády a materiály. Další vizuální kolo má ponechat fyziku beze změny.
+Výhled ve výchozí vrstvě 03 je **první modelovaný průmyslový prototyp**, nikoli finální art direction. Navazující [04 art / camera pass](ExcursionArt04.md) tento prototyp nahrazuje bez změny fyziky. Terasový svah je geometricky přesná technická komunikace; ještě nemá přirozený modelovaný kopec a okolní budovy potřebují vlastní siluety, fasády a materiály. Další vizuální kolo má ponechat fyziku beze změny.
 
 Nativní interakční test na Macu není součástí důkazu. Testy používají skutečný solver, dílnu, model účtu, ověřený vstup a celé kampaně, ale nejsou lidským playtestem. Na zařízení je třeba ověřit čitelnost celého obrazu, FPS, konkrétní překryvy a odezvu myši při otevřeném okně.

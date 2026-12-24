@@ -9,14 +9,17 @@ namespace DropIt
     // One world, drawn in the solver's metres. The wide view is not a
     // prerecorded illustration. The cutaway is rebound to the selected
     // receiving tower with an origin rebase at the real roof contact.
-    internal sealed class ExcursionView
+    internal sealed partial class ExcursionView
     {
-        enum Ink { Paper,Navy,Brick,Ochre,Glass,Steel,Leaf,Moss,Rock,Sun,Shadow,White,Sand,Clay,SkyMint,SeaFog,Birch }
+        enum Ink { Paper,Navy,Brick,Ochre,Glass,Steel,Leaf,Moss,Rock,Sun,Shadow,White,Sand,Clay,SkyMint,SeaFog,Birch,
+            Turf,DarkPine,Umber,Coal,Blush,BlueMist,Lavender }
         static readonly Color32[] Palette={
-            new(251,222,174,255),new(30,42,66,255),new(183,83,70,255),new(227,151,72,255),
-            new(63,142,148,255),new(83,111,118,255),new(122,163,96,255),new(73,116,94,255),
-            new(135,125,111,255),new(255,199,92,255),new(59,76,93,255),new(255,243,216,255),
-            new(216,188,153,255),new(174,142,121,255),new(155,191,180,255),new(114,155,167,255),new(166,183,106,255)};
+            new(255,230,182,255),new(32,43,59,255),new(184,75,56,255),new(245,165,73,255),
+            new(65,145,151,255),new(87,119,124,255),new(99,160,91,255),new(55,111,85,255),
+            new(127,122,109,255),new(255,203,87,255),new(62,77,91,255),new(255,246,218,255),
+            new(215,182,139,255),new(164,114,86,255),new(157,192,185,255),new(113,153,170,255),new(190,195,96,255),
+            new(142,178,89,255),new(34,77,73,255),new(107,83,68,255),new(47,65,68,255),
+            new(218,140,109,255),new(170,195,203,255),new(136,153,178,255)};
         readonly Material[] paint=new Material[Palette.Length];
         readonly List<Mesh> owned=new List<Mesh>();
         readonly Transform root,door,city,east,west,eastRoof,westRoof;
@@ -27,6 +30,8 @@ namespace DropIt
             {
                 paint[i]=new Material(source){name="Exterior / "+(Ink)i,color=Palette[i]};
                 if(paint[i].HasProperty("_BaseColor"))paint[i].SetColor("_BaseColor",Palette[i]);
+                if(paint[i].HasProperty("_Smoothness"))paint[i].SetFloat("_Smoothness",(Ink)i==Ink.Glass?.42f:.16f);
+                if(paint[i].HasProperty("_Metallic"))paint[i].SetFloat("_Metallic",(Ink)i==Ink.Glass?.15f:0);
             }
             root=new GameObject("VEDLEJŠÍ DŮM • SERVISNÍ SVAH").transform;
             door=Group("Otevřený servisní portál");
@@ -51,11 +56,16 @@ namespace DropIt
             readonly List<Vector3>[] vertices=new List<Vector3>[Palette.Length];
             readonly List<int>[] tris=new List<int>[Palette.Length];
             internal Batch(){for(int i=0;i<vertices.Length;i++){vertices[i]=new();tris[i]=new();}}
-            void Face(Ink ink,Vector3 a,Vector3 b,Vector3 c,Vector3 d)
+            internal void Face(Ink ink,Vector3 a,Vector3 b,Vector3 c,Vector3 d)
             {
                 var v=vertices[(int)ink];var t=tris[(int)ink];int n=v.Count;
                 v.Add(a);v.Add(b);v.Add(c);v.Add(d);
                 t.Add(n);t.Add(n+1);t.Add(n+2);t.Add(n);t.Add(n+2);t.Add(n+3);
+            }
+            internal void Tri(Ink ink,Vector3 a,Vector3 b,Vector3 c)
+            {
+                var v=vertices[(int)ink];var t=tris[(int)ink];int n=v.Count;
+                v.Add(a);v.Add(b);v.Add(c);t.Add(n);t.Add(n+1);t.Add(n+2);
             }
             internal void Box(Ink color,float x,float y,float z,float w,float h,float depth)
             {
@@ -97,7 +107,7 @@ namespace DropIt
                     Face(color,Point(j,0),Point(j+1,0),new Vector3(x,y-ry,z),new Vector3(x,y-ry,z));
                 }
             }
-            internal void Commit(Transform parent,Material[] mats,List<Mesh> owned)
+            internal void Commit(Transform parent,Material[] mats,List<Mesh> owned,bool casts=false)
             {
                 for(int i=0;i<vertices.Length;i++)
                 {
@@ -108,7 +118,7 @@ namespace DropIt
                     var g=new GameObject("Exterior / "+(Ink)i,typeof(MeshFilter),typeof(MeshRenderer));
                     g.transform.SetParent(parent,false);g.GetComponent<MeshFilter>().sharedMesh=m;
                     var renderer=g.GetComponent<MeshRenderer>();renderer.sharedMaterial=mats[i];
-                    renderer.shadowCastingMode=ShadowCastingMode.Off;renderer.receiveShadows=true;
+                    renderer.shadowCastingMode=casts?ShadowCastingMode.On:ShadowCastingMode.Off;renderer.receiveShadows=true;
                     owned.Add(m);
                 }
             }
@@ -127,148 +137,15 @@ namespace DropIt
             course=c;Clear(door);Clear(city);Clear(east);Clear(west);Clear(eastRoof);Clear(westRoof);
             foreach(var m in owned)if(m)Object.Destroy(m);owned.Clear();
             float y=(float)c.DoorY,ey=(float)c.EastRoof,wy=(float)c.WestRoof,ex=(float)ExcursionCourse.Right,wx=(float)ExcursionCourse.Left;
-            // The unbroken overhead deck and floor are the stock real slabs.
-            // Replace the fused stock side wall with two genuine open ports.
-            var bay=new Batch();bay.Box(Ink.Brick,0,y+2.75f,2.95f,12,5.50f,.34f);
-            bay.Box(Ink.Paper,0,y+.34f,2.69f,11.8f,.55f,.18f);
-            for(int k=-2;k<=2;k++)
-            {
-                bay.Box(Ink.Navy,k*2.15f,y+2.8f,2.68f,1.8f,3.8f,.19f);
-                bay.Box(Ink.Glass,k*2.15f,y+2.8f,2.55f,1.5f,3.35f,.08f);
-                bay.Box(Ink.Steel,k*2.15f,y+2.8f,2.47f,.08f,3.35f,.10f);
-            }
-            for(int d=-1;d<=1;d+=2)
-            {
-                float x=d*5.9f;
-                for(int k=-1;k<=1;k+=2)bay.Box(Ink.Sun,x,y+2.8f,k>0?2.45f:-2.70f,.44f,5.6f,.37f);
-                bay.Box(Ink.Navy,x,y+5.37f,0,.62f,.35f,5.65f);
-                bay.Box(Ink.Ochre,x,y+.09f,0,.84f,.12f,5.4f);
-                for(int i=0;i<6;i++)bay.Box(i%2==0?Ink.Navy:Ink.Sun,x,y+.16f,-2.1f+i*.84f,.72f,.025f,.38f);
-            }
-            bay.Commit(door,paint,owned);
-            var skyline=new Batch();
-            // The original building's visible rooms occupy Z <= 3. Place
-            // detailed structural spine behind them, not across the exit.
-            Tower(skyline,0,y+38,8.2f,6.3f,19,Ink.Paper,Ink.Glass,false);
-            // Stepped rooftop neighbourhoods and a long road, far enough
-            // behind the entire physical route never to masquerade as collision.
-            for(int i=0;i<16;i++)
-            {
-                float x=-133+i*18.4f,z=14+i%3*3.4f;
-                float baseY=wy-50+Mathf.Abs(x)*.08f;
-                float height=43+(i*29%62);
-                float half=5.0f+(i%4)*1.25f;
-                int floors=Mathf.Max(3,Mathf.FloorToInt(height/6));
-                // Muted skyline with distinct silhouettes, different setbacks
-                // and roof plant. These are distant buildings, not receivers.
-                Tower(skyline,x,baseY+height,half,z+11,floors,i%3==0?Ink.Sand:Ink.SeaFog,
-                    i%2==0?Ink.SkyMint:Ink.Steel,true);
-                skyline.Box(Ink.Sand,x-half*.22f,baseY+height+.55f,z+12,half*1.1f,1.3f,4.0f);
-                if(i%3==0)
-                {
-                    skyline.Box(Ink.Clay,x+half*.33f,baseY+height+2,z+12,half*.8f,4,3);
-                    skyline.Box(Ink.Paper,x+half*.33f,baseY+height+4,z+12,half*.9f,.4f,3.3f);
-                }
-                if(i%4==0)skyline.Box(Ink.Steel,x,baseY+height+4,z+12,.18f,8, .18f);
-                // Smaller nearer wings create visible layers instead of a
-                // row of identically sized repeated office facades.
-                skyline.Box(i%2==0?Ink.Clay:Ink.SkyMint,x+4,wy-30,z-3,half*1.5f,22+(i*17%19),4);
-                skyline.Box(Ink.Paper,x+4,wy-19+(i*17%19)*.5f,z-3,half*1.55f,.5f,4.4f);
-            }
-            skyline.Box(Ink.Shadow,-3,wy-33,14,285,1.5f,22);
-            skyline.Box(Ink.Ochre,-3,wy-32.18f,9,281,.05f,.32f);
-            skyline.Commit(city,paint,owned);
-            var E=new Batch();Tower(E,ex,ey,6.2f,4.0f,17,Ink.Paper,Ink.Glass,false);
-            // A sculptural finned lift shaft on the OUTSIDE of the roof
-            // catch strip; central six metres are unobstructed.
-            E.Box(Ink.Brick,ex+8.8f,ey-23,4.8f,3.8f,46,5.4f);
-            for(int k=0;k<8;k++)E.Box(Ink.Sun,ex+8.8f,ey-2-5.8f*k,1.98f,3.9f,.42f,.34f);
-            E.Box(Ink.Navy,ex+8.8f,ey+.22f,4.8f,4.1f,.44f,5.8f);
-            E.Commit(east,paint,owned);Roof(eastRoof,ex,ey,Ink.Glass);
-            var W=new Batch();Tower(W,wx,wy,6.2f,4.0f,16,Ink.Brick,Ink.Paper,false);
-            // Exactly the two planes the physical washer slides on; side
-            // faces continue to foundations, textured by segmented retaining
-            // bands and planted terraces outside the swept central strip.
-            float rx=(float)ExcursionCourse.RampStart,bx=(float)ExcursionCourse.RampBend,end=(float)c.RampEnd;
-            float top=(float)c.RampTop,bend=(float)c.RampJoint;
-            W.Layer(Ink.Rock,Ink.Steel,rx,top,bx,bend,-3.6f,3.6f,1.25f);
-            W.Layer(Ink.Rock,Ink.Steel,bx,bend,end,wy,-3.6f,3.6f,1.25f);
-            W.Layer(Ink.Leaf,Ink.Moss,rx,top-.24f,bx,bend-.24f,3.6f,12,4.0f);
-            W.Layer(Ink.Leaf,Ink.Moss,bx,bend-.24f,end,wy-.24f,3.6f,12,4.0f);
-            // Real sloping surface stays untouched; its exposed foundation
-            // is broken into three offset terraces, bands of stone and
-            // green shelves, so the panorama reads as landscape, not a wedge.
-            for(int tier=0;tier<7;tier++)
-            {
-                float lower=1.25f+tier*4.6f,z=-4.4f-tier*1.15f;
-                Ink cap=tier%2==0?Ink.Leaf:Ink.Moss,wall=tier%3==0?Ink.Clay:tier%3==1?Ink.Rock:Ink.Sand;
-                W.Layer(cap,wall,rx,top-lower,bx,bend-lower,z,13,4.60f);
-                W.Layer(cap,wall,bx,bend-lower,end,wy-lower,z,13,4.60f);
-                for(int j=0;j<20;j++)
-                {
-                    float x=Mathf.Lerp(rx,end,(j+.35f)/20),h=(float)c.RampY(x)-lower;
-                    W.Box(tier%2==0?Ink.Sand:Ink.Clay,x,h-1.10f,z-.035f,3.0f,.26f,.12f);
-                    if((j+2*tier)%5==0)W.Box(Ink.Moss,x,h-.14f,z+.26f,2.4f,.24f,.72f);
-                    if(tier%2==0&&j%6==2)Tree(W,x,h,z+.42f,j+tier);
-                }
-            }
-            W.Bank(Ink.Moss,Ink.Rock,rx,top-33.45f,bx,bend-33.45f,-12.1f,14,wy-48);
-            W.Bank(Ink.Moss,Ink.Rock,bx,bend-33.45f,end,wy-33.45f,-12.1f,14,wy-48);
-            for(int k=0;k<24;k++)
-            {
-                float x=Mathf.Lerp(rx,end,(k+.5f)/24),h=(float)c.RampY(x);
-                W.Box(Ink.Navy,x,h-.14f,-3.58f,.26f,.37f,.16f);
-                if(k%2==0)W.Box(Ink.Paper,x,h+.055f,-2.82f,.40f,.07f,.75f);
-                if(k%3==0)Tree(W,x,h-.2f,6.7f+(k%4),k);
-                if(k%4==0)W.Box(Ink.Paper,x,h-5.0f,-3.7f,3.2f,1.2f,.25f);
-            }
-            W.Commit(west,paint,owned);Roof(westRoof,wx,wy,Ink.Ochre);
-        }
-        void Roof(Transform root,float x,float y,Ink colour)
-        {
-            var b=new Batch();b.Box(Ink.Paper,x,y-.25f,0,12.0f,.5f,5.8f);
-            b.Box(colour,x,y-.033f,0,10.8f,.055f,4.5f);
-            for(int k=-2;k<=2;k++)
-            {
-                b.Box(Ink.Sun,x+2.4f*k,y-.005f,-2.4f,1.9f,.011f,.25f);
-                if(k!=0)b.Box(Ink.White,x+2.4f*k,y-.005f,2.25f,1.7f,.011f,.13f);
-            }
-            b.Commit(root,paint,owned);
-        }
-        static void Tower(Batch b,float x,float roof,float half,float z,int floors,Ink body,Ink glass,bool closed)
-        {
-            float h=floors*6;
-            b.Box(body,x,roof-h/2,z+2,half*2,h,3.0f);
-            for(int k=0;k<floors;k++)
-            {
-                float y=roof-k*6-3;
-                b.Box(Ink.Navy,x,y,z+.48f,half*2-.55f,4.3f,.23f);
-                for(int i=-2;i<=2;i++)
-                {
-                    float dx=(half-.45f)*i/2.5f;
-                    b.Box(glass,x+dx,y,z+.32f,half*.34f,3.5f,.13f);
-                    b.Box(Ink.White,x+dx,y+1.68f,z+.22f,half*.34f,.13f,.20f);
-                }
-                b.Box(body,x,roof-k*6-.14f,z,half*2+.32f,.28f,.8f);
-                b.Box(Ink.Ochre,x+half-.14f,y,z+.05f,.24f,5.7f,.38f);
-                if(closed)b.Box(Ink.Steel,x-half+.14f,y,z+.05f,.24f,5.7f,.38f);
-            }
-        }
-        static void Tree(Batch b,float x,float y,float z,int seed)
-        {
-            float h=2.1f+(seed%5)*.24f;
-            b.Box(Ink.Rock,x,y+h*.45f,z,.18f,h*.90f,.18f);
-            b.Crown(Ink.Moss,x,y+h*.86f,z,.83f,.80f,.76f);
-            b.Crown(Ink.Leaf,x-.13f,y+h*1.15f,z,.61f,.69f,.59f);
-            b.Crown(seed%2==0?Ink.Birch:Ink.Leaf,x+.54f,y+h*.96f,z+.31f,.48f,.47f,.48f);
+            BuildWorld(c,y,ey,wy,ex,wx);
         }
         double Wide(Fall f,double rest,bool quiet)
         {
             var flight=f.OutsideFlight;if(flight==null)return 0;
             if(f.InExcursion)
-                return quiet?1:Mathf.SmoothStep(0,1,(float)Math.Min(1,(f.Time-flight.Start)/.34));
+                return quiet?1:Smooth(0,.40f,(float)(f.Time-flight.Start));
             double after=f.Time+rest-(flight.Start+flight.Duration);
-            return quiet?0:1-Mathf.SmoothStep(0,1,(float)Math.Clamp(after/1.30,0,1));
+            return quiet?0:1-Smooth(0,1.48f,(float)after);
         }
         internal void Present(Fall f,double rest)
         {
@@ -286,17 +163,130 @@ namespace DropIt
             eastRoof.gameObject.SetActive(f.InExcursion);
             westRoof.gameObject.SetActive(f.InExcursion);
         }
-        internal float Zoom(Fall f,double rest,bool quiet)=>(float)Wide(f,rest,quiet);
-        internal void Frame(Fall f,double rest,float aspect,bool quiet,ref Vector3 focus,ref float size)
+
+        internal readonly struct BodyArt
         {
-            double blend=Wide(f,rest,quiet);if(blend<=0)return;
-            var flight=f.OutsideFlight;float shift=f.ExcursionGap>0?(float)-flight.Offset:0;
-            float x=(float)flight.Offset*.5f+shift, y=(float)((flight.Course.DoorY+flight.EndY)*.5);
-            // Show BOTH the takeoff and the receiving deck at peak reveal,
-            // including the actual hillside, rather than track an icon.
-            float width=Mathf.Abs((float)flight.Offset)+21, height=Mathf.Abs((float)(flight.Course.DoorY-flight.EndY))+24;
-            float target=Mathf.Max(height*.5f,width*.5f/Mathf.Max(.45f,aspect));
-            focus=Vector3.Lerp(focus,new Vector3(x,y,0),(float)blend);size=Mathf.Lerp(size,target,(float)blend);
+            internal readonly float X,Y,Z,Roll,Yaw;
+            internal BodyArt(float x,float y,float z,float roll,float yaw){X=x;Y=y;Z=z;Roll=roll;Yaw=yaw;}
         }
+        internal static BodyArt PositionOf(ExcursionCourse.Flight flight,double age,bool quiet)
+        {
+            var pose=flight.At(age);
+            // On the slope, roll the original model onto the real tangent
+            // and rotate about the contact point, not through the stone.
+            // This changes only the presentation, never the swept collision.
+            bool west=flight.Direction<0,slide=west&&age>=flight.AirSeconds;
+            float airRoll=quiet?0:Clamp((float)(-pose.VX*.58),-24,24)*Smooth(0,.27f,(float)age);
+            float contact=west?1-Smooth(0,.20f,(float)(flight.AirSeconds-age)):0;
+            float tangent=slide?(float)(Math.Atan2(pose.VY,-pose.VX)*180/Math.PI):
+                (float)(Math.Atan2(flight.Course.RampTop-flight.Course.RampJoint,ExcursionCourse.RampStart-ExcursionCourse.RampBend)*180/Math.PI);
+            float roll=west?Lerp(airRoll,tangent,contact):airRoll;
+            if(slide)roll*=Smooth(0,2.4f,(float)(pose.X-flight.Course.RampEnd));
+            float yaw=17*(1-contact),radians=roll*(float)Math.PI/180,yr=yaw*(float)Math.PI/180;
+            float offsetX=-Fall.BodyHalfHeight*Sin(radians)*Cos(yr),
+                offsetY=Fall.BodyHalfHeight*Cos(radians),offsetZ=Fall.BodyHalfHeight*Sin(radians)*Sin(yr);
+            float X=(float)pose.X+offsetX,Y=(float)pose.Y+offsetY,Z=offsetZ,lift=0;
+            // Align in the final air fraction also: a rotated cabinet's
+            // front corner must not graze the slope before physical contact.
+            // Sample the projected base, including yaw, against the same
+            // finite slope/roof planes. No change to physical coordinates.
+            if(west||Math.Abs(pose.X-flight.Offset)<8)
+            {
+                for(int i=-4;i<=4;i++)for(int sideIndex=-1;sideIndex<=1;sideIndex++)
+                {
+                    float side=sideIndex*.923f;
+                    float k=i*.25f,rotX=k*Cos(radians)+Fall.BodyHalfHeight*Sin(radians);
+                    float xx=X+rotX*Cos(yr)+side*Sin(yr),zz=Z-rotX*Sin(yr)+side*Cos(yr),
+                        yy=Y+k*Sin(radians)-Fall.BodyHalfHeight*Cos(radians);
+                    if(west&&Math.Abs(zz)<=1.80f&&xx<=ExcursionCourse.RampStart&&xx>=flight.Course.RampEnd)
+                        lift=Math.Max(lift,(float)flight.Course.RampY(xx)-yy);
+                    if(Math.Abs(xx-flight.Offset)<=6&&Math.Abs(zz)<=2.9f)
+                        lift=Math.Max(lift,(float)flight.EndY-yy);
+                }
+                Y+=Math.Max(0,lift)+.015f*Smooth(0,.18f,(float)(flight.Duration-age));
+            }
+            return new BodyArt(X,Y,Z,roll,yaw);
+        }
+        // Read-only camera geometry is shared verbatim by Unity and the
+        // independent frame test. Full reveal has real perspective, while
+        // the start/end use a long lens with a matched focal-plane scale.
+        internal readonly struct Shot
+        {
+            internal readonly Vector3 Focus,Position,Forward,Up,Right;
+            internal readonly float Size,Yaw,Pitch,Distance,Fov,Blend;
+            internal readonly bool Perspective;
+            internal Shot(Vector3 focus,float size,float pitch,float yaw,float dist,float fov,float blend,bool perspective)
+            {
+                Focus=focus;Size=size;Pitch=pitch;Yaw=yaw;Distance=dist;Fov=fov;Blend=blend;Perspective=perspective;
+                double p=pitch*Math.PI/180,q=yaw*Math.PI/180;
+                Right=V(Cos(q),0,-Sin(q));Up=V(Sin(p)*Sin(q),Cos(p),Sin(p)*Cos(q));
+                Forward=V(Cos(p)*Sin(q),-Sin(p),Cos(p)*Cos(q));
+                Position=V(focus.x-Forward.x*dist,focus.y-Forward.y*dist,focus.z-Forward.z*dist);
+            }
+            static float Dot(Vector3 a,Vector3 b)=>a.x*b.x+a.y*b.y+a.z*b.z;
+            internal (float x,float y,float depth) Project(Vector3 point,float aspect)
+            {
+                Vector3 p=V(point.x-Focus.x,point.y-Focus.y,point.z-Focus.z);
+                float z=Distance+Dot(Forward,p),half=Perspective?z*(float)Math.Tan(Fov*Math.PI/360):Size;
+                return (Dot(Right,p)/(half*aspect),Dot(Up,p)/half,z);
+            }
+            internal float FitDistance(Vector3 point,float aspect,float margin)
+            {
+                Vector3 p=V(point.x-Focus.x,point.y-Focus.y,point.z-Focus.z);
+                float tan=(float)Math.Tan(Fov*Math.PI/360);
+                return Math.Max((Math.Abs(Dot(Right,p))+margin)/(tan*aspect),(Math.Abs(Dot(Up,p))+margin)/tan)-Dot(Forward,p);
+            }
+        }
+        internal Shot Camera(Fall f,double rest,float aspect,bool quiet,Vector3 focus,float size)
+        {
+            aspect=Math.Max(.45f,aspect);float blend=(float)Wide(f,rest,quiet);
+            var flight=f.OutsideFlight;
+            if(blend<=0||flight==null)return new Shot(focus,size,4,-9,34,40,0,false);
+            float progress=Clamp((float)((f.Time-flight.Start)/flight.Duration),0,1);
+            float shift=f.ExcursionGap>0?(float)-flight.Offset:0;
+            float drift=quiet?0:.075f*Smooth(.12f,.9f,progress);
+            float cx=(float)flight.Offset*(.5f+drift)+shift,
+                cy=(float)Lerp((float)flight.Course.DoorY,(float)flight.EndY,.48f+drift*.55f);
+            float yaw=quiet?-9:Lerp(-9,-12+flight.Direction*(8-14*progress),blend);
+            // The downhill side has a real rising foreground ridge.
+            // Raise the crane through the descent to keep the body visible,
+            // rather than let the actual hill obscure the final segment.
+            float pitch=quiet?30:Lerp(4,22+3*Sin(Math.PI*progress)+(flight.Direction<0?6*Smooth(.24f,.72f,progress):0),blend);
+            float widest=Math.Max(Math.Abs(cx-shift),Math.Abs(cx-shift-(float)flight.Offset))+12.5f,
+                highest=Math.Max(Math.Abs(cy-(float)flight.Course.DoorY),Math.Abs(cy-(float)flight.EndY))+13;
+            float wideSize=Math.Max(widest/aspect,highest);
+            Vector3 chosen=Vector3.Lerp(focus,V(cx,cy,1.5f),blend);
+            float focalSize=Lerp(size,wideSize,blend);
+            // The orthographic-to-perspective transition starts at a nearly
+            // parallel lens, then opens continuously to a cinematographic 39°.
+            // At landing the same relative projection survives origin rebase.
+            bool perspective=!quiet&&blend>.025f;
+            float fov=perspective?Lerp(4.0f,39,Smooth(.025f,.83f,blend)):39;
+            float dist=perspective?focalSize/(float)Math.Tan(fov*Math.PI/360):34;
+            var shot=new Shot(chosen,focalSize,pitch,yaw,dist,fov,blend,perspective);
+            if(!perspective)return shot;
+            // Keep the REAL washer in frame throughout the camera motion,
+            // even before the full panorama has opened or after impact.
+            var body=V((float)(f.InExcursion?f.WorldX:f.X),(float)f.Bottom+1.05f,0);
+            dist=Math.Max(dist,shot.FitDistance(body,aspect,2.4f)*1.03f);
+            if(blend>.80f)
+            {
+                float protect=Smooth(.80f,1,blend);
+                // The departure aperture, receiving roof and the entire
+                // actual path all remain in frame during the signature vista.
+                var A=V(shift,(float)flight.Course.DoorY+3,0);
+                var B=V((float)flight.Offset+shift,(float)flight.EndY,0);
+                float need=Math.Max(shot.FitDistance(A,aspect,6.6f),shot.FitDistance(B,aspect,6.6f));
+                for(int i=1;i<12;i++)
+                {
+                    var p=flight.At(flight.Duration*i/12.0);
+                    need=Math.Max(need,shot.FitDistance(V((float)p.X+shift,(float)p.Y+1.05f,0),aspect,2.2f));
+                }
+                dist=Math.Max(dist,Lerp(dist,need*1.04f,protect));
+            }
+            return new Shot(chosen,focalSize,pitch,yaw,dist,fov,blend,true);
+        }
+        internal void Frame(Fall f,double rest,float aspect,bool quiet,ref Vector3 focus,ref float size)
+        {var s=Camera(f,rest,aspect,quiet,focus,size);focus=s.Focus;size=s.Size;}
     }
 }
