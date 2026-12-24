@@ -187,31 +187,37 @@ namespace DropIt
         }
 
         static string RotorCue(Fall.RotorSight item)=>item switch
-        {Fall.RotorSight.Edge=>"Okraj",Fall.RotorSight.Furniture=>"K vybavení",Fall.RotorSight.Seam=>"Ke spáře",Fall.RotorSight.Solid=>"Plná výztuha",_=>"Volná stopa"};
+        {Fall.RotorSight.Edge=>"Okraj",Fall.RotorSight.Furniture=>"K vybavení",Fall.RotorSight.Pin=>"K čepu",Fall.RotorSight.Latch=>"Západka: E",Fall.RotorSight.Seam=>"Ke spáře",Fall.RotorSight.Solid=>"Plná výztuha",_=>"Volná stopa"};
         // Only the room currently reached. A cue describes what the washer
         // will meet, not whether it has the energy to break through.
         void ShowRotor(Fall f)
         {
+            bool tether=f.CanRecall(-1)||f.CanRecall(1);
             bool visible=f.RotorFitted&&f.State==Fall.Phase.Falling&&
-                (f.RotorSpent<Fall.RotorMax||f.Time-f.RotorLastTime<1);
+                (f.RotorSpent<f.RotorCapacity||f.AnchorLeft>0||f.Time-f.RotorLastTime<1);
             ReceiptUi.Visible(card,visible);
-            canLeft=visible&&f.CanRotor(-1);canRight=visible&&f.CanRotor(1);
+            canLeft=visible&&f.CanManoeuvre(-1);canRight=visible&&f.CanManoeuvre(1);
             if(!visible)return;
             bool ready=canLeft||canRight;
-            var n=Fall.RotorMax-f.RotorSpent;
-            Set(title,ready?(f.RotorComboHit?"KOMBO · NABITO":"BOČNÍ IMPULS"):f.RotorMoving?"PŘESKOK":n==0?"BUBEN DOBĚHL":f.RotorComboHit?"KOMBO · VYBAVENÍ":"NABÍJENÍ BUBNU");
-            Set(stock,n==3?"3×":n==2?"2×":n==1?"1×":"0×");
+            var n=f.RotorCapacity-f.RotorSpent;
+            Set(title,tether?"DRŽÍ PEVNÝ BOD":ready?(f.AnchorFitted?"PEVNÝ BOD":f.RotorComboHit?"KOMBO · NABITO":"BOČNÍ IMPULS"):
+                f.RotorMoving?"PŘESUN":n==0?"BUBEN DOBĚHL":f.RotorComboHit?"KOMBO · VYBAVENÍ":"NABÍJENÍ BUBNU");
+            Set(stock,tether?"ZPĚT":n==3?"3×":n==2?"2×":n==1?"1×":"0×");
             ReceiptUi.Visible(left,ready);ReceiptUi.Visible(right,ready);
             card.sizeDelta=new Vector2(Width,ready?135:81);
             note.rectTransform.anchoredPosition=new Vector2(12,ready?-100:-39);
-            string hint=ready?"Šipka / klik: přejdi o pruh.":n==0?"Další impulsy při novém pádu.":
-                f.RotorMoving?"Pračka mění dráhu.":f.RotorNeed>0?ChargeCopy(f.RotorNeed):"Před jádrem už nelze uhnout.";
+            string hint=tether?ReturnCopy[f.AnchorLeft]:ready?(f.AnchorFitted?"Výjezd: zapamatuje si stopu.":"Šipka / klik: přejdi o pruh."):
+                f.RotorMoving?"Pračka mění dráhu.":n==0?"Další impulsy při novém pádu.":
+                f.RotorNeed>0?ChargeCopy(f.RotorNeed):"Před jádrem už nelze uhnout.";
             Set(note,hint);
             if(!ready)return;
-            Set(leftCue,RotorCue(f.RotorPreview(-1)));Set(rightCue,RotorCue(f.RotorPreview(1)));
+            SetKey(leftKey,f.CanRecall(-1)?"← Zpět":"← Vlevo");SetKey(rightKey,f.CanRecall(1)?"Zpět →":"Vpravo →");
+            string Cue(int dir,bool available)=>available?RotorCue(f.RotorPreview(dir)):tether?"Bez výjezdu":"Okraj";
+            Set(leftCue,Cue(-1,canLeft));Set(rightCue,Cue(1,canRight));
             leftPaint.color=canLeft?Brass:Inactive;rightPaint.color=canRight?Brass:Inactive;
             leftKey.color=leftCue.color=canLeft?Ink:Muted;rightKey.color=rightCue.color=canRight?Ink:Muted;
         }
+        static readonly string[] ReturnCopy={"","Poslední strop pro návrat.","Návrat: ještě 2 stropy.","Návrat: ještě 3 stropy.","Návrat: ještě 4 stropy."};
         static readonly string[] chargeCopy={"Nabito.","Ještě 1 strop.","Ještě 2 stropy.","Ještě 3 stropy.","Ještě 4 stropy.",
             "Ještě 5 stropů.","Ještě 6 stropů.","Ještě 7 stropů.","Ještě 8 stropů.","Ještě 9 stropů.","Ještě 10 stropů.","Ještě 11 stropů.","Ještě 12 stropů."};
         static string ChargeCopy(int n)=>chargeCopy[Mathf.Clamp(n,0,chargeCopy.Length-1)];

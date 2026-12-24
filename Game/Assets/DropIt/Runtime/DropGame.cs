@@ -395,7 +395,7 @@ namespace DropIt
         }
         void BindCampaignRaz()
         {
-            if(bench!=null){Sim.BindBenchStrike(bench.RazInThisTower?bench.Target:default);Sim.BindRotor(bench.RotorInThisTower);bench.BindLayers(Sim);}
+            if(bench!=null){Sim.BindBenchStrike(bench.RazInThisTower?bench.Target:default);Sim.BindRotor(bench.RotorInThisTower,bench.AnchorInThisTower);bench.BindLayers(Sim);}
             else if(campaignRazPilot)Sim.BindCampaignRaz(Economy?.CanCampaignPractice==true);
         }
         void Start()
@@ -407,7 +407,7 @@ namespace DropIt
             contacts++;
             Economy?.Contact(Sim,i);
             if(!proof||PlayerProof.Capturing)sound.Hit(i);
-            if(Sim.RotorFitted&&Sim.State==Fall.Phase.Falling&&Sim.RotorSpent<Fall.RotorMax&&
+            if(Sim.RotorFitted&&Sim.State==Fall.Phase.Falling&&Sim.RotorSpent<Sim.RotorCapacity&&
                 Sim.RotorNeed==0&&rotorSoundFor!=Sim.RotorSpent)
             {
                 rotorSoundFor=Sim.RotorSpent;
@@ -621,6 +621,7 @@ namespace DropIt
             if(Input.GetKeyDown(KeyCode.Alpha1)||Input.GetKeyDown(KeyCode.Keypad1))return WorkshopCommand.ShowScanner;
             if(Input.GetKeyDown(KeyCode.Alpha2)||Input.GetKeyDown(KeyCode.Keypad2))return WorkshopCommand.ShowRam;
             if(Input.GetKeyDown(KeyCode.Alpha3)||Input.GetKeyDown(KeyCode.Keypad3))return WorkshopCommand.ShowRotor;
+            if(Input.GetKeyDown(KeyCode.Alpha4)||Input.GetKeyDown(KeyCode.Keypad4))return WorkshopCommand.ShowAnchor;
             return WorkshopCommand.None;
         }
         internal void InputStep(Vector2 mouse,bool press=false,bool up=false,int dx=0,
@@ -656,11 +657,12 @@ namespace DropIt
                     if(Application.isFocused&&liveService!=null&&Economy?.ServiceOffer.CanBuy==true)Economy.BuyService();
                     Workshop.Refresh(Economy);
                 }
-                else if(bench!=null&&Application.isFocused&&(intent is WorkshopIntent.BuyScanner or WorkshopIntent.BuyRam or WorkshopIntent.FitScanner or WorkshopIntent.FitRam or WorkshopIntent.BuyRotor or WorkshopIntent.FitRotor))
+                else if(bench!=null&&Application.isFocused&&(intent is WorkshopIntent.BuyScanner or WorkshopIntent.BuyRam or WorkshopIntent.FitScanner or WorkshopIntent.FitRam or WorkshopIntent.BuyRotor or WorkshopIntent.FitRotor or WorkshopIntent.BuyAnchor or WorkshopIntent.FitAnchor))
                 {
                     var p=intent is WorkshopIntent.BuyScanner or WorkshopIntent.FitScanner?BenchPart.Scanner:
+                        intent is WorkshopIntent.BuyAnchor or WorkshopIntent.FitAnchor?BenchPart.Anchor:
                         intent is WorkshopIntent.BuyRotor or WorkshopIntent.FitRotor?BenchPart.Rotor:BenchPart.Ram;
-                    if(intent is WorkshopIntent.BuyScanner or WorkshopIntent.BuyRam or WorkshopIntent.BuyRotor)bench.Order(p);
+                    if(intent is WorkshopIntent.BuyScanner or WorkshopIntent.BuyRam or WorkshopIntent.BuyRotor or WorkshopIntent.BuyAnchor)bench.Order(p);
                     else {bench.Fit(p);BindCampaignRaz();}
                     Workshop.Refresh(Economy);
                 }
@@ -679,7 +681,7 @@ namespace DropIt
                     if(ForkLessonPilot)Loan.ObservePress(Sim,direction,accepted);
                     if(accepted)Loan?.Show(Sim);
                 }
-                if(charge||(press&&Controls.Click(mouse)==Hud.Action.Charge))
+                if(charge||(press&&Loan?.Consumes(mouse)!=true&&Controls.Click(mouse)==Hud.Action.Charge))
                 {
                     if((Application.isFocused&&Sim.PulseStrata()||Sim.ArmCharge())&&(!proof||PlayerProof.Capturing))sound.ChargeArmed();
                 }

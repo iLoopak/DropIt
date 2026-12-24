@@ -41,7 +41,7 @@ internal static partial class StrataAudit
     static Result Drop(Fall f,CampaignBench bank,CampaignSurvey survey,double x,bool quick=true,int hz=30,bool active=true,Action<Fall> sample=null)
     {
         double seconds=0,dt=1d/hz;var old=bank.Layers?.Initial??0;int origin=f.LaunchRank;
-        f.Aim(x);f.BindBenchStrike(bank.RazInThisTower?bank.Target:default);f.BindRotor(bank.RotorInThisTower);bank.BindLayers(f);Check(f.Release(),"actual release");
+        f.Aim(x);f.BindBenchStrike(bank.RazInThisTower?bank.Target:default);f.BindRotor(bank.RotorInThisTower,bank.AnchorInThisTower);bank.BindLayers(f);Check(f.Release(),"actual release");
         var journey=new CampaignRun();journey.Begin(f,false);var money=new EconomyFlow(bank);money.Begin(f);
         Check(bank.Available,"unavailable at start on seed "+f.Stack.Seed);
         if(quick)survey.Begin(f,true);
@@ -129,6 +129,7 @@ internal static partial class StrataAudit
     }
     static void Main(string[] args)
     {
+        if(args.Length>0&&args[0]=="anchor"){AnchorAudit(args);return;}
         if(args.Length>0&&args[0]=="rotor"){RotorAudit(args);return;}
         if(args.Length>0&&args[0]=="landmarks"){Landmarks(args);return;}
         if(args.Length>0&&args[0]=="sea"){Sea(args);return;}

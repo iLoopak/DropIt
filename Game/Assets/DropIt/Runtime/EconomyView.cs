@@ -207,7 +207,8 @@ namespace DropIt
             bool paid=flow.Available&&sim.State==Fall.Phase.Stopped&&last==EconomyFinish.Paid;
             if(paid)
                 receipt.Present(profile.Receipt,sim.Depth,profile.Warmup,!sim.HitPause,
-                    known?(sim.NewStrata!=0?"Ulomeno. Teď ":"Další: ")+marker.Piece(pin).ToLowerInvariant()+".":profile.Insight&&profile.Receipt.Credited>0&&goal!=null?goal:survey!=null?CampaignOpening.ReceiptTip(sim,profile,flow.CanBuy):null);
+                    known?(sim.NewStrata!=0?"Ulomeno. Teď ":"Další: ")+marker.Piece(pin).ToLowerInvariant()+".":sim.AnchorFitted&&sim.RotorSpent>0?
+                    $"Výjezdy: {sim.RotorSpent} · návraty: {sim.AnchorReturns}.":profile.Insight&&profile.Receipt.Credited>0&&goal!=null?goal:survey!=null?CampaignOpening.ReceiptTip(sim,profile,flow.CanBuy):null);
             else
                 receipt.Hide();
 
@@ -270,6 +271,11 @@ namespace DropIt
                     colourB=side==0?Brass:Muted;
                 }
             }
+            if(guidance&&tool==(int)BenchPart.Anchor)
+            {
+                heading="Pevný bod";a="Šipka: výjezd do strany.";
+                b="Opačná šipka: návrat na stopu.";
+            }
             if(guidance&&tool==(int)BenchPart.Rotor)
             {
                 heading="Boční impuls";a="Po 2 stropech: ← nebo →.";
@@ -293,7 +299,7 @@ namespace DropIt
             if(ordinaryBench!=null)
             {
                 ReceiptUi.Set(purseLabel,local==2?"B: Zpět na střechu":local==1?"B: Start z garáže":
-                    goal!=null&&tool==0?"DÍLY V DÍLNĚ · P":"KAMPAŇ / Cr");
+                    goal!=null&&(tool==0||tool==(int)BenchPart.Rotor)?"DÍLY V DÍLNĚ · P":"KAMPAŇ / Cr");
                 purseLabel.color=local!=0?Brass:Muted;
             }
             ReceiptUi.Visible(context,heading.Length!=0);

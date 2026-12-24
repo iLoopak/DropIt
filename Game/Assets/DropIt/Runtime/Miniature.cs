@@ -179,6 +179,7 @@ namespace DropIt
         public float SupportX(int index)=>BayAt(index).SupportX;
         public float SeamX => BayAt(1).VisibleSeamX;
         readonly LineRenderer rail, clamp;
+        LineRenderer recallMark;
         readonly SoftFootprint contact;
         readonly Camera cam;
         readonly TechnicalShaftView shaft;
@@ -420,6 +421,7 @@ namespace DropIt
         {
             shaft?.Dispose();
             phasePop?.Dispose();strataView?.Dispose();monuments?.Dispose();
+            if(recallMark)Object.Destroy(recallMark.gameObject);
         }
         internal bool SetLandingForProof(bool enable)
         {
@@ -468,10 +470,27 @@ namespace DropIt
             Board?.Draw(now);
             MassView?.Draw(now);
             DrawRail(aiming,x);
+            DrawRecallMark(b);
             float support=sim.Stack!=null?(float)sim.NextSurface:(sim.TouchesDesk&&b>=Fall.Desk)?(float)Fall.Desk:
                 b>=0?0:b>=-6?-6:-12;
             contact.Place(x,support+.012f-flex,b-support,landed);
             Track(b,landed,rest);
+        }
+        // The small open staple points at the exact pre-stroke X, including
+        // clipped outside lanes. It is not a forecast or a collision object.
+        // Reuse the launcher ink and line factory, not new authored assets.
+        void DrawRecallMark(float bottom)
+        {
+            if(isolatedPractice||!sim.AnchorMarkVisible)
+            {if(recallMark&&recallMark.enabled)recallMark.enabled=false;return;}
+            if(!recallMark){recallMark=PathRibbon.Create("Pevný bod / původní stopa",art.orange,.072f);recallMark.positionCount=5;}
+            if(!recallMark.enabled)recallMark.enabled=true;
+            float x=(float)sim.AnchorX,y=bottom+.20f;const float z=-1.24f;
+            recallMark.SetPosition(0,new Vector3(x-.25f,y+.24f,z));
+            recallMark.SetPosition(1,new Vector3(x-.25f,y+.10f,z));
+            recallMark.SetPosition(2,new Vector3(x,y-.07f,z));
+            recallMark.SetPosition(3,new Vector3(x+.25f,y+.10f,z));
+            recallMark.SetPosition(4,new Vector3(x+.25f,y+.24f,z));
         }
         internal static float Bend(float t)
             => t<.032f?Mathf.Clamp01(t/.032f):Mathf.Exp(-20*(t-.032f));

@@ -252,7 +252,7 @@ namespace DropIt
         long serial, running;
         Fall activeBody;
         TowerStack activeStack;
-        bool activeRaz,activeRotor;int activeOrigin;IStrataCourse activeStrata;
+        bool activeRaz,activeRotor,activeAnchor;int activeOrigin;IStrataCourse activeStrata;
         public CampaignWallet(ICampaignWalletStore store,bool razPilot=false)
         {
             this.store=store??throw new ArgumentNullException(nameof(store));this.razPilot=razPilot;
@@ -281,18 +281,18 @@ namespace DropIt
                 (sim.HasCampaignRaz&&(!allowRaz||!state.VerifiedIntro))||sim.RotorFitted!=rotor||
                 !ReferenceEquals(sim.Strata,strata)||sim.LaunchRank!=origin||sim.Count!=0||sim.OpenedCount!=0||sim.Time!=0||sim.Bottom!=sim.LaunchBottom||
                 sim.Velocity!=(origin==0?0:Fall.HoistSpeed)||serial>=long.MaxValue-2)return 0;
-            activeBody=sim;activeStack=sim.Stack;activeRaz=sim.HasCampaignRaz;activeRotor=rotor;activeOrigin=origin;activeStrata=strata;
+            activeBody=sim;activeStack=sim.Stack;activeRaz=sim.HasCampaignRaz;activeRotor=rotor;activeAnchor=sim.AnchorFitted;activeOrigin=origin;activeStrata=strata;
             return running=++serial;
         }
         public void Cancel()
-        {running=0;activeBody=null;activeStack=null;activeRaz=activeRotor=false;activeOrigin=0;activeStrata=null;}
+        {running=0;activeBody=null;activeStack=null;activeRaz=activeRotor=activeAnchor=false;activeOrigin=0;activeStrata=null;}
         public EconomyFinish Finish(long attempt,Fall sim)
         {
             // Callers carry the serial allocated at actual Release; a late
             // callback from the same Fall instance and same seed is still old.
             if(attempt>0&&attempt==state.Receipt.Attempt)return EconomyFinish.Duplicate;
             if(!Available||attempt==0||attempt!=running||!ReferenceEquals(sim,activeBody)||
-                !ReferenceEquals(sim?.Stack,activeStack)||sim.HasCampaignRaz!=activeRaz||sim.RotorFitted!=activeRotor||sim.LaunchRank!=activeOrigin)return EconomyFinish.None;
+                !ReferenceEquals(sim?.Stack,activeStack)||sim.HasCampaignRaz!=activeRaz||sim.RotorFitted!=activeRotor||sim.AnchorFitted!=activeAnchor||sim.LaunchRank!=activeOrigin)return EconomyFinish.None;
             int open;ulong cabinet;
             if(!(activeRotor?CampaignCredits.RotorEvidence(sim,activeStrata,activeOrigin,state.DeepestOpen,out open,out cabinet):
                 activeOrigin==0?(activeStrata==null?CampaignCredits.Evidence(sim,out open,out cabinet,activeRaz):
