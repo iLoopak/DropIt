@@ -174,6 +174,12 @@ namespace DropIt
             float y=(float)c.DoorY,ey=(float)c.EastRoof,wy=(float)c.WestRoof,ex=(float)ExcursionCourse.Right,wx=(float)ExcursionCourse.Left;
             BuildWorld(c,y,ey,wy,ex,wx);
         }
+        // Arming a switch changes a future arrival, not the current pose. Ease
+        // only the camera's forecast; actual flight/contact times never drift.
+        static float RouteBlend(ExcursionCourse.Flight v,double age)=>!v.TurnoutSelected?1:
+            Smooth((float)v.TurnoutAt,(float)(v.TurnoutAt+.55),(float)age);
+        static double ViewDuration(ExcursionCourse.Flight v,double age)=>!v.TurnoutSelected?v.Duration:
+            v.StockDuration+(v.Duration-v.StockDuration)*RouteBlend(v,age);
         double Wide(Fall f,double rest,bool quiet)
         {
             var flight=f.OutsideFlight;if(flight==null)return 0;
@@ -181,7 +187,8 @@ namespace DropIt
             {
                 if(quiet)return 1;
                 float age=(float)(f.Time-flight.Start);
-                float dock=flight.Direction<0?Smooth((float)flight.Duration-1.10f,(float)flight.Duration,age):0;
+                float horizon=(float)ViewDuration(flight,f.Time-flight.Start);
+                float dock=flight.Direction<0?Smooth(horizon-1.10f,horizon,age):0;
                 return Smooth(0,.40f,age)*(1-.18f*dock);
             }
             double after=f.Time+rest-(flight.Start+flight.Duration);
@@ -234,7 +241,17 @@ namespace DropIt
             float tangent=slide?(float)(Math.Atan2(pose.VY,-pose.VX)*180/Math.PI):
                 (float)(Math.Atan2(flight.Course.RampTop-flight.Course.RampJoint,ExcursionCourse.RampStart-ExcursionCourse.RampBend)*180/Math.PI);
             float roll=west?Lerp(airRoll,tangent,contact):airRoll;
-            if(slide)roll*=Smooth(0,2.4f,(float)(pose.X-flight.Course.RampEnd));
+            if(flight.TurnoutAirborne(age))
+            {
+                // The rail changes velocity on its lip, not cabinet orientation
+                // in one rendered frame. In open air keep the departure roll,
+                // follow the arc, then stand upright for the actual far lane.
+                float u=Clamp((float)((age-flight.TurnoutLipAge)/(flight.Duration-flight.TurnoutLipAge)),0,1);
+                float lipRoll=(float)(Math.Atan2(flight.Course.RampJoint-flight.Course.WestRoof,
+                    ExcursionCourse.RampBend-flight.Course.RampEnd)*180/Math.PI);
+                roll=Lerp(lipRoll,quiet?lipRoll:tangent,Smooth(0,.29f,u))*(1-Smooth(.42f,1,u));
+            }
+            else if(slide)roll*=Smooth(0,2.4f,(float)(pose.X-flight.Course.RampEnd));
             float yaw=17*(1-contact),radians=roll*(float)Math.PI/180,yr=yaw*(float)Math.PI/180;
             float offsetX=-Fall.BodyHalfHeight*Sin(radians)*Cos(yr),
                 offsetY=Fall.BodyHalfHeight*Cos(radians),offsetZ=Fall.BodyHalfHeight*Sin(radians)*Sin(yr);
@@ -295,10 +312,11 @@ namespace DropIt
             aspect=Math.Max(.45f,aspect);float blend=(float)Wide(f,rest,quiet);
             var flight=f.OutsideFlight;
             if(blend<=0||flight==null)return new Shot(focus,size,4,-9,34,40,0,false);
-            float progress=Clamp((float)((f.Time-flight.Start)/flight.Duration),0,1);
+            double age=f.Time-flight.Start,horizon=ViewDuration(flight,age);
+            float progress=Clamp((float)(age/horizon),0,1);
             float shift=f.ExcursionGap>0?(float)-flight.Offset:0;
             float drift=quiet?0:.075f*Smooth(.12f,.9f,progress);
-            float dock=!quiet&&flight.Direction<0?Smooth((float)flight.Duration-1.10f,(float)flight.Duration,(float)(f.Time-flight.Start)):0;
+            float dock=!quiet&&flight.Direction<0?Smooth((float)horizon-1.10f,(float)horizon,(float)age):0;
             // Ease the local stock focus to its future physical receiver
             // origin BEFORE rebase. Thus partial vista and stock look agree
             // exactly even if the transfer occurs between two sampled frames.
@@ -340,7 +358,13 @@ namespace DropIt
                 for(int i=1;i<12;i++)
                 {
                     var p=flight.At(flight.Duration*i/12.0);
-                    need=Math.Max(need,shot.FitDistance(V((float)p.X+shift,(float)p.Y+1.05f,0),aspect,2.2f));
+                    float fit=shot.FitDistance(V((float)p.X+shift,(float)p.Y+1.05f,0),aspect,2.2f);
+                    if(flight.TurnoutSelected&&age<flight.TurnoutAt+.55)
+                    {
+                        var old=flight.StockAt(flight.StockDuration*i/12.0);
+                        fit=Lerp(shot.FitDistance(V((float)old.X+shift,(float)old.Y+1.05f,0),aspect,2.2f),fit,RouteBlend(flight,age));
+                    }
+                    need=Math.Max(need,fit);
                 }
                 dist=Math.Max(dist,Lerp(dist,need*1.04f,protect));
             }

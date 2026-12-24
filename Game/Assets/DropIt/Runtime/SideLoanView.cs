@@ -251,8 +251,11 @@ namespace DropIt
             }
             if(!c.Choices)return;
             SetKey(leftKey,c.LeftKey);SetKey(rightKey,c.RightKey);Set(leftCue,c.LeftCue);Set(rightCue,c.RightCue);
-            leftPaint.color=canLeft?Brass:Inactive;rightPaint.color=canRight?Brass:Inactive;
-            leftKey.color=leftCue.color=canLeft?Ink:Muted;rightKey.color=rightCue.color=canRight?Ink:Muted;
+            // The right hand column of the western switch is a valid, free
+            // default, not an unbound second button. No pointer event spends it.
+            bool passive=c.Phase==ExcursionPilot.Stage.TurnoutReady;
+            leftPaint.color=canLeft?Brass:Inactive;rightPaint.color=canRight?Brass:passive?LockDim:Inactive;
+            leftKey.color=leftCue.color=canLeft?Ink:Muted;rightKey.color=rightCue.color=canRight?Ink:passive?Cream:Muted;
         }
         static string RotorCue(Fall.RotorSight item)=>item switch
         {Fall.RotorSight.Edge=>"Okraj",Fall.RotorSight.Furniture=>"K vybavení",Fall.RotorSight.Pin=>"K čepu",Fall.RotorSight.Latch=>"Západka: E",Fall.RotorSight.Seam=>"Ke spáře",Fall.RotorSight.Solid=>"Plná výztuha",_=>"Volná stopa"};

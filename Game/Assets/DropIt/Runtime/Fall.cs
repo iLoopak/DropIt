@@ -59,9 +59,35 @@ namespace DropIt
         {
             internal readonly ExcursionCourse Course;
             internal readonly int Direction,Rank;
-            internal readonly double Start,X0,Y0,V0,VX,AirSeconds,Duration,TouchX,SlideFirst,SlideLast;
+            internal readonly double Start,X0,Y0,V0,VX,AirSeconds,TouchX,SlideFirst,SlideLast;
+            readonly double stockDuration,turnoutTime,turnoutVX,turnoutVY;
+            internal double Duration=>TurnoutSelected?TurnoutLipAge+turnoutTime:stockDuration;
+            internal double StockDuration=>stockDuration;
+            // A previously earned west exit has an optional, pre-armed edge
+            // deflector. At a fixed real location it redirects only some of
+            // the sliding body's kinetic energy; gravity then takes over.
+            // Neutral is the original trajectory and its original roof lane.
+            internal double TurnoutLipX=>-88;
+            internal double TurnoutLandingX=>-RoofLane;
+            internal double TurnoutLipAge {get;}
+            internal bool TurnoutAvailable {get;}
+            internal bool TurnoutSelected=>turnoutAt>=0;
+            internal double TurnoutAt=>turnoutAt;
+            internal double TurnoutWindowStart=>Math.Max(AirSeconds+SlideFirst+.24,TurnoutLipAge-1.6);
+            internal double TurnoutWindowEnd=>TurnoutLipAge-.22;
+            internal double TurnoutImpactSpeed=>TurnoutAvailable?turnoutVY+Fall.G*turnoutTime:0;
+            internal bool TurnoutAirborne(double age)=>TurnoutSelected&&age>=TurnoutLipAge&&age<=Duration;
+            internal bool CanTurnout(double age)=>TurnoutAvailable&&!TurnoutSelected&&!MomentumLocked&&
+                double.IsFinite(age)&&age>=TurnoutWindowStart&&age<=TurnoutWindowEnd;
+            internal bool SelectTurnout(double age)
+            {
+                if(!CanTurnout(age))return false;
+                turnoutAt=age;return true;
+            }
+            internal bool ValidTurnoutWitness=>turnoutAt==-1||TurnoutAvailable&&!MomentumLocked&&trimAt<0&&
+                double.IsFinite(turnoutAt)&&turnoutAt>=TurnoutWindowStart&&turnoutAt<=TurnoutWindowEnd;
             readonly double slopeSpeed,secondSpeed,firstDx,firstDy,secondDx,secondDy;
-            double trimAt=-1,trimDelta,momentumAt=-1;
+            double trimAt=-1,trimDelta,momentumAt=-1,turnoutAt=-1;
             internal int TrimDirection=>trimDelta==0?0:Math.Sign(trimDelta);
             internal double TrimAt=>trimAt;
             // One spring lock, paid by the real tangential motion which the
@@ -73,7 +99,7 @@ namespace DropIt
             internal double MomentumWindowEnd=>Direction<0?Duration-.16:Math.Min(Duration*.72+.55,Duration-.17);
             internal double MomentumPerfectStart=>Direction<0?Math.Max(MomentumWindowStart,Duration-.58):MomentumWindowStart+.08;
             internal double MomentumPerfectEnd=>Direction<0?Math.Min(MomentumWindowEnd,Duration-.35):Math.Min(MomentumWindowEnd,MomentumWindowStart+.20);
-            internal bool CanMomentum(double age)=>!MomentumLocked&&trimAt<0&&double.IsFinite(age)&&
+            internal bool CanMomentum(double age)=>!MomentumLocked&&!TurnoutSelected&&trimAt<0&&double.IsFinite(age)&&
                 age>=MomentumWindowStart&&age<=MomentumWindowEnd;
             internal bool LockMomentum(double age)
             {
@@ -125,7 +151,7 @@ namespace DropIt
             internal double Offset=>Direction<0?Left:Right;
             internal double EndY=>Direction<0?Course.WestRoof:Course.EastRoof;
             double EastX=>Right-RoofLane;
-            internal double LocalArrival=>Direction<0?RoofLane:EastX+trimDelta-Right;
+            internal double LocalArrival=>Direction<0?(TurnoutSelected?TurnoutLandingX:RoofLane):EastX+trimDelta-Right;
             static (double h,double v) Air(double t,double v)
             {
                 double acc=Math.Min(t,Math.Max(0,(AirCap-v)/Fall.G));
@@ -153,8 +179,8 @@ namespace DropIt
                 Course=c;Direction=dir;Start=time;X0=x;Y0=y;V0=v;Rank=dir<0?c.West:c.East;
                 if(dir>0)
                 {
-                    Duration=AirSeconds=FallTime(y-c.EastRoof,v);
-                    VX=(EastX-x)/(Duration*.86);return; // air brake dissipates the last 28% of horizontal motion
+                    stockDuration=AirSeconds=FallTime(y-c.EastRoof,v);
+                    VX=(EastX-x)/(stockDuration*.86);return; // air brake dissipates the last 28% of horizontal motion
                 }
                 // The spring is a real lateral impulse. Landing on a shallow
                 // berm dissipates the normal component, then gravity accelerates
@@ -162,7 +188,7 @@ namespace DropIt
                 // the normal component; neither stage adds arbitrary falling energy.
                 VX=-32;
                 double from=(x-RampStart)/-VX,to=(x-RampBend)/-VX;
-                if(y-Air(from,v).h<=c.RampTop||y-Air(to,v).h>=c.RampJoint){Duration=0;return;}
+                if(y-Air(from,v).h<=c.RampTop||y-Air(to,v).h>=c.RampJoint){stockDuration=0;return;}
                 for(int j=0;j<54;j++)
                 {
                     double m=(from+to)*.5;
@@ -177,7 +203,30 @@ namespace DropIt
                 double l2=Math.Sqrt(Math.Pow(c.RampEnd-RampBend,2)+Math.Pow(c.WestRoof-c.RampJoint,2));
                 secondDx=(c.RampEnd-RampBend)/l2;secondDy=(c.WestRoof-c.RampJoint)/l2;
                 secondSpeed=SpeedAfter(slopeSpeed,-Fall.G*firstDy,SlideFirst)*(firstDx*secondDx+firstDy*secondDy);
-                SlideLast=SlideTime(secondSpeed,-Fall.G*secondDy,l2);Duration=AirSeconds+SlideFirst+SlideLast;
+                SlideLast=SlideTime(secondSpeed,-Fall.G*secondDy,l2);stockDuration=AirSeconds+SlideFirst+SlideLast;
+                // The lip is on the existing final incline. Choose a lower
+                // horizontal speed than we actually have there. For the
+                // known far lane, solve the vertical component using real
+                // gravity. A convexity bound on clearance along the stock
+                // slope (the gap is a concave parabola) proves the hop does
+                // not pass through the channel at any intermediate point.
+                double alongLip=(TurnoutLipX-RampBend)/secondDx;
+                double toLip=SlideTime(secondSpeed,-Fall.G*secondDy,alongLip);
+                TurnoutLipAge=AirSeconds+SlideFirst+toLip;
+                double speed=SpeedAfter(secondSpeed,-Fall.G*secondDy,toLip);
+                turnoutVX=.78*secondDx*speed;
+                double yLip=c.RampY(TurnoutLipX);
+                turnoutTime=(Left-RoofLane-TurnoutLipX)/turnoutVX;
+                turnoutVY=(yLip-c.WestRoof)/turnoutTime-.5*Fall.G*turnoutTime;
+                double stockCross=(c.RampEnd-TurnoutLipX)/turnoutVX;
+                double gap=yLip-turnoutVY*stockCross-.5*Fall.G*stockCross*stockCross-c.WestRoof;
+                double impact=turnoutVY+Fall.G*turnoutTime;
+                // Do not offer a deflector that could not work for this
+                // tower's actual available heights or approach speed.
+                TurnoutAvailable=TurnoutWindowEnd-TurnoutWindowStart>=.55&&
+                    double.IsFinite(turnoutTime)&&turnoutTime>.1&&TurnoutLipAge<stockDuration&&
+                    turnoutVY>=0&&turnoutVX*turnoutVX+turnoutVY*turnoutVY<=speed*speed&&
+                    impact<=SlideCap&&stockCross>0&&stockCross<turnoutTime&&gap>.15;
             }
             internal static Flight Launch(ExcursionCourse c,int dir,double time,double x,double y,double v)
             {
@@ -197,6 +246,22 @@ namespace DropIt
             internal Pose At(double age)
             {
                 double t=Math.Max(0,Math.Min(Duration,age));
+                if(TurnoutAirborne(t))
+                {
+                    double hop=t-TurnoutLipAge;
+                    // At the endpoint return the same surface and world X
+                    // used for origin rebasing, eliminating roundoff seams.
+                    return t==Duration?new Pose(Left+TurnoutLandingX,EndY,turnoutVX,TurnoutImpactSpeed):
+                        new Pose(TurnoutLipX+turnoutVX*hop,Course.RampY(TurnoutLipX)-turnoutVY*hop-.5*Fall.G*hop*hop,
+                            turnoutVX,turnoutVY+Fall.G*hop);
+                }
+                return StockAtClamped(t);
+            }
+            // Same physical legacy trajectory, for a camera that eases toward
+            // the new framing instead of jumping on an input-only frame.
+            internal Pose StockAt(double age)=>StockAtClamped(Math.Max(0,Math.Min(stockDuration,age)));
+            Pose StockAtClamped(double t)
+            {
                 if(t<=AirSeconds)
                 {
                     var (h,speed)=Air(t,V0);double u=trimAt<0?0:Math.Clamp((t-trimAt)/.60,0,1);
@@ -531,6 +596,8 @@ namespace DropIt
         internal bool MomentumCarryUsed=>MomentumCarryContact>=0;
         internal bool CanExcursionMomentum=>InExcursion&&OutsideFlight.CanMomentum(Time-OutsideFlight.Start);
         internal bool TryExcursionMomentum()=>CanExcursionMomentum&&OutsideFlight.LockMomentum(Time-OutsideFlight.Start);
+        internal bool CanExcursionTurnout=>InExcursion&&OutsideFlight.CanTurnout(Time-OutsideFlight.Start);
+        internal bool TryExcursionTurnout()=>CanExcursionTurnout&&OutsideFlight.SelectTurnout(Time-OutsideFlight.Start);
         internal bool BindExcursion(ExcursionCourse plan)
         {
             if(State==Phase.Stopped||Time!=0||Count!=0||OpenedCount!=0)return false;
@@ -540,13 +607,13 @@ namespace DropIt
         }
         internal bool CanExcursion(int direction)
         {
-            if(InExcursion)return OutsideFlight.CanTrim(Time-OutsideFlight.Start,direction);
+            if(InExcursion)return direction==-1&&CanExcursionTurnout||OutsideFlight.CanTrim(Time-OutsideFlight.Start,direction);
             return ExcursionWindow&&ExcursionCourse.Flight.Launch(Excursion,direction,Time,X,Bottom,Velocity)!=null;
         }
         internal bool FlyOutside(int direction)
         {
             if(!CanExcursion(direction))return false;
-            if(InExcursion)return OutsideFlight.Trim(Time-OutsideFlight.Start,direction);
+            if(InExcursion)return direction==-1&&TryExcursionTurnout()||OutsideFlight.Trim(Time-OutsideFlight.Start,direction);
             OutsideFlight=ExcursionCourse.Flight.Launch(Excursion,direction,Time,X,Bottom,Velocity);
             Held=0;return OutsideFlight!=null;
         }
@@ -574,34 +641,38 @@ namespace DropIt
             if(!ExcursionFitted||State!=Phase.Stopped||RotorFitted||HasCampaignRaz||DeveloperMass)return false;
             if(OutsideFlight==null)return ExcursionGap==0&&X==AimX&&!sideMoved;
             var flight=OutsideFlight;
-            if(ExcursionGap!=flight.Rank-Excursion.Door||ExcursionGap<=0||!flight.ValidMomentumWitness)return false;
+            if(ExcursionGap!=flight.Rank-Excursion.Door||ExcursionGap<=0||!flight.ValidMomentumWitness||!flight.ValidTurnoutWitness)return false;
             var check=new Fall{HitPause=false};
             if(!check.SetStack(Stack))return false;
             check.Aim(AimX);
             if(Strata!=null&&!check.BindStrata(Strata)||!check.BindExcursion(Excursion)||!check.Release())return false;
-            int commands=pulsed;bool departed=false,trimmed=flight.TrimDirection==0,locked=!flight.MomentumLocked;
-            while(!departed||!trimmed||!locked||commands!=0)
+            int commands=pulsed;bool departed=false,trimmed=flight.TrimDirection==0,locked=!flight.MomentumLocked,turned=!flight.TurnoutSelected;
+            while(!departed||!trimmed||!locked||!turned||commands!=0)
             {
                 double departure=departed?double.PositiveInfinity:flight.Start;
                 double trim=trimmed?double.PositiveInfinity:flight.Start+flight.TrimAt;
                 double lockTime=locked?double.PositiveInfinity:flight.Start+flight.MomentumAt;
+                double turnTime=turned?double.PositiveInfinity:flight.Start+flight.TurnoutAt;
                 double pulse=double.PositiveInfinity;int pin=0;
                 if(commands!=0)for(int j=0;j<30;j++)if((commands&(1<<j))!=0&&pulseTimes[j]<pulse){pulse=pulseTimes[j];pin=1<<j;}
-                double at=Math.Min(Math.Min(departure,trim),Math.Min(lockTime,pulse));
+                double at=Math.Min(Math.Min(departure,trim),Math.Min(turnTime,Math.Min(lockTime,pulse)));
                 if(!double.IsFinite(at)||at<check.Time||at>Time)return false;
                 // Offer pause is wall-only; the fresh proof skips it by adding
                 // its elapsed budget without advancing simulated contact time.
                 if(at>check.Time)check.TickIgnoringOffer(at-check.Time+Step*.00001);
                 if(Math.Abs(check.Time-at)>1e-9||check.State!=Phase.Falling)return false;
-                if(pulse<=Math.Min(lockTime,Math.Min(departure,trim))){if(check.PulseCandidate()!=pin||!check.PulseStrata())return false;commands&=~pin;}
-                else if(departure<=Math.Min(trim,lockTime)){if(!check.FlyOutside(flight.Direction))return false;departed=true;}
-                else if(trim<=lockTime){if(!check.FlyOutside(flight.TrimDirection))return false;trimmed=true;}
-                else{if(!check.TryExcursionMomentum())return false;locked=true;}
+                if(pulse<=Math.Min(turnTime,Math.Min(lockTime,Math.Min(departure,trim)))){if(check.PulseCandidate()!=pin||!check.PulseStrata())return false;commands&=~pin;}
+                else if(departure<=Math.Min(turnTime,Math.Min(trim,lockTime))){if(!check.FlyOutside(flight.Direction))return false;departed=true;}
+                else if(trim<=Math.Min(turnTime,lockTime)){if(!check.FlyOutside(flight.TrimDirection))return false;trimmed=true;}
+                else if(lockTime<=turnTime){if(!check.TryExcursionMomentum())return false;locked=true;}
+                else{if(!check.TryExcursionTurnout())return false;turned=true;}
             }
             check.TickIgnoringOffer(600);
             if(check.State!=State||check.ExcursionGap!=ExcursionGap||check.StopFloor!=StopFloor||check.Count!=Count||
                 check.Time!=Time||check.Bottom!=Bottom||check.X!=X||check.NewStrata!=NewStrata||check.OpenedCount!=OpenedCount||
                 check.OutsideFlight==null||check.OutsideFlight.MomentumAt!=flight.MomentumAt||
+                check.OutsideFlight.TurnoutAt!=flight.TurnoutAt||check.OutsideFlight.Duration!=flight.Duration||
+                check.OutsideFlight.LocalArrival!=flight.LocalArrival||
                 check.MomentumCarryContact!=MomentumCarryContact||check.MomentumCarryContacts!=MomentumCarryContacts||check.MomentumCarryLaunchSpeed!=MomentumCarryLaunchSpeed||check.excursionCarryCap!=excursionCarryCap||
                 check.MomentumReserveStored!=MomentumReserveStored||check.MomentumReserveUsedEnergy!=MomentumReserveUsedEnergy||check.MomentumReserveBaseSpeed!=MomentumReserveBaseSpeed||
                 check.MomentumReserveContact!=MomentumReserveContact||check.MomentumReserveContacts!=MomentumReserveContacts||check.excursionReserveEnergy!=excursionReserveEnergy)return false;

@@ -115,6 +115,11 @@ internal static partial class StrataAudit
         if(args.Contains("--cues")){CueAudit(path,n);return;}
         if(args.Contains("--transition")){TransitionAudit(path,n,args.Contains("--momentum"));return;}
         if(args.Contains("--momentum-ui")){MomentumUiAudit(path,n);return;}
+        if(args.Contains("--turnout-ui"))
+        {
+            string seedArg=args.FirstOrDefault(x=>x.StartsWith("--seed=",StringComparison.Ordinal));
+            TurnoutUiAudit(path,n,seedArg==null?41u:uint.Parse(seedArg.Substring(7)));return;
+        }
         uint seed=41;
         for(int k=0;k<n;k++,seed=unchecked(seed*1664525u+1013904223u))
         {

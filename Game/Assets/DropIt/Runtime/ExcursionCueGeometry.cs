@@ -6,7 +6,7 @@ namespace DropIt
 {
     internal static class ExcursionCueGeometry
     {
-        internal enum Mark { Portal, Destination, Slipstream, SlopeContact, RoofContact, MomentumLock, SpringContact }
+        internal enum Mark { Portal, Destination, Slipstream, SlopeContact, RoofContact, MomentumLock, SpringContact, TurnoutHop }
         internal readonly struct Stroke
         {
             internal readonly Mark Kind;
@@ -78,7 +78,10 @@ namespace DropIt
                 {
                     for(int side=-1;side<=1;side+=2)
                     {
-                        double x=bx+ExcursionPilot.TrimX(flight,side);
+                        // The west alternative is the physical lip-to-far-lane
+                        // witness, not the east trim formula. Right is ordinary.
+                        double lane=flight.Direction<0?(side<0?flight.TurnoutLandingX:ExcursionCourse.RoofLane):ExcursionPilot.TrimX(flight,side);
+                        double x=bx+lane;
                         bool seam=flight.Course.Tower[flight.Rank].AtSeam(x-bx);
                         Line(Mark.Destination,seam,.105f,V(x-.48,by+2.36,zFront-.08),V(x,by+.84,zFront-.08));
                         Line(Mark.Destination,seam,.105f,V(x,by+.84,zFront-.08),V(x+.48,by+2.36,zFront-.08));
@@ -89,8 +92,22 @@ namespace DropIt
                     Line(Mark.Destination,true,.13f,V(target-.64,by+2.65,zFront-.08),V(target,by+.72,zFront-.08));
                     Line(Mark.Destination,true,.13f,V(target,by+.72,zFront-.08),V(target+.64,by+2.65,zFront-.08));
                 }
+                // A fixed enamel signal is bolted to the front curb of the
+                // actual deflection lip. Cream means the optional switch is
+                // available, amber means it has been selected; no waypoint
+                // appears after the cabinet has left that exact lip. This is
+                // a graphic mark outside the swept rail, not a collider.
+                bool lipArmed=flight.TurnoutSelected&&age<flight.TurnoutLipAge;
+                if(f.CanExcursionTurnout||lipArmed)
+                {
+                    double x=flight.TurnoutLipX,y=c.RampY(x),z=-2.53;
+                    Line(Mark.Destination,lipArmed,.14f,V(x+.62,y+.05,z),V(x+.62,y+1.88,z));
+                    Line(Mark.Destination,lipArmed,.16f,V(x+1.07,y+1.62,z),V(x,y+1.62,z));
+                    Line(Mark.Destination,lipArmed,.16f,V(x+.52,y+2.03,z),V(x,y+1.62,z));
+                    Line(Mark.Destination,lipArmed,.16f,V(x+.52,y+1.21,z),V(x,y+1.62,z));
+                }
                 if(quiet)return;
-                bool sliding=flight.Direction<0&&age>=flight.AirSeconds;
+                bool sliding=flight.Direction<0&&age>=flight.AirSeconds&&!flight.TurnoutAirborne(age);
                 // Show only elapsed positions. The speed-dependent length
                 // scales with real velocity, never teleports or forecasts.
                 if(Math.Abs(v.X)>ExcursionCourse.WallClear+.7&&(!sliding||age-flight.AirSeconds>.13))
@@ -119,6 +136,19 @@ namespace DropIt
                             Line(Mark.MomentumLock,true,(float)(.15*(1-u)+.04),V(x,y-dy,-1.7),V(x+side*.41,y,-1.7));
                             Line(Mark.MomentumLock,true,(float)(.15*(1-u)+.04),V(x+side*.41,y,-1.7),V(x,y+dy,-1.7));
                         }
+                    }
+                }
+                // Only an accepted turnout that has reached the real take-off
+                // point creates this brief contact accent. It remains at the
+                // lip (not a predicted trajectory or an invented roof impact).
+                double hopAge=age-flight.TurnoutLipAge;
+                if(flight.TurnoutAirborne(age)&&hopAge>=0&&hopAge<.32)
+                {
+                    double u=Clamp(hopAge/.32),x=flight.TurnoutLipX,y=c.RampY(x);
+                    for(int i=0;i<5;i++)
+                    {
+                        double dx=(i-2)*.34,dy=.73+Math.Abs(i-2)*.11;
+                        Line(Mark.TurnoutHop,i%2==0,(float)(.11*(1-u)+.035),V(x+dx*(.4+u),y+.08,-1.62),V(x+dx*(.9+u*1.6),y+dy*(.7+u),-1.62));
                     }
                 }
                 double touch=age-flight.AirSeconds;

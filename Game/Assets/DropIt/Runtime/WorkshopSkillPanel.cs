@@ -231,7 +231,7 @@ namespace DropIt
             if(project)
             {
                 copy=part==BenchPart.Scanner?"Při míření najde dosud neproplacené vybavení. Srovnej stopu a skutečně ho rozbij.":
-                    part==BenchPart.Excursion?"Ve známém úseku vyskoč ven. Vlevo sjedeš svah, vpravo přiletíš do druhé budovy a můžeš změnit stopu.":
+                    part==BenchPart.Excursion?"Vlevo: svah. Přeskoč hranu (←) na druhou stopu, nebo zůstaň v žlabu a načasuj E. Vpravo: let do věže.":
                     part==BenchPart.Anchor?"Dva výjezdy. Opačnou šipkou se můžeš vrátit na původní stopu, než rozbiješ další 4 stropy.":
                     part==BenchPart.Rotor?"Šipkou za letu skoč o pruh. Další náboj: 12 stropů, nebo rozbité vybavení a 3 stropy. Až 3× za pád.":
                     "Na místě posledního nárazu můžeš výztuhu prorazit. Srovnej kroužek a před zásahem stiskni E.";

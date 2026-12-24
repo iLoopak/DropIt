@@ -2,6 +2,8 @@
 
 Pusť pračku do 24patrové nadzemní věže. Podle seedu se střídají celé kancelářské, hotelové, obytné, restaurační a provozní bloky. Dvě první desky pustí každý pád; níž stejnou svislici postupně zavírají pevnější desky. V jednom rozložení najdeš pět různých hloubek, včetně spojité cesty až na pevný záchyt.
 
+**Kampaň / Výhoz 10:** na západním akvaduktu můžeš v krátkém okně znovu stisknout **←** a přeskočit na druhou stopu střechy. Bez stisku zůstáváš v původním žlabu a můžeš použít **E**. [Ovládání, příklady a testy](Tests/ExcursionTurnout10.md).
+
 **Kampaň / Výhoz 09:** západní vodárenský svah nyní přechází do otevřeného údolí se zděným akvaduktem. Žlab, vstupy, zámek setrvačnosti i vyúčtování zůstávají stejné. [Popis a reprodukce kontrol](Tests/ExcursionValley09.md).
 
 ## Jak vybrat hru

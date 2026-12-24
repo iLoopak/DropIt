@@ -6,7 +6,7 @@ namespace DropIt
     // real K campaign input handler. No preview launches, extra hits or edits to progress.
     internal static class ExcursionPilot
     {
-        internal enum Stage { Hidden, Approach, Choose, Missed, Departure, Air, Aim, Trimmed, Commit, Slide, Land }
+        internal enum Stage { Hidden, Approach, Choose, Missed, Departure, Air, Aim, Trimmed, Commit, Slide, Land, TurnoutAhead, TurnoutReady, TurnoutCommitted, TurnoutHop }
         internal readonly struct Reading
         {
             internal readonly Stage Phase;
@@ -34,7 +34,7 @@ namespace DropIt
         // authority and real timing window; no preview input or physics write.
         internal static MomentumReading ReadMomentum(Fall f,double rest=0)
         {
-            var v=f.OutsideFlight;if(!f.ExcursionFitted||v==null)return default;
+            var v=f.OutsideFlight;if(!f.ExcursionFitted||v==null||v.TurnoutSelected)return default;
             double age=f.Time-v.Start;
             if(!f.InExcursion)
             {
@@ -84,6 +84,25 @@ namespace DropIt
         internal static double TrimX(ExcursionCourse.Flight v,int side)=>(v.Offset-ExcursionCourse.RoofLane)+side*ExcursionCourse.RoofLane-v.Offset;
         internal static string MaterialAt(FloorModule m,double x)=>m.AtSeam(x)?"Spára":m.AtSupport(x)?"Podpora":m.Material==FloorMaterial.Braced?"Výztuha":"Deska";
         internal static string RoofCue(ExcursionCourse.Flight v,double x)=>MaterialAt(v.Course.Tower[v.Rank],x);
+        // A physical survey, not an outcome predictor: read the roof and the
+        // next two decks of the real receiver. Both columns always report the
+        // SAME rank; a fixture in a lane is reached before that floor's slab.
+        internal readonly struct TurnoutSurvey
+        {
+            internal readonly int Rank;internal readonly string Hop,Stay;
+            internal TurnoutSurvey(int rank,string hop,string stay){Rank=rank;Hop=hop;Stay=stay;}
+        }
+        internal static TurnoutSurvey ReadTurnoutSurvey(ExcursionCourse.Flight v)
+        {
+            string Lane(FloorModule m,double x)=>m.TouchesFixture(x)?"Překážka":MaterialAt(m,x);
+            string roofHop=Lane(v.Course.Tower[v.Rank],v.TurnoutLandingX),roofStay=Lane(v.Course.Tower[v.Rank],ExcursionCourse.RoofLane);
+            for(int rank=v.Rank;rank<=v.Rank+2&&rank<=v.Course.Tower.LowestAuthoredFloor;rank++)
+            {
+                var m=v.Course.Tower[rank];string hop=Lane(m,v.TurnoutLandingX),stay=Lane(m,ExcursionCourse.RoofLane);
+                if(hop!=stay)return new TurnoutSurvey(rank,hop,stay);
+            }
+            return new TurnoutSurvey(v.Rank,roofHop,roofStay);
+        }
         // A receiving tower begins at its real roof, never at the old
         // source roof. Pure visibility; no change to the pooled physics index.
         internal static int CutawayRoof(Fall f)=>f.ExcursionGap>0?f.ExcursionArrival:-1;
@@ -128,7 +147,7 @@ namespace DropIt
             if(!f.InExcursion)
             {
                 if(Arrival(f,rest,out var h,out _))return new Reading(Stage.Land,h.Open?"PRŮRAZ STŘECHY":"DOPAD NA STŘECHU",Metres(h.Speed),
-                    Floor(v.Rank)+" · "+(h.Open?"padáš dál":"deska drží"),low:f.State==Fall.Phase.Falling);
+                    Floor(v.Rank)+" · "+(v.TurnoutSelected?"vnější stopa":h.Open?"padáš dál":"deska drží"),low:f.State==Fall.Phase.Falling);
                 return default;
             }
             double age=f.Time-v.Start;
@@ -136,6 +155,24 @@ namespace DropIt
             if(age<.32&&!l&&!r)return new Reading(Stage.Departure,"MIMO BUDOVU",speed,v.Direction<0?"Poletíš na svah.":"Letíš na druhou věž.",low:true);
             if(v.Direction<0)
             {
+                if(v.TurnoutSelected)
+                {
+                    bool airborne=v.TurnoutAirborne(age);
+                    return new Reading(airborne?Stage.TurnoutHop:Stage.TurnoutCommitted,airborne?"NAD HRANOU":"PŘESKOK ZVOLEN",speed,
+                        airborne?Floor(v.Rank)+" · vnější stopa":"Vnější stopa · bez zámku E",true);
+                }
+                if(v.TurnoutAvailable&&!v.MomentumLocked)
+                {
+                    if(f.CanExcursionTurnout)
+                    {
+                        var scan=ReadTurnoutSurvey(v);
+                        return new Reading(Stage.TurnoutReady,"VÝHYBKA · "+(scan.Rank+1)+". P.",speed,"Přeskok místo zámku E",true,true,
+                            "← Přeskok","Bez stisku",scan.Hop,scan.Stay,true,false,
+                            (float)((v.TurnoutWindowEnd-age)/(v.TurnoutWindowEnd-v.TurnoutWindowStart)));
+                    }
+                    if(age<v.TurnoutWindowStart&&age>=v.TurnoutWindowStart-1.10)
+                        return new Reading(Stage.TurnoutAhead,"BLÍŽÍ SE VÝHYBKA",speed,"← změní stopu. Žlab nechá E.",true);
+                }
                 bool slide=age>=v.AirSeconds;
                 return new Reading(slide?Stage.Slide:Stage.Air,slide?"SKLUZ PO SVAHU":"LET NA SVAH",speed,
                     Floor(v.Rank)+" · "+(slide?"E před střechou":"E až na svahu"),low:true);

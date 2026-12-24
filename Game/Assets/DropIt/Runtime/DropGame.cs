@@ -677,15 +677,12 @@ namespace DropIt
                 if(press||charge||impulse!=0||fastStart){Quick?.Input();survey?.Cancel();}
                 bool momentumClick=press&&Loan?.ClickMomentum(mouse)==true;
                 bool useMomentum=Sim.InExcursion&&(charge||momentumClick);
-                if(useMomentum)
-                {
-                    bool accepted=bench?.UseExcursionMomentum(Sim,Application.isFocused)==true;
-                    if(accepted)Loan?.Show(Sim);
-                }
+                bool spentLock=useMomentum&&bench?.UseExcursionMomentum(Sim,Application.isFocused)==true;
+                if(spentLock)Loan?.Show(Sim);
                 // A simultaneous E and arrow is resolved as a single action:
-                // a successful lock consumes the alternative trim. No E can
+                // a successful lock consumes an east trim or a west turnout. No E can
                 // arm a different skill during an actual exterior flight.
-                int direction=impulse!=0?impulse:(press&&!momentumClick?Loan?.Click(mouse)??0:0);
+                int direction=spentLock?0:impulse!=0?impulse:(press&&!momentumClick?Loan?.Click(mouse)??0:0);
                 if(direction!=0)
                 {
                     bool accepted=Sim.ExcursionFitted?bench?.UseExcursion(Sim,direction,Application.isFocused)==true:Sim.RotorFitted?bench?.UseRotor(Sim,direction,Application.isFocused)==true:Sim.TryPushSide(direction);
