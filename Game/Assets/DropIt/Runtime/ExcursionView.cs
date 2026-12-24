@@ -143,17 +143,22 @@ namespace DropIt
         {
             var flight=f.OutsideFlight;if(flight==null)return 0;
             if(f.InExcursion)
-                return quiet?1:Smooth(0,.40f,(float)(f.Time-flight.Start));
+            {
+                if(quiet)return 1;
+                float age=(float)(f.Time-flight.Start);
+                float dock=flight.Direction<0?Smooth((float)flight.Duration-1.10f,(float)flight.Duration,age):0;
+                return Smooth(0,.40f,age)*(1-.18f*dock);
+            }
             double after=f.Time+rest-(flight.Start+flight.Duration);
-            return quiet?0:1-Smooth(0,1.48f,(float)after);
+            return quiet?0:(flight.Direction<0?.82:1)*(1-Smooth(0,flight.Direction<0?1.18f:1.48f,(float)after));
         }
-        internal void Present(Fall f,double rest)
+        internal void Present(Fall f,double rest,bool quiet=false)
         {
             if(!f.ExcursionFitted){Reset();return;}
             if(!ReferenceEquals(course,f.Excursion))Build(f.Excursion);
             var flight=f.OutsideFlight;
             bool aperture=flight==null,
-                wide=flight!=null&&(f.InExcursion||Wide(f,rest,false)>0);
+                wide=flight!=null&&(f.InExcursion||Wide(f,rest,quiet)>0);
             root.gameObject.SetActive(aperture||wide);
             root.position=new Vector3(f.ExcursionGap>0?(float)-flight.Offset:0,0,0);
             door.gameObject.SetActive(aperture||wide);
@@ -245,16 +250,21 @@ namespace DropIt
             float progress=Clamp((float)((f.Time-flight.Start)/flight.Duration),0,1);
             float shift=f.ExcursionGap>0?(float)-flight.Offset:0;
             float drift=quiet?0:.075f*Smooth(.12f,.9f,progress);
-            float cx=(float)flight.Offset*(.5f+drift)+shift,
-                cy=(float)Lerp((float)flight.Course.DoorY,(float)flight.EndY,.48f+drift*.55f);
-            float yaw=quiet?-9:Lerp(-9,-12+flight.Direction*(8-14*progress),blend);
+            float dock=!quiet&&flight.Direction<0?Smooth((float)flight.Duration-1.10f,(float)flight.Duration,(float)(f.Time-flight.Start)):0;
+            // Ease the local stock focus to its future physical receiver
+            // origin BEFORE rebase. Thus partial vista and stock look agree
+            // exactly even if the transfer occurs between two sampled frames.
+            if(f.InExcursion&&dock>0)focus=V(focus.x+(float)flight.Offset*dock,focus.y,focus.z);
+            float cx=(float)flight.Offset*(.5f+drift+.24f*dock)+shift,
+                cy=Lerp((float)flight.Course.DoorY,(float)flight.EndY,.48f+drift*.55f+.21f*dock);
+            float yaw=quiet?-9:Lerp(-9,Lerp(-12+flight.Direction*(8-14*progress),22,dock),blend);
             // The downhill side has a real rising foreground ridge.
             // Raise the crane through the descent to keep the body visible,
             // rather than let the actual hill obscure the final segment.
-            float pitch=quiet?30:Lerp(4,22+3*Sin(Math.PI*progress)+(flight.Direction<0?6*Smooth(.24f,.72f,progress):0),blend);
+            float pitch=quiet?30:Lerp(4,22+3*Sin(Math.PI*progress)+(flight.Direction<0?6*Smooth(.24f,.72f,progress)+9*dock:0),blend);
             float widest=Math.Max(Math.Abs(cx-shift),Math.Abs(cx-shift-(float)flight.Offset))+12.5f,
                 highest=Math.Max(Math.Abs(cy-(float)flight.Course.DoorY),Math.Abs(cy-(float)flight.EndY))+13;
-            float wideSize=Math.Max(widest/aspect,highest);
+            float wideSize=Lerp(Math.Max(widest/aspect,highest),Math.Max(17,15/aspect),.40f*dock);
             Vector3 chosen=Vector3.Lerp(focus,V(cx,cy,1.5f),blend);
             float focalSize=Lerp(size,wideSize,blend);
             // The orthographic-to-perspective transition starts at a nearly

@@ -94,6 +94,7 @@ internal static partial class StrataAudit
                             if(sh.Blend>.99){fovMin=Math.Min(fovMin,sh.Fov);fovMax=Math.Max(fovMax,sh.Fov);}
                         }
                         if(age>.17&&age<.27)Save((dir<0?"west":"east")+"-depart",z);
+                        if(dir<0&&age>=v.Duration-.45)Save("west-nearRoof",z);
                         if(marks.Any(m=>m.Kind==ExcursionCueGeometry.Mark.SlopeContact))
                         {
                             slopeFrames++;Check(dir<0&&age>=v.AirSeconds&&age-v.AirSeconds<.42,"slope contact prior to real touch");
@@ -128,6 +129,12 @@ internal static partial class StrataAudit
                             Check(bay==(rank>=roof)&&room==(rank>roof),"phantom floors or lost receiving slab");
                             if(!room)maskedRooms++;if(rank==roof&&bay&&!room)realRoofs++;
                         }
+                    }
+                    if(dir<0&&z.ExcursionGap>0)
+                    {
+                        double after=z.Time-z.OutsideFlight.Start-z.OutsideFlight.Duration;
+                        if(after>=.70)Save("west-return",z);
+                        if(z.SurveyRank>=z.ExcursionArrival+3)Save("west-third",z);
                     }
                     if(d.Phase==ExcursionPilot.Stage.Land)
                     {

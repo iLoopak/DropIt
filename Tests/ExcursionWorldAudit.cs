@@ -105,6 +105,7 @@ internal static partial class StrataAudit
         int n=args.Length>1?int.Parse(args[1]):1;
         if(args.Contains("--budget")){BudgetScenes(n);return;}
         if(args.Contains("--cues")){CueAudit(path,n);return;}
+        if(args.Contains("--transition")){TransitionAudit(path,n);return;}
         uint seed=41;
         for(int k=0;k<n;k++,seed=unchecked(seed*1664525u+1013904223u))
         {

@@ -444,7 +444,7 @@ namespace DropIt
             double now=sim.Time+rest;
             float x=(float)sim.X,b=(float)sim.Bottom,v=(float)sim.Velocity;
             if(!isolatedPractice&&sim.ExcursionFitted)outside??=new ExcursionView(art.cream);
-            outside?.Present(sim,rest);
+            outside?.Present(sim,rest,landingReducedMotion);
             if(!isolatedPractice&&sim.ExcursionFitted)exteriorCues??=new ExcursionCueView(art.cream,art.orange);
             exteriorCues?.Present(sim,rest,landingReducedMotion);
             if(sim.InExcursion)x=(float)sim.WorldX;

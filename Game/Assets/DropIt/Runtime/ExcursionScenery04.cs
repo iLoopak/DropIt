@@ -174,6 +174,16 @@ namespace DropIt
         // Continuous, sculpted ridgeline. At the two plane boundaries the
         // central strip is exact; only the natural continuous hillsides to
         // either side have curvature, ridges and patch colour variation.
+        // A permanent excavated pumpworks forecourt. The recess follows the
+        // actual receiving building footprint, not the current camera. The
+        // original two collision planes and their dressed curbs are untouched.
+        static float Forecourt(float x,float z)
+        {
+            float dx=Math.Abs(x-(float)ExcursionCourse.Left);
+            return (1-Smooth(9f,31f,dx))*Smooth(2.10f,4.35f,-z);
+        }
+        static float CourtHeight(ExcursionCourse c,float x,float z)=>
+            (float)c.WestRoof-27.5f+.72f*Sin((x+100)*.18f)+.53f*Cos((z+13)*.19f);
         static float TerrainY(ExcursionCourse c,float x,float z)
         {
             float end=(float)c.RampEnd,start=(float)ExcursionCourse.RampStart;
@@ -200,11 +210,20 @@ namespace DropIt
             // or through the initial launch's unobstructed corridor.
             if(x<end+3.0f&&Math.Abs(z)<4.0f)Y=Math.Min(Y,(float)c.WestRoof-.36f);
             if(x>start-.001f&&Math.Abs(z)<2.05f)Y=Math.Min(Y,(float)c.RampTop-.22f);
-            return Y;
+            // Lower the foreground into a believable service court and reveal
+            // the waterworks' actual lower bays. A separate excavated footprint
+            // under the receiving deck joins the forecourt without a phantom
+            // grassy lid inside the building. At x >= RampEnd and |z| <= 2.10
+            // retain the prior height exactly, including both dressed plane edges.
+            float court=Forecourt(x,z),dx=Math.Abs(x-(float)ExcursionCourse.Left);
+            float foundation=(1-Smooth(6.7f,9.3f,dx))*Smooth(.015f,1.2f,end-x)*(1-Smooth(3.2f,6.6f,Math.Abs(z)));
+            float recess=Math.Max(court,foundation);
+            return Lerp(Y,Math.Min(Y,CourtHeight(c,x,z)),recess);
         }
         static Ink GroundInk(ExcursionCourse c,float x,float z,float steep)
         {
             float patch=Sin(x*.17+z*.13)+.6f*Cos(z*.23-x*.058)+.34f*Sin(x*.43+z*.39);
+            if(Forecourt(x,z)>.76f)return steep>.76f?Ink.Rock:patch>.25f?Ink.Sand:Ink.Rock;
             if(steep>1.85f)return patch>.65f?Ink.Rock:patch<-.68f?Ink.Clay:Ink.Moss;
             if(steep>1.12f)return patch>.83f?Ink.Rock:patch>-.25f?Ink.Leaf:Ink.Moss;
             return patch>.50f?Ink.Turf:patch>-.62f?Ink.Leaf:Ink.Moss;
@@ -219,11 +238,11 @@ namespace DropIt
             internal HillGrid(ExcursionCourse c)
             {
                 var xs=new List<float>();for(float x=-139;x<-4;x+=1.85f)xs.Add(x);
-                xs.AddRange(new[]{(float)c.RampEnd,(float)ExcursionCourse.RampBend,(float)ExcursionCourse.RampStart,-4f});
+                xs.AddRange(new[]{(float)c.RampEnd,(float)ExcursionCourse.RampBend,(float)ExcursionCourse.RampStart,-4f,-110f,-106.5f,-100f,-95f,-91f,-82f});
                 xs.Sort();var unique=new List<float>();
                 foreach(float x in xs)if(unique.Count==0||x-unique[unique.Count-1]>.0001f)unique.Add(x);
                 X=unique.ToArray();
-                var zs=new List<float>{-66,-58,-51,-45,-39,-34,-29,-24,-20,-16.5f,-13,-10,-7.3f,-5,-3.3f,-1.7f,1.7f,3.3f,5,7.3f,10,13,16.5f,20,24,29,34,39,45,51,58,66};
+                var zs=new List<float>{-66,-58,-51,-45,-39,-34,-29,-24,-20,-16.5f,-13,-10,-7.3f,-5,-4.35f,-3.3f,-2.10f,-1.7f,1.7f,2.10f,3.3f,5,7.3f,10,13,16.5f,20,24,29,34,39,45,51,58,66};
                 Z=zs.ToArray();Y=new float[X.Length,Z.Length];
                 for(int i=0;i<X.Length;i++)for(int j=0;j<Z.Length;j++)Y[i,j]=TerrainY(c,X[i],Z[j]);
             }
@@ -248,6 +267,12 @@ namespace DropIt
                 {
                     float a=xs[i],d=xs[i+1],z0=zs[j],z1=zs[j+1];
                     if(z0>=-1.7001f&&z1<=1.7001f&&a>=end-.0001f&&d<=start+.0001f)continue;
+                    // The pumpworks is built INTO an excavation: the old
+                    // rounded hillside must not have a solid top surface
+                    // running through its actual roof and room volume. These
+                    // grid-aligned boundaries are present at every frame;
+                    // the physical two-layer chute below is still identical.
+                    if(a>=-106.5001f&&d<=-90.9999f&&z0>=-4.3501f&&z1<=3.3001f)continue;
                     Vector3 p=V(a,grid.Y[i,j],z0),q=V(d,grid.Y[i+1,j],z0),
                         r=V(d,grid.Y[i+1,j+1],z1),s=V(a,grid.Y[i,j+1],z1);
                     float steep=Math.Max(Math.Abs(q.y-p.y)/(d-a),Math.Abs(s.y-p.y)/(z1-z0));
@@ -255,6 +280,25 @@ namespace DropIt
                     if((i+j)%2==0){b.Tri(mat,p,s,r);b.Tri(mat,p,r,q);}
                     else{b.Tri(mat,p,s,q);b.Tri(mat,q,s,r);}
                 }
+            // Exposed masonry foundation sides and rear: the front opens
+            // onto the real lower paved courtyard. Leave the chute corridor
+            // completely open; no wall touches the physical route or cabin.
+            float bed=(float)c.WestRoof-31.0f;
+            foreach(float wallX in new[]{-106.5f,-91f})
+                for(int j=0;j<zs.Length-1;j++)
+                {
+                    float z0=zs[j],z1=zs[j+1];
+                    if(z0<-4.3501f||z1>3.3001f||(z0<2.10f&&z1>-2.10f))continue;
+                    float h0=grid.At(wallX,z0),h1=grid.At(wallX,z1);
+                    if(wallX<-100)b.Face(Ink.Brick,V(wallX,h0,z0),V(wallX,h1,z1),V(wallX,bed,z1),V(wallX,bed,z0));
+                    else b.Face(Ink.Clay,V(wallX,h1,z1),V(wallX,h0,z0),V(wallX,bed,z0),V(wallX,bed,z1));
+                }
+            for(int i=0;i<xs.Length-1;i++)
+            {
+                float a=xs[i],d=xs[i+1];const float rear=3.3f;
+                if(a<-106.5001f||d>-90.9999f)continue;
+                b.Face(Ink.Brick,V(a,grid.At(a,rear),rear),V(d,grid.At(d,rear),rear),V(d,bed,rear),V(a,bed,rear));
+            }
             // The broad organic hill meets the real basin floor on ALL
             // sides; no floating rectangular land tiles in the wide view.
             float foundation=(float)c.WestRoof-38f;
@@ -303,6 +347,10 @@ namespace DropIt
                 float lo=-63,hi=-5.4f;
                 for(int n=0;n<16;n++){float mid=(lo+hi)*.5f;if(grid.At(x,mid)<height)lo=mid;else hi=mid;}
                 float z=(lo+hi)*.5f-.50f*Sin(t*19);
+                // The old contour path now descends to the excavated stone
+                // court, then becomes its curved access lane, continuously.
+                float footGate=(1-Smooth(-111,-89,x));
+                z=Lerp(z,-13.6f+1.35f*Sin((x+104)*.15f),footGate);
                 trail.Add((x,z));
                 if(j==0)continue;
                 var (px,pz)=trail[j-1];float half=.47f;
@@ -317,6 +365,7 @@ namespace DropIt
             {
                 float x=Lerp(-126,-13,H(seed,i,31)),z=(H(seed,i,77)<.58f?-1:1)*Lerp(4.1f,41,H(seed,i,9));
                 if(x<-91&&z>0&&z<7)continue; // roof spur / waterworks
+                if(Forecourt(x,z)>.28f)continue; // open service court, no blocking groves
                 int nearest=Math.Clamp((int)Math.Round((x+21)/(-107)*104),0,104);
                 if(Math.Abs(x-trail[nearest].x)<2.2f&&Math.Abs(z-trail[nearest].z)<1.9f)continue;
                 float y=grid.At(x,z),noise=Sin(x*.18f+z*.25f),steep=grid.Steep(x,z);
@@ -330,6 +379,7 @@ namespace DropIt
                 if(steep>.85f||i%4==0)Shrub(b,x,y,z,scale,i);
                 else Woodland(b,x,y,z,scale,i+3);
             }
+            PumpworksCourt(b,c,grid);
             // Fir groves crown the two rounded rear spurs, creating
             // organic silhouettes above and beyond the maintenance chute.
             for(int i=0;i<24;i++)
@@ -351,6 +401,40 @@ namespace DropIt
             b.Box(Ink.Umber,xx,yy+1.42f,zz,.08f,1.80f,1.8f);
             b.Box(Ink.Umber,xx-.64f,yy+1.43f,zz,.11f,1.85f,.11f);
             b.Box(Ink.Umber,xx+.64f,yy+1.43f,zz,.11f,1.85f,.11f);
+        }
+        static void PumpworksCourt(Batch b,ExcursionCourse c,HillGrid grid)
+        {
+            // A paved inspection apron and narrow masonry-bound switchback
+            // sit on the exact new mesh, far below the playable roof. No
+            // opaque front rail, tall props, or another collision surface.
+            float x0=(float)ExcursionCourse.Left-8.8f,x1=(float)ExcursionCourse.Left+8.8f;
+            const float z0=-22.5f,z1=-7.6f;
+            for(int i=0;i<11;i++)for(int j=0;j<9;j++)
+            {
+                float a=Lerp(x0,x1,i/11f)+.02f,d=Lerp(x0,x1,(i+1)/11f)-.02f;
+                float k=Lerp(z0,z1,j/9f)+.02f,l=Lerp(z0,z1,(j+1)/9f)-.02f;
+                float lift=.055f;
+                b.Face((i+j)%5==0?Ink.Rock:(j%3==0?Ink.Sand:Ink.Paper),V(a,grid.At(a,k)+lift,k),V(a,grid.At(a,l)+lift,l),V(d,grid.At(d,l)+lift,l),V(d,grid.At(d,k)+lift,k));
+            }
+            // Flanking low stone cheeks and steps emphasize that this is a
+            // lower industrial yard cut into terrain, not a vanished hill.
+            for(int side=-1;side<=1;side+=2)
+            {
+                float x=(float)ExcursionCourse.Left+side*9.45f;
+                for(int j=0;j<9;j++)
+                {
+                    float z=z0+1.48f*j,y=grid.At(x,z);
+                    b.Box(Ink.Brick,x,y+.31f,z,.48f,.64f,1.44f);
+                    b.Box(Ink.Sand,x,y+.67f,z,.61f,.14f,1.44f);
+                }
+            }
+            // Three low tread lines along the side service approach.
+            float xx=x1+1.62f;
+            for(int i=0;i<8;i++)
+            {
+                float z=-17.4f+i*1.14f,y=grid.At(xx,z);
+                b.Box(Ink.Shadow,xx,y+.075f,z,1.36f,.15f,.23f);
+            }
         }
         static void HillCabin(Batch b,HillGrid grid,float x,float z,float w,float h,float depth,Ink wall,Ink roof,int variant)
         {
