@@ -87,7 +87,7 @@ namespace DropIt
         }
         bool Clean(Fall f)=>f!=null&&f.LaunchRank==0&&ReferenceEquals(f.Stack,tower)&&CampaignCredits.IsFull(f)&&
             !f.CampaignRazPreview&&!f.HasCampaignRaz&&!f.ExtendedSupport&&
-            f.Board==Fall.BoardPlacement.Off&&!f.Bounced&&f.RotorSpent==0&&f.SideLoan==Fall.SideLoanPhase.Off&&f.AimX==f.X;
+            f.Board==Fall.BoardPlacement.Off&&!f.Bounced&&f.RotorSpent==0&&!f.ExcursionFitted&&f.SideLoan==Fall.SideLoanPhase.Off&&f.AimX==f.X;
 
         internal bool Learn(Fall f)
         {

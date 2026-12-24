@@ -207,7 +207,8 @@ namespace DropIt
             bool paid=flow.Available&&sim.State==Fall.Phase.Stopped&&last==EconomyFinish.Paid;
             if(paid)
                 receipt.Present(profile.Receipt,sim.Depth,profile.Warmup,!sim.HitPause,
-                    known?(sim.NewStrata!=0?"Ulomeno. Teď ":"Další: ")+marker.Piece(pin).ToLowerInvariant()+".":sim.AnchorFitted&&sim.RotorSpent>0?
+                    known?(sim.NewStrata!=0?"Ulomeno. Teď ":"Další: ")+marker.Piece(pin).ToLowerInvariant()+".":sim.ExcursionGap>0?
+                    $"Přelet: {sim.ExcursionGap} známých pater bez Cr.":sim.AnchorFitted&&sim.RotorSpent>0?
                     $"Výjezdy: {sim.RotorSpent} · návraty: {sim.AnchorReturns}.":profile.Insight&&profile.Receipt.Credited>0&&goal!=null?goal:survey!=null?CampaignOpening.ReceiptTip(sim,profile,flow.CanBuy):null);
             else
                 receipt.Hide();
@@ -270,6 +271,12 @@ namespace DropIt
                     b=side==0?"V ose · rozbij ho.":side>0?"Přesuň pračku doprava.":"Přesuň pračku doleva.";
                     colourB=side==0?Brass:Muted;
                 }
+            }
+            if(guidance&&tool==(int)BenchPart.Excursion)
+            {
+                heading="Vnějším obloukem";
+                a="Výlet: šipky v "+(ordinaryBench.OutsideCourse.Door+1)+". patře.";
+                b="← Svah · Věž →";
             }
             if(guidance&&tool==(int)BenchPart.Anchor)
             {

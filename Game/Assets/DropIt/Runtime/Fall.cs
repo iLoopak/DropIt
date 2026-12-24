@@ -12,6 +12,158 @@ namespace DropIt
         double Slab(int rank,int bits,double original);
     }
 
+    // Actual exterior geometry shared by the swept body, the panoramic
+    // scene and the audit. Room heights are not derived from a clock.
+    internal sealed class ExcursionCourse
+    {
+        internal const double Right=94,Left=-100,RoofLane=1.2,WallClear=7.10,
+            RampStart=-12,RampBend=-46,AirCap=11.6,SlideCap=16,OfferHeight=3.45;
+        internal readonly TowerStack Tower;
+        internal readonly int Door,West,East;
+        internal double DoorY=>Tower.BedY(Door);
+        internal double RampTop=>DoorY-1.6;
+        internal double RampJoint=>DoorY-4.5;
+        internal double RampEnd=>Left+RoofLane;
+        internal double WestRoof=>Tower.BedY(West);
+        internal double EastRoof=>Tower.BedY(East);
+        internal int Covered=>Math.Max(West,East);
+        internal double ExitPlane=>DoorY+OfferHeight;
+        ExcursionCourse(TowerStack tower,int door,int west,int east)
+        {Tower=tower;Door=door;West=west;East=east;}
+        internal static ExcursionCourse Find(TowerStack t)
+        {
+            if(t?.Recipe!=TowerRecipe.CampaignSlice||t.Campaign?.DetachedCore!=true)return null;
+            bool Bare(int i)=>t[i].Fixture==FloorFixture.None&&Math.Abs(t.BayHeight(i)-6)<.01;
+            for(int d=4;d<=19;d++)
+            {
+                if(!Bare(d))continue;
+                int e=-1,w=-1;
+                // Roofs must have no intervening prop plane. Prefer the
+                // nearest real bare deck, never manufacture its resistance.
+                for(int i=d+4;i<=d+7;i++)if(Bare(i)){e=i;break;}
+                for(int i=d+8;i<=d+12;i++)if(Bare(i)){w=i;break;}
+                if(e>=0&&w>=0)return new ExcursionCourse(t,d,w,e);
+            }
+            return null;
+        }
+        internal double RampY(double x)=>x>=RampBend?
+            RampTop+(RampJoint-RampTop)*(x-RampStart)/(RampBend-RampStart):
+            RampJoint+(WestRoof-RampJoint)*(x-RampBend)/(RampEnd-RampBend);
+
+        internal readonly struct Pose
+        {
+            internal readonly double X,Y,VX,VY;
+            internal Pose(double x,double y,double vx,double vy){X=x;Y=y;VX=vx;VY=vy;}
+        }
+        internal sealed class Flight
+        {
+            internal readonly ExcursionCourse Course;
+            internal readonly int Direction,Rank;
+            internal readonly double Start,X0,Y0,V0,VX,AirSeconds,Duration,TouchX,SlideFirst,SlideLast;
+            readonly double slopeSpeed,secondSpeed,firstDx,firstDy,secondDx,secondDy;
+            double trimAt=-1,trimDelta;
+            internal int TrimDirection=>trimDelta==0?0:Math.Sign(trimDelta);
+            internal double TrimAt=>trimAt;
+            internal double Offset=>Direction<0?Left:Right;
+            internal double EndY=>Direction<0?Course.WestRoof:Course.EastRoof;
+            double EastX=>Right-RoofLane;
+            internal double LocalArrival=>Direction<0?RoofLane:EastX+trimDelta-Right;
+            static (double h,double v) Air(double t,double v)
+            {
+                double acc=Math.Min(t,Math.Max(0,(AirCap-v)/Fall.G));
+                return (v*acc+.5*Fall.G*acc*acc+AirCap*(t-acc),Math.Min(AirCap,v+Fall.G*acc));
+            }
+            static double FallTime(double dy,double v)
+            {
+                double until=Math.Max(0,(AirCap-v)/Fall.G),distance=v*until+.5*Fall.G*until*until;
+                return dy<=distance?(Math.Sqrt(v*v+2*Fall.G*dy)-v)/Fall.G:until+(dy-distance)/AirCap;
+            }
+            static double SpeedAfter(double v,double a,double t)=>Math.Min(SlideCap,v+a*t);
+            static double SlideDistance(double v,double a,double t)
+            {
+                double accel=Math.Min(t,Math.Max(0,(SlideCap-v)/a));
+                return v*accel+.5*a*accel*accel+SlideCap*(t-accel);
+            }
+            static double SlideTime(double v,double a,double distance)
+            {
+                double hi=distance/Math.Max(.1,v)+1,lo=0;
+                for(int j=0;j<52;j++){double m=(lo+hi)*.5;if(SlideDistance(v,a,m)<distance)lo=m;else hi=m;}
+                return (lo+hi)*.5;
+            }
+            Flight(ExcursionCourse c,int dir,double time,double x,double y,double v)
+            {
+                Course=c;Direction=dir;Start=time;X0=x;Y0=y;V0=v;Rank=dir<0?c.West:c.East;
+                if(dir>0)
+                {
+                    Duration=AirSeconds=FallTime(y-c.EastRoof,v);
+                    VX=(EastX-x)/(Duration*.86);return; // air brake dissipates the last 28% of horizontal motion
+                }
+                // The spring is a real lateral impulse. Landing on a shallow
+                // berm dissipates the normal component, then gravity accelerates
+                // along the two connected incline faces. Their seam also loses
+                // the normal component; neither stage adds arbitrary falling energy.
+                VX=-32;
+                double from=(x-RampStart)/-VX,to=(x-RampBend)/-VX;
+                if(y-Air(from,v).h<=c.RampTop||y-Air(to,v).h>=c.RampJoint){Duration=0;return;}
+                for(int j=0;j<54;j++)
+                {
+                    double m=(from+to)*.5;
+                    if(y-Air(m,v).h>c.RampY(x+VX*m))from=m;else to=m;
+                }
+                AirSeconds=(from+to)*.5;TouchX=x+VX*AirSeconds;
+                double yTouch=c.RampY(TouchX);
+                double l1=Math.Sqrt(Math.Pow(RampBend-TouchX,2)+Math.Pow(c.RampJoint-yTouch,2));
+                firstDx=(RampBend-TouchX)/l1;firstDy=(c.RampJoint-yTouch)/l1;
+                slopeSpeed=Math.Min(SlideCap,VX*firstDx-Air(AirSeconds,v).v*firstDy);
+                SlideFirst=SlideTime(slopeSpeed,-Fall.G*firstDy,l1);
+                double l2=Math.Sqrt(Math.Pow(c.RampEnd-RampBend,2)+Math.Pow(c.WestRoof-c.RampJoint,2));
+                secondDx=(c.RampEnd-RampBend)/l2;secondDy=(c.WestRoof-c.RampJoint)/l2;
+                secondSpeed=SpeedAfter(slopeSpeed,-Fall.G*firstDy,SlideFirst)*(firstDx*secondDx+firstDy*secondDy);
+                SlideLast=SlideTime(secondSpeed,-Fall.G*secondDy,l2);Duration=AirSeconds+SlideFirst+SlideLast;
+            }
+            internal static Flight Launch(ExcursionCourse c,int dir,double time,double x,double y,double v)
+            {
+                if(c==null||(dir!=-1&&dir!=1)||Math.Abs(x)>Fall.AimLimit||v<0||v>Fall.Limit||y<=c.DoorY||y>c.ExitPlane+.00001)return null;
+                var f=new Flight(c,dir,time,x,y,v);
+                if(f.Duration<=0||!double.IsFinite(f.Duration)||f.Duration>12)return null;
+                double clear=(dir*WallClear-x)/f.VX;
+                if(clear<0||clear>=f.AirSeconds||f.At(clear).Y<c.DoorY+.20)return null;
+                return f;
+            }
+            internal bool CanTrim(double age,int direction)=>Direction>0&&trimAt<0&&(direction==1||direction==-1)&&age>=Math.Max(.30,(WallClear-X0)/VX+.03)&&age<=Duration-.65;
+            internal bool Trim(double age,int direction)
+            {
+                if(!CanTrim(age,direction))return false;
+                trimAt=age;trimDelta=direction*1.2;return true;
+            }
+            internal Pose At(double age)
+            {
+                double t=Math.Max(0,Math.Min(Duration,age));
+                if(t<=AirSeconds)
+                {
+                    var (h,speed)=Air(t,V0);double u=trimAt<0?0:Math.Clamp((t-trimAt)/.60,0,1);
+                    double curve=u*u*(3-2*u),dx=u>0&&u<1?trimDelta*6*u*(1-u)/.60:0;
+                    double x=X0+VX*t,vx=VX;
+                    if(Direction>0&&t>Duration*.72)
+                    {
+                        double tail=t-Duration*.72,brake=Duration*.28;
+                        x-=.5*VX*tail*tail/brake;vx=VX*Math.Max(0,1-tail/brake);
+                    }
+                    return new Pose(x+trimDelta*curve,Y0-h,vx+dx,speed);
+                }
+                double slide=t-AirSeconds;
+                if(slide<=SlideFirst)
+                {
+                    double d=SlideDistance(slopeSpeed,-Fall.G*firstDy,slide),v=SpeedAfter(slopeSpeed,-Fall.G*firstDy,slide);
+                    return new Pose(TouchX+firstDx*d,Course.RampY(TouchX)+firstDy*d,firstDx*v,-firstDy*v);
+                }
+                slide-=SlideFirst;
+                double path=SlideDistance(secondSpeed,-Fall.G*secondDy,slide),vel=SpeedAfter(secondSpeed,-Fall.G*secondDy,slide);
+                return new Pose(RampBend+secondDx*path,Course.RampJoint+secondDy*path,secondDx*vel,-secondDy*vel);
+            }
+        }
+    }
+
     // One deterministic swept body. Distances are in metres, vertical velocity is signed down.
     public sealed partial class Fall
     {
@@ -51,14 +203,14 @@ namespace DropIt
         // skipped slab is marked open and no hit is inserted into Events.
         internal const double HoistHeight=2.90,HoistSpeed=2.35;
         internal int LaunchRank {get;private set;}
-        internal int SurveyRank=>LaunchRank+OpenedCount;
+        internal int SurveyRank=>LaunchRank+OpenedCount+ExcursionGap;
         internal IStrataCourse Strata {get;private set;}
         internal int NewStrata {get;private set;}
         int pulsed;
         double[] pulseTimes;
         int PulseCandidate()
         {
-            if(Strata==null||State!=Phase.Falling)return 0;int bits=Strata.Initial|NewStrata;
+            if(Strata==null||State!=Phase.Falling||InExcursion)return 0;int bits=Strata.Initial|NewStrata;
             for(int i=stackFloor;i<=Math.Min(stackFloor+2,LowestAuthoredFloor);i++)
                 if(Strata.Lip(i,X,bits,out int bit,out _)&&Strata.NeedsPulse(i,bits,bit)&&(pulsed&bit)==0&&
                     (i>stackFloor||Bottom>Stack.SurfaceY(i,X)+Desk+.02))return bit;
@@ -128,7 +280,7 @@ namespace DropIt
         public TowerLayout Layout { get; private set; }
         public TowerStack Stack { get; private set; }
         public int LowestAuthoredFloor=>Stack?.LowestAuthoredFloor??LowestFloor;
-        public double NextSurface=>State==Phase.Stopped?Bottom:(Stack?.SurfaceY(stackFloor,X)??SlabY(stackFloor))+
+        public double NextSurface=>InExcursion||State==Phase.Stopped?Bottom:(Stack?.SurfaceY(stackFloor,X)??SlabY(stackFloor))+
             ((Stack!=null&&NextFixture(Stack[stackFloor],stackFloor))?Desk:0);
         // Borrow one quick displacement in the isolated Mixed24 pilot.
         // This records a command, not a held-key input or a new lateral force
@@ -288,6 +440,93 @@ namespace DropIt
             }
             return true;
         }
+        internal ExcursionCourse Excursion {get;private set;}
+        internal ExcursionCourse.Flight OutsideFlight {get;private set;}
+        internal bool ExcursionFitted=>Excursion!=null;
+        internal bool InExcursion=>OutsideFlight!=null&&ExcursionGap==0&&State==Phase.Falling;
+        internal int ExcursionGap {get;private set;}
+        internal int ExcursionArrival=>OutsideFlight?.Rank??-1;
+        internal double WorldX=>InExcursion?OutsideFlight.At(Time-OutsideFlight.Start).X:
+            X+(ExcursionGap>0?OutsideFlight.Offset:0);
+        internal bool ExcursionWindow=>ExcursionFitted&&State==Phase.Falling&&OutsideFlight==null&&
+            stackFloor==Excursion.Door&&offered&&Bottom>Excursion.DoorY+2.6;
+        bool offered,arrivalImpulse;
+        internal bool BindExcursion(ExcursionCourse plan)
+        {
+            if(State==Phase.Stopped||Time!=0||Count!=0||OpenedCount!=0)return false;
+            Excursion=plan!=null&&ReferenceEquals(plan.Tower,Stack)&&LaunchRank==0&&!DeveloperMass&&!RotorFitted&&
+                !HasCampaignRaz&&PickupCount==0&&!sideLoan?plan:null;
+            return Excursion!=null;
+        }
+        internal bool CanExcursion(int direction)
+        {
+            if(InExcursion)return OutsideFlight.CanTrim(Time-OutsideFlight.Start,direction);
+            return ExcursionWindow&&ExcursionCourse.Flight.Launch(Excursion,direction,Time,X,Bottom,Velocity)!=null;
+        }
+        internal bool FlyOutside(int direction)
+        {
+            if(!CanExcursion(direction))return false;
+            if(InExcursion)return OutsideFlight.Trim(Time-OutsideFlight.Start,direction);
+            OutsideFlight=ExcursionCourse.Flight.Launch(Excursion,direction,Time,X,Bottom,Velocity);
+            Held=0;return OutsideFlight!=null;
+        }
+        void AdvanceOutside(ref double t)
+        {
+            var f=OutsideFlight;double end=f.Start+f.Duration;
+            double used=Math.Min(t,Math.Max(0,end-Time));
+            Time+=used;t-=used;var pose=f.At(Time-f.Start);
+            Bottom=pose.Y;Velocity=pose.VY;
+            if(end-Time<=1e-10)
+            {
+                // Both paths meet a fixture-free, physical roof deck. Local
+                // coordinates change origin, not physical world position.
+                Time=end;Bottom=f.EndY;X=f.LocalArrival;stackFloor=f.Rank;
+                ExcursionGap=f.Rank-Excursion.Door;arrivalImpulse=true;
+                sweptFixture=false;stackFixture=false;
+            }
+            Position?.Invoke(Time,Bottom);
+        }
+        internal bool ProvesExcursion()
+        {
+            if(!ExcursionFitted||State!=Phase.Stopped||RotorFitted||HasCampaignRaz||DeveloperMass)return false;
+            if(OutsideFlight==null)return ExcursionGap==0&&X==AimX&&!sideMoved;
+            var flight=OutsideFlight;
+            if(ExcursionGap!=flight.Rank-Excursion.Door||ExcursionGap<=0)return false;
+            var check=new Fall{HitPause=false};
+            if(!check.SetStack(Stack))return false;
+            check.Aim(AimX);
+            if(Strata!=null&&!check.BindStrata(Strata)||!check.BindExcursion(Excursion)||!check.Release())return false;
+            int commands=pulsed;bool departed=false,trimmed=flight.TrimDirection==0;
+            while(!departed||!trimmed||commands!=0)
+            {
+                double departure=departed?double.PositiveInfinity:flight.Start;
+                double trim=trimmed?double.PositiveInfinity:flight.Start+flight.TrimAt;
+                double pulse=double.PositiveInfinity;int pin=0;
+                if(commands!=0)for(int j=0;j<30;j++)if((commands&(1<<j))!=0&&pulseTimes[j]<pulse){pulse=pulseTimes[j];pin=1<<j;}
+                double at=Math.Min(departure,Math.Min(trim,pulse));
+                if(!double.IsFinite(at)||at<check.Time||at>Time)return false;
+                // Offer pause is wall-only; the fresh proof skips it by adding
+                // its elapsed budget without advancing simulated contact time.
+                if(at>check.Time)check.TickIgnoringOffer(at-check.Time+Step*.00001);
+                if(Math.Abs(check.Time-at)>1e-9||check.State!=Phase.Falling)return false;
+                if(pulse<=Math.Min(departure,trim)){if(check.PulseCandidate()!=pin||!check.PulseStrata())return false;commands&=~pin;}
+                else if(departure<=trim){if(!check.FlyOutside(flight.Direction))return false;departed=true;}
+                else{if(!check.FlyOutside(flight.TrimDirection))return false;trimmed=true;}
+            }
+            check.TickIgnoringOffer(600);
+            if(check.State!=State||check.ExcursionGap!=ExcursionGap||check.StopFloor!=StopFloor||check.Count!=Count||
+                check.Time!=Time||check.Bottom!=Bottom||check.X!=X||check.NewStrata!=NewStrata||check.OpenedCount!=OpenedCount)return false;
+            for(int i=0;i<Count;i++)
+            {
+                var a=Events[i];var b=check.Events[i];
+                if(a.Storey!=b.Storey||a.Floor!=b.Floor||a.Time!=b.Time||a.X!=b.X||a.Speed!=b.Speed||
+                    a.NominalResistance!=b.NominalResistance||a.Open!=b.Open||a.StrataBit!=b.StrataBit||
+                    a.Bypassed!=b.Bypassed||a.Boosted!=b.Boosted||a.IsCoreTarget!=b.IsCoreTarget)return false;
+            }
+            return true;
+        }
+        bool ignoreOffer;
+        void TickIgnoringOffer(double dt){ignoreOffer=true;Tick(dt);ignoreOffer=false;}
         public bool DeveloperMass { get; private set; }
         SupportSockets sockets;
         int seenSockets;
@@ -455,6 +694,7 @@ namespace DropIt
             Bounced=false;
             Charge=Pickup.Enabled?ChargePhase.Ahead:ChargePhase.Off;
             seenSockets=0;NewStrata=pulsed=0;ResetRazEvidence();
+            Excursion=null;OutsideFlight=null;ExcursionGap=0;offered=arrivalImpulse=false;
             RotorFitted=AnchorFitted=anchored=false;RotorSpent=rotorSince=commandCount=AnchorReturns=0;rotorFixture=false;anchorX=0;
             StopFloor=-1; next=TouchesDesk ? -1 : 0;
             sideMoved=sweptFixture=ForkStock=ForkPassed=false;
@@ -533,11 +773,11 @@ namespace DropIt
                 }
             }
         }
-        static double TimeToFall(double d,double v)
+        static double TimeToFall(double d,double v,double cap=Limit)
         {
-            double toCap=Math.Max(0,(Limit-v)/G);
+            double toCap=Math.Max(0,(cap-v)/G);
             double coast=v*toCap+.5*G*toCap*toCap;
-            return d<=coast ? (Math.Sqrt(v*v+2*G*d)-v)/G : toCap+(d-coast)/Limit;
+            return d<=coast ? (Math.Sqrt(v*v+2*G*d)-v)/G : toCap+(d-coast)/cap;
         }
 
         double SecondSlabResistance(double x)
@@ -551,14 +791,14 @@ namespace DropIt
         // A single continuous sweep is shared with the three-floor fixture.
         bool AdvanceTo(double target,ref double t)
         {
-            double before=Velocity;
-            double toCap=Math.Max(0,(Limit-before)/G);
-            double until=TimeToFall(Math.Max(0,Bottom-target),before);
+            double before=Velocity,cap=arrivalImpulse?Math.Max(16,before):Limit;
+            double toCap=Math.Max(0,(cap-before)/G);
+            double until=TimeToFall(Math.Max(0,Bottom-target),before,cap);
             double used=Math.Min(until,t);
             double accel=Math.Min(toCap,used);
-            Bottom-=before*accel+.5*G*accel*accel+Limit*(used-accel);
+            Bottom-=before*accel+.5*G*accel*accel+cap*(used-accel);
             if(lateral!=0)X+=lateral*used;
-            Velocity=Math.Min(Limit,before+G*accel);
+            Velocity=Math.Min(cap,before+G*accel);
             Time+=used; t-=used;
             if(sideMoved)X=SideX(Time);
             bool reached=until<=used+1e-12;
@@ -619,7 +859,17 @@ namespace DropIt
         {
             while(t>1e-12&&State==Phase.Falling)
             {
+                if(InExcursion){AdvanceOutside(ref t);continue;}
                 int bay=stackFloor;
+                // Offer on the real aperture plane after the whole washer
+                // has cleared the previous deck. The brief wall-only hold
+                // leaves a human-sized choice without changing the route.
+                if(ExcursionFitted&&OutsideFlight==null&&!offered&&bay==Excursion.Door&&Bottom>=Excursion.ExitPlane)
+                {
+                    if(!AdvanceTo(Excursion.ExitPlane,ref t))continue;
+                    offered=true;if(!ignoreOffer)Held=Math.Max(Held,1.35);
+                    continue;
+                }
                 var module=Stack[bay];
                 bool fixture=NextFixture(module,bay);
                 double before=Bottom, speed=Velocity, time=Time;
@@ -655,9 +905,11 @@ namespace DropIt
                     DeveloperMass&&bay<Stack.LowestAuthoredFloor,bay,charge,core,structuralBit);
                 if(charge&&HasCampaignRaz){razSpentAt=Count;razImpact=contact;}
                 Events[Count++]=contact;
+                bool roofImpact=arrivalImpulse;arrivalImpulse=false;
                 if(contact.Open&&bay<Stack.LowestAuthoredFloor)
                 {
                     Velocity=Math.Sqrt(2*contact.Left);
+                    if(roofImpact)Velocity=Math.Min(Limit,Velocity); // receiving deck dissipates excess after the first real impact
                     if(fixture)
                     {
                         stackFixture=false;sweptFixture=true;NewStrata|=structuralBit;

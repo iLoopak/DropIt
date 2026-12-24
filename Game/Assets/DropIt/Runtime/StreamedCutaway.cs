@@ -322,6 +322,21 @@ namespace DropIt
             if(frame.Fixture!=null)frame.Fixture.Anchor.SetParent(reserve,false);
             frame.Binding=default;frame.Room=null;frame.Fixture=null;
         }
+        // A genuine open-sided service bay replaces the normal stock
+        // shell (whose side walls are fused into its rear wall mesh).
+        // The real slab, fixture sockets and pooled identity stay intact.
+        int lastExcursionDoor=-1;
+        internal void ShowExcursionDoor(int rank)
+        {
+            if(rank<0&&lastExcursionDoor<0)return;
+            foreach(var frame in frames)
+                if(frame.Bound&&frame.Room!=null&&(frame.Binding.Storey==rank||frame.Binding.Storey==lastExcursionDoor))
+                {
+                    bool show=frame.Binding.Storey!=rank;
+                    if(frame.Room.Anchor.gameObject.activeSelf!=show)frame.Room.Anchor.gameObject.SetActive(show);
+                }
+            lastExcursionDoor=rank;
+        }
         public void Sync(Fall simulation)
         {
             int cursor=window.Cursor;

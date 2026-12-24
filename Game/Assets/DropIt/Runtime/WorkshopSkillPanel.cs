@@ -231,11 +231,12 @@ namespace DropIt
             if(project)
             {
                 copy=part==BenchPart.Scanner?"Při míření najde dosud neproplacené vybavení. Srovnej stopu a skutečně ho rozbij.":
+                    part==BenchPart.Excursion?"Ve známém úseku vyskoč ven. Vlevo sjedeš svah, vpravo přiletíš do druhé budovy a můžeš změnit stopu.":
                     part==BenchPart.Anchor?"Dva výjezdy. Opačnou šipkou se můžeš vrátit na původní stopu, než rozbiješ další 4 stropy.":
                     part==BenchPart.Rotor?"Šipkou za letu skoč o pruh. Další náboj: 12 stropů, nebo rozbité vybavení a 3 stropy. Až 3× za pád.":
                     "Na místě posledního nárazu můžeš výztuhu prorazit. Srovnej kroužek a před zásahem stiskni E.";
                 state=ordinaryBench.Has(part)?ordinaryBench.Equipped==part?"NASAZENO":"VE VÝBAVĚ":
-                    !ordinaryBench.HasJob(part)?part==BenchPart.Anchor?"IMPULS + 12 STROPŮ":part==BenchPart.Scanner?"V DOSAHU BEZ CÍLE":part==BenchPart.Rotor?"ZA PRVNÍ VÝZTUHOU":"CHYBÍ VHODNÝ NÁRAZ":
+                    !ordinaryBench.HasJob(part)?part==BenchPart.Excursion?"NEJDŘÍV PROJDI ÚSEK":part==BenchPart.Anchor?"IMPULS + 12 STROPŮ":part==BenchPart.Scanner?"V DOSAHU BEZ CÍLE":part==BenchPart.Rotor?"ZA PRVNÍ VÝZTUHOU":"CHYBÍ VHODNÝ NÁRAZ":
                     ordinaryBench.CanOrder(part)?$"DÍL · {CampaignBench.Cost(part)} Cr":$"CHYBÍ {CampaignBench.Cost(part)-view.Profile.Balance} Cr";
             }
             SetSized(treeCopy,copy,26,22);
@@ -244,9 +245,9 @@ namespace DropIt
             // Never enable an action on a preview. The pinned target and
             // context are checked again by the input handler at confirmation.
             var action=pinned?view.For(fullTree.ItemId):WorkshopIntent.None;
-            canBuy=action is WorkshopIntent.Buy or WorkshopIntent.BuyScanner or WorkshopIntent.BuyRam or WorkshopIntent.BuyRotor or WorkshopIntent.BuyAnchor;
+            canBuy=action is WorkshopIntent.Buy or WorkshopIntent.BuyScanner or WorkshopIntent.BuyRam or WorkshopIntent.BuyRotor or WorkshopIntent.BuyAnchor or WorkshopIntent.BuyExcursion;
             bool canTry=action==WorkshopIntent.Practice;
-            bool canFit=action is WorkshopIntent.FitScanner or WorkshopIntent.FitRam or WorkshopIntent.FitRotor or WorkshopIntent.FitAnchor;
+            bool canFit=action is WorkshopIntent.FitScanner or WorkshopIntent.FitRam or WorkshopIntent.FitRotor or WorkshopIntent.FitAnchor or WorkshopIntent.FitExcursion;
             treeInvoke.gameObject.SetActive(canBuy||canTry||canFit);
             treeInvokeArt.Mark(mark);
             SetSized(treeCall,canBuy?$"Koupit za {(project?CampaignBench.Cost(part):RunEconomy.InsightCost)} Cr":
@@ -254,9 +255,9 @@ namespace DropIt
             treeNeeds.gameObject.SetActive(!canBuy&&!canTry&&!canFit);
             string extra=mark==WorkshopMark.Plan?WorkshopSheet.Path(skill):"Šipky / Tab: vybrat díl";
             string direction=pinned?"Esc: odepnout":"Enter / klik: detail";
-            if(ordinaryBench?.HasSlot==true&&!project)extra="1: Stíny · 2: Ráz · 3: Impuls · 4: Bod";
+            if(ordinaryBench?.HasSlot==true&&!project)extra="1–4: Dílna · 5: Vnější let";
             if(project&&!ordinaryBench.HasJob(part)&&!ordinaryBench.Has(part))
-                extra=part==BenchPart.Anchor?"Kup Boční impuls a otevři 12 stropů.":part==BenchPart.Scanner?"Zkus další věž nebo pokračuj níž.":part==BenchPart.Rotor?"Proraz první výztuhu.":"Nejprve se zastav na výztuze.";
+                extra=part==BenchPart.Excursion?"Nejdřív se dostaň pod obě cílová patra.":part==BenchPart.Anchor?"Kup Boční impuls a otevři 12 stropů.":part==BenchPart.Scanner?"Zkus další věž nebo pokračuj níž.":part==BenchPart.Rotor?"Proraz první výztuhu.":"Nejprve se zastav na výztuze.";
             if(canBuy)direction="Enter: koupit";
             if(canFit)direction="Enter: změnit výbavu";
             if(bought&&mark==WorkshopMark.Fitted&&ordinaryBench==null)extra="Průsvit funguje při míření.";
@@ -277,10 +278,10 @@ namespace DropIt
         WorkshopIntent SkillTreeInput(EconomyFlow flow,WorkshopCommand command,Vector2 mouse,bool press)
         {
             var nav=fullTree;
-            if(ordinaryBench?.HasSlot==true&&(command is WorkshopCommand.ShowScanner or WorkshopCommand.ShowRam or WorkshopCommand.ShowRotor or WorkshopCommand.ShowAnchor))
+            if(ordinaryBench?.HasSlot==true&&(command is WorkshopCommand.ShowScanner or WorkshopCommand.ShowRam or WorkshopCommand.ShowRotor or WorkshopCommand.ShowAnchor or WorkshopCommand.ShowExcursion))
             {
                 pointerModality=false;nav.Inspect(command==WorkshopCommand.ShowScanner?CampaignBench.ScannerId:
-                    command==WorkshopCommand.ShowAnchor?CampaignBench.AnchorId:command==WorkshopCommand.ShowRotor?CampaignBench.RotorId:CampaignBench.RamId);
+                    command==WorkshopCommand.ShowExcursion?CampaignBench.ExcursionId:command==WorkshopCommand.ShowAnchor?CampaignBench.AnchorId:command==WorkshopCommand.ShowRotor?CampaignBench.RotorId:CampaignBench.RamId);
                 UpdateDiagram(flow,nav.Focus,-1);
                 return WorkshopIntent.None; // selection only, never buys or equips
             }

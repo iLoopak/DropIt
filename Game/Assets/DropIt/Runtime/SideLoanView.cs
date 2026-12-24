@@ -125,7 +125,7 @@ namespace DropIt
 
         internal void Show(Fall f)
         {
-            if(campaign){ShowRotor(f);return;}
+            if(campaign){if(f.ExcursionFitted)ShowExcursion(f);else ShowRotor(f);return;}
             bool fork=f.Stack?.Fork.Enabled==true;
             picking=fork&&f.State!=Fall.Phase.Falling;
             bool result=picking&&f.State==Fall.Phase.Stopped;
@@ -186,6 +186,28 @@ namespace DropIt
             rightKey.color=rightCue.color=litRight?Ink:Muted;
         }
 
+        void ShowExcursion(Fall f)
+        {
+            var c=f.Excursion;
+            bool live=f.State==Fall.Phase.Falling&&(f.InExcursion||f.OutsideFlight==null&&f.SurveyRank<=c.Door);
+            ReceiptUi.Visible(card,live);
+            canLeft=live&&f.CanExcursion(-1);canRight=live&&f.CanExcursion(1);
+            if(!live)return;
+            bool choice=canLeft||canRight;
+            var flight=f.OutsideFlight;
+            Set(title,flight!=null?flight.Direction<0?"SVAH · MIMO VĚŽ":"DRUHÁ VĚŽ":f.ExcursionWindow&&choice?"VYSKOČ VEN!":"VÝLET PŘIPRAVEN");
+            Set(stock,flight!=null?"": "1×");
+            ReceiptUi.Visible(left,choice);ReceiptUi.Visible(right,choice);
+            card.sizeDelta=new Vector2(Width,choice?135:81);
+            note.rectTransform.anchoredPosition=new Vector2(12,choice?-100:-39);
+            Set(note,flight!=null?choice?"Uprav stopu dopadu.":"Dopad: "+(flight.Rank+1)+". patro":f.ExcursionWindow?"Vyber směr nebo padni dál.":"Okno: "+(c.Door+1)+". patro");
+            if(!choice)return;
+            SetKey(leftKey,flight==null?"← Svah":"← Vlevo");SetKey(rightKey,flight==null?"Věž →":"Vpravo →");
+            Set(leftCue,flight==null?(c.West+1)+". patro":"Před dopadem");
+            Set(rightCue,flight==null?(c.East+1)+". patro":"Před dopadem");
+            leftPaint.color=canLeft?Brass:Inactive;rightPaint.color=canRight?Brass:Inactive;
+            leftKey.color=leftCue.color=canLeft?Ink:Muted;rightKey.color=rightCue.color=canRight?Ink:Muted;
+        }
         static string RotorCue(Fall.RotorSight item)=>item switch
         {Fall.RotorSight.Edge=>"Okraj",Fall.RotorSight.Furniture=>"K vybavení",Fall.RotorSight.Pin=>"K čepu",Fall.RotorSight.Latch=>"Západka: E",Fall.RotorSight.Seam=>"Ke spáře",Fall.RotorSight.Solid=>"Plná výztuha",_=>"Volná stopa"};
         // Only the room currently reached. A cue describes what the washer

@@ -122,6 +122,7 @@ namespace DropIt
 
         public void Draw(Fall sim,double rest,bool still)
         {
+            if(sim.OutsideFlight!=null){rubber.enabled=false;live=0;return;} // the jump releases the exterior cable
             bool aiming=sim.State==Fall.Phase.Aiming;
             double now=sim.Time+rest;
             var home=To(PowerCordShape.SocketTail((float)sim.AimX));
