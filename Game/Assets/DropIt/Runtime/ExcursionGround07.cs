@@ -23,7 +23,7 @@ namespace DropIt
             for(int i=0;i<nx-1;i++)for(int j=0;j<nz-1;j++)
             {
                 float a=xs[i],d=xs[i+1],z0=zs[j],z1=zs[j+1];
-                if(z0>=-1.7001f&&z1<=1.7001f&&a>=c.RampEnd-.0001&&d<=ExcursionCourse.RampStart+.0001)continue;
+                // Continuous ground under the open arches; chute faces are separate real geometry.
                 if(a>=-106.5001f&&d<=-90.9999f&&z0>=-4.3501f&&z1<=3.3001f)continue;
                 int p=i*nz+j,q=(i+1)*nz+j,r=q+1,s=p+1;
                 if((i+j)%2==0){triangles.Add(p);triangles.Add(s);triangles.Add(r);triangles.Add(p);triangles.Add(r);triangles.Add(q);}
@@ -70,7 +70,7 @@ namespace DropIt
                     if(x<g.X[0]+4||x>g.X[^1]-6||Math.Abs(z)>70||!GreenSafe(c,x,z,trail))continue;
                     float s=g.Steep(x,z),scale=Lerp(.76f,1.22f,H(seed,n,713));
                     if(planted.Exists(p=>(p.x-x)*(p.x-x)+(p.z-z)*(p.z-z)<(p.r+1.60f)*(p.r+1.60f)))continue;
-                    float y=g.At(x,z);bool scrub=s>1.22f||H(seed,n,714)<.15f||z<0&&z>-15;
+                    float y=g.At(x,z);bool scrub=s>2.28f||H(seed,n,714)<.08f;
                     if(scrub){Shrub(b,x,y,z,scale*.94f,n);planted.Add((x,z,1.0f));continue;}
                     int type=H(seed,n,715)<.21f?(q.kind+1)%3:q.kind;
                     DrawTree07(b,x,y,z,scale,type,seed,n);planted.Add((x,z,1.65f*scale));
@@ -105,11 +105,11 @@ namespace DropIt
         }
         static bool GreenSafe(ExcursionCourse c,float x,float z,List<(float x,float z)> trail)
         {
-            if(Math.Abs(z)<4.4f||Forecourt(x,z)>.12f)return false;
+            if(Math.Abs(z)<4.4f||Forecourt(x,z)>.12f||Math.Abs(x-CreekX09(z))<4.4f||Math.Abs(x+26)<5.4f&&Math.Abs(z-9)<6.2f||z>22f)return false;
             if(x>-110&&x<-88&&z<15f)return false; // actual receiver opening, forecourt and retaining face
             if(z<0&&x>-128&&x<-57&&z>-27)return false;
             if(x<-108&&z>-26&&z<-7)return false; // actual west access road reservation // keep the certified foreground sightline open
-            int nearest=Math.Clamp((int)Math.Round((x+21)/(-107)*104),0,104);
+            int nearest=Math.Clamp((int)Math.Round((z+62)*104/70),0,trail.Count-1);
             return Math.Abs(x-trail[nearest].x)>2.0f||Math.Abs(z-trail[nearest].z)>1.65f;
         }
         static void DrawTree07(Batch b,float x,float y,float z,float scale,int kind,uint seed,int id)
@@ -120,7 +120,7 @@ namespace DropIt
             // trees across the valley do not need tiny hidden branch faces.
             // Counts/stems/height/spacing stay, and foreground models remain
             // fully shaped; preserve headroom across all seeded landscapes.
-            bool distant=Math.Abs(z)>31||x<-132;
+            bool distant=Math.Abs(z)>21||x<-128;
             Drum(b,bark,Ink.Shadow,x,y-.12f,z,trunk,trunk*.47f,h*.83f,6);
             if(kind==0)
             {
@@ -129,7 +129,7 @@ namespace DropIt
                 for(int j=0;j<(distant?3:4);j++)
                 {
                     float baseY=y+h*(.25f+j*.14f),radius=h*(.25f-j*.045f),height=h*(.34f-j*.026f);
-                    Bough07(b,j%2==0?Ink.DarkPine:Ink.Moss,Ink.Leaf,x,baseY,z,radius,height,seed,id*7+j,distant?8:10);
+                    Bough07(b,j%2==0?Ink.DarkPine:Ink.Moss,Ink.Leaf,x,baseY,z,radius,height,seed,id*7+j,distant?7:9);
                 }
             }
             else

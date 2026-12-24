@@ -2,6 +2,8 @@
 
 Pusť pračku do 24patrové nadzemní věže. Podle seedu se střídají celé kancelářské, hotelové, obytné, restaurační a provozní bloky. Dvě první desky pustí každý pád; níž stejnou svislici postupně zavírají pevnější desky. V jednom rozložení najdeš pět různých hloubek, včetně spojité cesty až na pevný záchyt.
 
+**Kampaň / Výhoz 09:** západní vodárenský svah nyní přechází do otevřeného údolí se zděným akvaduktem. Žlab, vstupy, zámek setrvačnosti i vyúčtování zůstávají stejné. [Popis a reprodukce kontrol](Tests/ExcursionValley09.md).
+
 ## Jak vybrat hru
 
 V plném desktopovém sestavení začínáš v krátké věži. **Kampaň (K)** ve spodní části okna otevře dlouhou věž a její uloženou Dílnu; **Štafeta (M)** má vlastní účet. Stejná klávesa tě vrátí do krátké hry. Přepínat lze v klidu, ne během pádu. Otevření kampaně nic nekupuje.

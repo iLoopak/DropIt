@@ -284,6 +284,21 @@ namespace DropIt
                     if(!far&&i%3==0)b.Box(Ink.Sand,xx,yy-1.52f,fz-.12f,ww+.08f,.16f,.31f);
                 }
             }
+            // The western municipal skyline contains named, different
+            // roof silhouettes and functional street facades, not a row of
+            // colour-swapped office boxes. Keep distant pieces economical.
+            if(far&&x==-185f)Observatory09(b,x+1.6f,y+h+.96f,z+.6f);
+            if(far&&x==-105f)WinterGarden09(b,x-1.6f,y+h+.90f,z+.6f);
+            if(far&&x==-131f)
+            {
+                float xx=x-w*.08f;
+                D7Roof(b,xx,y+h+.96f,z+.60f,w*.84f,d*.86f,3.8f,Ink.Clay,true);
+                for(int k=-1;k<=1;k++){float u=xx+k*w*.235f;Gable(b,u,y+h+1.11f,z-d*.32f,2f,2.1f,1.9f,Ink.Sand,Ink.Navy);
+                    D7Window(b,u,y+h+1.95f,z-d*.32f-1.02f,.80f,.76f,Ink.Paper,Ink.Glass);}
+                RoundSign(b,Ink.Clay,Ink.Paper,x,y+lowerH-2.6f,front-.22f,1.95f,1.53f,20);
+                D7Panel(b,Ink.Navy,x+.38f,y+lowerH-2.6f,front-.35f,.86f,.18f);
+                D7Panel(b,Ink.Navy,x,y+lowerH-2.12f,front-.35f,.15f,.96f);
+            }
             if(!far)
             {
                 float pillars=stepped?lowerH:h;
@@ -332,9 +347,13 @@ namespace DropIt
                 float zz=166+layer*61;Ink ink=layer==0?Ink.SeaFog:layer==1?Ink.Lavender:Ink.BlueMist;
                 float Height(float x,float z)
                 {
-                    float along=22+10*Sin(x*.021+1.4*layer)+6.5f*Sin(x*.047+layer*.6f)+2.6f*Sin(x*.109+layer);
-                    float span=1-Smooth(16+layer*4,50+layer*7,Math.Abs(z-(zz+18)));
-                    return y+.15f+Math.Max(9,along)*span;
+                    float k=13.7f*layer,wand=10.4f*Sin(x*.016f+k)+4.8f*Sin(x*.048f-k);
+                    float rz=(z-(zz+8+wand))/(30+layer*3.4f);
+                    float along=15+11*Cos(x*.017f+k)+4.8f*Sin(x*.041f+.8f*k)+2.2f*Cos(x*.086f-k);
+                    float dome=22f*Bell09(x,z,-114+layer*56,zz+11,54+9*layer,26)
+                               +25f*Bell09(x,z,76-layer*35,zz+19,68,31);
+                    float edge=Smooth(zz-35,zz-18,z)*(1-Smooth(zz+50,zz+65.8f,z));
+                    return y+.01f+(along+dome)*(float)Math.Exp(-1.35f*rz*rz)*edge;
                 }
                 for(int i=0;i<60;i++)for(int j=0;j<14;j++)
                 {
@@ -634,7 +653,20 @@ namespace DropIt
             // surface. It physically links the paved forecourt to worker
             // housing and the valley boulevard outside the rounded hill.
             var road=D7Sample((-108.3f,-15.0f),(-119.6f,-15.2f),(-131.0f,-18.5f),(-145.2f,-20.4f),(-157.4f,-17.5f),(-166.0f,-16.0f),(-173.5f,-13.7f),(-174.2f,2.5f),(-174.2f,15.4f));
-            D7Road(b,road,g,2.03f,true,true);
+            // Curving access road crosses a truly convex bank now: subdivide
+            // its roadbed across width as well as length so hills cannot
+            // pierce the middle of a single broad quad. It still joins the
+            // existing boulevard at the identical street coordinates.
+            var fine=new List<(float x,float z)>();
+            for(int i=1;i<road.Length;i++){var a=road[i-1];var d=road[i];for(int j=0;j<3;j++)fine.Add((Lerp(a.x,d.x,j/3f),Lerp(a.z,d.z,j/3f)));}
+            fine.Add(road[^1]);var f=fine.ToArray();
+            for(int j=0;j<6;j++)D7Ribbon(b,f,g,Ink.Coal,Lerp(-2.03f,2.03f,j/6f),Lerp(-2.03f,2.03f,(j+1)/6f),.090f);
+            foreach(int k in new[]{-1,1})
+            {
+                float u=2.03f*k,v=2.21f*k;D7Ribbon(b,f,g,Ink.Sand,Math.Min(u,v),Math.Max(u,v),.15f);
+                for(int j=0;j<3;j++){u=(2.21f+.39f*j)*k;v=(2.21f+.39f*(j+1))*k;D7Ribbon(b,f,g,Ink.Paper,Math.Min(u,v),Math.Max(u,v),.105f);}
+            }
+            for(int j=0;j<f.Length-3;j+=18)D7Ribbon(b,new[]{f[j],f[j+1],f[j+2]},g,Ink.White,-.055f,.055f,.13f);
             // Taper at the court threshold; flat stone to match the court's
             // grid-based height and a pair of short retaining cheeks.
             D7Ribbon(b,new[]{(-108.72f,-15f),(-111.05f,-15.06f)},g,Ink.Paper,-2.14f,2.14f,.075f);

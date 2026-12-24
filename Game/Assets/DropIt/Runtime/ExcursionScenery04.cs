@@ -184,72 +184,66 @@ namespace DropIt
         }
         static float CourtHeight(ExcursionCourse c,float x,float z)=>
             (float)c.WestRoof-27.5f+.72f*Sin((x+100)*.18f)+.53f*Cos((z+13)*.19f);
+        // A stream valley separating two folded sandstone spurs. World Y is not
+        // the chute profile: the masonry flume crosses open air at the saddle.
+        // The only enforced clearance is a narrow negative cut beneath the
+        // actual path. No trick camera surface or imaginary collision plane.
+        static float CreekX09(float z)=>-54.5f+6.6f*Sin((z+5)*.064f)+3.6f*Sin(z*.155f-.6f);
+        static float CreekBed09(ExcursionCourse c,float z)
+        {
+            float rel=(float)(c.RampTop-c.WestRoof)+38;
+            return .8f+(rel*.355f-6)*Smooth(-65,-24,z)+4.8f*Smooth(-24,-17,z)+3.6f*Smooth(-17,11,z);
+        }
+        static float Bell09(float x,float z,float cx,float cz,float wx,float wz)
+        {float u=(x-cx)/wx,v=(z-cz)/wz;return (float)Math.Exp(-u*u-v*v);}
         static float TerrainY(ExcursionCourse c,float x,float z)
         {
-            float end=(float)c.RampEnd,start=(float)ExcursionCourse.RampStart;
-            float xx=Clamp(x,end,start),ridge=(float)c.RampY(xx);
-            float valley=(float)c.WestRoof-29+3.2f*Sin((x+61)*.10)+1.4f*Cos(z*.12+x*.083);
-            float width=31+5.5f*Sin(x*.071+1.3)+2.7f*Cos(x*.21)+(z>0?5:0);
-            float edge=Math.Max(0,Math.Abs(z)-1.70f);
-            float q=edge/width;
-            float drop=1-(float)Math.Exp(-q*q*1.15);
-            float undulation=(3.3f*Sin(x*.085+z*.15)+1.9f*Cos(x*.19-z*.10)+.48f*Sin(x*.41+z*.20))*Smooth(0,13,edge);
-            float Y=Lerp(ridge-.12f,valley,drop)+undulation;
-            // Broad, weathered folds and two drainage gullies break the
-            // previous monotone plane. On the camera-facing side erosion
-            // ONLY lowers the 06 profile; preserve its verified sightline.
-            float fore=Smooth(4.0f,16.0f,-z);
-            float erosion=1.1f+2.6f*(.5f+.5f*Sin(x*.102f+z*.19f+1.6f))+1.8f*(.5f+.5f*Cos(x*.19f-z*.11f));
-            float bands=.65f*(.5f+.5f*Sin(x*.48f+z*.17f));
-            Y-=fore*(erosion+bands)*(1-Forecourt(x,z))*.91f;
-            // Water-eroded horizontal benches in the real fore-slope. These
-            // are broad ledges cut DOWN from the old surface, not colour
-            // bands or artificial stairs under the playable chute. Slowly
-            // changing strata elevation avoids perfectly stacked horizons.
-            float benchBase=(float)c.WestRoof-38f,step=5.75f;
-            float warp=1.05f*Sin(x*.071f+z*.035f)+.52f*Cos(x*.12f-z*.09f);
-            float level=(Y-benchBase+warp)/step,low=(float)Math.Floor(level),part=level-low;
-            float shelf=benchBase-warp+step*(low+Smooth(.53f,.97f,part));
-            float cut=Smooth(6.4f,13.2f,-z)*(1-Forecourt(x,z))*Smooth(3.0f,9.0f,Y-benchBase);
-            Y=Lerp(Y,Math.Max(benchBase,Math.Min(Y,shelf)),cut*.86f);
-            // Soft back shoulders and two irregular rounded hummocks rise
-            // BEHIND the physical channel, with no possible forward-ray blockage.
-            float rearGate=Smooth(4.1f,13.4f,z);
-            float lobe1=(float)Math.Exp(-Math.Pow((x+69)/27,2)-Math.Pow((z-30)/18,2));
-            float lobe2=(float)Math.Exp(-Math.Pow((x+30)/19,2)-Math.Pow((z-31)/14,2));
-            float lobe3=(float)Math.Exp(-Math.Pow((x+114)/20,2)-Math.Pow((z-22)/16,2));
-            Y+=rearGate*(8.0f*lobe1+6.6f*lobe2+5.0f*lobe3+1.35f*Sin(x*.31f+z*.18f));
-            // The chute is cut along the FOREGROUND FACE of a larger
-            // irregular green ridge, not the apex of a triangular wedge.
-            // Two rounded back spurs rise above it to break the straight
-            // physical profile visually; all of this is behind Z=3.3.
-            float lengthGate=Smooth(end+3,end+23,x)*(1-Smooth(start-12,start-2,x));
-            float spur=(8.0f+3.1f*Sin((x+44)*.12f)+2.4f*Cos((x+74)*.23f));
-            float qBack=(z-12.6f)/10.7f;
-            Y+=spur*(float)Math.Exp(-qBack*qBack)*Smooth(3.3f,9,z)*lengthGate;
-            // Rounded, narrowing ends (not vertical rectangular caps).
-            if(x<end)Y=Lerp(Y,valley,Smooth(0,22,end-x));
-            if(x>start)Y=Lerp(Y,valley,Smooth(0,8,x-start));
-            // No rock protrudes above the receiving slab at the bottom,
-            // or through the initial launch's unobstructed corridor.
-            if(x<end+3.0f&&Math.Abs(z)<4.0f)Y=Math.Min(Y,(float)c.WestRoof-.36f);
-            if(x>start-.001f&&Math.Abs(z)<2.05f)Y=Math.Min(Y,(float)c.RampTop-.22f);
-            // Lower the foreground into a believable service court and reveal
-            // the waterworks' actual lower bays. A separate excavated footprint
-            // under the receiving deck joins the forecourt without a phantom
-            // grassy lid inside the building. At x >= RampEnd and |z| <= 2.10
-            // retain the prior height exactly, including both dressed plane edges.
+            float datum=(float)c.WestRoof-38f,rel=(float)c.RampTop-datum;
+            // One long, broad shoulder climbs east out of the basin, rather
+            // than two radial cones. Its transverse contour varies along X.
+            float east=Smooth(-137,-17,x);
+            float ridge=13.0f+rel*.86f*east;
+            float crest=6.7f+3.6f*Sin((x+44)*.078f);
+            float t=Smooth(-68,crest,z);
+            float rise=ridge*(.17f+.83f*t)+
+                       6.1f*Bell09(x+.30f*z,z,-73,-29,36,23)+
+                       4.3f*Bell09(x-.12f*z,z,-112,-19,26,17);
+            float weather=(1.68f*Sin(x*.102f+z*.098f)+.88f*Cos(x*.153f-z*.141f)+.32f*Sin(x*.32f-z*.15f));
+            rise+=weather*Smooth(3,19,rise);
+            // Along the ravine, a shoulder on the outside of each bend and a
+            // broad grassy inside bank wrap the stream; the bed falls into the
+            // low town in a shallow cascade along Z, not a sharp vertical drop.
+            float offset=x-CreekX09(z),bank=Math.Abs(offset);
+            float bankScale=offset<0?22.5f+2.6f*Sin(z*.10f):25.4f-2.8f*Sin(z*.084f);
+            float gorge=Smooth(2.2f,bankScale,bank);
+            float dy=CreekBed09(c,z),talus=.42f*Math.Max(0,bank-1.6f);
+            rise=Lerp(Math.Min(rise,dy+talus),rise,gorge);
+            // A handful of weathered shelves, not a periodic staircase. Each
+            // band has its own vertical position and its own extent on the bank.
+            float bench=Smooth(4.5f,13.5f,-z)*(1-Smooth(35f,57f,-z))*Smooth(-55,-39,x)*(1-Smooth(-22,-12,x));
+            float folded=rise+.87f*Sin((x+44)*.17f+z*.06f);
+            float lip=2.1f*Bell09(x,z,-35,-16,16,10)*Smooth(rel*.52f-2,rel*.52f+1,folded)*(1-Smooth(rel*.52f+2,rel*.52f+7,folded))
+                    +1.4f*Bell09(x,z,-30,-24,18,9)*Smooth(rel*.41f-1,rel*.41f+1,folded)*(1-Smooth(rel*.41f+1,rel*.41f+5,folded));
+            rise+=bench*lip;
+            // The headwater tower crowns a nearly level knoll, with a smaller
+            // bluff folding behind it. The tanks stand ABOVE the flume skyline.
+            float table=1-Smooth(3.35f,12.4f,(float)Math.Sqrt((x+26)*(x+26)+(z-9)*(z-9)));
+            rise=Lerp(rise,rel+2.4f,table);
+            // City street and house foundations behind the valley stay at datum.
+            float rim=Smooth(-166,-143,x)*(1-Smooth(-16,6,x))
+                     *Smooth(-78,-58,z)*(1-Smooth(13.2f,27.2f,z));
+            rise*=rim;
+            float canal=Smooth(-13,-3,x)*Smooth(-28,-20,z)*(1-Smooth(-7,1,z));
+            rise*=1-canal;
+            // Keep the excavated receiving deck and open six-storey drop.
             float court=Forecourt(x,z),dx=Math.Abs(x-(float)ExcursionCourse.Left);
-            float foundation=(1-Smooth(6.7f,9.3f,dx))*Smooth(.015f,1.2f,end-x)*(1-Smooth(3.2f,6.6f,Math.Abs(z)));
-            float recess=Math.Max(court,foundation);
-            Y=Lerp(Y,Math.Min(Y,CourtHeight(c,x,z)),recess);
-            // The whole hill now meets the SAME valley datum continuously
-            // at its far edge, rather than a vertical rectangular land slab.
-            // Keep the entire physical central strip and its curbs exactly.
-            float datum=(float)c.WestRoof-38f;
-            float rim=Smooth(-166,-143,x)*(1-Smooth(-10,-4,x))*(1-Smooth(52,78,Math.Abs(z)));
-            if(x>=end&&x<=start&&Math.Abs(z)<=2.10f)return Y;
-            return Lerp(datum,Y,rim);
+            float found=(1-Smooth(6.7f,9.3f,dx))*Smooth(.015f,1.2f,(float)c.RampEnd-x)*(1-Smooth(3.2f,6.6f,Math.Abs(z)));
+            float result=datum+rise;
+            result=Lerp(result,Math.Min(result,CourtHeight(c,x,z)),Math.Max(court,found));
+            float xx=Clamp(x,(float)c.RampEnd,(float)ExcursionCourse.RampStart);
+            float clear=1-Smooth(2.25f,5.1f,Math.Abs(z));
+            result=Lerp(result,Math.Min(result,(float)c.RampY(xx)-.62f),clear);
+            return result;
         }
         static Ink GroundInk(ExcursionCourse c,float x,float z,float steep)
         {
@@ -268,8 +262,8 @@ namespace DropIt
             internal readonly float[,] Y;
             internal HillGrid(ExcursionCourse c)
             {
-                var xs=new List<float>();for(float x=-166;x<-4;x+=1.38f)xs.Add(x);
-                xs.AddRange(new[]{(float)c.RampEnd,(float)ExcursionCourse.RampBend,(float)ExcursionCourse.RampStart,-4f,-110f,-106.5f,-100f,-95f,-91f,-82f});
+                var xs=new List<float>();for(float x=-166;x<6;x+=1.38f)xs.Add(x);
+                xs.AddRange(new[]{(float)c.RampEnd,(float)ExcursionCourse.RampBend,(float)ExcursionCourse.RampStart,6f,-110f,-106.5f,-100f,-95f,-91f,-82f});
                 xs.Sort();var unique=new List<float>();foreach(float x in xs)if(unique.Count==0||x-unique[unique.Count-1]>.0001f)unique.Add(x);
                 X=unique.ToArray();
                 var zz=new List<float>();for(float z=-78;z<-36;z+=3.5f)zz.Add(z);
@@ -356,60 +350,15 @@ namespace DropIt
                     Chevron(b,Ink.Sun,x,y+.63f,-2.40f,-1,.21f);
                 }
             }
-            // A winding, fairly graded contour trail. Derive its depth
-            // from real rendered terrain and tessellate both edges densely.
-            var trail=new List<(float x,float z)>();
-            float foot=(float)c.WestRoof-22,crest=grid.At(-21,-10);
-            for(int j=0;j<=104;j++)
-            {
-                float t=j/104f,x=Lerp(-21,-128,t),height=Lerp(crest,foot,t)+.7f*Sin(t*8.6);
-                float lo=-63,hi=-5.4f;
-                for(int n=0;n<16;n++){float mid=(lo+hi)*.5f;if(grid.At(x,mid)<height)lo=mid;else hi=mid;}
-                float z=(lo+hi)*.5f-.50f*Sin(t*19);
-                // The old contour path now descends to the excavated stone
-                // court, then becomes its curved access lane, continuously.
-                float footGate=(1-Smooth(-111,-89,x));
-                z=Lerp(z,-13.6f+1.35f*Sin((x+104)*.15f),footGate);
-                trail.Add((x,z));
-                if(j==0)continue;
-                var (px,pz)=trail[j-1];const float half=.85f;
-                // A real, narrow level footway across each side section.
-                // Sample its high side so the tread is not buried inside an
-                // incline; a lower rubble-masonry face visibly supports it.
-                float Tread(float xx,float zz)
-                {
-                    float hi=float.MinValue;
-                    for(int i=-2;i<=2;i++)hi=Math.Max(hi,grid.At(xx,zz+i*half*.5f));
-                    return hi+.085f;
-                }
-                float py=Tread(px,pz),pathY=Tread(x,z),g0=grid.At(px,pz-half)-.035f,g1=grid.At(x,z-half)-.035f;
-                b.Face(Ink.Sand,V(px,py,pz-half),V(px,py,pz+half),V(x,pathY,z+half),V(x,pathY,z-half));
-                // Stone footing and darker coursing along the downhill edge;
-                // discrete segment lengths follow the true winding contour.
-                float m0=Lerp(g0,py,.49f),m1=Lerp(g1,pathY,.49f);
-                b.Face(j%4==0?Ink.Rock:Ink.Clay,V(px,g0,pz-half),V(px,m0,pz-half),V(x,m1,z-half),V(x,g1,z-half));
-                b.Face(j%3==0?Ink.Sand:Ink.Rock,V(px,m0,pz-half),V(px,py-.08f,pz-half),V(x,pathY-.08f,z-half),V(x,m1,z-half));
-                b.Face(Ink.Paper,V(px,py-.08f,pz-half),V(px,py+.035f,pz-half),V(x,pathY+.035f,z-half),V(x,pathY-.08f,z-half));
-                b.Face(Ink.Rock,V(px,py,pz+half),V(px,py+.12f,pz+half),V(x,pathY+.12f,z+half),V(x,pathY,z+half));
-                if(j%23==0)b.Box(Ink.Shadow,x,pathY+.21f,z-half+.1f,.12f,.36f,.15f);
-            }
+            // The old fixed-screen contour road sometimes ran straight up the
+            // original wall. The two real banks now have a continuous lower towpath.
+            var trail=Brook09(b,c,grid);
+            ValleyBridge09(b,c,grid);
             Vegetation07(b,c,grid,trail);
+            ValleyGardens09(b,c,grid);
+            WaterTower09(b,c,grid);
             PumpworksCourt(b,c,grid);
-            // Connected road at the actual new valley datum is provided by
-            // the district module after the same grid is constructed.
             District07CourtLink(b,c,grid);
-            // Two isolated little outbuildings on stable outside slopes.
-            float xx=-27,zz=7.6f,yy=grid.At(xx,zz);
-            HillCabin(b,grid,xx,zz,3.7f,2.8f,4.1f,Ink.Paper,Ink.Brick,5);
-            xx=-122;zz=-24;yy=grid.At(xx,zz);
-            HillCabin(b,grid,xx,zz,3.1f,2.5f,3.3f,Ink.Sand,Ink.Clay,7);
-            // A tiny illustrated stone well is a recognizable metre cue.
-            xx=-35;zz=5.1f;yy=grid.At(xx,zz);
-            Drum(b,Ink.Sand,Ink.Rock,xx,yy-.25f,zz,.78f,.76f,.85f,10);
-            Drum(b,Ink.Navy,Ink.SkyMint,xx,yy+.58f,zz,.53f,.53f,.025f,10);
-            b.Box(Ink.Umber,xx,yy+1.42f,zz,.08f,1.80f,1.8f);
-            b.Box(Ink.Umber,xx-.64f,yy+1.43f,zz,.11f,1.85f,.11f);
-            b.Box(Ink.Umber,xx+.64f,yy+1.43f,zz,.11f,1.85f,.11f);
         }
         static void PumpworksCourt(Batch b,ExcursionCourse c,HillGrid grid)
         {

@@ -17,22 +17,33 @@ namespace DropIt
         static float Sat(float t)=>Math.Clamp(t,0f,1f);
         static float Lerp(float a,float b,float t)=>a+(b-a)*t;
         static float Smooth(float a,float b,float t){t=Sat((t-a)/(b-a));return t*t*(3-2*t);}
-        static uint Hash(uint seed,int ix,int iz)
+        static uint Hash(uint seed,int ix,int iy,int iz)
         {
             unchecked
             {
-                uint h=seed^(uint)ix*0x9E3779B9u^(uint)iz*0x85EBCA6Bu;
+                uint h=seed^(uint)ix*0x9E3779B9u^(uint)iy*0xC2B2AE35u^(uint)iz*0x85EBCA6Bu;
                 h^=h>>16;h*=0x7FEB352Du;h^=h>>15;h*=0x846CA68Bu;h^=h>>16;
                 return h;
             }
         }
-        static float Lattice(uint salt,int x,int z)=>(Hash(salt,x,z)>>8)*(1f/16777215f);
-        static float Noise(uint salt,float x,float z)
+        static float Lattice(uint salt,int x,int y,int z)=>(Hash(salt,x,y,z)>>8)*(1f/16777215f);
+        static float Noise(uint salt,float x,float y,float z)
         {
-            int ix=(int)MathF.Floor(x),iz=(int)MathF.Floor(z);
-            float sx=x-ix,sz=z-iz;sx=sx*sx*(3f-2f*sx);sz=sz*sz*(3f-2f*sz);
-            return Lerp(Lerp(Lattice(salt,ix,iz),Lattice(salt,ix+1,iz),sx),
-                        Lerp(Lattice(salt,ix,iz+1),Lattice(salt,ix+1,iz+1),sx),sz);
+            int ix=(int)MathF.Floor(x),iy=(int)MathF.Floor(y),iz=(int)MathF.Floor(z);
+            float sx=x-ix,sy=y-iy,sz=z-iz;sx=sx*sx*(3f-2f*sx);sy=sy*sy*(3f-2f*sy);sz=sz*sz*(3f-2f*sz);
+            return Lerp(Lerp(Lerp(Lattice(salt,ix,iy,iz),Lattice(salt,ix+1,iy,iz),sx),
+                            Lerp(Lattice(salt,ix,iy+1,iz),Lattice(salt,ix+1,iy+1,iz),sx),sy),
+                        Lerp(Lerp(Lattice(salt,ix,iy,iz+1),Lattice(salt,ix+1,iy,iz+1),sx),
+                            Lerp(Lattice(salt,ix,iy+1,iz+1),Lattice(salt,ix+1,iy+1,iz+1),sx),sy),sz);
+        }
+        // Sample actual metre-space XYZ rather than a planar UV pattern.
+        // The anisotropic texel density is accounted for using the actual
+        // surface arc-length over both texture axes before mip generation.
+        static float Filtered(uint seed,float x,float y,float z,float f,float footprint)
+        {
+            float weight=1-Smooth(.32f,.92f,f*footprint);
+            if(weight<.0001f)return .5f;
+            return .5f+(Noise(seed,x*f,y*f,z*f)-.5f)*weight;
         }
         static float Read(float[] data,int n,float x,float z)
         {
@@ -54,7 +65,7 @@ namespace DropIt
                 !float.IsFinite(maxZ)||maxX-minX<.01f||maxZ-minZ<.01f||heightAt==null||forecourtAt==null)
                 throw new ArgumentException("Surface bounds, callbacks or size invalid.");
             int n=Math.Clamp(size/4+1,33,193);
-            var h=new float[n*n];var slopes=new float[n*n];var hollows=new float[n*n];var court=new float[n*n];
+            var h=new float[n*n];var slopes=new float[n*n];var risesX=new float[n*n];var risesZ=new float[n*n];var hollows=new float[n*n];var court=new float[n*n];
             float cellX=(maxX-minX)/(n-1),cellZ=(maxZ-minZ)/(n-1);
             for(int j=0;j<n;j++)for(int i=0;i<n;i++)
             {
@@ -68,7 +79,7 @@ namespace DropIt
                 int k=j*n+i,il=Math.Max(0,i-1),ir=Math.Min(n-1,i+1),jd=Math.Max(0,j-1),ju=Math.Min(n-1,j+1);
                 float l=h[j*n+il],r=h[j*n+ir],d=h[jd*n+i],u=h[ju*n+i];
                 float dx=(r-l)/((ir-il)*cellX),dz=(u-d)/((ju-jd)*cellZ);
-                slopes[k]=MathF.Sqrt(dx*dx+dz*dz);
+                slopes[k]=MathF.Sqrt(dx*dx+dz*dz);risesX[k]=dx;risesZ[k]=dz;
                 // Low amplitude, local concavity pigment only. Actual directional
                 // light, shadow and geometry normals are supplied by URP/Lit.
                 hollows[k]=i==0||j==0||i==n-1||j==n-1?0f:
@@ -82,63 +93,66 @@ namespace DropIt
             {
                 float v=(j+.5f)/size,u=(i+.5f)/size,x=minX+spanX*u,z=minZ+spanZ*v;
                 float slope=Read(slopes,n,u,v),elevation=Read(h,n,u,v),hollow=Read(hollows,n,u,v),courtMask=Smooth(.30f,.93f,Read(court,n,u,v));
-                // Domain warp stretches pigment around contours instead of
-                // leaving rectangular lattice islands or large triangular patches.
-                float wx=x+6.1f*(Noise(salt0,x*.055f+13.5f,z*.058f)-.5f),
-                      wz=z+6.6f*(Noise(salt1,x*.051f,z*.061f-8.7f)-.5f);
-                float organic=.63f*Noise(salt2,wx*.099f,wz*.084f)+.23f*Noise(salt3,wx*.229f+8,wz*.213f)+.14f*Noise(salt4,wx*.49f,wz*.52f-5);
-                float wet=.67f*Noise(salt1,wx*.045f-6,wz*.058f+11)+.24f*Noise(salt4,wx*.142f,wz*.129f)+.09f*Noise(salt0,wx*.59f,wz*.53f);
-                float grain=Noise(salt5,x*1.83f,z*1.91f),fine=Noise(salt6,x*4.11f,z*4.33f),
-                      brush=.72f*Noise(salt1,x*.89f,z*.54f)+.28f*Noise(salt3,x*2.35f,z*1.53f);
-                // Material transitions react to actual incline. Narrow variation
-                // in the threshold yields natural erosion fingers, not confetti.
-                float bare=Smooth(.52f,1.05f,slope+(organic-.48f)*.43f),
-                      ledge=Smooth(.99f,1.87f,slope+(organic-.50f)*.66f),
-                      worn=Smooth(.63f,.83f,organic+(slope*.12f)-(wet-.5f)*.22f),
-                      earthMask=(1-ledge)*Sat(.84f*bare+.74f*worn);
+                float dx=Read(risesX,n,u,v),dz=Read(risesZ,n,u,v);
+                float footprint=Math.Max(MathF.Sqrt(1+dx*dx)*spanX/size,MathF.Sqrt(1+dz*dz)*spanZ/size);
+                // Height is part of every field, including domain warp. Equal
+                // world metres on a cliff and meadow therefore have the same
+                // pigment scale instead of a tall streak projected from XZ.
+                float wx=x+4.4f*(Noise(salt0,x*.077f,elevation*.077f,z*.077f)-.5f),
+                      wy=elevation+4.9f*(Noise(salt1,x*.071f+13,elevation*.071f,z*.071f+6)-.5f),
+                      wz=z+4.6f*(Noise(salt2,x*.083f,elevation*.083f-10,z*.083f)-.5f);
+                float patch=Filtered(salt3,wx,wy,wz,.095f,footprint),
+                      detail=Filtered(salt4,wx+18,wy-8,wz,.218f,footprint),
+                      speck=Filtered(salt5,x,elevation,z,.91f,footprint),
+                      grit=Filtered(salt6,x+9,elevation-7,z+5,2.1f,footprint),
+                      fleck=Filtered(salt1,x-10,elevation+4,z,.49f,footprint);
+                float organic=.62f*patch+.27f*detail+.11f*fleck;
+                float moisture=.73f*Filtered(salt2,wx-18,wy+12,wz+7,.058f,footprint)+.27f*detail;
+                // Sheltered pockets carry moss and grass even on medium
+                // slopes. Exposed slopes reveal irregular connected rock
+                // islands, while flatter dry ground breaks into warm soil.
+                float moss=Smooth(.45f,.79f,moisture+.075f*hollow),
+                      exposed=Smooth(1.09f,2.38f,slope+(organic-.48f)*1.22f-.29f*moss),
+                      soil=(.58f*Smooth(.66f,1.57f,slope+(patch-.45f)*.71f))+
+                           .57f*Smooth(.55f,.81f,organic+.12f*(.5f-moisture));
+                soil=(1-exposed)*Sat(soil)*(.52f+.48f*detail);
 
-                // Meadow: olive/sage, warm seedheads and darker moist moss.
-                var grass=Mix(new Pigment(48,119,70),new Pigment(145,182,80),Smooth(.18f,.78f,organic));
-                grass=Mix(grass,new Pigment(53,135,97),Smooth(.48f,.89f,wet)*.42f);
-                grass=Mix(grass,new Pigment(198,199,111),Smooth(.62f,.98f,brush)*.22f);
-                grass=Mul(grass,.96f+.11f*(grain-.38f)+.036f*(fine-.5f));
+                // Art-directed warm late-summer meadow: lichen-sage pockets,
+                // ochre seedheads and cool moist greens. Small details lie on
+                // true surface metres, with a coherent broad ecological field.
+                var grass=Mix(new Pigment(43,117,77),new Pigment(147,183,82),Smooth(.18f,.76f,organic));
+                grass=Mix(grass,new Pigment(45,133,98),moss*.62f);
+                grass=Mix(grass,new Pigment(194,183,102),Smooth(.57f,.83f,patch)*.36f);
+                grass=Mul(grass,.91f+.19f*fleck+.11f*(speck-.5f)+.05f*(grit-.5f));
 
-                // Earth and weathered scree: anisotropic colour variation
-                // follows the same warped contours and breaks up exposed soil.
-                var earth=Mix(new Pigment(114,83,56),new Pigment(188,152,101),Smooth(.19f,.81f,organic*.61f+brush*.39f));
-                earth=Mix(earth,new Pigment(158,112,68),Smooth(.35f,.83f,wet)*.27f);
-                earth=Mul(earth,.94f+.13f*grain+.05f*(fine-.5f));
+                var earth=Mix(new Pigment(109,79,51),new Pigment(190,144,90),Smooth(.20f,.80f,.58f*detail+.42f*patch));
+                earth=Mix(earth,new Pigment(157,111,72),Smooth(.35f,.83f,moisture)*.24f);
+                earth=Mul(earth,.88f+.22f*speck+.095f*(grit-.5f));
+                earth=Mix(earth,new Pigment(208,169,112),Smooth(.71f,.91f,grit)*.37f);
 
-                // Slate / shale: stratification in height-space with a slow
-                // lateral bend. This retains bands on a steep face, rather than
-                // a landscape-wide repeated wallpaper oriented to camera XZ.
-                // Height-dominant strata remain horizontal across an inclined
-                // projection; deliberate slow lateral drift, broad ledges and
-                // narrower darker seams. No stretched vertical noise alone.
-                float bed=elevation+.058f*wx+.036f*wz+(Noise(salt6,wx*.032f,wz*.048f)-.5f)*1.95f;
-                float seam=.5f+.5f*MathF.Sin(bed*2.02f+(organic-.5f)*1.15f);
-                float broad=.5f+.5f*MathF.Sin(bed*.74f+(wet-.5f)*1.1f);
-                // Analytic anti-aliasing for genuinely steep faces: when a
-                // texel spans a large vertical rise, average the fine seam
-                // pigment before mip generation. Broad beds remain legible.
-                float phaseStep=2.02f*slope*Math.Max(spanX,spanZ)/size;
-                float seamFilter=1/(1+.48f*phaseStep*phaseStep);
-                float seams=Smooth(.72f,.96f,seam)*seamFilter,pale=Smooth(.19f,.86f,.52f*organic+.20f*brush+.28f*broad);
-                var rock=Mix(new Pigment(82,104,101),new Pigment(163,148,121),pale);
-                rock=Mix(rock,new Pigment(64,78,78),seams*.46f);
-                rock=Mix(rock,new Pigment(189,174,137),Smooth(.62f,.91f,brush)*.20f);
-                rock=Mul(rock,.94f+.13f*grain+.04f*(fine-.5f));
-
-                float cutFace=Smooth(.62f,1.58f,slope);
-                earth=Mix(earth,new Pigment(117,90,66),seams*cutFace*.34f);
-                earth=Mix(earth,new Pigment(197,171,122),broad*cutFace*.23f);
-                var ground=Mix(Mix(grass,earth,earthMask),rock,Math.Max(ledge,.30f*cutFace));
-                // The actual excavated forecourt remains a coherent warm stone
-                // ground. Authored paving lies on top; only the underlying
-                // packed earth and shoulder have subdued grain / stone changes.
-                var courtGround=Mix(new Pigment(137,127,99),new Pigment(191,169,126),Smooth(.23f,.78f,.56f*organic+.44f*brush));
-                courtGround=Mix(courtGround,rock,Smooth(.75f,1.9f,slope)*.63f);
-                courtGround=Mul(courtGround,.96f+.075f*grain+.027f*(fine-.5f));
+                // Weathered sandstone/shale faces. A rotated volume field
+                // yields individually broken angular fracture patches, rather
+                // than a sine-wave band repeating across the entire hill.
+                // The second field is gently flattened along bedding locally,
+                // but modulated by independent 3D grains so it cannot become
+                // an uninterrupted stripe or a repeated technical ramp.
+                float rx=.81f*wx+.33f*wy-.48f*wz,ry=-.35f*wx+.93f*wy+.11f*wz,rz=.45f*wx+.08f*wy+.89f*wz;
+                float fractured=Filtered(salt6,rx,ry,rz,.31f,footprint),
+                      matrix=Filtered(salt2,rx+20,ry*1.65f,rz-7,.18f,footprint*1.65f),
+                      chipped=Filtered(salt0,rx,ry,rz,.74f,footprint);
+                float seams=(1-Smooth(.026f,.104f,Math.Abs(fractured-.49f)))*Smooth(.36f,.67f,detail)*.71f;
+                var rock=Mix(new Pigment(100,91,77),new Pigment(182,153,113),Smooth(.19f,.81f,.46f*matrix+.30f*patch+.24f*chipped));
+                rock=Mix(rock,new Pigment(105,119,108),Smooth(.44f,.83f,moisture)*.36f);
+                rock=Mix(rock,new Pigment(72,66,55),seams*.48f);
+                rock=Mix(rock,new Pigment(201,176,126),Smooth(.66f,.88f,chipped)*.25f);
+                rock=Mul(rock,.88f+.23f*speck+.067f*(grit-.5f));
+                // A little organic colour survives even the steepest exposed
+                // rock; actual geometry and scene lighting supply silhouette.
+                rock=Mix(rock,grass,moss*Smooth(.48f,.80f,patch)*.18f);
+                var ground=Mix(Mix(grass,earth,soil),rock,exposed);
+                var courtGround=Mix(new Pigment(133,114,87),new Pigment(188,163,121),Smooth(.18f,.83f,.48f*detail+.52f*patch));
+                courtGround=Mix(courtGround,rock,Smooth(.75f,1.8f,slope)*.63f);
+                courtGround=Mul(courtGround,.91f+.16f*speck+.045f*(grit-.5f));
                 ground=Mix(ground,courtGround,courtMask);
                 ground=Mul(ground,1-.045f*Math.Max(0,hollow));
                 int k=(j*size+i)*3;rgb[k]=Byte(ground.R);rgb[k+1]=Byte(ground.G);rgb[k+2]=Byte(ground.B);
