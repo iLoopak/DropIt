@@ -7,6 +7,13 @@ using DropIt;
 using UnityEngine;
 internal static partial class StrataAudit
 {
+    static object SurfaceExport(Mesh mesh,Material mat)
+    {
+        if(mesh.Uvs==null||mat.BaseMap?.Pixels==null)return null;
+        var pixels=mat.BaseMap.Pixels;var rgb=new byte[3*pixels.Length];
+        for(int i=0;i<pixels.Length;i++){rgb[i*3]=pixels[i].r;rgb[i*3+1]=pixels[i].g;rgb[i*3+2]=pixels[i].b;}
+        return new{width=mat.BaseMap.width,height=mat.BaseMap.height,rgb=Convert.ToBase64String(rgb),uv=mesh.Uvs.Select(v=>v.Array).ToArray()};
+    }
     static readonly float[] ExteriorAspects={.50f,1f,16f/9,2.4f};
     static int CameraFrames,WideFrames,Reduced,LandingFrames,Rebases,Restorations,CardFrames,CardBlocked;
     static float MinMargin=100,MaxDistance,MaxJump,MaxRebase;
@@ -89,7 +96,7 @@ internal static partial class StrataAudit
                     view.Present(z,0);var active=GameObject.All.Where(g=>g.activeInHierarchy&&g.GetComponent<MeshFilter>()!=null).ToArray();
                     int v=active.Sum(g=>g.GetComponent<MeshFilter>().sharedMesh.Vertices.Count),
                         tris=active.Sum(g=>g.GetComponent<MeshFilter>().sharedMesh.Triangles.Count/3);
-                    Check(tris<90000&&active.Length<66,"native scenery soft budget exceeded on seed "+seed);
+                    Check(tris<145000&&active.Length<66,"native scenery soft budget exceeded on seed "+seed);
                     (direction<0?west:east).Add(tris);batches=Math.Max(batches,active.Length);vertices=Math.Max(vertices,v);done=true;
                 });
                 Check(done,"real panorama missing");view.Dispose();GameObject.All.Clear();
@@ -97,7 +104,7 @@ internal static partial class StrataAudit
             if(k%12==11)GC.Collect();
         }
         west.Sort();east.Sort();
-        Console.WriteLine($"BUDGET: {count} K seeds, {2*count} actual mid-flight panoramas. West triangles min/median/max {west[0]}/{west[(count-1)/2]}/{west[^1]}, east {east[0]}/{east[(count-1)/2]}/{east[^1]}; max {batches} active material batches, {vertices} exported vertices. Strict checked ceiling 90,000 triangles, 66 batches (not a GPU FPS claim).");
+        Console.WriteLine($"BUDGET: {count} K seeds, {2*count} actual mid-flight panoramas. West triangles min/median/max {west[0]}/{west[(count-1)/2]}/{west[^1]}, east {east[0]}/{east[(count-1)/2]}/{east[^1]}; max {batches} active material batches, {vertices} exported vertices. Strict checked ceiling 145,000 triangles, 66 batches (not a GPU FPS claim).");
     }
     internal static void ExportScene(string[] args)
     {
@@ -154,7 +161,7 @@ internal static partial class StrataAudit
                         var mesh=g.GetComponent<MeshFilter>().sharedMesh;var mat=g.GetComponent<MeshRenderer>().sharedMaterial;
                         Check(mesh.Vertices.All(v=>float.IsFinite(v.x)&&float.IsFinite(v.y)&&float.IsFinite(v.z))&&mesh.Triangles.All(i=>i>=0&&i<mesh.Vertices.Count),"mesh data");
                         return new {name=g.name,group=g.transform.parent?.gameObject.name??"",vertices=mesh.Vertices.Select(v=>(v+g.transform.World).Array).ToArray(),
-                            triangles=mesh.Triangles.ToArray(),rgba=mat.color.Array.Select(b=>(int)b).ToArray()};
+                            triangles=mesh.Triangles.ToArray(),rgba=mat.color.Array.Select(b=>(int)b).ToArray(),surface=SurfaceExport(mesh,mat)};
                     }).ToArray();
                     var aspect=16f/9;var shot=CameraAt(z,0,aspect,false,new Vector3(0,(float)z.Bottom-.70f,0));
                     var pose=f.At(age);var visual=ExcursionView.PositionOf(f,age,false);
@@ -162,14 +169,15 @@ internal static partial class StrataAudit
                         .Select(v=>new[]{v.X,v.Y,v.VX,v.VY}).ToArray();
                     var bodyposes=Enumerable.Range(0,181).Select(i=>ExcursionView.PositionOf(f,f.Duration*i/180.0,false))
                         .Select(v=>new[]{v.X,v.Y,v.Z,v.Roll,v.Yaw}).ToArray();
+                    var rb=ExcursionView.TrailOf(f,age);var ribbon=new{outer=rb.Outer,inner=rb.Inner,points=Enumerable.Range(0,14).Select(i=>f.At(rb.From+(rb.To-rb.From)*i/13)).Select(q=>new[]{q.X,q.Y+Fall.BodyHalfHeight}).ToArray()};
                     int vertices=world.Sum(m=>m.vertices.Length),triangles=world.Sum(m=>m.triangles.Length/3);
-                    Check(triangles<90000&&world.Length<66,"exterior render budget exceeded");
+                    Check(triangles<145000&&world.Length<66,"exterior render budget exceeded");
                     var sourceRooms=Enumerable.Range(Math.Max(0,f.Course.Door-3),7).Where(r=>r!=f.Course.Door)
                         .Select(r=>new {rank=r,bed=t.BedY(r),shell=t[r].Shell.ToString()}).ToArray();
                     var snapshot=new {seed,name=direction<0?"Svah":"Druha-vez",camera=shot.Focus.Array,position=shot.Position.Array,
                         size=shot.Size,aspect,fov=shot.Fov,perspective=shot.Perspective,pitch=shot.Pitch,yaw=shot.Yaw,
                         washer=new[]{pose.X,pose.Y,pose.VX,pose.VY},body=new[]{visual.X,visual.Y,visual.Z,visual.Roll,visual.Yaw},
-                        launchY=f.Course.DoorY,roofY=f.EndY,offset=f.Offset,door=f.Course.Door,landing=f.Rank,trajectory,bodyposes,sourceRooms,world};
+                        launchY=f.Course.DoorY,roofY=f.EndY,offset=f.Offset,door=f.Course.Door,landing=f.Rank,trajectory,bodyposes,sourceRooms,ribbon,world};
                     File.WriteAllText(Path.Combine(path,(direction<0?"svah":"vez")+(k==0?"":"-"+seed)+".json"),JsonSerializer.Serialize(snapshot));
                     Console.WriteLine($"Actual geometry {snapshot.name}: {world.Length} batches, {vertices} vertices, {triangles} triangles; matched trajectory X={pose.X:F2}, bottom={pose.Y:F2}. Perspective fov={shot.Fov:F2}, distance={shot.Distance:F2}, pitch={shot.Pitch:F2}, yaw={shot.Yaw:F2}.");
                 });

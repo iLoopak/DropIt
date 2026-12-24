@@ -11,6 +11,19 @@ namespace UnityEngine
         public static implicit operator bool(Object o)=>o!=null;
         public static void Destroy(Object o){if(o is GameObject g)g.Destroy();}
     }
+    internal struct Vector2{public float x,y;public Vector2(float X,float Y){x=X;y=Y;}public float[] Array=>new[]{x,y};}
+    internal enum TextureFormat { RGBA32 }
+    internal enum FilterMode { Trilinear }
+    internal enum TextureWrapMode { Clamp }
+    internal sealed class Texture2D:Object
+    {
+        public int width,height,anisoLevel;public FilterMode filterMode;public TextureWrapMode wrapMode;
+        public Color32[] Pixels;
+        public Texture2D(int w,int h,TextureFormat format,bool mip,bool linear){width=w;height=h;}
+        public static Texture2D whiteTexture=>null;
+        public void SetPixels32(Color32[] p)=>Pixels=p;
+        public void Apply(bool mip,bool noRead){}
+    }
     internal struct Vector3
     {
         public float x,y,z;
@@ -29,10 +42,13 @@ namespace UnityEngine
     internal class Material:Object
     {
         public Color32 color;
-        public Material(Material m){}
+        public Texture2D BaseMap;
+        public Material(Material m){if(m!=null){color=m.color;BaseMap=m.BaseMap;}}
         public bool HasProperty(string name)=>true;
         public void SetColor(string name,Color32 value)=>color=value;
         public void SetFloat(string name,float value){}
+        public void SetTexture(string name,Texture2D texture){if(name=="_BaseMap")BaseMap=texture;}
+        public void DisableKeyword(string name){}
     }
     internal class GameObject:Object
     {
@@ -64,9 +80,10 @@ namespace UnityEngine
     internal class Mesh:Object
     {
         public Rendering.IndexFormat indexFormat;
-        public List<Vector3> Vertices;public List<int> Triangles;
+        public List<Vector3> Vertices;public List<int> Triangles;public List<Vector2> Uvs;
         public void SetVertices(List<Vector3> v)=>Vertices=v;
         public void SetTriangles(List<int> t,int slot)=>Triangles=t;
+        public void SetUVs(int slot,List<Vector2> u)=>Uvs=u;
         public void RecalculateNormals(){}
         public void RecalculateBounds(){}
     }

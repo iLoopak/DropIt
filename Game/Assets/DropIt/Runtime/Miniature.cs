@@ -181,6 +181,7 @@ namespace DropIt
         readonly LineRenderer rail, clamp;
         LineRenderer recallMark,flightRibbon,flightCore;
         ExcursionView outside;
+        readonly Material exteriorLitSource;
         ExcursionCueView exteriorCues;
         readonly SoftFootprint contact;
         readonly Camera cam;
@@ -228,6 +229,7 @@ namespace DropIt
             machine=Object.Instantiate(assets.washer).transform;
             if(spinPreview)spinVisual=WasherSpinVisual.Open(machine,cam,reducedMotion);
             var artFrame=spinVisual?.RenderPivot??machine;
+            exteriorLitSource=Part.Find(artFrame,"Washer_Body").GetComponent<Renderer>().sharedMaterial;
             sock=new Part(artFrame,"Sock");
             hatch=new Part(artFrame,"Washer_Door");
             HasExecutive=!boardFixture;
@@ -443,7 +445,7 @@ namespace DropIt
             SyncWindow();
             double now=sim.Time+rest;
             float x=(float)sim.X,b=(float)sim.Bottom,v=(float)sim.Velocity;
-            if(!isolatedPractice&&sim.ExcursionFitted)outside??=new ExcursionView(art.cream);
+            if(!isolatedPractice&&sim.ExcursionFitted)outside??=new ExcursionView(exteriorLitSource);
             outside?.Present(sim,rest,landingReducedMotion);
             if(!isolatedPractice&&sim.ExcursionFitted)exteriorCues??=new ExcursionCueView(art.cream,art.orange);
             exteriorCues?.Present(sim,rest,landingReducedMotion);
@@ -521,16 +523,16 @@ namespace DropIt
             if(!flightRibbon)
             {
                 flightRibbon=PathRibbon.Create("Přelet / proběhlá stopa",art.orange,.135f);
-                flightRibbon.startWidth=.020f;flightRibbon.endWidth=.26f;
-                flightCore=PathRibbon.Create("Přelet / krémová světelná stopa",art.cream,.10f);flightCore.startWidth=.01f;flightCore.endWidth=.11f;
+                flightRibbon.startWidth=.045f;flightRibbon.endWidth=.48f;
+                flightCore=PathRibbon.Create("Přelet / krémová světelná stopa",art.cream,.10f);flightCore.startWidth=.022f;flightCore.endWidth=.23f;
             }
             var f=sim.OutsideFlight;double age=sim.Time-f.Start;
-            double speed=ExcursionPilot.Speed(f.At(age)),from=Math.Max(0,age-(.27+.29*Math.Min(1,speed/36)));
-            flightRibbon.endWidth=.14f+.14f*(float)Math.Min(1,speed/36);
+            var trace=ExcursionView.TrailOf(f,age);
+            flightRibbon.endWidth=trace.Outer;flightCore.endWidth=trace.Inner;
             flightRibbon.positionCount=flightCore.positionCount=14;
             for(int i=0;i<14;i++)
             {
-                var p=f.At(from+(age-from)*i/13);
+                var p=f.At(trace.From+(trace.To-trace.From)*i/13);
                 flightRibbon.SetPosition(i,new Vector3((float)p.X,(float)p.Y+Fall.BodyHalfHeight,-.96f));
                 flightCore.SetPosition(i,new Vector3((float)p.X,(float)p.Y+Fall.BodyHalfHeight,-1.035f));
             }
@@ -586,7 +588,7 @@ namespace DropIt
                 cam.orthographic=!shot.Perspective;
                 cam.fieldOfView=shot.Perspective?shot.Fov:stockFov;
                 cam.farClipPlane=shot.Blend>0?Mathf.Max(stockFar,shot.Distance+250):stockFar;
-                cam.backgroundColor=Color.Lerp(stockSky,new Color32(165,202,214,255),shot.Blend);
+                cam.backgroundColor=Color.Lerp(stockSky,new Color32(62,120,190,255),shot.Blend);
                 cam.transform.rotation=Quaternion.Euler(shot.Pitch,shot.Yaw,0);
                 cam.orthographicSize=ortho;cam.transform.position=shot.Position;
             }

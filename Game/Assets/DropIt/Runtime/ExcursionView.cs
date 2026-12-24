@@ -13,22 +13,32 @@ namespace DropIt
     {
         enum Ink { Paper,Navy,Brick,Ochre,Glass,Steel,Leaf,Moss,Rock,Sun,Shadow,White,Sand,Clay,SkyMint,SeaFog,Birch,
             Turf,DarkPine,Umber,Coal,Blush,BlueMist,Lavender }
+        // A disciplined toy-diorama palette inspired by the user's original
+        // cobalt / emerald / warm cream art direction. No borrowed model/IP.
         static readonly Color32[] Palette={
-            new(255,230,182,255),new(32,43,59,255),new(184,75,56,255),new(245,165,73,255),
-            new(65,145,151,255),new(87,119,124,255),new(99,160,91,255),new(55,111,85,255),
-            new(127,122,109,255),new(255,203,87,255),new(62,77,91,255),new(255,246,218,255),
-            new(215,182,139,255),new(164,114,86,255),new(157,192,185,255),new(113,153,170,255),new(190,195,96,255),
-            new(142,178,89,255),new(34,77,73,255),new(107,83,68,255),new(47,65,68,255),
-            new(218,140,109,255),new(170,195,203,255),new(136,153,178,255)};
+            new(255,232,185,255),new(24,44,74,255),new(195,70,43,255),new(253,166,45,255),
+            new(40,138,150,255),new(74,114,127,255),new(79,170,82,255),new(30,119,83,255),
+            new(129,123,110,255),new(255,207,54,255),new(46,66,92,255),new(255,249,224,255),
+            new(232,190,126,255),new(165,107,74,255),new(115,197,196,255),new(83,135,177,255),new(192,208,91,255),
+            new(139,188,79,255),new(21,83,70,255),new(107,73,53,255),new(37,54,66,255),
+            new(225,136,97,255),new(118,171,202,255),new(72,113,164,255)};
         readonly Material[] paint=new Material[Palette.Length];
         readonly List<Mesh> owned=new List<Mesh>();
+        Texture2D groundTexture;Material groundPaint;
         readonly Transform root,door,city,east,west,eastRoof,westRoof;
         ExcursionCourse course;
         internal ExcursionView(Material source)
         {
             for(int i=0;i<paint.Length;i++)
             {
+                // Source is the existing stock washer URP/Lit material, not
+                // the UNLIT ribbon used by 04–06. Reuse its compiled shader
+                // and reset any inherited maps/keywords per exterior ink.
                 paint[i]=new Material(source){name="Exterior / "+(Ink)i,color=Palette[i]};
+                if(paint[i].HasProperty("_BaseMap"))paint[i].SetTexture("_BaseMap",Texture2D.whiteTexture);
+                foreach(var k in new[]{"_NORMALMAP","_METALLICSPECGLOSSMAP","_OCCLUSIONMAP","_EMISSION","_ALPHATEST_ON","_SURFACE_TYPE_TRANSPARENT"})paint[i].DisableKeyword(k);
+                foreach(var k in new[]{"_BumpMap","_MetallicGlossMap","_OcclusionMap","_EmissionMap"})if(paint[i].HasProperty(k))paint[i].SetTexture(k,null);
+                if(paint[i].HasProperty("_EmissionColor"))paint[i].SetColor("_EmissionColor",new Color32(0,0,0,255));
                 if(paint[i].HasProperty("_BaseColor"))paint[i].SetColor("_BaseColor",Palette[i]);
                 if(paint[i].HasProperty("_Smoothness"))paint[i].SetFloat("_Smoothness",(Ink)i==Ink.Glass?.42f:.16f);
                 if(paint[i].HasProperty("_Metallic"))paint[i].SetFloat("_Metallic",(Ink)i==Ink.Glass?.15f:0);
@@ -50,6 +60,7 @@ namespace DropIt
             if(root)Object.Destroy(root.gameObject);
             foreach(var m in owned)if(m)Object.Destroy(m);
             foreach(var mat in paint)if(mat)Object.Destroy(mat);
+            ReleaseGround();
         }
         sealed class Batch
         {
@@ -74,6 +85,25 @@ namespace DropIt
                     P=new(a,c,f),Q=new(b,c,f),R=new(b,d,f),S=new(a,d,f);
                 Face(color,p,s,r,q);Face(color,P,Q,R,S);Face(color,p,P,S,s);Face(color,q,r,R,Q);
                 Face(color,s,S,R,r);Face(color,p,q,Q,P);
+            }
+            // Selective actual bevel on high-visibility cornices and toy
+            // casing-like masonry: octagonal footprint plus two soft edge
+            // rings. Ordinary distant windows keep the cheaper box mesh.
+            internal void BevelBox(Ink ink,float x,float y,float z,float w,float h,float depth,float bevel)
+            {
+                float a=w*.5f,c=depth*.5f,t=h*.5f,r=Math.Min(bevel,Math.Min(a,Math.Min(c,t))*.78f);
+                if(r<.012f){Box(ink,x,y,z,w,h,depth);return;}
+                Vector3 P(int j,int layer)
+                {
+                    float inset=(layer==0||layer==3)?r*.48f:0,aa=a-inset,cc=c-inset,rr=Math.Max(.012f,r-inset*.38f);
+                    var points=new (float x,float z)[]{(-aa+rr,-cc),(aa-rr,-cc),(aa,-cc+rr),(aa,cc-rr),(aa-rr,cc),(-aa+rr,cc),(-aa,cc-rr),(-aa,-cc+rr)};
+                    var u=points[j%8];float yy=layer switch{0=>-t,1=>-t+r,2=>t-r,_=>t};return V(x+u.x,y+yy,z+u.z);
+                }
+                for(int j=0;j<8;j++)
+                {
+                    for(int k=0;k<3;k++)Face(ink,P(j,k),P(j,k+1),P(j+1,k+1),P(j+1,k));
+                    Tri(ink,P(j+1,3),P(j,3),V(x,y+t,z));Tri(ink,P(j,0),P(j+1,0),V(x,y-t,z));
+                }
             }
             internal void Bank(Ink top,Ink front,float ax,float ay,float bx,float by,float z0,float z1,float bottom)
             {
@@ -123,6 +153,11 @@ namespace DropIt
                 }
             }
         }
+        void ReleaseGround()
+        {
+            if(groundPaint)Object.Destroy(groundPaint);if(groundTexture)Object.Destroy(groundTexture);
+            groundPaint=null;groundTexture=null;
+        }
         void Clear(Transform group)
         {
             for(int i=group.childCount-1;i>=0;i--)
@@ -135,7 +170,7 @@ namespace DropIt
         void Build(ExcursionCourse c)
         {
             course=c;Clear(door);Clear(city);Clear(east);Clear(west);Clear(eastRoof);Clear(westRoof);
-            foreach(var m in owned)if(m)Object.Destroy(m);owned.Clear();
+            foreach(var m in owned)if(m)Object.Destroy(m);owned.Clear();ReleaseGround();
             float y=(float)c.DoorY,ey=(float)c.EastRoof,wy=(float)c.WestRoof,ex=(float)ExcursionCourse.Right,wx=(float)ExcursionCourse.Left;
             BuildWorld(c,y,ey,wy,ex,wx);
         }
@@ -173,6 +208,19 @@ namespace DropIt
         {
             internal readonly float X,Y,Z,Roll,Yaw;
             internal BodyArt(float x,float y,float z,float roll,float yaw){X=x;Y=y;Z=z;Roll=roll;Yaw=yaw;}
+        }
+        internal readonly struct RibbonArt
+        {
+            internal readonly double From,To;internal readonly float Outer,Inner;
+            internal RibbonArt(double from,double to,float outer,float inner){From=from;To=to;Outer=outer;Inner=inner;}
+        }
+        internal static RibbonArt TrailOf(ExcursionCourse.Flight v,double age)
+        {
+            double speed=ExcursionPilot.Speed(v.At(age)),power=Math.Min(1,speed/36);
+            // Actual elapsed path only; end just behind the moving cabinet,
+            // broader creamy/orange tapered signature at real high speed.
+            double to=Math.Max(0,age-1.0/Math.Max(4,speed));
+            return new RibbonArt(Math.Max(0,to-(.31+.35*power)),to,.36f+.34f*(float)power,.17f+.18f*(float)power);
         }
         internal static BodyArt PositionOf(ExcursionCourse.Flight flight,double age,bool quiet)
         {

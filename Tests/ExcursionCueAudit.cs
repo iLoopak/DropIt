@@ -17,7 +17,7 @@ internal static partial class StrataAudit
         view.Present(z,0);var geometry=GameObject.All.Where(g=>g.activeInHierarchy&&g.GetComponent<MeshFilter>()!=null).Select(g=>
         {
             var mesh=g.GetComponent<MeshFilter>().sharedMesh;var mat=g.GetComponent<MeshRenderer>().sharedMaterial;
-            return new{name=g.name,group=g.transform.parent?.gameObject.name??"",vertices=mesh.Vertices.Select(v=>(v+g.transform.World).Array).ToArray(),triangles=mesh.Triangles.ToArray(),rgba=mat.color.Array.Select(b=>(int)b).ToArray()};
+            return new{name=g.name,group=g.transform.parent?.gameObject.name??"",vertices=mesh.Vertices.Select(v=>(v+g.transform.World).Array).ToArray(),triangles=mesh.Triangles.ToArray(),rgba=mat.color.Array.Select(b=>(int)b).ToArray(),surface=SurfaceExport(mesh,mat)};
         }).ToArray();
         var focus=new Vector3(0,(float)z.Bottom-.70f,0);float aspect=16f/9;
         var shot=view.Camera(z,0,aspect,false,focus,8);var before=view.Camera(z,0,aspect,false,focus,8,false);
@@ -35,9 +35,10 @@ internal static partial class StrataAudit
         var deckBeds=deckBeds04.Where(m=>ExcursionPilot.BayVisible(z,m.rank)).ToArray();
         var trajectory=f==null?Array.Empty<double[]>():Enumerable.Range(0,181).Select(i=>f.At(f.Duration*i/180.0)).Select(a=>new[]{a.X+origin,a.Y,a.VX,a.VY}).ToArray();
         var cue=Reading(ExcursionPilot.Read(z));
+        object ribbon=null;if(z.InExcursion){var rb=ExcursionView.TrailOf(f,age);ribbon=new{outer=rb.Outer,inner=rb.Inner,points=Enumerable.Range(0,14).Select(i=>f.At(rb.From+(rb.To-rb.From)*i/13)).Select(q=>new[]{q.X+origin,q.Y+Fall.BodyHalfHeight}).ToArray()};}
         var snapshot=new {name,seed=z.Stack.Seed,time=z.Time,age,launchY=c.DoorY,roofY=f?.EndY??c.EastRoof,offset=f?.Offset??0,
             door=c.Door,landing=f?.Rank??c.East,aspect,body,washer=new[]{v.X+origin,v.Y,v.VX,v.VY},trajectory,
-            sourceRooms,sourceRooms04,deckBeds,deckBeds04,roomX,roomY=z.Stack.BedY(room),camera=CameraData(shot),camera04=CameraData(before),cue,
+            sourceRooms,sourceRooms04,deckBeds,deckBeds04,ribbon,roomX,roomY=z.Stack.BedY(room),camera=CameraData(shot),camera04=CameraData(before),cue,
             strokes=marks.Select(m=>new{kind=m.Kind.ToString(),m.Hot,m.Dark,m.Width,a=m.A.Array,b=m.B.Array}).ToArray(),world=geometry};
         File.WriteAllText(Path.Combine(path,name+".json"),JsonSerializer.Serialize(snapshot));
     }
