@@ -61,9 +61,67 @@ namespace DropIt
             internal readonly int Direction,Rank;
             internal readonly double Start,X0,Y0,V0,VX,AirSeconds,Duration,TouchX,SlideFirst,SlideLast;
             readonly double slopeSpeed,secondSpeed,firstDx,firstDy,secondDx,secondDy;
-            double trimAt=-1,trimDelta;
+            double trimAt=-1,trimDelta,momentumAt=-1;
             internal int TrimDirection=>trimDelta==0?0:Math.Sign(trimDelta);
             internal double TrimAt=>trimAt;
+            // One spring lock, paid by the real tangential motion which the
+            // roof or air brake otherwise loses. It never changes air path,
+            // duration, rebase or contact lane. All times are simulation ages.
+            internal bool MomentumLocked=>momentumAt>=0;
+            internal double MomentumAt=>momentumAt;
+            internal double MomentumWindowStart=>Direction<0?Math.Max(AirSeconds+SlideFirst,Duration-1.10):Duration*.72;
+            internal double MomentumWindowEnd=>Direction<0?Duration-.16:Math.Min(Duration*.72+.55,Duration-.17);
+            internal double MomentumPerfectStart=>Direction<0?Math.Max(MomentumWindowStart,Duration-.58):MomentumWindowStart+.08;
+            internal double MomentumPerfectEnd=>Direction<0?Math.Min(MomentumWindowEnd,Duration-.35):Math.Min(MomentumWindowEnd,MomentumWindowStart+.20);
+            internal bool CanMomentum(double age)=>!MomentumLocked&&trimAt<0&&double.IsFinite(age)&&
+                age>=MomentumWindowStart&&age<=MomentumWindowEnd;
+            internal bool LockMomentum(double age)
+            {
+                if(!CanMomentum(age))return false;
+                momentumAt=age;return true;
+            }
+            internal double MomentumQualityAt(double age)
+            {
+                double a=MomentumWindowStart,b=MomentumWindowEnd,p=MomentumPerfectStart,q=MomentumPerfectEnd;
+                if(!double.IsFinite(age)||b<=a||age<a||age>b)return 0;
+                if(age>=p&&age<=q)return 1;
+                return Math.Clamp(age<p?(age-a)/Math.Max(1e-9,p-a):(b-age)/Math.Max(1e-9,b-q),0,1);
+            }
+            internal double MomentumQuality=>MomentumLocked?MomentumQualityAt(momentumAt):0;
+            // East cannot trim AND lock, so the captured speed is the real
+            // incoming braking velocity, not speculative or manufactured VX.
+            internal double MomentumCapturedHorizontalSpeed=>!MomentumLocked?0:
+                Math.Abs(Direction<0?At(Duration).VX:At(momentumAt).VX);
+            internal double MomentumImpactSpeed
+            {
+                get
+                {
+                    var end=At(Duration);double q=MomentumQuality;if(q<=0)return end.VY;
+                    double cap=Direction<0?SlideCap:13.6,efficiency=Direction<0?.82:.20;
+                    double h=MomentumCapturedHorizontalSpeed,available=Math.Min(efficiency*h*h,Math.Max(0,cap*cap-end.VY*end.VY));
+                    return Math.Min(cap,Math.Sqrt(end.VY*end.VY+q*available));
+                }
+            }
+            // On the east approach, the real horizontal air brake can coil
+            // a spring. The vertical roof redirect already debits part of
+            // that captured kinetic energy; only its unused remainder can
+            // be released once at a genuinely resisting braced slab.
+            internal double MomentumCapturedEnergy=>.5*MomentumQuality*(Direction<0?.82:.20)*MomentumCapturedHorizontalSpeed*MomentumCapturedHorizontalSpeed;
+            internal double MomentumReserveEnergy
+            {
+                get
+                {
+                    if(Direction<0||!MomentumLocked||MomentumQuality<=0)return 0;
+                    var end=At(Duration);double hit=MomentumImpactSpeed,q=MomentumQuality;
+                    // A glancing lock can redirect some velocity but it
+                    // cannot seat the reserve latch. Precision controls how
+                    // much of the unused captured energy is actually kept.
+                    double retain=q>=1?1:Math.Clamp((q-.55)/.45,0,1);
+                    return retain*Math.Min(.5*(13.6*13.6-Fall.Limit*Fall.Limit),Math.Max(0,MomentumCapturedEnergy-.5*(hit*hit-end.VY*end.VY)));
+                }
+            }
+            internal bool ValidMomentumWitness=>momentumAt==-1||double.IsFinite(momentumAt)&&trimAt<0&&
+                momentumAt>=MomentumWindowStart&&momentumAt<=MomentumWindowEnd;
             internal double Offset=>Direction<0?Left:Right;
             internal double EndY=>Direction<0?Course.WestRoof:Course.EastRoof;
             double EastX=>Right-RoofLane;
@@ -130,7 +188,7 @@ namespace DropIt
                 if(clear<0||clear>=f.AirSeconds||f.At(clear).Y<c.DoorY+.20)return null;
                 return f;
             }
-            internal bool CanTrim(double age,int direction)=>Direction>0&&trimAt<0&&(direction==1||direction==-1)&&age>=Math.Max(.30,(WallClear-X0)/VX+.03)&&age<=Duration-.65;
+            internal bool CanTrim(double age,int direction)=>Direction>0&&trimAt<0&&!MomentumLocked&&(direction==1||direction==-1)&&age>=Math.Max(.30,(WallClear-X0)/VX+.03)&&age<=Duration-.65;
             internal bool Trim(double age,int direction)
             {
                 if(!CanTrim(age,direction))return false;
@@ -451,6 +509,28 @@ namespace DropIt
         internal bool ExcursionWindow=>ExcursionFitted&&State==Phase.Falling&&OutsideFlight==null&&
             stackFloor==Excursion.Door&&offered&&Bottom>Excursion.DoorY+2.6;
         bool offered,arrivalImpulse;
+        internal const int MomentumMaxCarryContacts=8,MomentumMaxReserveContacts=12;
+        internal const double MomentumMaxReserveDrop=60;
+        double excursionReserveEnergy;
+        internal double MomentumReserveStored {get;private set;}
+        internal double MomentumReserveUsedEnergy {get;private set;}
+        internal double MomentumReserveBaseSpeed {get;private set;}
+        internal int MomentumReserveContact {get;private set;}=-1;
+        internal int MomentumReserveContacts {get;private set;}
+        internal bool MomentumReserveUsed=>MomentumReserveContact>=0;
+        internal double MomentumReserveRemainingEnergy=>State==Phase.Falling&&OutsideFlight!=null&&
+            OutsideFlight.EndY-Bottom<=MomentumMaxReserveDrop?excursionReserveEnergy:0;
+        internal int MomentumReserveRemainingContacts=>MomentumReserveRemainingEnergy>0?MomentumMaxReserveContacts-MomentumReserveContacts:0;
+        double excursionCarryCap;
+        internal double MomentumCarryLaunchSpeed {get;private set;}
+        internal int MomentumCarryContact {get;private set;}=-1; // first contiguous post-roof contact
+        internal int MomentumCarryContacts {get;private set;}
+        internal double MomentumCarrySpeed=>excursionCarryCap;
+        internal int MomentumCarryRemaining=>MomentumCarryPending?MomentumMaxCarryContacts-MomentumCarryContacts:0;
+        internal bool MomentumCarryPending=>excursionCarryCap>Limit;
+        internal bool MomentumCarryUsed=>MomentumCarryContact>=0;
+        internal bool CanExcursionMomentum=>InExcursion&&OutsideFlight.CanMomentum(Time-OutsideFlight.Start);
+        internal bool TryExcursionMomentum()=>CanExcursionMomentum&&OutsideFlight.LockMomentum(Time-OutsideFlight.Start);
         internal bool BindExcursion(ExcursionCourse plan)
         {
             if(State==Phase.Stopped||Time!=0||Count!=0||OpenedCount!=0)return false;
@@ -481,6 +561,9 @@ namespace DropIt
                 // Both paths meet a fixture-free, physical roof deck. Local
                 // coordinates change origin, not physical world position.
                 Time=end;Bottom=f.EndY;X=f.LocalArrival;stackFloor=f.Rank;
+                // Rotation of a bounded fraction of the existing lateral KE
+                // occurs exactly at contact. No-lock stays bit-identical.
+                if(f.MomentumQuality>0)Velocity=f.MomentumImpactSpeed;
                 ExcursionGap=f.Rank-Excursion.Door;arrivalImpulse=true;
                 sweptFixture=false;stackFixture=false;
             }
@@ -491,31 +574,37 @@ namespace DropIt
             if(!ExcursionFitted||State!=Phase.Stopped||RotorFitted||HasCampaignRaz||DeveloperMass)return false;
             if(OutsideFlight==null)return ExcursionGap==0&&X==AimX&&!sideMoved;
             var flight=OutsideFlight;
-            if(ExcursionGap!=flight.Rank-Excursion.Door||ExcursionGap<=0)return false;
+            if(ExcursionGap!=flight.Rank-Excursion.Door||ExcursionGap<=0||!flight.ValidMomentumWitness)return false;
             var check=new Fall{HitPause=false};
             if(!check.SetStack(Stack))return false;
             check.Aim(AimX);
             if(Strata!=null&&!check.BindStrata(Strata)||!check.BindExcursion(Excursion)||!check.Release())return false;
-            int commands=pulsed;bool departed=false,trimmed=flight.TrimDirection==0;
-            while(!departed||!trimmed||commands!=0)
+            int commands=pulsed;bool departed=false,trimmed=flight.TrimDirection==0,locked=!flight.MomentumLocked;
+            while(!departed||!trimmed||!locked||commands!=0)
             {
                 double departure=departed?double.PositiveInfinity:flight.Start;
                 double trim=trimmed?double.PositiveInfinity:flight.Start+flight.TrimAt;
+                double lockTime=locked?double.PositiveInfinity:flight.Start+flight.MomentumAt;
                 double pulse=double.PositiveInfinity;int pin=0;
                 if(commands!=0)for(int j=0;j<30;j++)if((commands&(1<<j))!=0&&pulseTimes[j]<pulse){pulse=pulseTimes[j];pin=1<<j;}
-                double at=Math.Min(departure,Math.Min(trim,pulse));
+                double at=Math.Min(Math.Min(departure,trim),Math.Min(lockTime,pulse));
                 if(!double.IsFinite(at)||at<check.Time||at>Time)return false;
                 // Offer pause is wall-only; the fresh proof skips it by adding
                 // its elapsed budget without advancing simulated contact time.
                 if(at>check.Time)check.TickIgnoringOffer(at-check.Time+Step*.00001);
                 if(Math.Abs(check.Time-at)>1e-9||check.State!=Phase.Falling)return false;
-                if(pulse<=Math.Min(departure,trim)){if(check.PulseCandidate()!=pin||!check.PulseStrata())return false;commands&=~pin;}
-                else if(departure<=trim){if(!check.FlyOutside(flight.Direction))return false;departed=true;}
-                else{if(!check.FlyOutside(flight.TrimDirection))return false;trimmed=true;}
+                if(pulse<=Math.Min(lockTime,Math.Min(departure,trim))){if(check.PulseCandidate()!=pin||!check.PulseStrata())return false;commands&=~pin;}
+                else if(departure<=Math.Min(trim,lockTime)){if(!check.FlyOutside(flight.Direction))return false;departed=true;}
+                else if(trim<=lockTime){if(!check.FlyOutside(flight.TrimDirection))return false;trimmed=true;}
+                else{if(!check.TryExcursionMomentum())return false;locked=true;}
             }
             check.TickIgnoringOffer(600);
             if(check.State!=State||check.ExcursionGap!=ExcursionGap||check.StopFloor!=StopFloor||check.Count!=Count||
-                check.Time!=Time||check.Bottom!=Bottom||check.X!=X||check.NewStrata!=NewStrata||check.OpenedCount!=OpenedCount)return false;
+                check.Time!=Time||check.Bottom!=Bottom||check.X!=X||check.NewStrata!=NewStrata||check.OpenedCount!=OpenedCount||
+                check.OutsideFlight==null||check.OutsideFlight.MomentumAt!=flight.MomentumAt||
+                check.MomentumCarryContact!=MomentumCarryContact||check.MomentumCarryContacts!=MomentumCarryContacts||check.MomentumCarryLaunchSpeed!=MomentumCarryLaunchSpeed||check.excursionCarryCap!=excursionCarryCap||
+                check.MomentumReserveStored!=MomentumReserveStored||check.MomentumReserveUsedEnergy!=MomentumReserveUsedEnergy||check.MomentumReserveBaseSpeed!=MomentumReserveBaseSpeed||
+                check.MomentumReserveContact!=MomentumReserveContact||check.MomentumReserveContacts!=MomentumReserveContacts||check.excursionReserveEnergy!=excursionReserveEnergy)return false;
             for(int i=0;i<Count;i++)
             {
                 var a=Events[i];var b=check.Events[i];
@@ -695,6 +784,8 @@ namespace DropIt
             Charge=Pickup.Enabled?ChargePhase.Ahead:ChargePhase.Off;
             seenSockets=0;NewStrata=pulsed=0;ResetRazEvidence();
             Excursion=null;OutsideFlight=null;ExcursionGap=0;offered=arrivalImpulse=false;
+            excursionCarryCap=MomentumCarryLaunchSpeed=0;MomentumCarryContact=-1;MomentumCarryContacts=0;
+            excursionReserveEnergy=MomentumReserveStored=MomentumReserveUsedEnergy=MomentumReserveBaseSpeed=0;MomentumReserveContact=-1;MomentumReserveContacts=0;
             RotorFitted=AnchorFitted=anchored=false;RotorSpent=rotorSince=commandCount=AnchorReturns=0;rotorFixture=false;anchorX=0;
             StopFloor=-1; next=TouchesDesk ? -1 : 0;
             sideMoved=sweptFixture=ForkStock=ForkPassed=false;
@@ -791,7 +882,7 @@ namespace DropIt
         // A single continuous sweep is shared with the three-floor fixture.
         bool AdvanceTo(double target,ref double t)
         {
-            double before=Velocity,cap=arrivalImpulse?Math.Max(16,before):Limit;
+            double before=Velocity,cap=arrivalImpulse?Math.Max(16,before):MomentumCarryPending?excursionCarryCap:Limit;
             double toCap=Math.Max(0,(cap-before)/G);
             double until=TimeToFall(Math.Max(0,Bottom-target),before,cap);
             double used=Math.Min(until,t);
@@ -901,15 +992,61 @@ namespace DropIt
                     if(fixture&&StructuralLip(bay,out structuralBit,out var lipCost))resistance=lipCost;
                     if(!fixture)resistance=Strata.Slab(bay,Strata.Initial|NewStrata,resistance);
                 }
+                bool reserveImpact=false;
+                if(!arrivalImpulse&&excursionReserveEnergy>0)
+                {
+                    MomentumReserveContacts++;
+                    if(MomentumReserveContacts>MomentumMaxReserveContacts||OutsideFlight.EndY-Bottom>MomentumMaxReserveDrop)excursionReserveEnergy=0;
+                    else if(!fixture&&module.Material==FloorMaterial.Braced&&resistance>.5*Velocity*Velocity+1e-8)
+                    {
+                        // Actual hard deck has just been reached. Release
+                        // the bounded, already-captured spring energy only now;
+                        // never insert a contact or change the arrival time.
+                        double beforeReserve=Velocity,extra=Math.Min(excursionReserveEnergy,Math.Max(0,.5*(13.6*13.6-Velocity*Velocity)));
+                        if(extra>0)
+                        {
+                            Velocity=Math.Min(13.6,Math.Sqrt(Velocity*Velocity+2*extra));
+                            reserveImpact=true;MomentumReserveBaseSpeed=beforeReserve;MomentumReserveUsedEnergy=.5*(Velocity*Velocity-beforeReserve*beforeReserve);MomentumReserveContact=Count;
+                        }
+                        excursionReserveEnergy=0; // one discharge, remainder dissipates
+                    }
+                    if(MomentumReserveContacts>=MomentumMaxReserveContacts)excursionReserveEnergy=0;
+                }
                 var contact=new Impact(fixture?-1:bay,X,Time,Velocity,resistance,
                     DeveloperMass&&bay<Stack.LowestAuthoredFloor,bay,charge,core,structuralBit);
                 if(charge&&HasCampaignRaz){razSpentAt=Count;razImpact=contact;}
                 Events[Count++]=contact;
-                bool roofImpact=arrivalImpulse;arrivalImpulse=false;
+                bool roofImpact=arrivalImpulse,carryImpact=MomentumCarryPending;arrivalImpulse=false;
+                if(carryImpact){if(MomentumCarryContact<0)MomentumCarryContact=Count-1;MomentumCarryContacts++;excursionCarryCap=0;}
                 if(contact.Open&&bay<Stack.LowestAuthoredFloor)
                 {
                     Velocity=Math.Sqrt(2*contact.Left);
-                    if(roofImpact)Velocity=Math.Min(Limit,Velocity); // receiving deck dissipates excess after the first real impact
+                    if(roofImpact)
+                    {
+                        // One caught spring retains only a graded fraction of
+                        // the real post-fracture residual above stock cap.
+                        // Every subsequent real contact spends that energy;
+                        // coast at the current residual cap without additive
+                        // gravity above it, up to 8 actual contacts total.
+                        double q=OutsideFlight?.MomentumQuality??0;
+                        if(q>0&&OutsideFlight.Direction>0)excursionReserveEnergy=MomentumReserveStored=OutsideFlight.MomentumReserveEnergy;
+                        if(q>0&&Velocity>Limit)
+                        {
+                            Velocity=Math.Min(Velocity,Limit+q*(Velocity-Limit));
+                            if(Velocity>Limit)excursionCarryCap=MomentumCarryLaunchSpeed=Velocity;
+                        }
+                        else Velocity=Math.Min(Limit,Velocity); // exact stock/no-lock dissipation
+                    }
+                    else if(carryImpact)
+                    {
+                        // Velocity has already been reduced by this actual
+                        // contact's resistance. No re-arming, multiplier, or
+                        // stored energy is added; the next cap is exactly
+                        // that residual, and naturally ends at stock speed.
+                        if(MomentumCarryContacts<MomentumMaxCarryContacts&&Velocity>Limit)excursionCarryCap=Velocity;
+                        else Velocity=Math.Min(Limit,Velocity);
+                    }
+                    else if(reserveImpact)Velocity=Math.Min(Limit,Velocity); // stored spring is not a second carry
                     if(fixture)
                     {
                         stackFixture=false;sweptFixture=true;NewStrata|=structuralBit;
@@ -926,7 +1063,7 @@ namespace DropIt
                 }
                 else
                 {
-                    StopFloor=bay; State=Phase.Stopped; Velocity=0;
+                    StopFloor=bay; State=Phase.Stopped; Velocity=0;excursionReserveEnergy=0;
                 }
                 Contact?.Invoke(contact);
             }

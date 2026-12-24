@@ -11,14 +11,15 @@ namespace DropIt
             Cream=new(255,244,220,255), Muted=new(211,217,243,255),
             Brass=new(255,198,103,255), Inactive=new(63,66,103,255);
         const float Width=286;
+        static readonly Color32 Mint=new(96,210,157,255),LockDim=new(43,53,75,255);
         readonly Canvas canvas;
-        readonly RectTransform root,card,left,right,meterBase,meterFill;
-        readonly Text title,stock,note,leftCue,rightCue,leftKey,rightKey,receiptResult,receiptNext;
+        readonly RectTransform root,card,left,right,meterBase,meterFill,momentum,momentumTrack,momentumBand,momentumCursor;
+        readonly Text title,stock,note,leftCue,rightCue,leftKey,rightKey,receiptResult,receiptNext,momentumKey,momentumHint;
         readonly RectTransform receipt;
         readonly ForkPracticeFeedback practice;
-        readonly Image leftPaint,rightPaint;
+        readonly Image leftPaint,rightPaint,momentumPaint;
         readonly Text[] allText;
-        bool canLeft,canRight,picking;
+        bool canLeft,canRight,picking,canMomentum;
         readonly bool campaign;
 
         internal SideLoanView(Camera lens,bool lesson=false,bool campaign=false)
@@ -56,6 +57,15 @@ namespace DropIt
             ReceiptUi.Paint(meterBase,Inactive);
             meterFill=ReceiptUi.Box(meterBase,ReceiptUi.TopLeft,0,0,Width-24,4,"Zbývá");
             ReceiptUi.Paint(meterFill,Brass);ReceiptUi.Visible(meterBase,false);
+            momentum=ReceiptUi.Box(card,ReceiptUi.TopLeft,12,-70,Width-24,36,"Jedno nabití Zámku setrvačnosti");
+            momentumPaint=ReceiptUi.Paint(momentum,LockDim);
+            momentumKey=ReceiptUi.Text(momentum,8,1,Width-40,20,mono,13,"",Cream,TextAnchor.MiddleCenter);
+            momentumHint=ReceiptUi.Text(momentum,8,19,Width-40,15,plain,13,"",Muted,TextAnchor.MiddleCenter);
+            momentumTrack=ReceiptUi.Box(card,ReceiptUi.TopLeft,12,-110,Width-24,7,"Skutečné časovací okno");
+            ReceiptUi.Paint(momentumTrack,Inactive);
+            momentumBand=ReceiptUi.Box(momentumTrack,ReceiptUi.TopLeft,0,0,1,7,"Přesné načasování");ReceiptUi.Paint(momentumBand,Mint);
+            momentumCursor=ReceiptUi.Box(momentumTrack,ReceiptUi.TopLeft,0,2,3,11,"Aktuální okamžik");ReceiptUi.Paint(momentumCursor,Cream);
+            ReceiptUi.Visible(momentum,false);ReceiptUi.Visible(momentumTrack,false);
             if(lesson)
             {
                 practice=new ForkPracticeFeedback();
@@ -65,9 +75,9 @@ namespace DropIt
                 receiptResult.fontStyle=FontStyle.Bold;
                 receiptNext=ReceiptUi.Text(receipt,8,28,246,23,plain,16,"",Ink);
                 ReceiptUi.Visible(receipt,false);
-                allText=new[]{title,stock,note,leftCue,rightCue,leftKey,rightKey,receiptResult,receiptNext};
+                allText=new[]{title,stock,note,leftCue,rightCue,leftKey,rightKey,receiptResult,receiptNext,momentumKey,momentumHint};
             }
-            else allText=new[]{title,stock,note,leftCue,rightCue,leftKey,rightKey};
+            else allText=new[]{title,stock,note,leftCue,rightCue,leftKey,rightKey,momentumKey,momentumHint};
         }
 
         static void Set(Text text,string value)
@@ -102,6 +112,7 @@ namespace DropIt
         internal bool Visible=>card.gameObject.activeSelf;
         bool Over(RectTransform r,Vector2 p)=>r.gameObject.activeInHierarchy&&ScreenBox(r).Contains(p);
         internal bool Consumes(Vector2 p)=>Over(card,p);
+        internal bool ClickMomentum(Vector2 p)=>canMomentum&&Over(momentum,p);
         internal int Click(Vector2 p)=>canLeft&&Over(left,p)?-1:canRight&&Over(right,p)?1:0;
         internal int ClickFork(Vector2 p)=>picking?(Over(left,p)?1:Over(right,p)?2:0):0;
         internal void Dispose(){if(canvas)Object.Destroy(canvas.gameObject);}
@@ -200,31 +211,46 @@ namespace DropIt
             stock.rectTransform.anchoredPosition=new Vector2(222,-8);
             stock.rectTransform.sizeDelta=new Vector2(52,25);stock.fontSize=18;
             note.fontSize=17;ReceiptUi.Visible(meterBase,false);
+            canMomentum=false;ReceiptUi.Visible(momentum,false);ReceiptUi.Visible(momentumTrack,false);
         }
         void ShowExcursion(Fall f,double rest)
         {
-            var c=ExcursionPilot.Read(f,rest);
-            ReceiptUi.Visible(card,c.Visible);canLeft=c.Left;canRight=c.Right;picking=false;
-            if(!c.Visible)return;
-            // The wide frame belongs to the city; keep the small pilot card
-            // at the lower edge instead of over the moving washer or receiver.
-            var anchor=c.Low?new Vector2(.5f,0):ReceiptUi.TopRight;
+            var c=ExcursionPilot.Read(f,rest);var m=ExcursionPilot.ReadMomentum(f,rest);
+            ReceiptUi.Visible(card,c.Visible||m.Visible);canLeft=c.Left;canRight=c.Right;canMomentum=m.Actionable;picking=false;
+            if(!c.Visible&&!m.Visible)return;
+            bool low=c.Visible?c.Low:true;
+            var anchor=low?new Vector2(.5f,0):ReceiptUi.TopRight;
             card.anchorMin=card.anchorMax=card.pivot=anchor;
-            card.anchoredPosition=c.Low?new Vector2(0,28):new Vector2(-36,-121);
-            title.rectTransform.sizeDelta=new Vector2(191,25);
-            title.fontSize=16;
-            stock.rectTransform.anchoredPosition=new Vector2(203,-8);
-            stock.rectTransform.sizeDelta=new Vector2(71,25);stock.fontSize=16;
+            card.anchoredPosition=low?new Vector2(0,28):new Vector2(-36,-121);
+            title.rectTransform.sizeDelta=new Vector2(191,25);title.fontSize=16;
+            stock.rectTransform.anchoredPosition=new Vector2(203,-8);stock.rectTransform.sizeDelta=new Vector2(71,25);stock.fontSize=16;
             note.fontSize=15;
-            Set(title,c.Title);Set(stock,c.Stock);Set(note,c.Note);
+            Set(title,c.Visible?c.Title:"SETRVAČNOST");Set(stock,c.Visible?c.Stock:"");Set(note,c.Visible?c.Note:"Skutečný další náraz");
             ReceiptUi.Visible(left,c.Choices);ReceiptUi.Visible(right,c.Choices);
-            card.sizeDelta=new Vector2(Width,c.Choices?142:81);
+            card.sizeDelta=new Vector2(Width,ExcursionPilot.CardHeight(c,m));
             note.rectTransform.anchoredPosition=new Vector2(12,c.Choices?-101:-39);
             ReceiptUi.Visible(meterBase,c.Meter);
             if(c.Meter)meterFill.sizeDelta=new Vector2((Width-24)*c.Remaining,4);
+            ReceiptUi.Visible(momentum,m.Visible);ReceiptUi.Visible(momentumTrack,m.Visible&&m.Meter);
+            if(m.Visible)
+            {
+                float y=c.Choices?142:70;
+                momentum.anchoredPosition=new Vector2(12,-y);
+                momentumTrack.anchoredPosition=new Vector2(12,-y-40);
+                Set(momentumKey,m.Label);Set(momentumHint,m.Detail);
+                bool perfect=m.Actionable&&m.Quality>=.92f;
+                momentumPaint.color=perfect?Mint:m.Actionable?Brass:LockDim;
+                momentumKey.color=m.Actionable?Ink:Cream;momentumHint.color=m.Actionable?Ink:Muted;
+                if(m.Meter)
+                {
+                    float w=Width-24;
+                    momentumBand.anchoredPosition=new Vector2(w*m.PerfectFrom,0);
+                    momentumBand.sizeDelta=new Vector2(w*Mathf.Max(0,m.PerfectTo-m.PerfectFrom),7);
+                    momentumCursor.anchoredPosition=new Vector2(Mathf.Clamp(w*m.Progress-1.5f,0,w-3),2);
+                }
+            }
             if(!c.Choices)return;
-            SetKey(leftKey,c.LeftKey);SetKey(rightKey,c.RightKey);
-            Set(leftCue,c.LeftCue);Set(rightCue,c.RightCue);
+            SetKey(leftKey,c.LeftKey);SetKey(rightKey,c.RightKey);Set(leftCue,c.LeftCue);Set(rightCue,c.RightCue);
             leftPaint.color=canLeft?Brass:Inactive;rightPaint.color=canRight?Brass:Inactive;
             leftKey.color=leftCue.color=canLeft?Ink:Muted;rightKey.color=rightCue.color=canRight?Ink:Muted;
         }

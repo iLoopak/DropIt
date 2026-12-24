@@ -276,7 +276,7 @@ namespace DropIt
             {
                 heading="Vnějším obloukem";
                 a="Výlet: šipky v "+(ordinaryBench.OutsideCourse.Door+1)+". patře.";
-                b="← Svah · Věž →";
+                b="← Svah · Věž → · E včas";
             }
             if(guidance&&tool==(int)BenchPart.Anchor)
             {

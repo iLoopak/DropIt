@@ -130,6 +130,8 @@ internal static partial class StrataAudit
     }
     static void Main(string[] args)
     {
+        if(args.Length>0&&args[0]=="momentum-pace"){MomentumPacing(args);return;}
+        if(args.Length>0&&args[0]=="momentum"){MomentumAudit(args);return;}
         if(args.Length>0&&args[0]=="outside"){TraceEnabled=args.Contains("--trace");OutsideAudit(args);if(TraceEnabled)FinishTrace();return;}
         if(args.Length>0&&args[0]=="anchor"){AnchorAudit(args);return;}
         if(args.Length>0&&args[0]=="rotor"){RotorAudit(args);return;}

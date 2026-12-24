@@ -8,7 +8,7 @@ using UnityEngine;
 
 internal static partial class StrataAudit
 {
-    static void TransitionAudit(string path,int n)
+    static void TransitionAudit(string path,int n,bool momentum=false)
     {
         uint seed=41;int normal=0,quietFrames=0,post=0,postSeveral=0,restored=0,allContacts=0,rebases=0;float maxJump=0,minMargin=1,minBodyMargin=1,maxScreenDelta=0;int roofInFrame=0;
         Directory.CreateDirectory(path);
@@ -17,7 +17,7 @@ internal static partial class StrataAudit
             var t=Tower(seed);var funds=TravelFunds(t);
             foreach(int direction in new[]{-1,1})
             {
-                var a=TravelBody(t,funds);var view=new ExcursionView(new Material(null));bool launched=false,exported=false;int traceFrames=0,postContacts=0;
+                var a=TravelBody(t,funds);var view=new ExcursionView(new Material(null));bool launched=false,exported=false,locked=false;int traceFrames=0,postContacts=0;
                 string key=seed+"-"+(direction<0?"west":"east");var frames=new List<string>{"t\tage\tpost\trank\taspect\tquiet\tactive\tpx\tpy\tpz\tcx\tcy\tcz\tfx\tfy\tfz\tperspective\tblend\tmargin\tfov\tyaw\tpitch\tstock"};
                 // The exact same physical body and actual renderer are used in
                 // both variants. Sample every 1/60 s; use all aspect ratios.
@@ -104,18 +104,24 @@ internal static partial class StrataAudit
                 {
                     if(z.State!=Fall.Phase.Falling&&z.OutsideFlight==null)return;
                     if(!launched&&z.CanExcursion(direction)){Check(a.b.UseExcursion(z,direction,true),"manual launch");launched=true;}
-                    if(z.OutsideFlight!=null)Record(z,0);
+                    if(z.OutsideFlight!=null)
+                    {
+                        if(momentum&&!locked&&z.CanExcursionMomentum&&z.OutsideFlight.MomentumQualityAt(z.Time-z.OutsideFlight.Start)>.995)
+                        {Check(a.b.UseExcursionMomentum(z,true),"momentum transition actual lock");locked=true;}
+                        Record(z,0);
+                    }
                 });
                 if(a.f.OutsideFlight==null)throw new Exception("no real landing");
                 if(a.f.Time-a.f.OutsideFlight.Start-a.f.OutsideFlight.Duration<1.55)
                     for(int j=1;j<=96;j++)Record(a.f,j/60.0);
                 Check(launched&&exported&&a.f.ProvesExcursion()&&postContacts>=1,"whole flight witness");
+                if(momentum&&direction<0)Check(locked,"actual west transition lock was missed");
                 allContacts+=postContacts;if(postContacts>=4)postSeveral++;
                 File.WriteAllLines(Path.Combine(path,key+".frames.tsv"),frames);
                 Console.WriteLine($"{key}: {traceFrames} measured frames, {postContacts} real receiving contacts within watched transition.");
                 view.Dispose();GameObject.All.Clear();
             }
         }
-        Console.WriteLine($"TRANSITION: {2*n} real flights; {normal} moving/landed projections, {quietFrames} reduced; {post} real post-impact camera samples, {restored} original-cutaway samples; {rebases} origin rebase comparisons max {maxJump:F4}, min normalized centre margin {minMargin:F3}, conservative body margin {minBodyMargin:F3}; max consecutive 60Hz screen delta {maxScreenDelta:F3}, {roofInFrame} framed roof targets. {postSeveral}/{2*n} routes with >=4 genuine receiving Contacts during follow-through, {allContacts} monitored roof/next deck contacts; shallower stops retained.");
+        Console.WriteLine($"TRANSITION {(momentum?"MOMENTUM":"BASELINE")}: {2*n} real flights; {normal} moving/landed projections, {quietFrames} reduced; {post} real post-impact camera samples, {restored} original-cutaway samples; {rebases} origin rebase comparisons max {maxJump:F4}, min normalized centre margin {minMargin:F3}, conservative body margin {minBodyMargin:F3}; max consecutive 60Hz screen delta {maxScreenDelta:F3}, {roofInFrame} framed roof targets. {postSeveral}/{2*n} routes with >=4 genuine receiving Contacts during follow-through, {allContacts} monitored roof/next deck contacts; shallower stops retained.");
     }
 }

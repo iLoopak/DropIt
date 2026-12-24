@@ -19,6 +19,65 @@ namespace DropIt
                 LeftCue=leftCue;RightCue=rightCue;Left=left;Right=right;Meter=remaining>=0;Remaining=Math.Max(0,Math.Min(1,remaining));}
             internal bool Visible=>Phase!=Stage.Hidden;
         }
+        internal enum MomentumStage { Hidden, Ahead, Ready, Locked, Missed, Carry, Contact, Reserve, ReserveContact }
+        internal readonly struct MomentumReading
+        {
+            internal readonly MomentumStage Phase;
+            internal readonly bool Actionable,Meter;
+            internal readonly string Label,Detail;
+            internal readonly float Progress,PerfectFrom,PerfectTo,Quality;
+            internal MomentumReading(MomentumStage phase,string label,string detail,bool actionable=false,bool meter=false,float progress=0,float perfectFrom=0,float perfectTo=0,float quality=0)
+            {Phase=phase;Label=label;Detail=detail;Actionable=actionable;Meter=meter;Progress=progress;PerfectFrom=perfectFrom;PerfectTo=perfectTo;Quality=quality;}
+            internal bool Visible=>Phase!=MomentumStage.Hidden;
+        }
+        // Presentation is a strict projection of the solver's one-charge
+        // authority and real timing window; no preview input or physics write.
+        internal static MomentumReading ReadMomentum(Fall f,double rest=0)
+        {
+            var v=f.OutsideFlight;if(!f.ExcursionFitted||v==null)return default;
+            double age=f.Time-v.Start;
+            if(!f.InExcursion)
+            {
+                if(!v.MomentumLocked)return default;
+                if(f.MomentumReserveUsed&&f.MomentumReserveContact<f.Count)
+                {
+                    var h=f.Events[f.MomentumReserveContact];if(f.Time+rest-h.Time<=1.05)
+                        return new MomentumReading(MomentumStage.ReserveContact,h.Open?"PRUŽINA · PRŮRAZ":"PRUŽINA · NÁRAZ",
+                            Metres(h.Speed)+" · "+(h.Open?"výztuha povolila":"výztuha drží"));
+                }
+                if(f.MomentumCarryPending)return new MomentumReading(MomentumStage.Carry,"SETRVAČNOST DRŽÍ",Metres(f.MomentumCarrySpeed)+
+                    (f.MomentumReserveRemainingEnergy>0?" · pružina nabitá":" · až "+f.MomentumCarryRemaining+" nárazů"));
+                if(f.MomentumReserveRemainingEnergy>0)return new MomentumReading(MomentumStage.Reserve,"PRUŽINA NABITÁ","Na těžkou výztuhu · až "+f.MomentumReserveRemainingContacts+" nárazů");
+                if(f.MomentumCarryUsed&&f.MomentumCarryContact>=0&&f.MomentumCarryContact+f.MomentumCarryContacts-1<f.Count)
+                {
+                    var h=f.Events[f.MomentumCarryContact+f.MomentumCarryContacts-1];if(f.Time+rest-h.Time<=1.05)
+                        return new MomentumReading(MomentumStage.Contact,h.Open?"DALŠÍ PRŮRAZ":"DALŠÍ NÁRAZ",Metres(h.Speed)+" · "+(h.Open?"prošla":"zastavila"));
+                }
+                if(Arrival(f,rest,out var hit,out _))return new MomentumReading(MomentumStage.Locked,"ZÁMEK VYUŽIT",Metres(hit.Speed)+" · skutečný dopad");
+                return default;
+            }
+            if(v.MomentumLocked)return new MomentumReading(MomentumStage.Locked,v.Direction<0?"ZAMČENÝ RÁZ · 0×":"ZAMČENÁ PRUŽINA · 0×",
+                v.Direction>0&&v.MomentumReserveEnergy>0?"Rezerva pro těžkou výztuhu":v.MomentumQuality>=.90?"Přesně načasováno":v.MomentumQuality>.02?"Částečný zámek":"Mimo ideál",quality:(float)v.MomentumQuality);
+            if(v.Direction>0&&v.TrimDirection!=0)return default; // one choice, never both
+            double start=v.MomentumWindowStart,end=v.MomentumWindowEnd,span=end-start;
+            if(!double.IsFinite(start)||!double.IsFinite(end)||span<=0)return default;
+            float P(double x)=>(float)Math.Clamp((x-start)/span,0,1);
+            float progress=P(age),lo=P(v.MomentumPerfectStart),hi=P(v.MomentumPerfectEnd);
+            if(f.CanExcursionMomentum)
+            {
+                float q=(float)v.MomentumQualityAt(age);
+                return new MomentumReading(MomentumStage.Ready,q>=.92f?"E  ZAMKNI TEĎ":v.Direction<0?"E  ZACHYŤ RÁZ":"E  NATÁHNI PRUŽINU",
+                    (v.Direction<0?"Průraz ":"Pružina ")+Number(q*100)+" % · 1×",true,true,progress,lo,hi,q);
+            }
+            if(age<start&&age>start-.80)return new MomentumReading(MomentumStage.Ahead,"E  ZA OKAMŽIK",v.Direction<0?"Zelená: zachyť ráz":"Zelená: nabije pružinu",meter:true,perfectFrom:lo,perfectTo:hi);
+            if(age>end&&age<end+.36)return new MomentumReading(MomentumStage.Missed,"OKNO ZÁMKU MINULO","Běžný dopad bez zámku");
+            return default;
+        }
+        internal static float CardHeight(Reading c,MomentumReading m)
+        {
+            if(!m.Visible)return c.Choices?142:81;
+            return (c.Choices?142:70)+36+(m.Meter?16:6);
+        }
         internal static double Speed(ExcursionCourse.Pose p)=>Math.Sqrt(p.VX*p.VX+p.VY*p.VY);
         internal static double TrimStart(ExcursionCourse.Flight v)=>Math.Max(.30,(ExcursionCourse.WallClear-v.X0)/v.VX+.03);
         // Use the very same arithmetic order as Flight.LocalArrival for exact lane boundaries.
@@ -79,12 +138,12 @@ namespace DropIt
             {
                 bool slide=age>=v.AirSeconds;
                 return new Reading(slide?Stage.Slide:Stage.Air,slide?"SKLUZ PO SVAHU":"LET NA SVAH",speed,
-                    Floor(v.Rank)+" · "+(slide?"k vodárně":"bez korekce"),low:true);
+                    Floor(v.Rank)+" · "+(slide?"E před střechou":"E až na svahu"),low:true);
             }
             if(l||r)
             {
                 double leftX=TrimX(v,-1),rightX=TrimX(v,1);
-                return new Reading(Stage.Aim,"DOLADĚNÍ DOPADU",speed,"Jednou: šipka / klik",true,true,
+                return new Reading(Stage.Aim,"DOLADĚNÍ DOPADU",speed,"Šipka: stopa · E: zámek",true,true,
                     "← Vlevo","Vpravo →",RoofCue(v,leftX),RoofCue(v,rightX),l,r,
                     (float)((v.Duration-.65-age)/(v.Duration-.65-TrimStart(v))));
             }

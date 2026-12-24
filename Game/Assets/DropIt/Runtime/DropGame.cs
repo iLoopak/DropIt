@@ -675,7 +675,17 @@ namespace DropIt
             if(Sim.State==Fall.Phase.Falling)
             {
                 if(press||charge||impulse!=0||fastStart){Quick?.Input();survey?.Cancel();}
-                int direction=impulse!=0?impulse:(press?Loan?.Click(mouse)??0:0);
+                bool momentumClick=press&&Loan?.ClickMomentum(mouse)==true;
+                bool useMomentum=Sim.InExcursion&&(charge||momentumClick);
+                if(useMomentum)
+                {
+                    bool accepted=bench?.UseExcursionMomentum(Sim,Application.isFocused)==true;
+                    if(accepted)Loan?.Show(Sim);
+                }
+                // A simultaneous E and arrow is resolved as a single action:
+                // a successful lock consumes the alternative trim. No E can
+                // arm a different skill during an actual exterior flight.
+                int direction=impulse!=0?impulse:(press&&!momentumClick?Loan?.Click(mouse)??0:0);
                 if(direction!=0)
                 {
                     bool accepted=Sim.ExcursionFitted?bench?.UseExcursion(Sim,direction,Application.isFocused)==true:Sim.RotorFitted?bench?.UseRotor(Sim,direction,Application.isFocused)==true:Sim.TryPushSide(direction);
@@ -683,7 +693,7 @@ namespace DropIt
                     if(ForkLessonPilot)Loan.ObservePress(Sim,direction,accepted);
                     if(accepted)Loan?.Show(Sim);
                 }
-                if(charge||(press&&Loan?.Consumes(mouse)!=true&&Controls.Click(mouse)==Hud.Action.Charge))
+                if(!useMomentum&&(charge||(press&&Loan?.Consumes(mouse)!=true&&Controls.Click(mouse)==Hud.Action.Charge)))
                 {
                     if((Application.isFocused&&Sim.PulseStrata()||Sim.ArmCharge())&&(!proof||PlayerProof.Capturing))sound.ChargeArmed();
                 }

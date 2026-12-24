@@ -280,6 +280,8 @@ namespace DropIt
         internal bool ExcursionInThisTower=>Equipped==BenchPart.Excursion&&Has(BenchPart.Excursion)&&HasJob(BenchPart.Excursion)&&current?.LaunchRank==0;
         internal bool UseExcursion(Fall f,int direction,bool focused)=>focused&&running!=0&&ExcursionInThisTower&&
             ReferenceEquals(f,current)&&ReferenceEquals(f.Excursion,excursionCourse)&&f.FlyOutside(direction);
+        internal bool UseExcursionMomentum(Fall f,bool focused)=>focused&&running!=0&&ExcursionInThisTower&&
+            ReferenceEquals(f,current)&&ReferenceEquals(f.Excursion,excursionCourse)&&f.TryExcursionMomentum();
         internal bool AnchorInThisTower=>HasSlot&&Equipped==BenchPart.Anchor&&Has(BenchPart.Anchor)&&HasJob(BenchPart.Anchor);
         internal static int RotorEdge(bool leftDown,bool rightDown)=>leftDown==rightDown?0:leftDown?-1:1;
         internal bool UseRotor(Fall f,int direction,bool focused)=>focused&&running!=0&&RotorInThisTower&&

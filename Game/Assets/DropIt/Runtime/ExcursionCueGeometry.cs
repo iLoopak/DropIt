@@ -6,7 +6,7 @@ namespace DropIt
 {
     internal static class ExcursionCueGeometry
     {
-        internal enum Mark { Portal, Destination, Slipstream, SlopeContact, RoofContact }
+        internal enum Mark { Portal, Destination, Slipstream, SlopeContact, RoofContact, MomentumLock, SpringContact }
         internal readonly struct Stroke
         {
             internal readonly Mark Kind;
@@ -104,6 +104,23 @@ namespace DropIt
                         Line(Mark.Slipstream,i==1,.06f+(float)(.07*Clamp(ExcursionPilot.Speed(v)/35)),V(a.X,a.Y+h,z),V(b.X,b.Y+h,z));
                     }
                 }
+                if(flight.MomentumLocked)
+                {
+                    double t=age-flight.MomentumAt;
+                    if(t>=0&&t<.39)
+                    {
+                        // A short mechanical ink clasp around the actual
+                        // moving chassis. Triggered by the accepted witness,
+                        // not prediction of a roof break or invented force.
+                        double u=Clamp(t/.39),y=v.Y+Fall.BodyHalfHeight,q=flight.MomentumQuality;
+                        for(int side=-1;side<=1;side+=2)
+                        {
+                            double x=v.X+side*(1.15+.28*u),dy=.56+.25*q;
+                            Line(Mark.MomentumLock,true,(float)(.15*(1-u)+.04),V(x,y-dy,-1.7),V(x+side*.41,y,-1.7));
+                            Line(Mark.MomentumLock,true,(float)(.15*(1-u)+.04),V(x+side*.41,y,-1.7),V(x,y+dy,-1.7));
+                        }
+                    }
+                }
                 double touch=age-flight.AirSeconds;
                 if(flight.Direction<0&&touch>=0&&touch<.42)
                 {
@@ -116,7 +133,24 @@ namespace DropIt
                 }
                 return;
             }
-            if(quiet||!ExcursionPilot.Arrival(f,rest,out var hit,out double elapsed)||elapsed>=.58)return;
+            if(quiet)return;
+            if(f.MomentumReserveUsed&&f.MomentumReserveContact<f.Count)
+            {
+                var spring=f.Events[f.MomentumReserveContact];double t=f.Time+rest-spring.Time;
+                if(t>=0&&t<.42&&!spring.IsFixture)
+                {
+                    // Draw only at the real resisting slab that discharged
+                    // the physical spring; normal/reduced modes share solver.
+                    double u=Clamp(t/.42),y=f.Stack.BedY(spring.Storey)+.18;
+                    for(int i=0;i<8;i++)
+                    {
+                        double dx=(i-3.5)*.49;
+                        Line(Mark.SpringContact,spring.Open,(float)(.14*(1-u)+.035),V(spring.X+dx*.38,y,-2.36),V(spring.X+dx*(.8+u),y+(.71+u)*(.55+Math.Abs(dx)*.32),-2.36));
+                    }
+                    return;
+                }
+            }
+            if(!ExcursionPilot.Arrival(f,rest,out var hit,out double elapsed)||elapsed>=.58)return;
             // Impact is a real roof Contact; anchor the burst to that point
             // in the REBASED receiving building, not to the moving camera.
             double u2=Clamp(elapsed/.58),radius=.38+(1.35+Math.Min(1,hit.Speed/16)*.8)*u2;

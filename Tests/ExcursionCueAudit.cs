@@ -34,11 +34,11 @@ internal static partial class StrataAudit
         var deckBeds04=allRanks.Select(rank=>new {rank,bed=z.Stack.BedY(rank),open=z.IsOpen(rank),hitX=z.Events.Take(z.Count).LastOrDefault(k=>!k.IsFixture&&k.Storey==rank).X}).ToArray();
         var deckBeds=deckBeds04.Where(m=>ExcursionPilot.BayVisible(z,m.rank)).ToArray();
         var trajectory=f==null?Array.Empty<double[]>():Enumerable.Range(0,181).Select(i=>f.At(f.Duration*i/180.0)).Select(a=>new[]{a.X+origin,a.Y,a.VX,a.VY}).ToArray();
-        var cue=Reading(ExcursionPilot.Read(z));
+        var cue=Reading(ExcursionPilot.Read(z));var m=ExcursionPilot.ReadMomentum(z);var momentum=new{m.Visible,phase=m.Phase.ToString(),m.Actionable,m.Meter,m.Label,m.Detail,m.Progress,m.PerfectFrom,m.PerfectTo,m.Quality};
         object ribbon=null;if(z.InExcursion){var rb=ExcursionView.TrailOf(f,age);ribbon=new{outer=rb.Outer,inner=rb.Inner,points=Enumerable.Range(0,14).Select(i=>f.At(rb.From+(rb.To-rb.From)*i/13)).Select(q=>new[]{q.X+origin,q.Y+Fall.BodyHalfHeight}).ToArray()};}
         var snapshot=new {name,seed=z.Stack.Seed,time=z.Time,age,launchY=c.DoorY,roofY=f?.EndY??c.EastRoof,offset=f?.Offset??0,
             door=c.Door,landing=f?.Rank??c.East,aspect,body,washer=new[]{v.X+origin,v.Y,v.VX,v.VY},trajectory,
-            sourceRooms,sourceRooms04,deckBeds,deckBeds04,ribbon,roomX,roomY=z.Stack.BedY(room),camera=CameraData(shot),camera04=CameraData(before),cue,
+            sourceRooms,sourceRooms04,deckBeds,deckBeds04,ribbon,roomX,roomY=z.Stack.BedY(room),camera=CameraData(shot),camera04=CameraData(before),cue,momentum,
             strokes=marks.Select(m=>new{kind=m.Kind.ToString(),m.Hot,m.Dark,m.Width,a=m.A.Array,b=m.B.Array}).ToArray(),world=geometry};
         File.WriteAllText(Path.Combine(path,name+".json"),JsonSerializer.Serialize(snapshot));
     }
@@ -61,7 +61,9 @@ internal static partial class StrataAudit
                 void Save(string key,Fall z){if(view!=null&&captured.Add(key))CueSnapshot(path,key,z,view,marks);}
                 var result=Drop(f,a.b,a.s,t.CertifiedX,false,60,false,sample:z=>
                 {
-                    var d=ExcursionPilot.Read(z);stages.Add(d.Phase);samples++;
+                    var d=ExcursionPilot.Read(z);var m=ExcursionPilot.ReadMomentum(z);stages.Add(d.Phase);samples++;
+                    Check(m.Actionable==z.CanExcursionMomentum,"momentum button differs from solver");
+                    Check(!m.Actionable||m.Visible&&m.Meter,"hidden or unmetered actual lock");
                     Check(d.Left==z.CanExcursion(-1)&&d.Right==z.CanExcursion(1),"UI permits a different action than solver");
                     Check(!d.Meter||d.Choices,"meter with no choices");
                     if(!d.Visible)Check(!d.Left&&!d.Right,"hidden actionable click");

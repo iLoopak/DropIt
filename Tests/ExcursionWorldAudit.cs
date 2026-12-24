@@ -19,7 +19,8 @@ internal static partial class StrataAudit
     static float MinMargin=100,MaxDistance,MaxJump,MaxRebase;
     static void CardFit(Fall z,double rest,ExcursionView.Shot shot,float aspect)
     {
-        var cue=ExcursionPilot.Read(z,rest);if(!cue.Visible)return;
+        var cue=ExcursionPilot.Read(z,rest);var momentum=ExcursionPilot.ReadMomentum(z,rest);if(!cue.Visible&&!momentum.Visible)return;
+        bool low=cue.Visible?cue.Low:true;
         // Same reference resolution, anchor, size and match-width-height as
         // SideLoanView. Conservative 2.3 m washer bounds in all three axes.
         float px=(float)(z.InExcursion?z.WorldX:z.X),py=(float)(z.Bottom+Fall.BodyHalfHeight);
@@ -29,9 +30,9 @@ internal static partial class StrataAudit
             var p=shot.Project(new Vector3(px+sx*1.15f,py+sy*1.15f,sz*1.15f),aspect);
             l=Math.Min(l,p.x);r=Math.Max(r,p.x);b=Math.Min(b,p.y);t=Math.Max(t,p.y);
         }
-        double height=900,width=height*aspect,scale=Math.Pow(width/1440,.6)*Math.Pow(height/900,.4),h=cue.Choices?142:81;
-        double x0=cue.Low?-286*scale/width:1-2*(36+286)*scale/width,x1=cue.Low?286*scale/width:1-2*36*scale/width;
-        double y0=cue.Low?-1+2*28*scale/height:1-2*(121+h)*scale/height,y1=cue.Low?-1+2*(28+h)*scale/height:1-2*121*scale/height;
+        double height=900,width=height*aspect,scale=Math.Pow(width/1440,.6)*Math.Pow(height/900,.4),h=ExcursionPilot.CardHeight(cue,momentum);
+        double x0=low?-286*scale/width:1-2*(36+286)*scale/width,x1=low?286*scale/width:1-2*36*scale/width;
+        double y0=low?-1+2*28*scale/height:1-2*(121+h)*scale/height,y1=low?-1+2*(28+h)*scale/height:1-2*121*scale/height;
         CardFrames++;if(l<x1&&r>x0&&b<y1&&t>y0)CardBlocked++;
     }
     static void CheckFrames(Fall z,double rest)
@@ -112,7 +113,8 @@ internal static partial class StrataAudit
         int n=args.Length>1?int.Parse(args[1]):1;
         if(args.Contains("--budget")){BudgetScenes(n);return;}
         if(args.Contains("--cues")){CueAudit(path,n);return;}
-        if(args.Contains("--transition")){TransitionAudit(path,n);return;}
+        if(args.Contains("--transition")){TransitionAudit(path,n,args.Contains("--momentum"));return;}
+        if(args.Contains("--momentum-ui")){MomentumUiAudit(path,n);return;}
         uint seed=41;
         for(int k=0;k<n;k++,seed=unchecked(seed*1664525u+1013904223u))
         {
