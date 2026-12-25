@@ -28,7 +28,7 @@ namespace DropIt
             if(practicePicture)practicePicture.texture=null;
         }
         void ClearPractice()
-        {EndFork(ForkPracticeResult.None);practiceRazResult=RazPracticeOutcome.None;}
+        {CloseTryout();EndFork(ForkPracticeResult.None);practiceRazResult=RazPracticeOutcome.None;}
         void CreateForkCover()
         {
             RectTransform root=(RectTransform)canvas.transform;

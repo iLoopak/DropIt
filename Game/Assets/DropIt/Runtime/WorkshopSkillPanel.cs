@@ -197,6 +197,7 @@ namespace DropIt
             SetServiceEntryVisible(practiceServiceOffer&&flow?.CanCampaignPractice==true);
             RefreshServicePurchase(flow);
             bool pinned=fullTree.Pinned;
+            UpdateTryoutEntry(flow,fullTree.ItemId,pinned);
             treeWallet.gameObject.SetActive(view.WalletAvailable);
             treeMode.gameObject.SetActive(!view.WalletAvailable);
             SetSized(treePurse,view.WalletAvailable?ReceiptTypography.Credits(view.Profile.Balance):"",25,17);
@@ -241,6 +242,10 @@ namespace DropIt
                     !ordinaryBench.HasJob(part)?part==BenchPart.Timed?"RÁZOVÁ SPOJKA + 12 STROPŮ":part==BenchPart.Pad?"OTEVŘI 12 STROPŮ":part==BenchPart.Excursion?"NEJDŘÍV PROJDI ÚSEK":part==BenchPart.Anchor?"IMPULS + 12 STROPŮ":part==BenchPart.Scanner?"V DOSAHU BEZ CÍLE":part==BenchPart.Rotor?"ZA PRVNÍ VÝZTUHOU":"CHYBÍ VHODNÝ NÁRAZ":
                     ordinaryBench.CanOrder(part)?$"DÍL · {CampaignBench.Cost(part)} Cr":$"CHYBÍ {CampaignBench.Cost(part)-view.Profile.Balance} Cr";
             }
+            if(!project&&TryoutGate(flow,part)){
+                state="ZKOUŠKA BEZ KOUPĚ";
+                copy=part==BenchPart.Timed?"Dvakrát stiskni F: nejdřív ulož tlak při průrazu, pak ho vrať do výztuhy.":"Šipkou sklop patku. Zkus, jak rozdílně dopadne odraz ze středu a od kraje.";
+            }
             SetSized(treeCopy,copy,26,22);
             SetSized(treeState,state,21,18);
 
@@ -260,6 +265,7 @@ namespace DropIt
             if(ordinaryBench?.HasSlot==true&&!project)extra="5: let · 6: odraz · 7: Na čas";
             if(project&&!ordinaryBench.HasJob(part)&&!ordinaryBench.Has(part))
                 extra=part==BenchPart.Timed?"Kup Rázovou spojku a otevři 12 stropů.":part==BenchPart.Pad?"Otevři 12 stropů běžným pádem.":part==BenchPart.Excursion?"Nejdřív se dostaň pod obě cílová patra.":part==BenchPart.Anchor?"Kup Boční impuls a otevři 12 stropů.":part==BenchPart.Scanner?"Zkus další věž nebo pokračuj níž.":part==BenchPart.Rotor?"Proraz první výztuhu.":"Nejprve se zastav na výztuze.";
+            if(!project&&TryoutGate(flow,part))extra="Průsvit odemkne nákup. Zkouška nic nestojí.";
             if(canBuy)direction="Enter: koupit";
             if(canFit)direction="Enter: změnit výbavu";
             if(bought&&mark==WorkshopMark.Fitted&&ordinaryBench==null)extra="Průsvit funguje při míření.";
@@ -280,7 +286,8 @@ namespace DropIt
         WorkshopIntent SkillTreeInput(EconomyFlow flow,WorkshopCommand command,Vector2 mouse,bool press)
         {
             var nav=fullTree;
-            if(ordinaryBench?.HasSlot==true&&(command is WorkshopCommand.ShowScanner or WorkshopCommand.ShowRam or WorkshopCommand.ShowRotor or WorkshopCommand.ShowAnchor or WorkshopCommand.ShowExcursion or WorkshopCommand.ShowPad or WorkshopCommand.ShowTimed))
+            if(OpenTryoutIfChosen(flow,command,mouse,press))return WorkshopIntent.None;
+            if((ordinaryBench?.HasSlot==true||ShortcutTryout(flow,command))&&(command is WorkshopCommand.ShowScanner or WorkshopCommand.ShowRam or WorkshopCommand.ShowRotor or WorkshopCommand.ShowAnchor or WorkshopCommand.ShowExcursion or WorkshopCommand.ShowPad or WorkshopCommand.ShowTimed))
             {
                 pointerModality=false;nav.Inspect(command==WorkshopCommand.ShowScanner?CampaignBench.ScannerId:
                     command==WorkshopCommand.ShowTimed?CampaignBench.TimedId:command==WorkshopCommand.ShowPad?CampaignBench.PadId:command==WorkshopCommand.ShowExcursion?CampaignBench.ExcursionId:command==WorkshopCommand.ShowAnchor?CampaignBench.AnchorId:command==WorkshopCommand.ShowRotor?CampaignBench.RotorId:CampaignBench.RamId);

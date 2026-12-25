@@ -14,6 +14,7 @@ namespace DropIt
         static readonly Color32 Mint=new(96,210,157,255),LockDim=new(43,53,75,255);
         readonly Canvas canvas;
         readonly RectTransform root,card,left,right,meterBase,meterFill,momentum,momentumTrack,momentumBand,momentumCursor;
+        readonly RectTransform pressureTrack,pressureNeedle;readonly Image pressureBand;
         readonly Text title,stock,note,leftCue,rightCue,leftKey,rightKey,receiptResult,receiptNext,momentumKey,momentumHint;
         readonly RectTransform receipt;
         readonly ForkPracticeFeedback practice;
@@ -66,6 +67,10 @@ namespace DropIt
             momentumBand=ReceiptUi.Box(momentumTrack,ReceiptUi.TopLeft,0,0,1,7,"Přesné načasování");ReceiptUi.Paint(momentumBand,Mint);
             momentumCursor=ReceiptUi.Box(momentumTrack,ReceiptUi.TopLeft,0,2,3,11,"Aktuální okamžik");ReceiptUi.Paint(momentumCursor,Cream);
             ReceiptUi.Visible(momentum,false);ReceiptUi.Visible(momentumTrack,false);
+            pressureTrack=ReceiptUi.Box(card,ReceiptUi.TopLeft,12,-107,Width-24,10,"Na čas / čas do střetu");ReceiptUi.Paint(pressureTrack,Inactive);
+            float w=Width-24,from=w*(float)PressureDial.Position(PressureDial.FullFar),to=w*(float)PressureDial.Position(PressureDial.FullNear);
+            pressureBand=ReceiptUi.Paint(ReceiptUi.Box(pressureTrack,ReceiptUi.TopLeft,from,0,to-from,10,"Pásmo plného sepnutí"),Mint);
+            pressureNeedle=ReceiptUi.Box(pressureTrack,ReceiptUi.TopLeft,0,3,4,16,"Živá ryska");ReceiptUi.Paint(pressureNeedle,Cream);ReceiptUi.Visible(pressureTrack,false);
             if(lesson)
             {
                 practice=new ForkPracticeFeedback();
@@ -140,6 +145,7 @@ namespace DropIt
 
         internal void Show(Fall f,double rest=0)
         {
+            if(!campaign||!f.TimedFitted)ReceiptUi.Visible(pressureTrack,false);
             if(campaign&&f.ExcursionFitted){ShowExcursion(f,rest);return;}
             ResetExcursionCard();
             if(campaign){if(f.TimedFitted)ShowTimed(f);else if(f.PadFitted)ShowPad(f);else ShowRotor(f);return;}
@@ -262,22 +268,29 @@ namespace DropIt
         {
             bool show=f.State==Fall.Phase.Falling&&(f.TimedKeys<2||f.TimedPending>=0);
             ReceiptUi.Visible(card,show);picking=false;canLeft=false;canRight=show&&f.TimedSight>=0;
+            var dial=PressureDial.For(f);ReceiptUi.Visible(pressureTrack,show&&dial.Visible);
             if(!show)return;
-            ReceiptUi.Visible(left,false);ReceiptUi.Visible(right,canRight);
-            card.sizeDelta=new Vector2(Width,canRight?131:76);
+            ReceiptUi.Visible(left,dial.Visible);ReceiptUi.Visible(right,canRight);
+            card.sizeDelta=new Vector2(Width,dial.Visible?155:canRight?131:76);
             bool full=f.TimedStored>0,latched=f.TimedPending>=0;
-            double lead=canRight&&full?f.TimedLead:-1;
-            var advice=f.TimedRead(out _,out _,out _);int distance=f.TimedMark-f.TimedSight;
+            double lead=dial.Visible?dial.Lead:-1;
+            var advice=dial.Read;int distance=f.TimedMark-f.TimedSight;
             string marker=f.TimedMark<0||f.TimedSight<0||distance<0?null:distance>=2&&distance<=4?"Minulá výztuha za "+distance+" patra.":"Minule stop: "+(f.TimedMark+1)+". patro.";
-            string seam=advice switch{Fall.SpringRead.InRange=>"TLAK POMŮŽE",Fall.SpringRead.AlreadyOpen=>"PROJDE SAMA",Fall.SpringRead.TooHard=>"TLAK NESTAČÍ",_=>""};
+            if(dial.Visible){
+                float w=Width-24;pressureNeedle.anchoredPosition=new Vector2(Mathf.Clamp(w*(float)dial.Cursor-2,0,w-4),3);
+                pressureBand.color=dial.Useful?Mint:Muted;
+                leftPaint.color=LockDim;leftKey.color=Cream;leftCue.color=Muted;
+                SetKey(leftKey,dial.Useful&&dial.Full?"TEĎ":$"{lead:0.0} s",dial.Useful&&dial.Full);
+                Set(leftCue,dial.Useful?dial.Beat:"Bez výboje");
+            }
             Set(title,latched?(f.TimedKeys==1?"NAPÍNÁM PRUŽINU":"SPOJKA ZAJIŠTĚNA"):full?"PRUŽINA POD TLAKEM":f.TimedKeys==0?"NA ČAS":"PRUŽINA PRÁZDNÁ");
             Set(stock,full?$"{f.TimedStored:0.0} J":"1×");
-            note.rectTransform.anchoredPosition=new Vector2(12,canRight?-100:-39);
-            Set(note,latched?"Čeká na skutečnou desku.":lead>=0?($"{seam} · náraz za {lead:0.00} s"):
+            note.rectTransform.anchoredPosition=new Vector2(12,dial.Visible?-121:canRight?-100:-39);
+            Set(note,latched?"Čeká na skutečnou desku.":dial.Visible?dial.Advice:
                 full?$"Zbývá {f.TimedLeft} stropů do odtlakování.":f.TimedKeys>0?"Pružina už v tomto pádu netlačí.":marker??"Zpomal na měkké desce. Stisk není povinný.");
             if(!canRight)return;
-            SetKey(rightKey,full?"F · Udeřit":"F · Napnout");Set(rightCue,full?(advice==Fall.SpringRead.AlreadyOpen?"Nechat být":advice==Fall.SpringRead.TooHard?"Šetři tlak":lead>.42?"Ještě brzy":lead<.18?"Pozdě":"TEĎ"):"Odebere rychlost");
-            rightPaint.color=full&&advice==Fall.SpringRead.InRange&&lead>=.18&&lead<=.42?new Color(.44f,.83f,.61f):Brass;rightKey.color=rightCue.color=Ink;
+            SetKey(rightKey,full?"F · Udeřit":"F · Napnout");Set(rightCue,full?(advice==Fall.SpringRead.AlreadyOpen?"Nechat být":advice==Fall.SpringRead.TooHard?"Šetři tlak":dial.Beat):"Odebere rychlost");
+            rightPaint.color=dial.Useful&&dial.Full?Mint:Brass;rightKey.color=rightCue.color=Ink;
         }
         void ShowPad(Fall f)
         {

@@ -130,6 +130,10 @@ internal static partial class StrataAudit
     }
     static void Main(string[] args)
     {
+#if TRYOUT_UI
+        if(args.Length>0&&args[0]=="tryout-ui"){RunTryoutUi(args);return;}
+#endif
+        if(args.Length>0&&args[0]=="tryout"){TryoutAudit(args);return;}
         if(args.Length>0&&args[0]=="turnout-pace"){TurnoutPacing(args);return;}
         if(args.Length>0&&args[0]=="turnout"){TurnoutAudit(args);return;}
         if(args.Length>0&&args[0]=="momentum-pace"){MomentumPacing(args);return;}

@@ -3,7 +3,7 @@ using System;
 namespace DropIt
 {
     internal enum WorkshopNode { Washer, Insight, Nudge, Transfer, Bounce }
-    internal enum WorkshopCommand { None, Toggle, Back, Next, Previous, Left, Right, Up, Down, Confirm, Secret, TryService, OpenServicePurchase, ShowScanner, ShowRam, ShowRotor, ShowAnchor, ShowExcursion, ShowPad, ShowTimed }
+    internal enum WorkshopCommand { None, Toggle, Back, Next, Previous, Left, Right, Up, Down, Confirm, Secret, TryService, OpenServicePurchase, ShowScanner, ShowRam, ShowRotor, ShowAnchor, ShowExcursion, ShowPad, ShowTimed, TryTool }
     internal enum WorkshopStatus { Base, Planned, FirstDrop, NotEnough, Ready, Owned, Unavailable }
     internal enum WorkshopIntent { None, Close, Buy, Practice, PracticeService, BuyService, BuyScanner, BuyRam, FitScanner, FitRam, BuyRotor, FitRotor, BuyAnchor, FitAnchor, BuyExcursion, FitExcursion, BuyPad, FitPad, BuyTimed, FitTimed }
 

@@ -300,6 +300,7 @@ namespace DropIt
                 EnableWorkshopTree();
                 Workshop?.SetCore51(core51,Wallet?.Core51Public==true);
                 Workshop?.SetBench(bench);
+                Workshop?.EnableTryout(playerCampaign&&NaturalFull&&bench!=null);
                 if(relay!=null)Workshop.SetRelayGuide(relay);
                 ShowJourneyStudy();
             }
@@ -536,6 +537,14 @@ namespace DropIt
             }
             if(Workshop?.Visible==true)
             {
+                if(Workshop.InTryout)
+                {
+                    int arrow=CampaignBench.RotorEdge(Input.GetKeyDown(KeyCode.LeftArrow),Input.GetKeyDown(KeyCode.RightArrow));
+                    Workshop.DriveTryout(Economy,Input.mousePosition,Input.GetMouseButtonDown(0),ReadWorkshopInput(),
+                        Input.GetKeyDown(KeyCode.Space),Input.GetKeyDown(KeyCode.R),Input.GetKeyDown(KeyCode.F),
+                        Input.GetKeyDown(KeyCode.V),arrow,Time.unscaledDeltaTime,Application.isFocused);
+                    return;
+                }
                 if(InWorkshopPractice)
                 {
                     int arrow=(Input.GetKeyDown(KeyCode.RightArrow)?1:0)-(Input.GetKeyDown(KeyCode.LeftArrow)?1:0);
@@ -616,6 +625,7 @@ namespace DropIt
             if(Input.GetKeyDown(KeyCode.DownArrow))return WorkshopCommand.Down;
             if(Input.GetKeyDown(KeyCode.K))return WorkshopCommand.Secret;
             if(Input.GetKeyDown(KeyCode.Return)||Input.GetKeyDown(KeyCode.KeypadEnter))return WorkshopCommand.Confirm;
+            if(Input.GetKeyDown(KeyCode.T))return WorkshopCommand.TryTool;
             if(Input.GetKeyDown(KeyCode.U))return WorkshopCommand.TryService;
             if(Input.GetKeyDown(KeyCode.B))return WorkshopCommand.OpenServicePurchase;
             if(Input.GetKeyDown(KeyCode.Alpha1)||Input.GetKeyDown(KeyCode.Keypad1))return WorkshopCommand.ShowScanner;
@@ -638,6 +648,7 @@ namespace DropIt
                 // Capture all controls, including the frame that closes the
                 // screen. Releasing the same click cannot launch or reroll.
                 dragging=false;
+                if(Workshop.InTryout)return;
                 if(InWorkshopService)
                 {InputWorkshopService(mouse,press,workshop,space,retry,forkLane,serviceKey,servicePointer);return;}
                 if(InWorkshopRaz){InputWorkshopRaz(mouse,press,workshop,space,retry,charge,forkLane);return;}
@@ -798,6 +809,7 @@ namespace DropIt
             if(PresentationBlocks)return;
             if(Workshop?.Visible==true)
             {
+                if(Workshop.InTryout)return;
                 if(InWorkshopService)StepWorkshopService(dt);
                 else if(InWorkshopRaz)StepWorkshopRaz(dt);
                 else if(InWorkshopPractice)StepWorkshopFork(dt);
