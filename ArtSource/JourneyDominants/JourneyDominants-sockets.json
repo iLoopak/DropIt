@@ -1,0 +1,108 @@
+{
+  "schema": 1,
+  "world": "Unity X/Y/Z metres at the slab top; camera sees from -Z; 6m storey",
+  "use": "Only propose as a single replacement rear display per chosen type. Check against the surrounding room, not blind additional clutter. These nine meshes are not colliders, zones, rewards or phase definitions.",
+  "art": "Game/Assets/DropIt/Art/JourneyDominants/JourneyDominants.fbx",
+  "groups": {
+    "furnished": [
+      "office",
+      "hotel",
+      "home"
+    ],
+    "geology": [
+      "soil",
+      "find",
+      "geode"
+    ],
+    "mantle": [
+      "basalt",
+      "pumice",
+      "rift"
+    ]
+  },
+  "allowed": {
+    "office": {
+      "zone": "office",
+      "mesh": "DV_OfficeIsland",
+      "scale": 0.83,
+      "Z": 2.067,
+      "socketAbsX": 1.72,
+      "yawOption": 5.0,
+      "criticalMinZ": 1.24
+    },
+    "hotel": {
+      "zone": "hotel",
+      "mesh": "DV_HotelNiche",
+      "scale": 0.79,
+      "Z": 2.077,
+      "socketAbsX": 1.75,
+      "yawOption": 4.0,
+      "criticalMinZ": 1.24
+    },
+    "home": {
+      "zone": "residential",
+      "mesh": "DV_HomeChaise",
+      "scale": 0.78,
+      "Z": 2.071,
+      "socketAbsX": 1.78,
+      "yawOption": 5.5,
+      "criticalMinZ": 1.24
+    },
+    "soil": {
+      "zone": "shallow",
+      "mesh": "DV_RootUndercut",
+      "scale": 0.88,
+      "Z": 2.085,
+      "socketAbsX": 1.84,
+      "yawOption": 5.0,
+      "criticalMinZ": 1.24
+    },
+    "find": {
+      "zone": "fossil",
+      "mesh": "DV_FossilSkull",
+      "scale": 0.89,
+      "Z": 2.092,
+      "socketAbsX": 1.41,
+      "yawOption": 6.0,
+      "criticalMinZ": 1.24
+    },
+    "geode": {
+      "zone": "cave",
+      "mesh": "DV_GeodeFins",
+      "scale": 0.87,
+      "Z": 2.074,
+      "socketAbsX": 1.95,
+      "yawOption": 6.0,
+      "criticalMinZ": 1.24
+    },
+    "basalt": {
+      "zone": "mantle-columns",
+      "mesh": "DV_BasaltFan",
+      "scale": 0.87,
+      "Z": 2.101,
+      "socketAbsX": 1.7,
+      "yawOption": 6.0,
+      "criticalMinZ": 1.24
+    },
+    "pumice": {
+      "zone": "mantle-clinker",
+      "mesh": "DV_PumiceCliff",
+      "scale": 0.87,
+      "Z": 2.101,
+      "socketAbsX": 1.63,
+      "yawOption": 5.0,
+      "criticalMinZ": 1.24
+    },
+    "rift": {
+      "zone": "mantle-slot",
+      "mesh": "DV_LavaSlot",
+      "scale": 0.81,
+      "Z": 2.105,
+      "socketAbsX": 1.64,
+      "yawOption": 4.0,
+      "criticalMinZ": 1.24
+    }
+  },
+  "formula": "hash32(seed XOR nameScore(key) XOR ((ordinal+1)*0xf13671b3)), where nameScore is sum((index+89)*ASCII(character)). Sign h&1, shiftX (-.065,0,.065)[(h>>3)%3], Y=0, yaw(0,+a,-a)[(h>>7)%3], all positive scale.",
+  "rift": "DV_LavaSlot contains two banks, with no supplied lava or hits. Local |X|<.39 preserved open in this asset; it is a separate purely visual emitter pocket, not the player hitbox."
+}

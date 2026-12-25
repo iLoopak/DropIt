@@ -1,4 +1,4 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup><TargetFramework>net8.0</TargetFramework><OutputType>Exe</OutputType><EnableDefaultCompileItems>false</EnableDefaultCompileItems></PropertyGroup>
-  <ItemGroup><Compile Include="../Game/Assets/DropIt/Runtime/Fall.cs"/><Compile Include="../Game/Assets/DropIt/Runtime/TowerStack.cs"/><Compile Include="../Game/Assets/DropIt/Runtime/MassPickup.cs"/><Compile Include="../Game/Assets/DropIt/Runtime/TowerLayout.cs"/><Compile Include="Physics.cs"/><Compile Include="BoardProof.cs"/><Compile Include="TowerProof.cs"/><Compile Include="MassProof.cs"/></ItemGroup>
+  <ItemGroup><Compile Include="../Game/Assets/DropIt/Runtime/Fall.cs"/><Compile Include="../Game/Assets/DropIt/Runtime/TowerStack.cs;../Game/Assets/DropIt/Runtime/CampaignFull.cs;../Game/Assets/DropIt/Runtime/UpperTower.cs;../Game/Assets/DropIt/Runtime/ApartmentSockets.cs"/><Compile Include="../Game/Assets/DropIt/Runtime/MassPickup.cs"/><Compile Include="../Game/Assets/DropIt/Runtime/TowerLayout.cs"/><Compile Include="Physics.cs"/><Compile Include="BoardProof.cs"/><Compile Include="TowerProof.cs"/><Compile Include="MassProof.cs"/></ItemGroup>
 </Project>

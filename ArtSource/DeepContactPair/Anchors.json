@@ -1,0 +1,898 @@
+{
+  "onlyGeometry": true,
+  "nativeUnity": false,
+  "all10StaticMountsClear": true,
+  "all10SeparateGeometricTest": 10,
+  "realRouteActuallyVerifiedSeed": 73104581,
+  "realRouteActuallyVerifiedStorey": 300,
+  "conditional": "Only if two lanes survive to this rank. Other seeds and x values here are vertical geometric samples, not verified Fall traversals. Never reroute geometry or force a hit to manufacture a second surviving lane.",
+  "tiltSamples": [
+    -12,
+    0,
+    12
+  ],
+  "washerYaw": 17,
+  "conservativeBodyX": 1.353027,
+  "cases": [
+    {
+      "lanes": [
+        -2.4,
+        -1.2
+      ],
+      "left": [
+        -4.05,
+        0,
+        0
+      ],
+      "right": [
+        0.4500000000000002,
+        0,
+        0
+      ],
+      "sourceIntactRoles": [
+        "DS_HollowStone_Intact",
+        "DS_FossilJaw_Intact"
+      ],
+      "staticFootSamples": 27,
+      "demonstratedGeometricHitOnly": true,
+      "failures": [],
+      "conservativeClearBetweenIfOrdered": [
+        -1.81165,
+        -1.61374
+      ],
+      "guaranteeBypassInterval": true,
+      "hypotheticalEqualXPaths": {
+        "-2.4": {
+          "-12": {
+            "firstGeometricOverlapY": {
+              "DS_HollowStone_Intact": 1.2
+            },
+            "intersectingSamples": {
+              "DS_HollowStone_Intact": 16
+            },
+            "verticalTests": 29
+          },
+          "0": {
+            "firstGeometricOverlapY": {
+              "DS_HollowStone_Intact": 1.36
+            },
+            "intersectingSamples": {
+              "DS_HollowStone_Intact": 18
+            },
+            "verticalTests": 29
+          },
+          "12": {
+            "firstGeometricOverlapY": {
+              "DS_HollowStone_Intact": 1.28
+            },
+            "intersectingSamples": {
+              "DS_HollowStone_Intact": 17
+            },
+            "verticalTests": 29
+          }
+        },
+        "-1.2": {
+          "-12": {
+            "firstGeometricOverlapY": {
+              "DS_FossilJaw_Intact": 0.08
+            },
+            "intersectingSamples": {
+              "DS_FossilJaw_Intact": 2
+            },
+            "verticalTests": 29
+          },
+          "0": {
+            "firstGeometricOverlapY": {
+              "DS_FossilJaw_Intact": 0.64
+            },
+            "intersectingSamples": {
+              "DS_FossilJaw_Intact": 9
+            },
+            "verticalTests": 29
+          },
+          "12": {
+            "firstGeometricOverlapY": {
+              "DS_FossilJaw_Intact": 0.64
+            },
+            "intersectingSamples": {
+              "DS_FossilJaw_Intact": 9
+            },
+            "verticalTests": 29
+          }
+        }
+      }
+    },
+    {
+      "lanes": [
+        -2.4,
+        0
+      ],
+      "left": [
+        -3.2,
+        0,
+        0
+      ],
+      "right": [
+        0.8,
+        0,
+        0
+      ],
+      "sourceIntactRoles": [
+        "DS_HollowStone_Intact",
+        "DS_FossilJaw_Intact"
+      ],
+      "staticFootSamples": 27,
+      "demonstratedGeometricHitOnly": true,
+      "failures": [],
+      "conservativeClearBetweenIfOrdered": [
+        -0.96165,
+        -1.26374
+      ],
+      "guaranteeBypassInterval": false,
+      "hypotheticalEqualXPaths": {
+        "-2.4": {
+          "-12": {
+            "firstGeometricOverlapY": {
+              "DS_HollowStone_Intact": 1.44
+            },
+            "intersectingSamples": {
+              "DS_HollowStone_Intact": 19
+            },
+            "verticalTests": 29
+          },
+          "0": {
+            "firstGeometricOverlapY": {
+              "DS_HollowStone_Intact": 1.6
+            },
+            "intersectingSamples": {
+              "DS_HollowStone_Intact": 21
+            },
+            "verticalTests": 29
+          },
+          "12": {
+            "firstGeometricOverlapY": {
+              "DS_HollowStone_Intact": 1.68
+            },
+            "intersectingSamples": {
+              "DS_HollowStone_Intact": 22
+            },
+            "verticalTests": 29
+          }
+        },
+        "0": {
+          "-12": {
+            "firstGeometricOverlapY": {
+              "DS_FossilJaw_Intact": 1.12
+            },
+            "intersectingSamples": {
+              "DS_FossilJaw_Intact": 15
+            },
+            "verticalTests": 29
+          },
+          "0": {
+            "firstGeometricOverlapY": {
+              "DS_FossilJaw_Intact": 0.96
+            },
+            "intersectingSamples": {
+              "DS_FossilJaw_Intact": 13
+            },
+            "verticalTests": 29
+          },
+          "12": {
+            "firstGeometricOverlapY": {
+              "DS_FossilJaw_Intact": 0.88
+            },
+            "intersectingSamples": {
+              "DS_FossilJaw_Intact": 12
+            },
+            "verticalTests": 29
+          }
+        }
+      }
+    },
+    {
+      "lanes": [
+        -2.4,
+        1.2
+      ],
+      "left": [
+        -2.6,
+        0,
+        0
+      ],
+      "right": [
+        1.4,
+        0,
+        0
+      ],
+      "sourceIntactRoles": [
+        "DS_HollowStone_Intact",
+        "DS_FossilJaw_Intact"
+      ],
+      "staticFootSamples": 27,
+      "demonstratedGeometricHitOnly": true,
+      "failures": [],
+      "conservativeClearBetweenIfOrdered": [
+        -0.36165,
+        -0.66374
+      ],
+      "guaranteeBypassInterval": false,
+      "hypotheticalEqualXPaths": {
+        "-2.4": {
+          "-12": {
+            "firstGeometricOverlapY": {
+              "DS_HollowStone_Intact": 1.6
+            },
+            "intersectingSamples": {
+              "DS_HollowStone_Intact": 21
+            },
+            "verticalTests": 29
+          },
+          "0": {
+            "firstGeometricOverlapY": {
+              "DS_HollowStone_Intact": 1.6
+            },
+            "intersectingSamples": {
+              "DS_HollowStone_Intact": 21
+            },
+            "verticalTests": 29
+          },
+          "12": {
+            "firstGeometricOverlapY": {
+              "DS_HollowStone_Intact": 1.6
+            },
+            "intersectingSamples": {
+              "DS_HollowStone_Intact": 21
+            },
+            "verticalTests": 29
+          }
+        },
+        "1.2": {
+          "-12": {
+            "firstGeometricOverlapY": {
+              "DS_FossilJaw_Intact": 1.04
+            },
+            "intersectingSamples": {
+              "DS_FossilJaw_Intact": 14
+            },
+            "verticalTests": 29
+          },
+          "0": {
+            "firstGeometricOverlapY": {
+              "DS_FossilJaw_Intact": 0.96
+            },
+            "intersectingSamples": {
+              "DS_FossilJaw_Intact": 13
+            },
+            "verticalTests": 29
+          },
+          "12": {
+            "firstGeometricOverlapY": {
+              "DS_FossilJaw_Intact": 1.04
+            },
+            "intersectingSamples": {
+              "DS_FossilJaw_Intact": 14
+            },
+            "verticalTests": 29
+          }
+        }
+      }
+    },
+    {
+      "lanes": [
+        -2.4,
+        2.4
+      ],
+      "left": [
+        -2.4,
+        0,
+        0
+      ],
+      "right": [
+        2.4,
+        0,
+        0
+      ],
+      "sourceIntactRoles": [
+        "DS_HollowStone_Intact",
+        "DS_FossilJaw_Intact"
+      ],
+      "staticFootSamples": 27,
+      "demonstratedGeometricHitOnly": true,
+      "failures": [],
+      "conservativeClearBetweenIfOrdered": [
+        -0.16165,
+        0.33626
+      ],
+      "guaranteeBypassInterval": true,
+      "hypotheticalEqualXPaths": {
+        "-2.4": {
+          "-12": {
+            "firstGeometricOverlapY": {
+              "DS_HollowStone_Intact": 1.6
+            },
+            "intersectingSamples": {
+              "DS_HollowStone_Intact": 21
+            },
+            "verticalTests": 29
+          },
+          "0": {
+            "firstGeometricOverlapY": {
+              "DS_HollowStone_Intact": 1.6
+            },
+            "intersectingSamples": {
+              "DS_HollowStone_Intact": 21
+            },
+            "verticalTests": 29
+          },
+          "12": {
+            "firstGeometricOverlapY": {
+              "DS_HollowStone_Intact": 1.6
+            },
+            "intersectingSamples": {
+              "DS_HollowStone_Intact": 21
+            },
+            "verticalTests": 29
+          }
+        },
+        "2.4": {
+          "-12": {
+            "firstGeometricOverlapY": {
+              "DS_FossilJaw_Intact": 0.96
+            },
+            "intersectingSamples": {
+              "DS_FossilJaw_Intact": 13
+            },
+            "verticalTests": 29
+          },
+          "0": {
+            "firstGeometricOverlapY": {
+              "DS_FossilJaw_Intact": 0.96
+            },
+            "intersectingSamples": {
+              "DS_FossilJaw_Intact": 13
+            },
+            "verticalTests": 29
+          },
+          "12": {
+            "firstGeometricOverlapY": {
+              "DS_FossilJaw_Intact": 1.04
+            },
+            "intersectingSamples": {
+              "DS_FossilJaw_Intact": 14
+            },
+            "verticalTests": 29
+          }
+        }
+      }
+    },
+    {
+      "lanes": [
+        -1.2,
+        0
+      ],
+      "left": [
+        -2.85,
+        0,
+        0
+      ],
+      "right": [
+        1.65,
+        0,
+        0
+      ],
+      "sourceIntactRoles": [
+        "DS_HollowStone_Intact",
+        "DS_FossilJaw_Intact"
+      ],
+      "staticFootSamples": 27,
+      "demonstratedGeometricHitOnly": true,
+      "failures": [],
+      "conservativeClearBetweenIfOrdered": [
+        -0.61165,
+        -0.41374
+      ],
+      "guaranteeBypassInterval": true,
+      "hypotheticalEqualXPaths": {
+        "-1.2": {
+          "-12": {
+            "firstGeometricOverlapY": {
+              "DS_HollowStone_Intact": 1.2
+            },
+            "intersectingSamples": {
+              "DS_HollowStone_Intact": 16
+            },
+            "verticalTests": 29
+          },
+          "0": {
+            "firstGeometricOverlapY": {
+              "DS_HollowStone_Intact": 1.36
+            },
+            "intersectingSamples": {
+              "DS_HollowStone_Intact": 18
+            },
+            "verticalTests": 29
+          },
+          "12": {
+            "firstGeometricOverlapY": {
+              "DS_HollowStone_Intact": 1.28
+            },
+            "intersectingSamples": {
+              "DS_HollowStone_Intact": 17
+            },
+            "verticalTests": 29
+          }
+        },
+        "0": {
+          "-12": {
+            "firstGeometricOverlapY": {
+              "DS_FossilJaw_Intact": 0.08
+            },
+            "intersectingSamples": {
+              "DS_FossilJaw_Intact": 2
+            },
+            "verticalTests": 29
+          },
+          "0": {
+            "firstGeometricOverlapY": {
+              "DS_FossilJaw_Intact": 0.64
+            },
+            "intersectingSamples": {
+              "DS_FossilJaw_Intact": 9
+            },
+            "verticalTests": 29
+          },
+          "12": {
+            "firstGeometricOverlapY": {
+              "DS_FossilJaw_Intact": 0.64
+            },
+            "intersectingSamples": {
+              "DS_FossilJaw_Intact": 9
+            },
+            "verticalTests": 29
+          }
+        }
+      }
+    },
+    {
+      "lanes": [
+        -1.2,
+        1.2
+      ],
+      "left": [
+        -2.0,
+        0,
+        0
+      ],
+      "right": [
+        2.0,
+        0,
+        0
+      ],
+      "sourceIntactRoles": [
+        "DS_HollowStone_Intact",
+        "DS_FossilJaw_Intact"
+      ],
+      "staticFootSamples": 27,
+      "demonstratedGeometricHitOnly": true,
+      "failures": [],
+      "conservativeClearBetweenIfOrdered": [
+        0.23835,
+        -0.06374
+      ],
+      "guaranteeBypassInterval": false,
+      "hypotheticalEqualXPaths": {
+        "-1.2": {
+          "-12": {
+            "firstGeometricOverlapY": {
+              "DS_HollowStone_Intact": 1.44
+            },
+            "intersectingSamples": {
+              "DS_HollowStone_Intact": 19
+            },
+            "verticalTests": 29
+          },
+          "0": {
+            "firstGeometricOverlapY": {
+              "DS_HollowStone_Intact": 1.6
+            },
+            "intersectingSamples": {
+              "DS_HollowStone_Intact": 21
+            },
+            "verticalTests": 29
+          },
+          "12": {
+            "firstGeometricOverlapY": {
+              "DS_HollowStone_Intact": 1.68
+            },
+            "intersectingSamples": {
+              "DS_HollowStone_Intact": 22
+            },
+            "verticalTests": 29
+          }
+        },
+        "1.2": {
+          "-12": {
+            "firstGeometricOverlapY": {
+              "DS_FossilJaw_Intact": 1.12
+            },
+            "intersectingSamples": {
+              "DS_FossilJaw_Intact": 15
+            },
+            "verticalTests": 29
+          },
+          "0": {
+            "firstGeometricOverlapY": {
+              "DS_FossilJaw_Intact": 0.96
+            },
+            "intersectingSamples": {
+              "DS_FossilJaw_Intact": 13
+            },
+            "verticalTests": 29
+          },
+          "12": {
+            "firstGeometricOverlapY": {
+              "DS_FossilJaw_Intact": 0.88
+            },
+            "intersectingSamples": {
+              "DS_FossilJaw_Intact": 12
+            },
+            "verticalTests": 29
+          }
+        }
+      }
+    },
+    {
+      "lanes": [
+        -1.2,
+        2.4
+      ],
+      "left": [
+        -1.4,
+        0,
+        0
+      ],
+      "right": [
+        2.6,
+        0,
+        0
+      ],
+      "sourceIntactRoles": [
+        "DS_HollowStone_Intact",
+        "DS_FossilJaw_Intact"
+      ],
+      "staticFootSamples": 27,
+      "demonstratedGeometricHitOnly": true,
+      "failures": [],
+      "conservativeClearBetweenIfOrdered": [
+        0.83835,
+        0.53626
+      ],
+      "guaranteeBypassInterval": false,
+      "hypotheticalEqualXPaths": {
+        "-1.2": {
+          "-12": {
+            "firstGeometricOverlapY": {
+              "DS_HollowStone_Intact": 1.6
+            },
+            "intersectingSamples": {
+              "DS_HollowStone_Intact": 21
+            },
+            "verticalTests": 29
+          },
+          "0": {
+            "firstGeometricOverlapY": {
+              "DS_HollowStone_Intact": 1.6
+            },
+            "intersectingSamples": {
+              "DS_HollowStone_Intact": 21
+            },
+            "verticalTests": 29
+          },
+          "12": {
+            "firstGeometricOverlapY": {
+              "DS_HollowStone_Intact": 1.6
+            },
+            "intersectingSamples": {
+              "DS_HollowStone_Intact": 21
+            },
+            "verticalTests": 29
+          }
+        },
+        "2.4": {
+          "-12": {
+            "firstGeometricOverlapY": {
+              "DS_FossilJaw_Intact": 1.04
+            },
+            "intersectingSamples": {
+              "DS_FossilJaw_Intact": 14
+            },
+            "verticalTests": 29
+          },
+          "0": {
+            "firstGeometricOverlapY": {
+              "DS_FossilJaw_Intact": 0.96
+            },
+            "intersectingSamples": {
+              "DS_FossilJaw_Intact": 13
+            },
+            "verticalTests": 29
+          },
+          "12": {
+            "firstGeometricOverlapY": {
+              "DS_FossilJaw_Intact": 1.04
+            },
+            "intersectingSamples": {
+              "DS_FossilJaw_Intact": 14
+            },
+            "verticalTests": 29
+          }
+        }
+      }
+    },
+    {
+      "lanes": [
+        0,
+        1.2
+      ],
+      "left": [
+        -1.65,
+        0,
+        0
+      ],
+      "right": [
+        2.85,
+        0,
+        0
+      ],
+      "sourceIntactRoles": [
+        "DS_HollowStone_Intact",
+        "DS_FossilJaw_Intact"
+      ],
+      "staticFootSamples": 27,
+      "demonstratedGeometricHitOnly": true,
+      "failures": [],
+      "conservativeClearBetweenIfOrdered": [
+        0.58835,
+        0.78626
+      ],
+      "guaranteeBypassInterval": true,
+      "hypotheticalEqualXPaths": {
+        "0": {
+          "-12": {
+            "firstGeometricOverlapY": {
+              "DS_HollowStone_Intact": 1.2
+            },
+            "intersectingSamples": {
+              "DS_HollowStone_Intact": 16
+            },
+            "verticalTests": 29
+          },
+          "0": {
+            "firstGeometricOverlapY": {
+              "DS_HollowStone_Intact": 1.36
+            },
+            "intersectingSamples": {
+              "DS_HollowStone_Intact": 18
+            },
+            "verticalTests": 29
+          },
+          "12": {
+            "firstGeometricOverlapY": {
+              "DS_HollowStone_Intact": 1.28
+            },
+            "intersectingSamples": {
+              "DS_HollowStone_Intact": 17
+            },
+            "verticalTests": 29
+          }
+        },
+        "1.2": {
+          "-12": {
+            "firstGeometricOverlapY": {
+              "DS_FossilJaw_Intact": 0.08
+            },
+            "intersectingSamples": {
+              "DS_FossilJaw_Intact": 2
+            },
+            "verticalTests": 29
+          },
+          "0": {
+            "firstGeometricOverlapY": {
+              "DS_FossilJaw_Intact": 0.64
+            },
+            "intersectingSamples": {
+              "DS_FossilJaw_Intact": 9
+            },
+            "verticalTests": 29
+          },
+          "12": {
+            "firstGeometricOverlapY": {
+              "DS_FossilJaw_Intact": 0.64
+            },
+            "intersectingSamples": {
+              "DS_FossilJaw_Intact": 9
+            },
+            "verticalTests": 29
+          }
+        }
+      }
+    },
+    {
+      "lanes": [
+        0,
+        2.4
+      ],
+      "left": [
+        -0.8,
+        0,
+        0
+      ],
+      "right": [
+        3.2,
+        0,
+        0
+      ],
+      "sourceIntactRoles": [
+        "DS_HollowStone_Intact",
+        "DS_FossilJaw_Intact"
+      ],
+      "staticFootSamples": 27,
+      "demonstratedGeometricHitOnly": true,
+      "failures": [],
+      "conservativeClearBetweenIfOrdered": [
+        1.43835,
+        1.13626
+      ],
+      "guaranteeBypassInterval": false,
+      "hypotheticalEqualXPaths": {
+        "0": {
+          "-12": {
+            "firstGeometricOverlapY": {
+              "DS_HollowStone_Intact": 1.44
+            },
+            "intersectingSamples": {
+              "DS_HollowStone_Intact": 19
+            },
+            "verticalTests": 29
+          },
+          "0": {
+            "firstGeometricOverlapY": {
+              "DS_HollowStone_Intact": 1.6
+            },
+            "intersectingSamples": {
+              "DS_HollowStone_Intact": 21
+            },
+            "verticalTests": 29
+          },
+          "12": {
+            "firstGeometricOverlapY": {
+              "DS_HollowStone_Intact": 1.68
+            },
+            "intersectingSamples": {
+              "DS_HollowStone_Intact": 22
+            },
+            "verticalTests": 29
+          }
+        },
+        "2.4": {
+          "-12": {
+            "firstGeometricOverlapY": {
+              "DS_FossilJaw_Intact": 1.12
+            },
+            "intersectingSamples": {
+              "DS_FossilJaw_Intact": 15
+            },
+            "verticalTests": 29
+          },
+          "0": {
+            "firstGeometricOverlapY": {
+              "DS_FossilJaw_Intact": 0.96
+            },
+            "intersectingSamples": {
+              "DS_FossilJaw_Intact": 13
+            },
+            "verticalTests": 29
+          },
+          "12": {
+            "firstGeometricOverlapY": {
+              "DS_FossilJaw_Intact": 0.88
+            },
+            "intersectingSamples": {
+              "DS_FossilJaw_Intact": 12
+            },
+            "verticalTests": 29
+          }
+        }
+      }
+    },
+    {
+      "lanes": [
+        1.2,
+        2.4
+      ],
+      "left": [
+        -0.4500000000000002,
+        0,
+        0
+      ],
+      "right": [
+        4.05,
+        0,
+        0
+      ],
+      "sourceIntactRoles": [
+        "DS_HollowStone_Intact",
+        "DS_FossilJaw_Intact"
+      ],
+      "staticFootSamples": 27,
+      "demonstratedGeometricHitOnly": true,
+      "failures": [],
+      "conservativeClearBetweenIfOrdered": [
+        1.78835,
+        1.98626
+      ],
+      "guaranteeBypassInterval": true,
+      "hypotheticalEqualXPaths": {
+        "1.2": {
+          "-12": {
+            "firstGeometricOverlapY": {
+              "DS_HollowStone_Intact": 1.2
+            },
+            "intersectingSamples": {
+              "DS_HollowStone_Intact": 16
+            },
+            "verticalTests": 29
+          },
+          "0": {
+            "firstGeometricOverlapY": {
+              "DS_HollowStone_Intact": 1.36
+            },
+            "intersectingSamples": {
+              "DS_HollowStone_Intact": 18
+            },
+            "verticalTests": 29
+          },
+          "12": {
+            "firstGeometricOverlapY": {
+              "DS_HollowStone_Intact": 1.28
+            },
+            "intersectingSamples": {
+              "DS_HollowStone_Intact": 17
+            },
+            "verticalTests": 29
+          }
+        },
+        "2.4": {
+          "-12": {
+            "firstGeometricOverlapY": {
+              "DS_FossilJaw_Intact": 0.08
+            },
+            "intersectingSamples": {
+              "DS_FossilJaw_Intact": 2
+            },
+            "verticalTests": 29
+          },
+          "0": {
+            "firstGeometricOverlapY": {
+              "DS_FossilJaw_Intact": 0.64
+            },
+            "intersectingSamples": {
+              "DS_FossilJaw_Intact": 9
+            },
+            "verticalTests": 29
+          },
+          "12": {
+            "firstGeometricOverlapY": {
+              "DS_FossilJaw_Intact": 0.64
+            },
+            "intersectingSamples": {
+              "DS_FossilJaw_Intact": 9
+            },
+            "verticalTests": 29
+          }
+        }
+      }
+    }
+  ]
+}

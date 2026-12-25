@@ -28,7 +28,7 @@ namespace DropIt
         {
             if(!mesh||surfaces==null||time<.52f)return;
             Bounds b=mesh.bounds;
-            float bearing=RubbleCourse.FloorY(floor)+.010f;
+            float bearing=surfaces.BedY(floor)+.010f;
             if(b.min.y>bearing+.17f)return;
             float lift=Mathf.Max(0,bearing-b.min.y), dx=0;
             if(surfaces.HasGap(floor,now,out var gap)&&b.max.x>gap-RubbleCourse.HalfHole&&b.min.x<gap+RubbleCourse.HalfHole)

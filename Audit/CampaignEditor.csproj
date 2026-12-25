@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../Game/Assets/DropIt/Editor/*.cs"/>
+    <Reference Include="$(RuntimeBuilt)"/>
+    <Reference Include="$(UnityManaged)/UnityEngine/*.dll"/>
+    <Reference Include="$(UnityManaged)/UnityEditor.Graphs.dll"/>
+    <Reference Include="$(BuiltAssemblies)/Unity.Collections.dll;$(BuiltAssemblies)/Unity.RenderPipelines.Universal.Runtime.dll;$(BuiltAssemblies)/Unity.RenderPipelines.Core.Runtime.dll"/>
+  </ItemGroup>
+</Project>

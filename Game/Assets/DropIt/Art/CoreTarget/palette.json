@@ -1,0 +1,58 @@
+{
+  "materials": [
+    {
+      "name": "CTNight",
+      "hex": "#301A22",
+      "smoothness": 0.18,
+      "metallic": 0
+    },
+    {
+      "name": "CTCoal",
+      "hex": "#53262A",
+      "smoothness": 0.21,
+      "metallic": 0
+    },
+    {
+      "name": "CTOxide",
+      "hex": "#7D3530",
+      "smoothness": 0.26,
+      "metallic": 0
+    },
+    {
+      "name": "CTCrust",
+      "hex": "#A5412F",
+      "smoothness": 0.26,
+      "metallic": 0
+    },
+    {
+      "name": "CTLava",
+      "hex": "#D35026",
+      "smoothness": 0.23,
+      "metallic": 0
+    },
+    {
+      "name": "CTSeam",
+      "hex": "#ED681E",
+      "smoothness": 0.22,
+      "metallic": 0
+    },
+    {
+      "name": "CTEmber",
+      "hex": "#FF9632",
+      "smoothness": 0.21,
+      "metallic": 0
+    },
+    {
+      "name": "CTGold",
+      "hex": "#FFC358",
+      "smoothness": 0.18,
+      "metallic": 0
+    },
+    {
+      "name": "CTHeart",
+      "hex": "#FFE196",
+      "smoothness": 0.17,
+      "metallic": 0
+    }
+  ]
+}

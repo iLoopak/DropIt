@@ -3,9 +3,9 @@ using System;
 namespace DropIt
 {
     internal enum WorkshopNode { Washer, Insight, Nudge, Transfer, Bounce }
-    internal enum WorkshopCommand { None, Toggle, Back, Next, Previous, Left, Right, Up, Down, Confirm }
+    internal enum WorkshopCommand { None, Toggle, Back, Next, Previous, Left, Right, Up, Down, Confirm, Secret, TryService, OpenServicePurchase, ShowScanner, ShowRam, ShowRotor, ShowAnchor, ShowExcursion, ShowPad, ShowTimed }
     internal enum WorkshopStatus { Base, Planned, FirstDrop, NotEnough, Ready, Owned, Unavailable }
-    internal enum WorkshopIntent { None, Close, Buy }
+    internal enum WorkshopIntent { None, Close, Buy, Practice, PracticeService, BuyService, BuyScanner, BuyRam, FitScanner, FitRam, BuyRotor, FitRotor, BuyAnchor, FitAnchor, BuyExcursion, FitExcursion, BuyPad, FitPad, BuyTimed, FitTimed }
 
     // Only the existing insight upgrade participates in the economy. Proposed
     // nodes are deliberately not prices, capabilities, or a saved tech tree.
@@ -33,7 +33,7 @@ namespace DropIt
         public static string Description(WorkshopNode id)=>id switch
         {
             WorkshopNode.Washer=>"Odtud vedou tři větve úprav. Vyber uzel ve schématu a prohlédni si, co umí.",
-            WorkshopNode.Insight=>"Při míření ukáže, jestli dráha pračky míří do spár prvních dvou výztuh. Pád ani sílu nemění.",
+            WorkshopNode.Insight=>"Při míření ukáže, jestli pračka míří do spár výztuh. Směr ani sílu pádu nemění.",
             WorkshopNode.Nudge=>"Návrh: krátký boční impuls by dovolil upravit dráhu během pádu.",
             WorkshopNode.Transfer=>"Návrh: přeskočit z jedné věže do sousední a padat dál jinou cestou.",
             WorkshopNode.Bounce=>"Návrh: při odrazu by šlo krátce zpomalit čas a zvolit další směr.",

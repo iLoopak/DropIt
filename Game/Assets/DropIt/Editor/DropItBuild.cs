@@ -13,7 +13,7 @@ using Object=UnityEngine.Object;
 
 // Use the FBX as a nested prefab. Material overrides and scene bindings therefore
 // retain their GUIDs through a Blender re-export; no scene mesh is baked by hand.
-public static class DropItBuild
+public static partial class DropItBuild
 {
     const string Root="Assets/DropIt/";
     const string Art=Root+"Art/Wave0/";
@@ -22,7 +22,9 @@ public static class DropItBuild
     const string ArtOffice=Root+"Art/Wave07Office/";
     const string ArtBistro=Root+"Art/Wave07Bistro/";
     const string ArtApartment=Root+"Art/Wave07Apartment/";
+    const string ArtBelowDeck=Root+"Art/BelowDeck/";
     const string Out=Root+"Generated/";
+    const string ReviewOut=Out+"Resources/"+BelowDeckPrefabCheck.ResourceDirectory;
     const string ScenePath=Root+"Scenes/Wave0.unity";
     [Serializable] sealed class Swatch { public string name="",hex=""; public float smoothness=0,metallic=0; }
     [Serializable] sealed class Palette { public Swatch[] materials=Array.Empty<Swatch>(); }
@@ -74,9 +76,9 @@ public static class DropItBuild
         PlayerSettings.runInBackground=false;
         PlayerSettings.usePlayerLog=true;
     }
-    static Material Paint(string label,string hex,float smoothness=0,float metallic=0,bool lit=true)
+    static Material Paint(string label,string hex,float smoothness=0,float metallic=0,bool lit=true,string output=null)
     {
-        var path=Out+"Paint/"+label+".mat";
+        var path=(output??Out+"Paint/")+label+".mat";
         var shader=Shader.Find("Universal Render Pipeline/"+(lit?"Lit":"Unlit"));
         Check(shader!=null,"missing URP shader: "+label);
         Material mat=AssetDatabase.LoadAssetAtPath<Material>(path);
@@ -97,7 +99,7 @@ public static class DropItBuild
         EditorUtility.SetDirty(mat);
         return mat;
     }
-    static GameObject Bind(string name,Dictionary<string,Material> palette,string folder=Art,string source=null)
+    static GameObject Bind(string name,Dictionary<string,Material> palette,string folder=Art,string source=null,string output=null)
     {
         var model=AssetDatabase.LoadAssetAtPath<GameObject>(folder+(source??name)+".fbx");
         Check(model!=null,"missing Blender FBX: "+folder+(source??name));
@@ -121,7 +123,7 @@ public static class DropItBuild
                 r.sharedMaterials=slots;
                 PrefabUtility.RecordPrefabInstancePropertyModifications(r);
             }
-            return PrefabUtility.SaveAsPrefabAsset(wrapper,Out+name+".prefab");
+            return PrefabUtility.SaveAsPrefabAsset(wrapper,(output??Out)+name+".prefab");
         }
         finally { Object.DestroyImmediate(wrapper); }
     }
@@ -331,6 +333,21 @@ public static class DropItBuild
             Debug.Log("DROPIT ROOM CATALOG "+string.Join(", ",entries.Where(e=>rooms[(int)e.Item1]).Select(e=>e.Item3)));
         }
     }
+    static void BelowDeckArtwork()
+    {
+        if(!File.Exists(ArtBelowDeck+"BelowDeck.fbx"))return;
+        if(!Directory.Exists(ReviewOut)){Directory.CreateDirectory(ReviewOut);AssetDatabase.Refresh();}
+        var shell=Bind("BelowDeck",PaletteFromArt(ArtBelowDeck),ArtBelowDeck,output:ReviewOut);
+        Inventory(shell);
+        var instance=Object.Instantiate(shell);
+        try
+        {
+            int swatches=BelowDeckPrefabCheck.Inventory(instance,true);
+            Debug.Log($"DROPIT BELOW DECK IMPORT PASS modules={BelowDeckCatalog.Modules.Count} swatches={swatches}");
+        }
+        finally { Object.DestroyImmediate(instance); }
+        Paint("BelowDeckDisplayConcrete","#938B7B",.16f,0,output:ReviewOut);
+    }
     public static void Warm()
     {
         Pipeline();
@@ -339,6 +356,8 @@ public static class DropItBuild
             if(File.Exists(Art+name+".fbx"))Inventory(Bind(name,paint));
         if(File.Exists(Art06+"palette.json"))ExecutiveRooms(null);
         if(Directory.Exists(ArtOffice))StackRooms(null);
+        BelowDeckArtwork();
+        CampaignArtwork();
         AssetDatabase.SaveAssets();
         Debug.Log("DROPIT WARM PASS");
     }
@@ -355,6 +374,8 @@ public static class DropItBuild
         foreach(var prefab in new[]{game.washer,game.slab,game.office,game.desk})Inventory(prefab);
         ExecutiveRooms(game);
         StackRooms(game);
+        BelowDeckArtwork();
+        CampaignArtwork();
         game.cream=Paint("RibbonCream","#FFF4DC",lit:false);
         game.orange=Paint("RibbonOrange","#FF6008",lit:false);
 

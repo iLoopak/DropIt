@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="BelowDeckShowroomAudit.cs"/>
+    <Compile Include="../Game/Assets/DropIt/Runtime/BelowDeckCatalog.cs;../Game/Assets/DropIt/Runtime/BelowDeckCatalogData.cs"/>
+  </ItemGroup>
+</Project>

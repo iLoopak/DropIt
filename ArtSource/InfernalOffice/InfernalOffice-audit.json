@@ -1,0 +1,121 @@
+[
+  {
+    "name": "IF_Alcove",
+    "pivot": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "slots": [
+      "IFShadow",
+      "IFIron",
+      "IFLedge",
+      "IFStone",
+      "IFPumice",
+      "IFSoot",
+      "IFEdge",
+      "IFTicket",
+      "IFInk",
+      "IFPaper",
+      "IFTawny"
+    ],
+    "min": [
+      -1.640249,
+      0.003,
+      -0.265
+    ],
+    "max": [
+      1.628333,
+      1.6855,
+      0.21122
+    ],
+    "tris": 5540,
+    "vertices": 2956
+  },
+  {
+    "name": "IF_Clerk",
+    "pivot": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "slots": [
+      "IFSuit",
+      "IFCoal",
+      "IFShirt",
+      "IFScarlet",
+      "IFPumice",
+      "IFHorn",
+      "IFHornTip",
+      "IFEye",
+      "IFShadow",
+      "IFMouth"
+    ],
+    "min": [
+      -0.389489,
+      0.0005,
+      -0.1545
+    ],
+    "max": [
+      0.392,
+      0.869756,
+      0.152127
+    ],
+    "tris": 2400,
+    "vertices": 1248
+  },
+  {
+    "name": "IF_Ticket",
+    "pivot": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "slots": [
+      "IFIron",
+      "IFTicket",
+      "IFInk",
+      "IFTawny",
+      "IFPaper"
+    ],
+    "min": [
+      -0.366744,
+      -0.028851,
+      -0.0395
+    ],
+    "max": [
+      0.366744,
+      0.372851,
+      0.045
+    ],
+    "tris": 788,
+    "vertices": 440
+  },
+  {
+    "name": "IF_Strip",
+    "pivot": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "slots": [
+      "IFIron",
+      "IFSignal",
+      "IFHeat",
+      "IFLedge",
+      "IFStone"
+    ],
+    "min": [
+      -1.2365,
+      -0.052,
+      -0.1535
+    ],
+    "max": [
+      1.2365,
+      0.052,
+      0.1285
+    ],
+    "tris": 1356,
+    "vertices": 700
+  }
+]

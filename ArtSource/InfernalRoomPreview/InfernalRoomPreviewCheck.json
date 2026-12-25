@@ -1,0 +1,149 @@
+{
+  "base": "0867d6f981024ab3950e87376ab273ea3170657d",
+  "parts": {
+    "IFR_AshGate": {
+      "tris": 4618,
+      "components": 91,
+      "slots": [
+        "IFRBasalt",
+        "IFRForge",
+        "IFRHeat",
+        "IFRInk",
+        "IFRIron",
+        "IFRLava",
+        "IFRPaper",
+        "IFRRim",
+        "IFRScale",
+        "IFRSoot",
+        "IFRSpark",
+        "IFRStone"
+      ],
+      "vertices": 2481,
+      "geometry": "54de4ab91beef3cbcd789251a83cf10174f54fb3968719f1d5a227c5787f35b8"
+    },
+    "IFR_ReturnBank": {
+      "tris": 5188,
+      "components": 59,
+      "slots": [
+        "IFRChar",
+        "IFRForge",
+        "IFRInk",
+        "IFRIron",
+        "IFRPaper",
+        "IFRRim",
+        "IFRScale",
+        "IFRSoot"
+      ],
+      "vertices": 2712,
+      "geometry": "b814e3c77c1cd59d59f9a52b609a55e0bd202d83aafbd42c0cb518ddded0ab94"
+    },
+    "IFR_Window666": {
+      "tris": 2544,
+      "components": 53,
+      "slots": [
+        "IFRChar",
+        "IFRForge",
+        "IFRInk",
+        "IFRIron",
+        "IFRMint",
+        "IFRPaper",
+        "IFRRim",
+        "IFRScale",
+        "IFRSign",
+        "IFRSoot"
+      ],
+      "vertices": 1378,
+      "geometry": "1c0fce043e2d12e1e1d9eeb5b230029f36cbb0135fe0013411acd219708db788"
+    },
+    "IF_RecordsGate": {
+      "tris": 4592,
+      "components": 50,
+      "slots": [
+        "IFVAsh",
+        "IFVBurnt",
+        "IFVChar",
+        "IFVCopper",
+        "IFVEmber",
+        "IFVHigh",
+        "IFVRivet",
+        "IFVShadow",
+        "IFVSteel",
+        "IFVStone"
+      ],
+      "vertices": 2396,
+      "geometry": "5fbe151a85c81bb022e6e1c42758eb47b41d6ed9bc595f92436e7fa3206b2c54"
+    },
+    "IF_Vestibule": {
+      "tris": 7968,
+      "components": 91,
+      "slots": [
+        "IFVAsh",
+        "IFVBurnt",
+        "IFVChar",
+        "IFVCopper",
+        "IFVEmber",
+        "IFVHigh",
+        "IFVOxblood",
+        "IFVRivet",
+        "IFVShadow",
+        "IFVSteel",
+        "IFVStone"
+      ],
+      "vertices": 4166,
+      "geometry": "54a165571b587537c35340c61513bd8dea3ee2b4cf0e5ed4f306ab525054abe1"
+    }
+  },
+  "placedAabbs": {
+    "IF_Vestibule": [
+      -5.776881217956543,
+      0.012924594804644585,
+      1.2529994249343872,
+      5.776881217956543,
+      5.268565654754639,
+      2.7300004959106445
+    ],
+    "IF_RecordsGate": [
+      -4.880000114440918,
+      0.14850012958049774,
+      1.7679994106292725,
+      -0.14000017940998077,
+      5.070000171661377,
+      2.4779999256134033
+    ],
+    "IFR_AshGate": [
+      2.367000102996826,
+      0.5945000052452087,
+      1.2689998149871826,
+      5.182155132293701,
+      2.306999921798706,
+      1.8820000886917114
+    ],
+    "IFR_ReturnBank": [
+      2.6710000038146973,
+      0.8849999904632568,
+      1.2714223861694336,
+      3.5490000247955322,
+      2.0869998931884766,
+      1.818000078201294
+    ],
+    "IFR_Window666": [
+      3.617000102996826,
+      0.7870000004768372,
+      1.2584999799728394,
+      5.199965000152588,
+      1.909000039100647,
+      1.7200000286102295
+    ]
+  },
+  "baseKitFingerprint": "695e637c2e09cb022e58edf86d1502159fc4896ec92729198a7d4ebe997c81a3",
+  "sha256": "743f581677cc75f0a29f5ffa73b8975428954c3be9172a590302ea5b57a81685",
+  "sourceBlendSha256": "823036be19405dcd6ac4a13f0e60ad1a33c0f754336abb722296c7d7f1e03283",
+  "bytes": 684188,
+  "exactAlcoveMeshes": 3,
+  "componentCount": 5,
+  "firstPartyWallModules": 2,
+  "wallToAlcovePairsWithoutIntersection": 6,
+  "decorativeTriangles": 24910,
+  "physicsChanges": false,
+  "nativeUnity": false
+}

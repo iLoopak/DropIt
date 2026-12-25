@@ -1,0 +1,34 @@
+[
+  {
+    "name": "Media_Screen",
+    "min": [
+      -2.695,
+      0.0,
+      -0.356
+    ],
+    "max": [
+      2.695,
+      2.276,
+      0.186
+    ],
+    "pivot": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "slots": [
+      "AvRoomInk",
+      "AvRoomPine",
+      "AvRoomMint",
+      "AvRoomMist",
+      "AvRoomTeal",
+      "AvRoomOat",
+      "AvRoomOcean",
+      "AvRoomClay",
+      "AvRoomSteel",
+      "AvRoomHoney"
+    ],
+    "vertices": 3198,
+    "tris": 6236
+  }
+]

@@ -1,0 +1,543 @@
+{
+  "baseline": "c41aa738caa09ed3dae79b3ffe8830b6890de665",
+  "blender": "4.5.17 LTS",
+  "test": "Offline Blender import/manual-source re-export; no assertion about Unity",
+  "originalSourceSha256": "5a15f9ac48b8af2591863bc516455b0593effc0740e47e8102247aa5ae491374",
+  "paletteSha256": "25a5bb1fa93aae5a68afee21e953f25c08d10387558bd96e62f8a623ba9b2f45",
+  "exports": {
+    "BoardLink": {
+      "sha256": "600811912f76796ff919097a3c0374d0c6eca2f14b055f0b43f5533f59dff6bd",
+      "stableReexport": true,
+      "meshes": {
+        "Media_Camera": {
+          "slots": [
+            "AvRoomInk",
+            "AvRoomSteel",
+            "AvRoomWalnut",
+            "AvRoomHoney",
+            "AvRoomAsh",
+            "AvRoomOcean",
+            "AvRoomMist",
+            "AvRoomClay"
+          ],
+          "triangles": 6572,
+          "closedShells": 40,
+          "min": [
+            1.999419,
+            0.0,
+            1.319915
+          ],
+          "max": [
+            3.24622,
+            3.006629,
+            2.511296
+          ],
+          "pivot": [
+            2.616,
+            0.0,
+            1.932
+          ],
+          "meshDigest": "9b4a1a637a381292da8d898a5c970f0dba4a1c41e26312382dafb9d15991d09d",
+          "placementVerification": {
+            "looseExport": "ConferenceCart",
+            "maxVertexDeltaM": 3.38e-07
+          }
+        },
+        "Media_Screen": {
+          "slots": [
+            "AvRoomInk",
+            "AvRoomPine",
+            "AvRoomMint",
+            "AvRoomMist",
+            "AvRoomTeal",
+            "AvRoomOat",
+            "AvRoomOcean",
+            "AvRoomClay",
+            "AvRoomSteel",
+            "AvRoomHoney"
+          ],
+          "triangles": 6236,
+          "closedShells": 40,
+          "min": [
+            -4.835,
+            2.166,
+            1.9
+          ],
+          "max": [
+            0.555,
+            4.442,
+            2.442
+          ],
+          "pivot": [
+            -2.14,
+            2.166,
+            2.256
+          ],
+          "meshDigest": "849e01c0481564814299d8853d0acf9ab400fca18d250401b5583a1f392d2935",
+          "placementVerification": {
+            "looseExport": "TelepresenceWall",
+            "maxVertexDeltaM": 6.74e-07
+          }
+        },
+        "Office_Back": {
+          "slots": [
+            "AvRoomLime",
+            "AvRoomWalnut",
+            "AvRoomAsh",
+            "AvRoomOat",
+            "AvRoomMilk",
+            "AvRoomInk",
+            "AvRoomHoney",
+            "AvRoomBlue",
+            "AvRoomWash",
+            "AvRoomMist"
+          ],
+          "triangles": 5880,
+          "closedShells": 60,
+          "min": [
+            -6.0,
+            0.0,
+            -1.35
+          ],
+          "max": [
+            6.0,
+            5.35,
+            2.85
+          ],
+          "pivot": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "meshDigest": "4d5bfc881a78f698ad5988cd589d3f57cdf9111889a7d021f0ec89487cf55746"
+        },
+        "Office_Cabinet": {
+          "slots": [
+            "AvRoomInk",
+            "AvRoomWalnut",
+            "AvRoomAsh",
+            "AvRoomDusk",
+            "AvRoomHoney",
+            "AvRoomOat"
+          ],
+          "triangles": 2072,
+          "closedShells": 22,
+          "min": [
+            -3.0575,
+            0.0,
+            1.3445
+          ],
+          "max": [
+            -0.1885,
+            1.324,
+            2.3925
+          ],
+          "pivot": [
+            -1.623,
+            0.0,
+            1.886
+          ],
+          "meshDigest": "09b88575c0d806338325f4180b6c37e6cbb145cb3ef29329e4ecf273bdb95a75"
+        },
+        "Office_Chair": {
+          "slots": [
+            "AvRoomInk",
+            "AvRoomWalnut",
+            "AvRoomAsh"
+          ],
+          "triangles": 1376,
+          "closedShells": 12,
+          "min": [
+            -4.884258,
+            6.3e-05,
+            1.453142
+          ],
+          "max": [
+            -3.787803,
+            1.465318,
+            2.4845
+          ],
+          "pivot": [
+            -4.363,
+            0.0,
+            1.91
+          ],
+          "meshDigest": "f8539d211a0797b39e2effd4de233cf34ad49a4fb181bfbc5226aa18deda053d"
+        },
+        "Office_Plant": {
+          "slots": [
+            "AvRoomClay",
+            "AvRoomInk",
+            "AvRoomAsh",
+            "AvRoomPine",
+            "AvRoomLeaf",
+            "AvRoomTeal"
+          ],
+          "triangles": 1172,
+          "closedShells": 13,
+          "min": [
+            4.013535,
+            0.0,
+            1.42419
+          ],
+          "max": [
+            5.024429,
+            1.763777,
+            2.236814
+          ],
+          "pivot": [
+            4.48,
+            0.0,
+            1.863
+          ],
+          "meshDigest": "60fa43b8e0df1f00ceb03ca7242924fece805c2d0bea3c9fe2f5a17e019809cf"
+        }
+      },
+      "restingDressing": {
+        "dressingCases": 25,
+        "stockRestingFixtureCases": 150,
+        "proven": "untransformed prefab rest envelopes; no simulated animation"
+      }
+    },
+    "MediaEdit": {
+      "sha256": "c26df5768dcde616162268a3278b13985acae613c1569343e76598dcc1952bf6",
+      "stableReexport": true,
+      "meshes": {
+        "Media_Console": {
+          "slots": [
+            "AvRoomInk",
+            "AvRoomWalnut",
+            "AvRoomAsh",
+            "AvRoomDusk",
+            "AvRoomHoney",
+            "AvRoomTeal",
+            "AvRoomSteel",
+            "AvRoomMint",
+            "AvRoomOcean"
+          ],
+          "triangles": 9444,
+          "closedShells": 79,
+          "min": [
+            -4.47592,
+            0.0,
+            1.4165
+          ],
+          "max": [
+            -0.932081,
+            2.9365,
+            2.525653
+          ],
+          "pivot": [
+            -2.704,
+            0.0,
+            1.939
+          ],
+          "meshDigest": "9fd0b1993895dbd3c61bda0538c47114167308b9318d56f5e8a4dd6bf77209b0",
+          "placementVerification": {
+            "looseExport": "EditConsole",
+            "maxVertexDeltaM": 5.33e-07
+          }
+        },
+        "Media_Rack": {
+          "slots": [
+            "AvRoomInk",
+            "AvRoomWalnut",
+            "AvRoomAsh",
+            "AvRoomDusk",
+            "AvRoomSteel",
+            "AvRoomHoney",
+            "AvRoomOcean",
+            "AvRoomMint"
+          ],
+          "triangles": 6924,
+          "closedShells": 71,
+          "min": [
+            2.512397,
+            0.0,
+            1.247345
+          ],
+          "max": [
+            4.726511,
+            4.004,
+            2.565562
+          ],
+          "pivot": [
+            3.619,
+            0.0,
+            2.006
+          ],
+          "meshDigest": "b1988c69de4262ba141c5ae46df55ff6c65917253e7b2da555060a6da8e93295",
+          "placementVerification": {
+            "looseExport": "ReelRack",
+            "maxVertexDeltaM": 4.92e-07
+          }
+        },
+        "Office_Back": {
+          "slots": [
+            "AvRoomFog",
+            "AvRoomDusk",
+            "AvRoomOakTint",
+            "AvRoomOat",
+            "AvRoomMilk",
+            "AvRoomAsh",
+            "AvRoomWalnut",
+            "AvRoomOcean",
+            "AvRoomBlue",
+            "AvRoomMint",
+            "AvRoomMist"
+          ],
+          "triangles": 7080,
+          "closedShells": 58,
+          "min": [
+            -6.0,
+            0.0,
+            -1.35
+          ],
+          "max": [
+            6.0,
+            5.35,
+            2.85
+          ],
+          "pivot": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "meshDigest": "e08cc2d89c29e3dda61773a381c6e3a698dc91cbd7176c09624f1bd23bb35147"
+        },
+        "Office_Cabinet": {
+          "slots": [
+            "AvRoomOcean",
+            "AvRoomDusk",
+            "AvRoomSteel",
+            "AvRoomAsh",
+            "AvRoomInk"
+          ],
+          "triangles": 2448,
+          "closedShells": 16,
+          "min": [
+            5.061646,
+            0.0,
+            0.161806
+          ],
+          "max": [
+            5.595065,
+            1.0845,
+            0.838651
+          ],
+          "pivot": [
+            5.326,
+            0.0,
+            0.483
+          ],
+          "meshDigest": "a169505d0bbeaf715fdbdb868680d65e62722c5933fb5360cc3dcc165054705d"
+        },
+        "Office_Chair": {
+          "slots": [
+            "AvRoomInk",
+            "AvRoomOcean",
+            "AvRoomBlue"
+          ],
+          "triangles": 1376,
+          "closedShells": 12,
+          "min": [
+            0.198536,
+            7e-06,
+            1.389669
+          ],
+          "max": [
+            1.326241,
+            1.465318,
+            2.459822
+          ],
+          "pivot": [
+            0.793,
+            0.0,
+            1.866
+          ],
+          "meshDigest": "3c3cf5869f6e9a4017e46f85e1f39fac83f81671148c2cab9440287da3497d07"
+        },
+        "Office_Plant": {
+          "slots": [
+            "AvRoomFog",
+            "AvRoomInk",
+            "AvRoomAsh",
+            "AvRoomPine",
+            "AvRoomLeaf",
+            "AvRoomTeal"
+          ],
+          "triangles": 1172,
+          "closedShells": 13,
+          "min": [
+            -5.056658,
+            0.0,
+            0.241724
+          ],
+          "max": [
+            -4.210264,
+            1.508187,
+            0.925355
+          ],
+          "pivot": [
+            -4.647,
+            0.0,
+            0.617
+          ],
+          "meshDigest": "26098a034aa0a45eebb7143e431ced6e17303e304a446e9a86de5bece7f80a69"
+        }
+      },
+      "restingDressing": {
+        "dressingCases": 25,
+        "stockRestingFixtureCases": 75,
+        "proven": "untransformed prefab rest envelopes; no simulated animation"
+      }
+    },
+    "TelepresenceWall": {
+      "sha256": "4bfe23c15b2357ab9d9013c15c371819e2bcea3a8d0223380a988bc55080a2aa",
+      "stableReexport": true,
+      "meshes": {
+        "Media_Screen": {
+          "slots": [
+            "AvRoomInk",
+            "AvRoomPine",
+            "AvRoomMint",
+            "AvRoomMist",
+            "AvRoomTeal",
+            "AvRoomOat",
+            "AvRoomOcean",
+            "AvRoomClay",
+            "AvRoomSteel",
+            "AvRoomHoney"
+          ],
+          "triangles": 6236,
+          "closedShells": 40,
+          "min": [
+            -2.695,
+            0.0,
+            -0.356
+          ],
+          "max": [
+            2.695,
+            2.276,
+            0.186
+          ],
+          "pivot": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "meshDigest": "e4c53128dd0ca3d429a9ef4f58aeb9e28adf75653a37f45703bc8bd996e570b4"
+        }
+      }
+    },
+    "ConferenceCart": {
+      "sha256": "cb0e7a69335a45a391fbbeed8c4b4c7a1665e6af0b46846d3423c4f70cc6fb89",
+      "stableReexport": true,
+      "meshes": {
+        "Media_Camera": {
+          "slots": [
+            "AvRoomInk",
+            "AvRoomSteel",
+            "AvRoomWalnut",
+            "AvRoomHoney",
+            "AvRoomAsh",
+            "AvRoomOcean",
+            "AvRoomMist",
+            "AvRoomClay"
+          ],
+          "triangles": 6572,
+          "closedShells": 40,
+          "min": [
+            -0.6225,
+            0.0,
+            -0.6025
+          ],
+          "max": [
+            0.6225,
+            3.006629,
+            0.515
+          ],
+          "pivot": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "meshDigest": "ce6e1f569ef9ebded8b80a0a0211cf5a702f311e760354dcef23c01ed1862e7e"
+        }
+      }
+    },
+    "EditConsole": {
+      "sha256": "076acebc1a7270ea5760a17046277546f754adbf3265a9b204b4a2e922c765de",
+      "stableReexport": true,
+      "meshes": {
+        "Media_Console": {
+          "slots": [
+            "AvRoomInk",
+            "AvRoomWalnut",
+            "AvRoomAsh",
+            "AvRoomDusk",
+            "AvRoomHoney",
+            "AvRoomTeal",
+            "AvRoomSteel",
+            "AvRoomMint",
+            "AvRoomOcean"
+          ],
+          "triangles": 9444,
+          "closedShells": 79,
+          "min": [
+            -1.771919,
+            0.0,
+            -0.5225
+          ],
+          "max": [
+            1.771919,
+            2.9365,
+            0.586653
+          ],
+          "pivot": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "meshDigest": "634ca565754ca020406765e852f226b0378caed3a44ca0ab4f8812541d3cc7a0"
+        }
+      }
+    },
+    "ReelRack": {
+      "sha256": "730a5d06a6f2fc8e2c57d45d0f56332c693c71a3b7cda569c662672ef06e92d9",
+      "stableReexport": true,
+      "meshes": {
+        "Media_Rack": {
+          "slots": [
+            "AvRoomInk",
+            "AvRoomWalnut",
+            "AvRoomAsh",
+            "AvRoomDusk",
+            "AvRoomSteel",
+            "AvRoomHoney",
+            "AvRoomOcean",
+            "AvRoomMint"
+          ],
+          "triangles": 6924,
+          "closedShells": 71,
+          "min": [
+            -1.092,
+            0.0,
+            -0.736
+          ],
+          "max": [
+            1.092,
+            4.004,
+            0.525
+          ],
+          "pivot": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "meshDigest": "3b4f2344eda7772023c1bbba4f3244e6e0fc76a5aa9c7672ee9e13012ee5f698"
+        }
+      }
+    }
+  }
+}

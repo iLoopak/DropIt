@@ -1,0 +1,45 @@
+{
+  "blender": "4.3.2",
+  "fbxSha256": "0fd7de6bcc3475592e6cda3a7aaa0eb98781cc949e63e8f75cd5b86cded26b60",
+  "sourceSha256": "c6b91522d8fccda3a21a06dfa52ea2f14f52efdab16b4ba1feeb3b553ffcff7f",
+  "sameAssembledTrianglesAndMaterials": true,
+  "maxRoundedAssembledCoordinateDeltaM": 1e-06,
+  "exactClippedSilhouetteSamples": 645,
+  "envelopeRecords": 554,
+  "stockForeclipProof": [
+    {
+      "preserved": "DY_Cave",
+      "x": 0,
+      "triangles": 4016,
+      "minZInsideActiveWidth": 1.8001536
+    },
+    {
+      "preserved": "DY_CrystalClump",
+      "x": 1.91,
+      "triangles": 520,
+      "minZInsideActiveWidth": 1.7346002
+    },
+    {
+      "preserved": "DY_CrystalClump",
+      "x": -1.88,
+      "triangles": 520,
+      "minZInsideActiveWidth": 1.6866002
+    },
+    {
+      "preserved": "DV_GeodeFins",
+      "x": 0.35,
+      "triangles": 972,
+      "minZInsideActiveWidth": 1.3836878
+    },
+    {
+      "preserved": "DV_GeodeFins",
+      "x": -0.35,
+      "triangles": 972,
+      "minZInsideActiveWidth": 1.2943068
+    }
+  ],
+  "variants": 2,
+  "guardedMirrors": 2,
+  "artOnlyEvidence": true,
+  "nativeUnityTested": false
+}

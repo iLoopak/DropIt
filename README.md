@@ -2,6 +2,26 @@
 
 Pusť pračku do 24patrové nadzemní věže. Podle seedu se střídají celé kancelářské, hotelové, obytné, restaurační a provozní bloky. Dvě první desky pustí každý pád; níž stejnou svislici postupně zavírají pevnější desky. V jednom rozložení najdeš pět různých hloubek, včetně spojité cesty až na pevný záchyt.
 
+**Kampaň / Výhoz 10:** na západním akvaduktu můžeš v krátkém okně znovu stisknout **←** a přeskočit na druhou stopu střechy. Bez stisku zůstáváš v původním žlabu a můžeš použít **E**. [Ovládání, příklady a testy](Tests/ExcursionTurnout10.md).
+
+**Kampaň / Výhoz 09:** západní vodárenský svah nyní přechází do otevřeného údolí se zděným akvaduktem. Žlab, vstupy, zámek setrvačnosti i vyúčtování zůstávají stejné. [Popis a reprodukce kontrol](Tests/ExcursionValley09.md).
+
+## Jak vybrat hru
+
+V plném desktopovém sestavení začínáš v krátké věži. **Kampaň (K)** ve spodní části okna otevře dlouhou věž a její uloženou Dílnu; **Štafeta (M)** má vlastní účet. Stejná klávesa tě vrátí do krátké hry. Přepínat lze v klidu, ne během pádu. Otevření kampaně nic nekupuje.
+
+V kampani dostaneš za první dva proražené stropy jednorázovou prémii 8 Cr až při dopadu. Za 8 Cr si můžeš v **Dílně (P)** po prohlédnutí samostatně potvrdit Průsvit, nebo rovnou zkusit jinou stopu. **R** opakuje stejný hod; za stejnou škodu další kredity nedostaneš. [Jak zkontrolovat začátek v Playeru](Tests/CampaignOpeningPlaytest.md).
+
+Po Průsvitu máš v Dílně jeden držák. **P → 1: Stíny nábytku (28 Cr)** najdou při míření ještě neproplacený stůl nebo bufet. **P → 2: Rázová spojka (16 Cr)** pomůže při opakovaném nárazu do konkrétní výztuhy, když před zásahem stiskneš **E**. **P → 3: Boční impuls (20 Cr)** změní dráhu pračky během pádu. Díl nejdřív prohlédneš, pak koupíš a zvlášť nasadíš. Nasazení vyřadí předchozí díl z držáku, ne z inventáře.
+
+**Jak hrát s impulsem:** Po dvou skutečně proražených stropech stiskni za letu **← / →** nebo klikni na odpovídající tlačítko. Pračka za 0,28 s přejde až o jeden pruh, bez přidané síly nebo přichycení ke spáře. Další náboj získáš po 12 dalších stropech. Rozbiješ-li cestou skutečné vybavení, stačí celkem tři stropy od posledního impulsu. Máš nejvýš tři použití na pád. Zkus si nechat náboj na úplně jiné patro nebo během sestupu srovnat dráhu k časované západce. [Test impulsu a komba](Tests/CampaignRotorPlaytest.md) · [Test spojky a skeneru](Tests/CampaignBenchPlaytest.md).
+
+**P → 4: Pevný bod (24 Cr)** je alternativní nástavec pro majitele Bočního impulsu po otevření 12 stropů. Vymění třetí trvalý posun za možnost ještě před čtvrtým dalším stropem stisknout opačnou šipku a vrátit se k označené stopě. Můžeš si tak odskočit pro stůl v sousedním pruhu a do dalšího patra už přijet v původní dráze. Nic se nevrací zpátky v čase a návrat není povinný. [Hratelný příklad a ověření](Tests/CampaignAnchorPlaytest.md).
+
+**P → 5: Výhoz (18 Cr)** otevře skutečný výlet mimo dům. Po Průsvitu a poznání potřebného úseku vyber ho v dílně a nasaď místo dosavadní součástky. V otevřeném servisním okně stiskni **← pro terasový svah** nebo **→ pro přelet do jiné budovy**. V přímém přeletu můžeš ještě jednou vybrat levou či pravou korekci, nebo místo ní načasovat **E / klik na zelené políčko** pro zámek vodorovné setrvačnosti. Na svahu je **E / klik** těsně před střechou vodárny, kde zachytí část skutečného rázu. Dobré načasování přenese část rychlosti do dalších opravdu proražených desek; východní varianta může navíc jednou uvolnit opravdovou zbývající energii na těžké výztuze. Kamera ukáže obě stavby a skutečný let. Náraz převezme vypočtenou pádovou rychlost; vynechaná již proplacená patra nic nepřidají. Jedno použití na pád. [Návod, párové zkoušky a model exteriéru](Tests/CampaignExcursionPlaytest.md). [04: modelovaný kopcovitý svět, odlišná architektura a perspektivní režie](Tests/ExcursionArt04.md). [07: reliéf a čtvrť](Tests/ExcursionArt07.md). [08: Zámek setrvačnosti](Tests/CampaignMomentumPlaytest.md).
+
+**Střecha, nebo garáž?** Když vlastníš Stíny nebo Rázovou spojku a v téhle věži doopravdy prorazíš výztuhu místního navijáku, po dopadu se vlevo na liště zůstatku objeví **B: Start z garáže**. Kliknutí nebo **B** jen přesune pračku. **A/D** nebo myší vyber spáru, pak ji pusť. Ze střechy se dál vyplácí hledat nerozbitý nábytek; z garáže můžeš zkoušet podzemí bez opakovaného průletu kancelářemi. Stejné tlačítko tě vrátí na střechu. [Princip navijáku](Tests/CampaignGaragePlaytest.md). Pod garáží už novou kampaň nejde prolétnout jediným pádem. Nosné prvky reagují na to, **kterým krajem nebo středem pračky** opravdu narazíš. Objevený cíl můžeš před pádem přepnout klávesou **Tab** nebo kliknutím na jeho kartu; **Shift + A/D** zpřesní polohu. [Vrstvy a měření](Tests/CampaignStrataPlaytest.md). V hlubokých pásech jde předchozí zásah přečíst také z proměny místnosti samotné. [Zkouška podzemních řezů](Tests/DeepLandmarkPlaytest.md). V Hlubinách se zkamenělý příboj mění v útes a potom v břidlici. Zubaté stropy se lámou na skutečné kamenné díly; [stručná trasa a A/B ověření](Tests/PetrifiedSeaPlaytest.md).
+
 ## Jak hrát
 
 - Podrž levé tlačítko myši, táhni do strany a pusť. Nebo použij **A / D** a **mezerník**. Za letu už nesměruješ.
@@ -38,7 +58,7 @@ DEV je označený štítkem. Nepřidává rychlost nad strop a zastaví na posle
 
 Závaží nemění gravitaci ani strop rychlosti. Po aktivaci jednou sníží účinný odpor příští nefinální desky na její nominální hodnotu dělenou 1,30. Nábytek, poslední dno a pád bez aktivace zůstávají stejné. Znovu vrátí původní polohu závaží i výchozí stav.
 
-Smíšená věž používá sedm opakovaně použitelných úseků, kterým za letu přiděluje další modely a nábytek. Tři bytové sestavy vznikají přestavením sedmi sdílených modelů; neblokují pračku. Přehled je zkrácený na důležité vrstvy a za letu ukazuje skutečné číslo podlaží. Nejnižší hotový záchyt je v 144 m, nikoliv přízemí kampaně. Ekonomický pilot zůstává na dvanáctipatrové variantě; viz [ECONOMY-PILOT](ECONOMY-PILOT.md).
+Smíšená věž používá sedm opakovaně použitelných úseků, kterým za letu přiděluje další modely a nábytek. Tři bytové sestavy vznikají přestavením sedmi sdílených modelů; neblokují pračku. Přehled je zkrácený na důležité vrstvy a za letu ukazuje skutečné číslo podlaží. Nejnižší hotový záchyt je v 144 m, nikoliv přízemí kampaně. Běžná hra účet neotevře. Oddělené piloty: [12 pater](ECONOMY-PILOT.md), [12 pater s pásmy](ECONOMY-BANDS-PILOT.md) a [A/B na 24 patrech](ECONOMY-MIXED24-PILOT.md).
 
 Test 108 pater ověřuje data a solver bez Unity grafiky. Přeskoky mezi věžemi, garáž a podzemí zatím nejsou v této části hry. Originální Blender zdroje jsou v `ArtSource/`. Pravidla a rozpočet generátoru jsou v [Tests/MixedTower.md](Tests/MixedTower.md).
 

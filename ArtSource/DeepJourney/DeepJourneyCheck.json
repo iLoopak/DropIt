@@ -1,0 +1,346 @@
+{
+  "sampleSeeds": 512,
+  "familyCount": 6,
+  "uniquePoses": {
+    "ground": 6,
+    "roots": 6,
+    "cave": 6,
+    "fossil": 6,
+    "mantle": 6,
+    "core": 6
+  },
+  "propChecks": 3072,
+  "distinctJourneys": 510,
+  "closestPropZ": 1.504,
+  "worstRoomTriangles": 15492,
+  "totalTriangles": 41000,
+  "authorAsset": "DeepJourney.fbx",
+  "size": 1130812,
+  "blender": "4.5.17 LTS",
+  "sha256": "1e30b37e0220b584af87c332fb18ba8fc432d24759c716647fdd6d71266fd170",
+  "geometryEquivalent": true,
+  "closestCentralTriangle": 1.544684,
+  "testedUnity": false,
+  "collisionEnabled": false,
+  "keyPaintContrast": {
+    "fossil": 0.40119,
+    "cave": 0.28128,
+    "core": 0.59309,
+    "ground": 0.26755,
+    "roots": 0.13913,
+    "mantle": 0.18627
+  },
+  "meshes": {
+    "DY_Cave": {
+      "tris": 4016,
+      "bounds": [
+        [
+          -6.0,
+          -9.867574846111893e-08,
+          -1.3410013914108276
+        ],
+        [
+          6.000000476837158,
+          5.349999904632568,
+          2.850001096725464
+        ]
+      ],
+      "components": 58,
+      "centralZ": 1.8001526594161987,
+      "geometry": "3e59c98ca29f88e197fa78332f0e9bbedf245590480f2080917666caf503c4e9",
+      "paints": [
+        "DYCarbon",
+        "DYCaveFog",
+        "DYCaveRim",
+        "DYCaveVein",
+        "DYCaveShale",
+        "DYGeodeShade",
+        "DYGeode",
+        "DYGeodeFace"
+      ]
+    },
+    "DY_Core": {
+      "tris": 8174,
+      "bounds": [
+        [
+          -6.0,
+          -9.867574846111893e-08,
+          -1.3410013914108276
+        ],
+        [
+          6.000000476837158,
+          5.349999904632568,
+          2.850001096725464
+        ]
+      ],
+      "components": 49,
+      "centralZ": 1.5446844100952148,
+      "geometry": "b8c891a8cfe52f06713a4b8d868307ff070687982fecc6ce66aff2425d3f82db",
+      "paints": [
+        "DYCored",
+        "DYMantleDark",
+        "DYSlate",
+        "DYBasalt",
+        "DYGlowVein",
+        "DYCoilCase",
+        "DYCoreDeep",
+        "DYRimHot",
+        "DYCoreHalo",
+        "DYCoreHot",
+        "DYIvory"
+      ]
+    },
+    "DY_CoreCoil": {
+      "tris": 576,
+      "bounds": [
+        [
+          -0.5929999947547913,
+          0.0014999920967966318,
+          -0.18000009655952454
+        ],
+        [
+          0.6370000839233398,
+          0.7831628918647766,
+          0.24000006914138794
+        ]
+      ],
+      "components": 7,
+      "centralZ": null,
+      "geometry": "4a7c849f4637a2ebeb8bec053541bdcf4d17ee773532fb014f529e66f97ab2c6",
+      "paints": [
+        "DYCoilCase",
+        "DYRimHot",
+        "DYBasalt"
+      ]
+    },
+    "DY_CrystalClump": {
+      "tris": 520,
+      "bounds": [
+        [
+          -0.6137241125106812,
+          0.08715379983186722,
+          -0.2323998510837555
+        ],
+        [
+          0.7130895853042603,
+          1.1306239366531372,
+          0.23881395161151886
+        ]
+      ],
+      "components": 10,
+      "centralZ": null,
+      "geometry": "6f8a98e94ae27e18fe8acda7f3679432923bb5fe959e187db79bd1ac98161c54",
+      "paints": [
+        "DYGeodeShade",
+        "DYGeode",
+        "DYGeodeFace",
+        "DYCarbon",
+        "DYCaveShale",
+        "DYCaveRim"
+      ]
+    },
+    "DY_Drain": {
+      "tris": 1404,
+      "bounds": [
+        [
+          -0.6600000858306885,
+          0.00249997666105628,
+          -0.31000009179115295
+        ],
+        [
+          0.6600000858306885,
+          0.18950001895427704,
+          0.31000009179115295
+        ]
+      ],
+      "components": 13,
+      "centralZ": null,
+      "geometry": "037e70da19b224a5d192446eb699863a9d03e4c9a9ba5860b79c87a2d903f38d",
+      "paints": [
+        "DYKerb",
+        "DYRubber",
+        "DYMortar"
+      ]
+    },
+    "DY_Fossil": {
+      "tris": 4696,
+      "bounds": [
+        [
+          -6.0,
+          -9.867574846111893e-08,
+          -1.3410013914108276
+        ],
+        [
+          6.000000476837158,
+          5.349999904632568,
+          2.850001096725464
+        ]
+      ],
+      "components": 62,
+      "centralZ": 1.7971878051757812,
+      "geometry": "df63c399b470ada1688cbbcd5353a34378eaab2a4802bae1661b0b42b5cd07ad",
+      "paints": [
+        "DYFossilShadow",
+        "DYFossilMatrix",
+        "DYFossilClay",
+        "DYBone",
+        "DYBoneRidge",
+        "DYBoneShade"
+      ]
+    },
+    "DY_FossilRib": {
+      "tris": 308,
+      "bounds": [
+        [
+          -0.65816730260849,
+          5.102207545348847e-10,
+          -0.1025804877281189
+        ],
+        [
+          0.660791277885437,
+          0.8310874700546265,
+          0.34378859400749207
+        ]
+      ],
+      "components": 5,
+      "centralZ": null,
+      "geometry": "8a0f2ad3633f880d5ac8cc472798bff9abf6ec0c522735fdfc739936e5e8048f",
+      "paints": [
+        "DYBone",
+        "DYFossilShadow",
+        "DYFossilMatrix",
+        "DYFossilClay"
+      ]
+    },
+    "DY_Ground": {
+      "tris": 14088,
+      "bounds": [
+        [
+          -6.0,
+          -9.867574846111893e-08,
+          -1.3410013914108276
+        ],
+        [
+          6.000000476837158,
+          5.349999904632568,
+          2.850001096725464
+        ]
+      ],
+      "components": 126,
+      "centralZ": 1.7164989311469172,
+      "geometry": "ddfeb0400660a260ad2054437e973adec29cfe9cd0cc76e56add813102b08c1a",
+      "paints": [
+        "DYMortar",
+        "DYKerb",
+        "DYRust",
+        "DYChalk",
+        "DYBrick",
+        "DYRubber",
+        "DYGlass",
+        "DYIvory"
+      ]
+    },
+    "DY_Mantle": {
+      "tris": 3474,
+      "bounds": [
+        [
+          -6.0,
+          -9.867574846111893e-08,
+          -1.3410013914108276
+        ],
+        [
+          6.000000476837158,
+          5.349999904632568,
+          2.850001096725464
+        ]
+      ],
+      "components": 43,
+      "centralZ": 1.8374733924865723,
+      "geometry": "3434e7823e40e0b14e2d86b26f4a06b1a2bdf13ffe73c34a433ed57c6d68bd4e",
+      "paints": [
+        "DYBasalt",
+        "DYMantleDark",
+        "DYSlate",
+        "DYCored",
+        "DYGlowVein",
+        "DYPumice"
+      ]
+    },
+    "DY_MantleVent": {
+      "tris": 416,
+      "bounds": [
+        [
+          -0.5692034363746643,
+          -1.2586457209806667e-08,
+          -0.2047349363565445
+        ],
+        [
+          0.6899999976158142,
+          0.9185000061988831,
+          0.2047349214553833
+        ]
+      ],
+      "components": 8,
+      "centralZ": null,
+      "geometry": "681f79ff033dc84befeb9aeac554d08814753ce180c31f08aeed2ec3d566a3a0",
+      "paints": [
+        "DYBasalt",
+        "DYGlowVein",
+        "DYPumice"
+      ]
+    },
+    "DY_RootFan": {
+      "tris": 368,
+      "bounds": [
+        [
+          -0.5680819749832153,
+          4.491515603888274e-09,
+          -0.18637338280677795
+        ],
+        [
+          0.698133111000061,
+          0.9189741015434265,
+          0.19736574590206146
+        ]
+      ],
+      "components": 6,
+      "centralZ": null,
+      "geometry": "35a6b149721c9461738ded8c3d8b14544bd0b6ae1e1daa0904c059b8d2f72ca5",
+      "paints": [
+        "DYBark",
+        "DYRootCut",
+        "DYDamp",
+        "DYLoam",
+        "DYSilt"
+      ]
+    },
+    "DY_Roots": {
+      "tris": 2960,
+      "bounds": [
+        [
+          -6.0,
+          -9.867574846111893e-08,
+          -1.3410013914108276
+        ],
+        [
+          6.000000476837158,
+          5.349999904632568,
+          2.850001096725464
+        ]
+      ],
+      "components": 39,
+      "centralZ": 1.9039303064346313,
+      "geometry": "97c0531a16c7fed4a87d627b2056bfd8ef0022349dcc792593c71b72517df1b1",
+      "paints": [
+        "DYLoam",
+        "DYDamp",
+        "DYSilt",
+        "DYGrass",
+        "DYRootCut",
+        "DYDarkRoot",
+        "DYBark",
+        "DYPebble"
+      ]
+    }
+  }
+}

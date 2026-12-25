@@ -31,6 +31,7 @@ namespace DropIt
             shadow.transform.rotation=Quaternion.Euler(90,0,0);
         }
         public void Hide() => shadow.enabled=false;
+        internal void Show() => shadow.enabled=true;
         public void Contact(Vector3 point,float width,float depth)
         {
             shadow.transform.position=point+Vector3.up*.016f;

@@ -1,0 +1,42 @@
+{
+  "schema": 1,
+  "state": "authoring manifest only; not consumed by current player",
+  "baseline": "c41aa738caa09ed3dae79b3ffe8830b6890de665",
+  "coordinates": "metres, Unity X/Y/Z after the existing Bind 180-degree Y correction",
+  "floorEnvelopeM": {"min": [-6,0,-1.35], "max": [6,5.35,2.85]},
+  "restingSweepM": {"interiorX": [-4.15,4.15], "keepClearBeforeZ": 1.17},
+  "mustKeep": {
+    "overlayIsVisualOnly": true,
+    "retainOriginalRoleShellAndFixtureForSimulationHash": true,
+    "doNotDrawAnotherPhysicsSeed": true,
+    "excludeJourneyDominantsOnReplacementRooms": true,
+    "namedOfficeSockets": ["Office_Back","Office_Chair","Office_Plant","Office_Cabinet"],
+    "draftRenderBudgets": {"roomTrianglesMax":30000,"roomSlotsMax":46,"propTrianglesMax":10000,"propSlotsMax":12}
+  },
+  "variants": [
+    {
+      "artName":"BoardLink",
+      "replaceVisualShellCandidate":"Meeting",
+      "role":"Meeting",
+      "fixtureUnchanged":"Conference",
+      "fallback":"Meeting",
+      "section":"Business",
+      "components":[
+        {"looseFbx":"TelepresenceWall","renderer":"Media_Screen","anchorM":[-2.14,2.166,2.256],"unityYawDeg":0,"pivotKind":"wall-mount at lower center"},
+        {"looseFbx":"ConferenceCart","renderer":"Media_Camera","anchorM":[2.616,0,1.932],"blenderYawDeg":-8,"unityYawDeg":8,"pivotKind":"center at floor"}
+      ]
+    },
+    {
+      "artName":"MediaEdit",
+      "replaceVisualShellCandidate":"Workbench",
+      "role":"Workplace",
+      "fixtureUnchanged":"Desk or None as originally composed",
+      "fallback":"Workbench",
+      "section":"Business",
+      "components":[
+        {"looseFbx":"EditConsole","renderer":"Media_Console","anchorM":[-2.704,0,1.939],"unityYawDeg":0,"pivotKind":"center at floor"},
+        {"looseFbx":"ReelRack","renderer":"Media_Rack","anchorM":[3.619,0,2.006],"blenderYawDeg":-2,"unityYawDeg":2,"pivotKind":"center at floor"}
+      ]
+    }
+  ]
+}

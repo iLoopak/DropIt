@@ -5,3 +5,7 @@ __pycache__/
 /DROP-IT/
 /DROP-IT-Navrh.md
 /DROP-IT-Preprodukce.zip
+
+# Optional local pricing/activation assets are never distributed.
+/Game/Assets/DropIt/Resources/DropIt/PrivatePilots/
+/Game/Assets/DropIt/Resources/DropIt/PrivatePilots.meta

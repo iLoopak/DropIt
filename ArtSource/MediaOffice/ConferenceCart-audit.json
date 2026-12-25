@@ -1,0 +1,32 @@
+[
+  {
+    "name": "Media_Camera",
+    "min": [
+      -0.6225,
+      0.0,
+      -0.6025
+    ],
+    "max": [
+      0.6225,
+      3.006629,
+      0.515
+    ],
+    "pivot": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "slots": [
+      "AvRoomInk",
+      "AvRoomSteel",
+      "AvRoomWalnut",
+      "AvRoomHoney",
+      "AvRoomAsh",
+      "AvRoomOcean",
+      "AvRoomMist",
+      "AvRoomClay"
+    ],
+    "vertices": 3364,
+    "tris": 6572
+  }
+]

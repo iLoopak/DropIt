@@ -1,0 +1,33 @@
+[
+  {
+    "name": "CT_Core",
+    "pivot": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "slots": [
+      "CTNight",
+      "CTLava",
+      "CTCoal",
+      "CTCrust",
+      "CTOxide",
+      "CTSeam",
+      "CTEmber",
+      "CTGold",
+      "CTHeart"
+    ],
+    "min": [
+      -4.578448,
+      -1.65,
+      -1.844153
+    ],
+    "max": [
+      4.590835,
+      1.65,
+      1.841719
+    ],
+    "tris": 14890,
+    "vertices": 7457
+  }
+]

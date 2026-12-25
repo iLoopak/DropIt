@@ -1,0 +1,74 @@
+{
+  "witnessBase": "0867d6f981024ab3950e87376ab273ea3170657d",
+  "only": "CampaignPhase.Deep.Last, when complete and explicitly requested",
+  "mounts": [
+    {
+      "mesh": "IF_Vestibule",
+      "xyz": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "mesh": "IF_RecordsGate",
+      "xyz": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "mesh": "IFR_AshGate",
+      "xyz": [
+        3.987,
+        0.574,
+        1.58
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "mesh": "IFR_ReturnBank",
+      "xyz": [
+        3.113,
+        0.885,
+        1.623
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "mesh": "IFR_Window666",
+      "xyz": [
+        4.688,
+        1.07,
+        1.535
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    }
+  ],
+  "stockFallback": "DY_Fossil + left rib + seven original infernal mounts",
+  "dispatcher": "Tags IF_Vestibule and IF_RecordsGate; no duplicated clerk model in preview",
+  "physics": "none; rear presentation only"
+}

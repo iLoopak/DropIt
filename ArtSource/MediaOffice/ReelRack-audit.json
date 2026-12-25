@@ -1,0 +1,32 @@
+[
+  {
+    "name": "Media_Rack",
+    "min": [
+      -1.092,
+      0.0,
+      -0.736
+    ],
+    "max": [
+      1.092,
+      4.004,
+      0.525
+    ],
+    "pivot": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "slots": [
+      "AvRoomInk",
+      "AvRoomWalnut",
+      "AvRoomAsh",
+      "AvRoomDusk",
+      "AvRoomSteel",
+      "AvRoomHoney",
+      "AvRoomOcean",
+      "AvRoomMint"
+    ],
+    "vertices": 3600,
+    "tris": 6924
+  }
+]

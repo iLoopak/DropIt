@@ -1,0 +1,40 @@
+{
+  "materials": [
+    {
+      "name": "UGGraphite",
+      "hex": "#333D40",
+      "metallic": 0.08,
+      "smoothness": 0.28
+    },
+    {
+      "name": "UGSteel",
+      "hex": "#657C7E",
+      "metallic": 0.08,
+      "smoothness": 0.35
+    },
+    {
+      "name": "UGYellow",
+      "hex": "#D8AE56",
+      "metallic": 0,
+      "smoothness": 0.24
+    },
+    {
+      "name": "UGOlive",
+      "hex": "#67766A",
+      "metallic": 0.08,
+      "smoothness": 0.32000000000000006
+    },
+    {
+      "name": "UGPaper",
+      "hex": "#D5C9A6",
+      "metallic": 0,
+      "smoothness": 0.28
+    },
+    {
+      "name": "UGInk",
+      "hex": "#43443C",
+      "metallic": 0,
+      "smoothness": 0.28
+    }
+  ]
+}

@@ -1,0 +1,845 @@
+{
+  "nativeUnity": false,
+  "origin": "original DropIt art, no external references",
+  "previousSource": "579df7eeb815ca26cac6f9c6386865616dab6680",
+  "runtimeChanges": false,
+  "CrChanges": false,
+  "onePropNotThree": true,
+  "baselineStorey": 182,
+  "baselineSeed": 42,
+  "baselineShell": "dispatch",
+  "baselineScoreHooksExcluded": true,
+  "assetBytes": 85756,
+  "exactColdReimport": true,
+  "intactEqualsRestPieces": true,
+  "maxRestTriangleDriftMetres": 8.940696716308594e-08,
+  "assetSha256": "b4bab4e96c01a811d0f8bd139e10887c6b7fd27ead0194d071e9dd04bb34bd8a",
+  "paletteSha256": "65e78ab29fd6297c9b34436dddcd7619ae98038ce392ad4aab9514c5175f71a5",
+  "paintKeysMatchPreviousBelowDeck": [
+    "UGGraphite",
+    "UGSteel",
+    "UGYellow",
+    "UGOlive",
+    "UGPaper",
+    "UGInk"
+  ],
+  "mount": [
+    1.8,
+    0,
+    0.03
+  ],
+  "stockLayoutsUnchanged": [
+    [
+      "UG_ArchiveShell",
+      [
+        0,
+        0,
+        0
+      ]
+    ],
+    [
+      "UG_ArchiveBank",
+      [
+        3.55,
+        0,
+        2.06
+      ]
+    ],
+    [
+      "UG_ArchiveDoor",
+      [
+        -3.81,
+        0,
+        2.43
+      ]
+    ],
+    [
+      "UG_ArchiveTrolley",
+      [
+        -0.52,
+        0,
+        2.06
+      ]
+    ],
+    [
+      "UG_StripLight",
+      [
+        -3.41,
+        4.42,
+        2.33
+      ]
+    ],
+    [
+      "UG_StripLight",
+      [
+        3.49,
+        4.59,
+        2.33
+      ]
+    ],
+    [
+      "UG_Vent",
+      [
+        0,
+        3.89,
+        2.31
+      ]
+    ]
+  ],
+  "actualFootSamples": 8,
+  "stockOverlaps": [],
+  "exactPaintedGeometry": {
+    "ARF_ReturnRack_Intact": {
+      "pivot": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "bounds": [
+        [
+          -0.385,
+          -0.0,
+          -0.216
+        ],
+        [
+          0.385,
+          1.128277,
+          0.201
+        ]
+      ],
+      "triangles": 1348,
+      "materialKeys": [
+        "UGGraphite",
+        "UGSteel",
+        "UGOlive",
+        "UGYellow",
+        "UGPaper",
+        "UGInk"
+      ],
+      "vertexCount": 742,
+      "closedTriangleEdges": 2022
+    },
+    "ARF_ReturnRack_Shard_Hopper": {
+      "pivot": [
+        0.0,
+        0.777,
+        -0.001
+      ],
+      "bounds": [
+        [
+          -0.385,
+          0.661,
+          -0.216
+        ],
+        [
+          0.385,
+          0.909,
+          0.187575
+        ]
+      ],
+      "triangles": 448,
+      "materialKeys": [
+        "UGGraphite",
+        "UGOlive",
+        "UGSteel",
+        "UGYellow"
+      ],
+      "vertexCount": 248,
+      "closedTriangleEdges": 672
+    },
+    "ARF_ReturnRack_Shard_Sign": {
+      "pivot": [
+        0.0,
+        0.991,
+        0.104
+      ],
+      "bounds": [
+        [
+          -0.2915,
+          0.863363,
+          0.038448
+        ],
+        [
+          0.2915,
+          1.128277,
+          0.139253
+        ]
+      ],
+      "triangles": 328,
+      "materialKeys": [
+        "UGGraphite",
+        "UGPaper",
+        "UGYellow",
+        "UGInk"
+      ],
+      "vertexCount": 182,
+      "closedTriangleEdges": 492
+    },
+    "ARF_ReturnRack_Shard_Stand": {
+      "pivot": [
+        0.0,
+        0.249,
+        0.013
+      ],
+      "bounds": [
+        [
+          -0.373,
+          -0.0,
+          -0.207
+        ],
+        [
+          0.373,
+          0.832583,
+          0.201
+        ]
+      ],
+      "triangles": 572,
+      "materialKeys": [
+        "UGGraphite",
+        "UGSteel",
+        "UGOlive"
+      ],
+      "vertexCount": 312,
+      "closedTriangleEdges": 858
+    }
+  },
+  "controlsRealFallGeometryOnly": {
+    "-0.16": {
+      "ARF_ReturnRack_Intact": {
+        "first": null,
+        "ticks": 0
+      },
+      "realFall": {
+        "reached": true,
+        "stop": 346
+      }
+    },
+    "0": {
+      "ARF_ReturnRack_Intact": {
+        "first": null,
+        "ticks": 0
+      },
+      "realFall": {
+        "reached": true,
+        "stop": 346
+      }
+    },
+    "0.12": {
+      "ARF_ReturnRack_Intact": {
+        "first": null,
+        "ticks": 0
+      },
+      "realFall": {
+        "reached": true,
+        "stop": 346
+      }
+    },
+    "0.18": {
+      "ARF_ReturnRack_Intact": {
+        "first": null,
+        "ticks": 0
+      },
+      "realFall": {
+        "reached": true,
+        "stop": 346
+      }
+    },
+    "0.22": {
+      "ARF_ReturnRack_Intact": {
+        "first": null,
+        "ticks": 0
+      },
+      "realFall": {
+        "reached": true,
+        "stop": 346
+      }
+    },
+    "0.24": {
+      "ARF_ReturnRack_Intact": {
+        "first": null,
+        "ticks": 0
+      },
+      "realFall": {
+        "reached": true,
+        "stop": 346
+      }
+    },
+    "1.2": {
+      "ARF_ReturnRack_Intact": {
+        "first": [
+          148.479167,
+          1.040953
+        ],
+        "ticks": 45
+      },
+      "realFall": {
+        "reached": true,
+        "stop": 382
+      }
+    },
+    "2.4": {
+      "ARF_ReturnRack_Intact": {
+        "first": [
+          148.6125,
+          1.209023
+        ],
+        "ticks": 49
+      },
+      "realFall": {
+        "reached": true,
+        "stop": 223
+      }
+    }
+  },
+  "hypotheticalPair": "The same 2588T GSB case was originally made for Garage: reuse in Archive may increase live material slots; NOT recommended as default, not a second archive-authored model, not proven in Unity, no runtime changes.",
+  "optionalReuseBothWithSameRawMeshParts": {
+    "-0.16": {
+      "ARF_ReturnRack_Intact": {
+        "first": null,
+        "ticks": 0
+      },
+      "-1.35": {
+        "first": [
+          148.879167,
+          1.150877
+        ],
+        "ticks": 49
+      },
+      "-1.4": {
+        "first": [
+          148.879167,
+          1.150877
+        ],
+        "ticks": 49
+      },
+      "-1.425": {
+        "first": [
+          148.879167,
+          1.150877
+        ],
+        "ticks": 49
+      },
+      "-1.45": {
+        "first": [
+          148.879167,
+          1.150877
+        ],
+        "ticks": 49
+      },
+      "-1.475": {
+        "first": [
+          148.879167,
+          1.150877
+        ],
+        "ticks": 49
+      },
+      "-1.5": {
+        "first": [
+          148.879167,
+          1.150877
+        ],
+        "ticks": 49
+      },
+      "-1.55": {
+        "first": [
+          148.879167,
+          1.150877
+        ],
+        "ticks": 49
+      },
+      "-1.6": {
+        "first": [
+          148.879167,
+          1.150877
+        ],
+        "ticks": 49
+      },
+      "realFall": {
+        "reached": true,
+        "stop": 346
+      }
+    },
+    "0": {
+      "ARF_ReturnRack_Intact": {
+        "first": null,
+        "ticks": 0
+      },
+      "-1.35": {
+        "first": [
+          148.879167,
+          1.150877
+        ],
+        "ticks": 49
+      },
+      "-1.4": {
+        "first": [
+          148.879167,
+          1.150877
+        ],
+        "ticks": 49
+      },
+      "-1.425": {
+        "first": [
+          148.879167,
+          1.150877
+        ],
+        "ticks": 49
+      },
+      "-1.45": {
+        "first": [
+          148.879167,
+          1.150877
+        ],
+        "ticks": 49
+      },
+      "-1.475": {
+        "first": [
+          148.879167,
+          1.150877
+        ],
+        "ticks": 49
+      },
+      "-1.5": {
+        "first": [
+          148.883333,
+          1.117543
+        ],
+        "ticks": 48
+      },
+      "-1.55": {
+        "first": [
+          148.883333,
+          1.117543
+        ],
+        "ticks": 48
+      },
+      "-1.6": {
+        "first": [
+          148.8875,
+          1.08421
+        ],
+        "ticks": 47
+      },
+      "realFall": {
+        "reached": true,
+        "stop": 346
+      }
+    },
+    "0.12": {
+      "ARF_ReturnRack_Intact": {
+        "first": null,
+        "ticks": 0
+      },
+      "-1.35": {
+        "first": [
+          148.879167,
+          1.150877
+        ],
+        "ticks": 49
+      },
+      "-1.4": {
+        "first": [
+          148.883333,
+          1.117543
+        ],
+        "ticks": 48
+      },
+      "-1.425": {
+        "first": [
+          148.883333,
+          1.117543
+        ],
+        "ticks": 48
+      },
+      "-1.45": {
+        "first": [
+          148.8875,
+          1.08421
+        ],
+        "ticks": 47
+      },
+      "-1.475": {
+        "first": [
+          148.8875,
+          1.08421
+        ],
+        "ticks": 47
+      },
+      "-1.5": {
+        "first": [
+          148.891667,
+          1.050877
+        ],
+        "ticks": 46
+      },
+      "-1.55": {
+        "first": [
+          148.954167,
+          0.550877
+        ],
+        "ticks": 31
+      },
+      "-1.6": {
+        "first": null,
+        "ticks": 0
+      },
+      "realFall": {
+        "reached": true,
+        "stop": 346
+      }
+    },
+    "0.18": {
+      "ARF_ReturnRack_Intact": {
+        "first": null,
+        "ticks": 0
+      },
+      "-1.35": {
+        "first": [
+          148.883333,
+          1.117543
+        ],
+        "ticks": 48
+      },
+      "-1.4": {
+        "first": [
+          148.8875,
+          1.08421
+        ],
+        "ticks": 47
+      },
+      "-1.425": {
+        "first": [
+          148.8875,
+          1.08421
+        ],
+        "ticks": 47
+      },
+      "-1.45": {
+        "first": [
+          148.895833,
+          1.017543
+        ],
+        "ticks": 45
+      },
+      "-1.475": {
+        "first": [
+          148.920833,
+          0.817543
+        ],
+        "ticks": 39
+      },
+      "-1.5": {
+        "first": [
+          149.041667,
+          -0.118414
+        ],
+        "ticks": 4
+      },
+      "-1.55": {
+        "first": null,
+        "ticks": 0
+      },
+      "-1.6": {
+        "first": null,
+        "ticks": 0
+      },
+      "realFall": {
+        "reached": true,
+        "stop": 346
+      }
+    },
+    "0.22": {
+      "ARF_ReturnRack_Intact": {
+        "first": null,
+        "ticks": 0
+      },
+      "-1.35": {
+        "first": [
+          148.8875,
+          1.08421
+        ],
+        "ticks": 47
+      },
+      "-1.4": {
+        "first": [
+          148.891667,
+          1.050877
+        ],
+        "ticks": 46
+      },
+      "-1.425": {
+        "first": [
+          148.904167,
+          0.950877
+        ],
+        "ticks": 43
+      },
+      "-1.45": {
+        "first": [
+          148.954167,
+          0.550877
+        ],
+        "ticks": 31
+      },
+      "-1.475": {
+        "first": null,
+        "ticks": 0
+      },
+      "-1.5": {
+        "first": null,
+        "ticks": 0
+      },
+      "-1.55": {
+        "first": null,
+        "ticks": 0
+      },
+      "-1.6": {
+        "first": null,
+        "ticks": 0
+      },
+      "realFall": {
+        "reached": true,
+        "stop": 346
+      }
+    },
+    "0.24": {
+      "ARF_ReturnRack_Intact": {
+        "first": null,
+        "ticks": 0
+      },
+      "-1.35": {
+        "first": [
+          148.8875,
+          1.08421
+        ],
+        "ticks": 47
+      },
+      "-1.4": {
+        "first": [
+          148.904167,
+          0.950877
+        ],
+        "ticks": 43
+      },
+      "-1.425": {
+        "first": [
+          148.9375,
+          0.68421
+        ],
+        "ticks": 35
+      },
+      "-1.45": {
+        "first": null,
+        "ticks": 0
+      },
+      "-1.475": {
+        "first": null,
+        "ticks": 0
+      },
+      "-1.5": {
+        "first": null,
+        "ticks": 0
+      },
+      "-1.55": {
+        "first": null,
+        "ticks": 0
+      },
+      "-1.6": {
+        "first": null,
+        "ticks": 0
+      },
+      "realFall": {
+        "reached": true,
+        "stop": 346
+      }
+    },
+    "1.2": {
+      "ARF_ReturnRack_Intact": {
+        "first": [
+          148.479167,
+          1.040953
+        ],
+        "ticks": 45
+      },
+      "-1.35": {
+        "first": null,
+        "ticks": 0
+      },
+      "-1.4": {
+        "first": null,
+        "ticks": 0
+      },
+      "-1.425": {
+        "first": null,
+        "ticks": 0
+      },
+      "-1.45": {
+        "first": null,
+        "ticks": 0
+      },
+      "-1.475": {
+        "first": null,
+        "ticks": 0
+      },
+      "-1.5": {
+        "first": null,
+        "ticks": 0
+      },
+      "-1.55": {
+        "first": null,
+        "ticks": 0
+      },
+      "-1.6": {
+        "first": null,
+        "ticks": 0
+      },
+      "realFall": {
+        "reached": true,
+        "stop": 382
+      }
+    },
+    "2.4": {
+      "ARF_ReturnRack_Intact": {
+        "first": [
+          148.6125,
+          1.209023
+        ],
+        "ticks": 49
+      },
+      "-1.35": {
+        "first": null,
+        "ticks": 0
+      },
+      "-1.4": {
+        "first": null,
+        "ticks": 0
+      },
+      "-1.425": {
+        "first": null,
+        "ticks": 0
+      },
+      "-1.45": {
+        "first": null,
+        "ticks": 0
+      },
+      "-1.475": {
+        "first": null,
+        "ticks": 0
+      },
+      "-1.5": {
+        "first": null,
+        "ticks": 0
+      },
+      "-1.55": {
+        "first": null,
+        "ticks": 0
+      },
+      "-1.6": {
+        "first": null,
+        "ticks": 0
+      },
+      "realFall": {
+        "reached": true,
+        "stop": 223
+      }
+    }
+  },
+  "offCentreCaseFit": [
+    {
+      "key": "-1.35",
+      "mount": [
+        -1.35,
+        0,
+        0.03
+      ],
+      "samples": 16,
+      "unseated": [],
+      "stockCrossings": [],
+      "otherFrontOverlaps": false
+    },
+    {
+      "key": "-1.4",
+      "mount": [
+        -1.4,
+        0,
+        0.03
+      ],
+      "samples": 16,
+      "unseated": [],
+      "stockCrossings": [],
+      "otherFrontOverlaps": false
+    },
+    {
+      "key": "-1.425",
+      "mount": [
+        -1.425,
+        0,
+        0.03
+      ],
+      "samples": 16,
+      "unseated": [],
+      "stockCrossings": [],
+      "otherFrontOverlaps": false
+    },
+    {
+      "key": "-1.45",
+      "mount": [
+        -1.45,
+        0,
+        0.03
+      ],
+      "samples": 16,
+      "unseated": [],
+      "stockCrossings": [],
+      "otherFrontOverlaps": false
+    },
+    {
+      "key": "-1.475",
+      "mount": [
+        -1.475,
+        0,
+        0.03
+      ],
+      "samples": 16,
+      "unseated": [],
+      "stockCrossings": [],
+      "otherFrontOverlaps": false
+    },
+    {
+      "key": "-1.5",
+      "mount": [
+        -1.5,
+        0,
+        0.03
+      ],
+      "samples": 16,
+      "unseated": [],
+      "stockCrossings": [],
+      "otherFrontOverlaps": false
+    },
+    {
+      "key": "-1.55",
+      "mount": [
+        -1.55,
+        0,
+        0.03
+      ],
+      "samples": 16,
+      "unseated": [],
+      "stockCrossings": [],
+      "otherFrontOverlaps": false
+    },
+    {
+      "key": "-1.6",
+      "mount": [
+        -1.6,
+        0,
+        0.03
+      ],
+      "samples": 16,
+      "unseated": [],
+      "stockCrossings": [],
+      "otherFrontOverlaps": false
+    }
+  ]
+}
