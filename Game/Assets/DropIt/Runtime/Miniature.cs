@@ -179,7 +179,7 @@ namespace DropIt
         public float SupportX(int index)=>BayAt(index).SupportX;
         public float SeamX => BayAt(1).VisibleSeamX;
         readonly LineRenderer rail, clamp;
-        LineRenderer padFoot,padTarget,recallMark,flightRibbon,flightCore;
+        LineRenderer timedTape,timedCoil,timedStroke,padFoot,padTarget,recallMark,flightRibbon,flightCore;
         ExcursionView outside;
         readonly Material exteriorLitSource;
         ExcursionCueView exteriorCues;
@@ -493,7 +493,7 @@ namespace DropIt
             Board?.Draw(now);
             MassView?.Draw(now);
             DrawRail(aiming,x);
-            DrawRecallMark(b);DrawSpringFoot(x,b);
+            DrawRecallMark(b);DrawSpringFoot(x,b);DrawTimedSpring(x,b);
             DrawFlightRibbon();
             float support=sim.Stack!=null?(float)sim.NextSurface:(sim.TouchesDesk&&b>=Fall.Desk)?(float)Fall.Desk:
                 b>=0?0:b>=-6?-6:-12;
@@ -522,6 +522,32 @@ namespace DropIt
             padTarget.SetPosition(0,new Vector3(xx-.29f,yy+.23f,z));padTarget.SetPosition(1,new Vector3(xx-.29f,yy,z));
             padTarget.SetPosition(2,new Vector3(xx,yy+.05f,z));padTarget.SetPosition(3,new Vector3(xx+.29f,yy,z));padTarget.SetPosition(4,new Vector3(xx+.29f,yy+.23f,z));
         }
+        // The visible rod is the charge gauge: the winding only shortens
+        // after the selected impact actually removed residual kinetic energy.
+        // Two fixed pooled lines, no spawned particles or extra motion in
+        // reduced-motion mode. Length still reports the physical stock.
+        void DrawTimedSpring(float x,float b)
+        {
+            bool show=sim.TimedFitted&&!isolatedPractice&&sim.State!=Fall.Phase.Stopped;
+            if(!show){if(timedTape)timedTape.enabled=false;if(timedCoil)timedCoil.enabled=false;if(timedStroke)timedStroke.enabled=false;return;}
+            if(!timedCoil){timedCoil=PathRibbon.Create("Na čas / vinutí pružiny",art.orange,.050f);timedCoil.positionCount=17;}
+            if(!timedStroke){timedStroke=PathRibbon.Create("Na čas / pístnice",art.cream,.067f);timedStroke.positionCount=6;}
+            timedCoil.enabled=timedStroke.enabled=true;
+            if(sim.TimedPulling)
+            {
+                if(!timedTape){timedTape=PathRibbon.Create("Na čas / brzdicí pásek",art.cream,.044f);timedTape.positionCount=4;}
+                float wall=x-.94f,yy=(float)sim.TimedHookY;timedTape.enabled=true;
+                timedTape.SetPosition(0,new Vector3(x-.80f,yy+.05f,-1.23f));timedTape.SetPosition(1,new Vector3(wall,yy-.08f,-1.23f));
+                timedTape.SetPosition(2,new Vector3(wall,b+.42f,-1.23f));timedTape.SetPosition(3,new Vector3(x-.83f,b+.43f,-1.23f));
+            }else if(timedTape)timedTape.enabled=false;
+            float q=Mathf.Clamp01((float)(sim.TimedStored/(Fall.TimedCapacity*Fall.TimedEfficiency)));
+            const float z=-1.24f;float y=b+.43f,rail=x-.83f,end=rail+.71f-.36f*q;
+            timedStroke.SetPosition(0,new Vector3(rail,y-.095f,z));timedStroke.SetPosition(1,new Vector3(rail,y+.095f,z));
+            timedStroke.SetPosition(2,new Vector3(rail,y,z));timedStroke.SetPosition(3,new Vector3(end+.13f,y,z));
+            timedStroke.SetPosition(4,new Vector3(end+.13f,y+.095f,z));timedStroke.SetPosition(5,new Vector3(end+.13f,y-.095f,z));
+            for(int i=0;i<17;i++)timedCoil.SetPosition(i,new Vector3(Mathf.Lerp(rail+.035f,end+.09f,i/16f),y+(i==0||i==16?0:(i%2==1?.11f:-.11f)),z-.035f));
+        }
+
         void DrawRecallMark(float bottom)
         {
             if(isolatedPractice||!sim.AnchorMarkVisible)

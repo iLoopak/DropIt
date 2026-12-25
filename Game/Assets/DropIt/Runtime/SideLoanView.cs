@@ -142,7 +142,7 @@ namespace DropIt
         {
             if(campaign&&f.ExcursionFitted){ShowExcursion(f,rest);return;}
             ResetExcursionCard();
-            if(campaign){if(f.PadFitted)ShowPad(f);else ShowRotor(f);return;}
+            if(campaign){if(f.TimedFitted)ShowTimed(f);else if(f.PadFitted)ShowPad(f);else ShowRotor(f);return;}
             bool fork=f.Stack?.Fork.Enabled==true;
             picking=fork&&f.State!=Fall.Phase.Falling;
             bool result=picking&&f.State==Fall.Phase.Stopped;
@@ -258,6 +258,27 @@ namespace DropIt
             leftKey.color=leftCue.color=canLeft?Ink:Muted;rightKey.color=rightCue.color=canRight?Ink:passive?Cream:Muted;
         }
         // Describes the actual return lane on this plate, never a forecast of earned depth.
+        void ShowTimed(Fall f)
+        {
+            bool show=f.State==Fall.Phase.Falling&&(f.TimedKeys<2||f.TimedPending>=0);
+            ReceiptUi.Visible(card,show);picking=false;canLeft=false;canRight=show&&f.TimedSight>=0;
+            if(!show)return;
+            ReceiptUi.Visible(left,false);ReceiptUi.Visible(right,canRight);
+            card.sizeDelta=new Vector2(Width,canRight?131:76);
+            bool full=f.TimedStored>0,latched=f.TimedPending>=0;
+            double lead=canRight&&full?f.TimedLead:-1;
+            var advice=f.TimedRead(out _,out _,out _);int distance=f.TimedMark-f.TimedSight;
+            string marker=f.TimedMark<0||f.TimedSight<0||distance<0?null:distance>=2&&distance<=4?"Minulá výztuha za "+distance+" patra.":"Minule stop: "+(f.TimedMark+1)+". patro.";
+            string seam=advice switch{Fall.SpringRead.InRange=>"TLAK POMŮŽE",Fall.SpringRead.AlreadyOpen=>"PROJDE SAMA",Fall.SpringRead.TooHard=>"TLAK NESTAČÍ",_=>""};
+            Set(title,latched?(f.TimedKeys==1?"NAPÍNÁM PRUŽINU":"SPOJKA ZAJIŠTĚNA"):full?"PRUŽINA POD TLAKEM":f.TimedKeys==0?"NA ČAS":"PRUŽINA PRÁZDNÁ");
+            Set(stock,full?$"{f.TimedStored:0.0} J":"1×");
+            note.rectTransform.anchoredPosition=new Vector2(12,canRight?-100:-39);
+            Set(note,latched?"Čeká na skutečnou desku.":lead>=0?($"{seam} · náraz za {lead:0.00} s"):
+                full?$"Zbývá {f.TimedLeft} stropů do odtlakování.":f.TimedKeys>0?"Pružina už v tomto pádu netlačí.":marker??"Zpomal na měkké desce. Stisk není povinný.");
+            if(!canRight)return;
+            SetKey(rightKey,full?"F · Udeřit":"F · Napnout");Set(rightCue,full?(advice==Fall.SpringRead.AlreadyOpen?"Nechat být":advice==Fall.SpringRead.TooHard?"Šetři tlak":lead>.42?"Ještě brzy":lead<.18?"Pozdě":"TEĎ"):"Odebere rychlost");
+            rightPaint.color=full&&advice==Fall.SpringRead.InRange&&lead>=.18&&lead<=.42?new Color(.44f,.83f,.61f):Brass;rightKey.color=rightCue.color=Ink;
+        }
         void ShowPad(Fall f)
         {
             int rank=f.PadSight,armed=f.PadArmedSide;bool arc=f.InPadArc,choice=rank>=0&&armed==0;

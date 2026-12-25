@@ -490,7 +490,7 @@ namespace DropIt
         {
             if(State==Phase.Stopped||Time!=0||Count!=0||OpenedCount!=0)return false;
             RotorFitted=fitted&&Stack?.Recipe==TowerRecipe.CampaignSlice&&Stack.Campaign?.DetachedCore==true&&
-                !DeveloperMass&&Board==BoardPlacement.Off&&!HasCampaignRaz&&PickupCount==0&&!sideLoan&&!PadFitted;
+                !DeveloperMass&&Board==BoardPlacement.Off&&!HasCampaignRaz&&PickupCount==0&&!sideLoan&&!PadFitted&&!TimedFitted;
             AnchorFitted=RotorFitted&&withAnchor;
             return RotorFitted;
         }
@@ -625,7 +625,7 @@ namespace DropIt
         {
             if(State==Phase.Stopped||Time!=0||Count!=0||OpenedCount!=0)return false;
             PadFitted=fit&&Stack?.Recipe==TowerRecipe.CampaignSlice&&Stack.Campaign?.DetachedCore==true&&
-                !DeveloperMass&&Board==BoardPlacement.Off&&!HasCampaignRaz&&PickupCount==0&&!sideLoan&&!RotorFitted&&!ExcursionFitted;
+                !DeveloperMass&&Board==BoardPlacement.Off&&!HasCampaignRaz&&PickupCount==0&&!sideLoan&&!RotorFitted&&!ExcursionFitted&&!TimedFitted;
             return PadFitted;
         }
         internal bool ArmPad(int dir)
@@ -698,6 +698,142 @@ namespace DropIt
             return true;
         }
 
+        // A single resettable mechanical accumulator. The first commanded
+        // contact displaces a spring out of this case's own post-fracture
+        // velocity. The second inputs the clutch lead on one real brace.
+        // No lateral work, free impulse, new collision or nominal bed change.
+        internal const double TimedCapacity=19,TimedCapture=.78,TimedEfficiency=.87,TimedTether=3.0,TimedDrag=1.95;
+        internal const int TimedHold=6;
+        internal bool TimedFitted {get;private set;}
+        internal double TimedStored {get;private set;}
+        internal double TimedDraw {get;private set;}
+        internal double TimedReturn {get;private set;}
+        internal double TimedWork {get;private set;}
+        internal double TimedHookY {get;private set;}
+        internal bool TimedPulling=>timedHook&&Bottom>TimedHookY-TimedTether+1e-10;
+        bool timedHook;
+        internal double TimedContactV {get;private set;}
+        internal int TimedPump {get;private set;}=-1;
+        internal int TimedStrike {get;private set;}=-1;
+        internal int TimedKeys {get;private set;}
+        internal int TimedMark {get;private set;}=-1; // only an observed last stop on THIS paid, unaided track
+        internal enum SpringRead { None, AlreadyOpen, InRange, TooHard }
+        internal int TimedPending {get;private set;}=-1;
+        internal int TimedLeft=>TimedStored>0?Math.Max(0,TimedHold-(OpenedCount-timedBankOpen)):0;
+        internal double TimedGain {get;private set;}
+        double timedFirst,timedSecond;int timedBankOpen;
+        internal bool BindTimed(bool fit,int knownStop=-1)
+        {
+            if(State!=Phase.Aiming||Time!=0||Count!=0)return false;
+            TimedFitted=fit&&Stack?.Recipe==TowerRecipe.CampaignSlice&&Stack.Campaign?.DetachedCore==true&&
+                !DeveloperMass&&Board==BoardPlacement.Off&&!HasCampaignRaz&&PickupCount==0&&!sideLoan&&!RotorFitted&&!ExcursionFitted&&!PadFitted;
+            TimedMark=TimedFitted&&knownStop>=LaunchRank&&knownStop<LowestAuthoredFloor?knownStop:-1;
+            return TimedFitted;
+        }
+        internal int TimedSight
+        {
+            get {
+                if(!TimedFitted||State!=Phase.Falling||TimedPending>=0||TimedKeys>=2||
+                    TimedKeys==0&&OpenedCount<1||TimedKeys==1&&TimedStored<=0)return -1;
+                // Don't preview through an intervening object: lead is the
+                // actual ballistic time remaining to this plate, not a guess
+                // based on an unseen collision in the previous bay.
+                int i=stackFloor;
+                if(i>=LowestAuthoredFloor||NextFixture(Stack[i],i)||
+                    (Stack[i].Material==FloorMaterial.Braced)!=(TimedKeys==1)||
+                    Strata!=null&&Strata.Slab(i,Strata.Initial|NewStrata,Stack[i].Resistance(X))!=Stack[i].Resistance(X))return -1;
+                return Bottom>Stack.SurfaceY(i,X)+.015?i:-1;
+            }
+        }
+        internal double TimedLead
+        {
+            get {
+                if(TimedSight<0)return -1;double d=Math.Max(0,Bottom-Stack.SurfaceY(stackFloor,X));
+                if(!TimedPulling)return TimeToFall(d,Velocity);
+                double l=Math.Min(d,Bottom-(TimedHookY-TimedTether)),g=G-TimedDrag;
+                return TimeUnder(l,Velocity,g,Limit)+TimeToFall(Math.Max(0,d-l),Math.Min(Limit,Math.Sqrt(Velocity*Velocity+2*g*l)));
+            }
+        }
+        // Only a currently exposed plate, at the exact X of the case.
+        // No unseen furniture, future depth or payout enters this gauge.
+        // Potential energy on the exposed part of the tether is accounted
+        // separately so even a short/raised bay reads the actual residual.
+        internal SpringRead TimedRead(out double kinetic,out double potential,out double resistance)
+        {
+            kinetic=potential=resistance=0;int i=TimedSight;
+            if(i<0||TimedKeys!=1)return SpringRead.None;
+            double d=Math.Max(0,Bottom-Stack.SurfaceY(i,X));
+            double l=TimedPulling?Math.Min(d,Bottom-(TimedHookY-TimedTether)):0;
+            double limit=.5*Limit*Limit;
+            kinetic=Math.Min(limit,Math.Min(limit,.5*Velocity*Velocity+(G-TimedDrag)*l)+G*(d-l));
+            potential=Math.Min(TimedCapacity*TimedEfficiency,TimedStored+TimedDrag*l*TimedEfficiency);
+            resistance=Stack[i].Resistance(X);
+            return kinetic+1e-8>=resistance?SpringRead.AlreadyOpen:kinetic+potential+1e-8>=resistance?SpringRead.InRange:SpringRead.TooHard;
+        }
+        // A broad clutch engagement around 0.30s, with weaker early/late
+        // bites. The HUD uses the exact same cam profile as the solver.
+        internal static double TimedBite(double lead)=>Math.Max(.12,1-Math.Max(0,Math.Abs(lead-.30)-.12)/.40);
+        internal bool KeyTimed()
+        {
+            int rank=TimedSight;if(rank<0)return false;
+            if(TimedKeys==0)timedFirst=Time;
+            else {timedSecond=Time;TimedGain=TimedBite(TimedLead);}
+            TimedKeys++;TimedPending=rank;return true;
+        }
+        void TimedBefore(int rank)
+        {
+            if(TimedKeys!=2||TimedPending!=rank||TimedStored<=0)return;
+            TimedStrike=Count;TimedContactV=Velocity;
+            TimedReturn=TimedStored*TimedGain;TimedStored=0;TimedPending=-1;timedHook=false;
+            Velocity=Math.Sqrt(Velocity*Velocity+2*TimedReturn);
+        }
+        void TimedAfter(Impact h)
+        {
+            if(timedHook&&Count-1!=TimedPump)timedHook=false; // a fresh physical contact dislodges the shoe
+            if(h.IsFixture||TimedKeys==0)return;
+            if(TimedKeys==1&&TimedPending==h.Storey)
+            {
+                TimedPump=Count-1;TimedPending=-1;
+                if(h.Open) {
+                    TimedDraw=Math.Min(TimedCapacity,h.Left*TimedCapture);
+                    TimedStored=TimedDraw*TimedEfficiency;timedBankOpen=OpenedCount+1;
+                    timedHook=true;TimedHookY=Bottom;
+                    Velocity=Math.Sqrt(2*Math.Max(0,h.Left-TimedDraw));
+                }
+            }
+            else if(TimedStored>0&&OpenedCount+1-timedBankOpen>=TimedHold)TimedStored=0;
+        }
+        internal bool ProvesTimed()
+        {
+            if(!TimedFitted||State!=Phase.Stopped||TimedKeys<0||TimedKeys>2||X!=AimX||sideMoved||
+                PadFitted||RotorFitted||ExcursionFitted||HasCampaignRaz||DeveloperMass)return false;
+            var r=new Fall{HitPause=false};
+            if(!r.SetStack(Stack)||LaunchRank!=0&&!r.SetGarageLaunch(LaunchRank))return false;r.Aim(AimX);
+            if(Strata!=null&&!r.BindStrata(Strata)||!r.BindTimed(true)||!r.Release())return false;
+            int k=0,pins=pulsed;
+            while(k<TimedKeys||pins!=0)
+            {
+                double key=k<TimedKeys?(k==0?timedFirst:timedSecond):double.PositiveInfinity;
+                double pulse=double.PositiveInfinity;int pin=0;
+                for(int j=0;j<30&&pins!=0;j++)if((pins&(1<<j))!=0&&pulseTimes[j]<pulse){pulse=pulseTimes[j];pin=1<<j;}
+                double at=Math.Min(key,pulse);
+                if(!double.IsFinite(at)||at<r.Time||at>Time)return false;
+                if(at>r.Time)r.Tick(at-r.Time+Step*.00001);
+                if(r.Time!=at||r.State!=Phase.Falling)return false;
+                if(pulse<=key){if(r.PulseCandidate()!=pin||!r.PulseStrata())return false;pins&=~pin;}
+                else {if(!r.KeyTimed())return false;k++;}
+            }
+            r.Tick(600);
+            if(r.State!=State||r.Count!=Count||r.TimedPump!=TimedPump||r.TimedStrike!=TimedStrike||r.TimedKeys!=TimedKeys||
+                r.TimedStored!=TimedStored||r.TimedWork!=TimedWork||r.TimedDraw!=TimedDraw||r.TimedGain!=TimedGain||r.TimedReturn!=TimedReturn||
+                r.TimedContactV!=TimedContactV||r.Time!=Time||r.Bottom!=Bottom||r.StopFloor!=StopFloor||r.OpenedCount!=OpenedCount||r.NewStrata!=NewStrata)return false;
+            for(int j=0;j<Count;j++)
+            {var a=Events[j];var b=r.Events[j];if(a.Floor!=b.Floor||a.Storey!=b.Storey||a.Time!=b.Time||a.X!=b.X||a.Speed!=b.Speed||
+                a.NominalResistance!=b.NominalResistance||a.StrataBit!=b.StrataBit||a.Open!=b.Open||a.Boosted!=b.Boosted||
+                a.Bypassed!=b.Bypassed||a.IsCoreTarget!=b.IsCoreTarget)return false;}
+            return true;
+        }
+
         internal ExcursionCourse Excursion {get;private set;}
         internal ExcursionCourse.Flight OutsideFlight {get;private set;}
         internal bool ExcursionFitted=>Excursion!=null;
@@ -736,7 +872,7 @@ namespace DropIt
         internal bool BindExcursion(ExcursionCourse plan)
         {
             if(State==Phase.Stopped||Time!=0||Count!=0||OpenedCount!=0)return false;
-            Excursion=plan!=null&&ReferenceEquals(plan.Tower,Stack)&&LaunchRank==0&&!DeveloperMass&&!RotorFitted&&!PadFitted&&
+            Excursion=plan!=null&&ReferenceEquals(plan.Tower,Stack)&&LaunchRank==0&&!DeveloperMass&&!RotorFitted&&!PadFitted&&!TimedFitted&&
                 !HasCampaignRaz&&PickupCount==0&&!sideLoan?plan:null;
             return Excursion!=null;
         }
@@ -851,7 +987,7 @@ namespace DropIt
         internal bool BindBenchStrike(MassPickup pickup)=>BindRaz(pickup.Enabled,pickup,true);
         bool BindRaz(bool enabled,MassPickup pickup,bool personal)
         {
-            if(!MassPickup.CampaignGeometry(Stack)||DeveloperMass||Board!=BoardPlacement.Off||
+            if(!MassPickup.CampaignGeometry(Stack)||DeveloperMass||enabled&&TimedFitted||Board!=BoardPlacement.Off||
                 State==Phase.Stopped||Count!=0||OpenedCount!=0||Time!=0||Depth!=0)return false;
             CampaignRazPreview=enabled;campaignRaz=enabled?pickup:default;BenchStrike=enabled&&personal;
             ExtendedSupport=campaignRaz.Enabled;
@@ -992,6 +1128,8 @@ namespace DropIt
             Excursion=null;OutsideFlight=null;ExcursionGap=0;offered=arrivalImpulse=false;
             excursionCarryCap=MomentumCarryLaunchSpeed=0;MomentumCarryContact=-1;MomentumCarryContacts=0;
             excursionReserveEnergy=MomentumReserveStored=MomentumReserveUsedEnergy=MomentumReserveBaseSpeed=0;MomentumReserveContact=-1;MomentumReserveContacts=0;
+            TimedFitted=false;TimedKeys=timedBankOpen=0;TimedMark=TimedPump=TimedStrike=TimedPending=-1;
+            timedHook=false;TimedHookY=TimedWork=TimedDraw=TimedReturn=TimedGain=TimedStored=TimedContactV=timedFirst=timedSecond=0;
             PadFitted=InPadArc=false;PadSpent=padLastOpen=PadArmedSide=0;padArmRank=-1;padSelected=0;
             RotorFitted=AnchorFitted=anchored=false;RotorSpent=rotorSince=commandCount=AnchorReturns=0;rotorFixture=false;anchorX=0;
             StopFloor=-1; next=TouchesDesk ? -1 : 0;
@@ -1078,6 +1216,29 @@ namespace DropIt
             return d<=coast ? (Math.Sqrt(v*v+2*G*d)-v)/G : toCap+(d-coast)/cap;
         }
 
+        static double TimeUnder(double d,double v,double g,double cap)
+        {
+            double at=Math.Max(0,(cap-v)/g),dx=v*at+.5*g*at*at;
+            return d<=dx?(Math.Sqrt(v*v+2*g*d)-v)/g:at+(d-dx)/cap;
+        }
+
+        // A shoe hooked into the just-fractured bed reels out one short
+        // mechanical tape. The measured resisting work is F*dy, not a
+        // multiplier on a later impact. Excess above capacity becomes heat.
+        bool PullTimed(double target,ref double t)
+        {
+            double original=Bottom,limit=TimedHookY-TimedTether,plane=Math.Max(target,limit),d=Math.Max(0,Bottom-plane);
+            double a=G-TimedDrag,until=TimeUnder(d,Velocity,a,Limit),used=Math.Min(until,t);
+            double accelerating=Math.Min(used,Math.Max(0,(Limit-Velocity)/a));
+            bool reached=until<=used+1e-12;
+            Bottom=reached?plane:Bottom-(Velocity*accelerating+.5*a*accelerating*accelerating+Limit*(used-accelerating));
+            double work=TimedDrag*Math.Max(0,original-Bottom);
+            TimedWork+=work;TimedStored=Math.Min(TimedCapacity*TimedEfficiency,TimedStored+work*TimedEfficiency);
+            Velocity=Math.Min(Limit,Velocity+a*accelerating);Time+=used;t-=used;
+            if(reached&&plane==limit)timedHook=false;
+            Position?.Invoke(Time,Bottom);return reached&&plane==target;
+        }
+
         double SecondSlabResistance(double x)
         {
             if(Layout.Procedural)return Layout.AtSeam(x)?TowerLayout.WeakResistance:TowerLayout.RegularResistance;
@@ -1089,6 +1250,7 @@ namespace DropIt
         // A single continuous sweep is shared with the three-floor fixture.
         bool AdvanceTo(double target,ref double t)
         {
+            if(TimedPulling)return PullTimed(target,ref t);
             double before=Velocity,cap=arrivalImpulse?Math.Max(16,before):MomentumCarryPending?excursionCarryCap:Limit;
             double toCap=Math.Max(0,(cap-before)/G);
             double until=TimeToFall(Math.Max(0,Bottom-target),before,cap);
@@ -1221,6 +1383,7 @@ namespace DropIt
                     }
                     if(MomentumReserveContacts>=MomentumMaxReserveContacts)excursionReserveEnergy=0;
                 }
+                if(TimedFitted&&!fixture)TimedBefore(bay);
                 var contact=new Impact(fixture?-1:bay,X,Time,Velocity,resistance,
                     DeveloperMass&&bay<Stack.LowestAuthoredFloor,bay,charge,core,structuralBit);
                 if(charge&&HasCampaignRaz){razSpentAt=Count;razImpact=contact;}
@@ -1256,6 +1419,7 @@ namespace DropIt
                         else Velocity=Math.Min(Limit,Velocity);
                     }
                     else if(reserveImpact)Velocity=Math.Min(Limit,Velocity); // stored spring is not a second carry
+                    if(TimedFitted){TimedAfter(contact);if(TimedStrike==Count-1)Velocity=Math.Min(Limit,Velocity);}
                     if(fixture)
                     {
                         stackFixture=false;sweptFixture=true;NewStrata|=structuralBit;
@@ -1272,6 +1436,7 @@ namespace DropIt
                 }
                 else
                 {
+                    if(TimedFitted){TimedAfter(contact);TimedStored=0;}
                     StopFloor=bay; State=Phase.Stopped; Velocity=0;excursionReserveEnergy=0;
                 }
                 Contact?.Invoke(contact);

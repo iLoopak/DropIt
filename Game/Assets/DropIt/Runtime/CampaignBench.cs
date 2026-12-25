@@ -43,12 +43,12 @@ namespace DropIt
         }
         // Old one-byte decimal 1..7 and C..F stay valid. A..V extends the format
         // without accepting isolated anchor bits or altering existing files.
-        // New six-bit states use #20..#3F: old one-byte flags retain their bytes.
-        internal static bool ValidMask(int mask)=>mask>=0&&mask<=63&&((mask&8)==0||(mask&4)!=0);
+        // Extended states use two uppercase hex digits; bit 64 also requires the coupler.
+        internal static bool ValidMask(int mask)=>mask>=0&&mask<=127&&((mask&8)==0||(mask&4)!=0)&&((mask&64)==0||(mask&2)!=0);
         public bool Add(int expected,int next)
         {
             if(!ValidMask(expected)||!ValidMask(next)||next==0||(next&expected)!=expected||
-                (next^expected)!=1&&(next^expected)!=2&&(next^expected)!=4&&(next^expected)!=8&&(next^expected)!=16&&(next^expected)!=32)return false;
+                (next^expected)!=1&&(next^expected)!=2&&(next^expected)!=4&&(next^expected)!=8&&(next^expected)!=16&&(next^expected)!=32&&(next^expected)!=64)return false;
             string temp=null;
             try
             {
@@ -66,7 +66,7 @@ namespace DropIt
         }
     }
 
-    internal enum BenchPart { None=0, Scanner=1, Ram=2, Rotor=4, Anchor=8, Excursion=16, Pad=32 }
+    internal enum BenchPart { None=0, Scanner=1, Ram=2, Rotor=4, Anchor=8, Excursion=16, Pad=32, Timed=64 }
 
     internal readonly struct FurnitureSignal
     {
@@ -111,8 +111,8 @@ namespace DropIt
 
     internal sealed class CampaignBench : ICampaignEconomyFlow
     {
-        internal const int ScannerCost=28,RamCost=16,RotorCost=20,AnchorCost=24,ExcursionCost=18,PadCost=22;
-        internal const string ScannerId="read.fixture",RamId="strike.coupler",RotorId="steer.impulse",AnchorId="steer.anchor",ExcursionId="launch.kick",PadId="cross.pad";
+        internal const int ScannerCost=28,RamCost=16,RotorCost=20,AnchorCost=24,ExcursionCost=18,PadCost=22,TimedCost=18;
+        internal const string ScannerId="read.fixture",RamId="strike.coupler",RotorId="steer.impulse",AnchorId="steer.anchor",ExcursionId="launch.kick",PadId="cross.pad",TimedId="strike.timed";
         readonly CampaignWallet wallet;readonly ICampaignPartsStore store;readonly IStrataStore strataStore;
         int savedStrata=-1,seenGate=-1,selectedPin=-1;StrataSnapshot layers;
         internal StrataSnapshot Layers=>layers;
@@ -163,9 +163,9 @@ namespace DropIt
         internal BenchPart Equipped {get;private set;}
         internal bool HasSlot=>Available&&wallet.Profile.Insight;
         internal int Owned=>owned;
-        internal static int Cost(BenchPart p)=>p==BenchPart.Scanner?ScannerCost:p==BenchPart.Ram?RamCost:p==BenchPart.Rotor?RotorCost:p==BenchPart.Anchor?AnchorCost:p==BenchPart.Excursion?ExcursionCost:p==BenchPart.Pad?PadCost:0;
-        internal static BenchPart Part(string id)=>id==ScannerId?BenchPart.Scanner:id==RamId?BenchPart.Ram:id==RotorId?BenchPart.Rotor:id==AnchorId?BenchPart.Anchor:id==ExcursionId?BenchPart.Excursion:id==PadId?BenchPart.Pad:BenchPart.None;
-        static int Debits(int set)=>((set&1)!=0?ScannerCost:0)+((set&2)!=0?RamCost:0)+((set&4)!=0?RotorCost:0)+((set&8)!=0?AnchorCost:0)+((set&16)!=0?ExcursionCost:0)+((set&32)!=0?PadCost:0);
+        internal static int Cost(BenchPart p)=>p==BenchPart.Scanner?ScannerCost:p==BenchPart.Ram?RamCost:p==BenchPart.Rotor?RotorCost:p==BenchPart.Anchor?AnchorCost:p==BenchPart.Excursion?ExcursionCost:p==BenchPart.Pad?PadCost:p==BenchPart.Timed?TimedCost:0;
+        internal static BenchPart Part(string id)=>id==ScannerId?BenchPart.Scanner:id==RamId?BenchPart.Ram:id==RotorId?BenchPart.Rotor:id==AnchorId?BenchPart.Anchor:id==ExcursionId?BenchPart.Excursion:id==PadId?BenchPart.Pad:id==TimedId?BenchPart.Timed:BenchPart.None;
+        static int Debits(int set)=>((set&1)!=0?ScannerCost:0)+((set&2)!=0?RamCost:0)+((set&4)!=0?RotorCost:0)+((set&8)!=0?AnchorCost:0)+((set&16)!=0?ExcursionCost:0)+((set&32)!=0?PadCost:0)+((set&64)!=0?TimedCost:0);
         internal CampaignBench(CampaignWallet wallet,ICampaignPartsStore store,IStrataStore strataStore=null)
         {
             this.wallet=wallet??throw new ArgumentNullException(nameof(wallet));this.store=store??throw new ArgumentNullException(nameof(store));
@@ -221,13 +221,13 @@ namespace DropIt
         ExcursionCourse excursionCourse;
         internal ExcursionCourse OutsideCourse=>excursionCourse;
         internal bool HasJob(BenchPart p)=>HasSlot&&current!=null&&CampaignCredits.IsFull(current)&&
-            (p==BenchPart.Pad?wallet.OpenHistory>=12:p==BenchPart.Excursion?excursionCourse!=null&&wallet.OpenHistory>=excursionCourse.Covered:p==BenchPart.Anchor?Has(BenchPart.Rotor)&&wallet.OpenHistory>=12:p==BenchPart.Scanner?Signal.Found:p==BenchPart.Rotor?wallet.OpenHistory>CampaignCredits.FirstBrace:p==BenchPart.Ram&&Target.Enabled);
+            (p==BenchPart.Timed?Has(BenchPart.Ram)&&wallet.OpenHistory>=12:p==BenchPart.Pad?wallet.OpenHistory>=12:p==BenchPart.Excursion?excursionCourse!=null&&wallet.OpenHistory>=excursionCourse.Covered:p==BenchPart.Anchor?Has(BenchPart.Rotor)&&wallet.OpenHistory>=12:p==BenchPart.Scanner?Signal.Found:p==BenchPart.Rotor?wallet.OpenHistory>CampaignCredits.FirstBrace:p==BenchPart.Ram&&Target.Enabled);
         internal bool CanOrder(BenchPart p)=>HasJob(p)&&!Has(p)&&running==0&&current.State!=Fall.Phase.Falling&&Profile.Balance>=Cost(p);
         internal WorkshopIntent Intent(string id)
         {
             var p=Part(id);
-            if(CanOrder(p))return p==BenchPart.Pad?WorkshopIntent.BuyPad:p==BenchPart.Excursion?WorkshopIntent.BuyExcursion:p==BenchPart.Anchor?WorkshopIntent.BuyAnchor:p==BenchPart.Scanner?WorkshopIntent.BuyScanner:p==BenchPart.Rotor?WorkshopIntent.BuyRotor:WorkshopIntent.BuyRam;
-            if(CanFit(p))return p==BenchPart.Pad?WorkshopIntent.FitPad:p==BenchPart.Excursion?WorkshopIntent.FitExcursion:p==BenchPart.Anchor?WorkshopIntent.FitAnchor:p==BenchPart.Scanner?WorkshopIntent.FitScanner:p==BenchPart.Rotor?WorkshopIntent.FitRotor:WorkshopIntent.FitRam;
+            if(CanOrder(p))return p==BenchPart.Timed?WorkshopIntent.BuyTimed:p==BenchPart.Pad?WorkshopIntent.BuyPad:p==BenchPart.Excursion?WorkshopIntent.BuyExcursion:p==BenchPart.Anchor?WorkshopIntent.BuyAnchor:p==BenchPart.Scanner?WorkshopIntent.BuyScanner:p==BenchPart.Rotor?WorkshopIntent.BuyRotor:WorkshopIntent.BuyRam;
+            if(CanFit(p))return p==BenchPart.Timed?WorkshopIntent.FitTimed:p==BenchPart.Pad?WorkshopIntent.FitPad:p==BenchPart.Excursion?WorkshopIntent.FitExcursion:p==BenchPart.Anchor?WorkshopIntent.FitAnchor:p==BenchPart.Scanner?WorkshopIntent.FitScanner:p==BenchPart.Rotor?WorkshopIntent.FitRotor:WorkshopIntent.FitRam;
             return WorkshopIntent.None;
         }
         int goalOptions=-1,goalBalance=-1;string nextGoal;
@@ -235,7 +235,7 @@ namespace DropIt
         {
             if(!HasSlot||running!=0||current==null||current.State==Fall.Phase.Falling||current.LaunchRank!=0)return null;
             int options=(!Has(BenchPart.Scanner)&&HasJob(BenchPart.Scanner)?1:0)|(!Has(BenchPart.Ram)&&HasJob(BenchPart.Ram)?2:0)|
-                (!Has(BenchPart.Rotor)&&HasJob(BenchPart.Rotor)?4:0)|(!Has(BenchPart.Anchor)&&HasJob(BenchPart.Anchor)?8:0)|(!Has(BenchPart.Excursion)&&HasJob(BenchPart.Excursion)?16:0)|(!Has(BenchPart.Pad)&&HasJob(BenchPart.Pad)?32:0);
+                (!Has(BenchPart.Rotor)&&HasJob(BenchPart.Rotor)?4:0)|(!Has(BenchPart.Anchor)&&HasJob(BenchPart.Anchor)?8:0)|(!Has(BenchPart.Excursion)&&HasJob(BenchPart.Excursion)?16:0)|(!Has(BenchPart.Pad)&&HasJob(BenchPart.Pad)?32:0)|(!Has(BenchPart.Timed)&&HasJob(BenchPart.Timed)?64:0);
             int balance=Profile.Balance;
             if(goalOptions!=options||goalBalance!=balance)
             {goalOptions=options;goalBalance=balance;nextGoal=GoalFor(options,balance);}
@@ -244,6 +244,7 @@ namespace DropIt
         static string GoalFor(int options,int balance)
         {
             bool s=(options&1)!=0&&balance>=ScannerCost,r=(options&2)!=0&&balance>=RamCost;
+            if((options&64)!=0&&balance>=TimedCost&&(options&63)==0)return "P, 7: Na čas.";
             if((options&32)!=0&&balance>=PadCost&&(options&31)==0)return "P, 6: Cílený odraz.";
             if((options&16)!=0&&balance>=ExcursionCost)return "P, 5: Vnějším obloukem.";
             if((options&8)!=0&&balance>=AnchorCost)return "P, 4: Pevný bod za "+AnchorCost+" Cr.";
@@ -290,6 +291,10 @@ namespace DropIt
             ReferenceEquals(f,current)&&ReferenceEquals(f.Excursion,excursionCourse)&&f.FlyOutside(direction);
         internal bool UseExcursionMomentum(Fall f,bool focused)=>focused&&running!=0&&ExcursionInThisTower&&
             ReferenceEquals(f,current)&&ReferenceEquals(f.Excursion,excursionCourse)&&f.TryExcursionMomentum();
+        internal int TimedStopAt(double x)=>TimedInThisTower&&recorded>=current.LaunchRank&&
+            ReferenceEquals(current.Stack,observed)&&Math.Abs(recordedX-x)<=.00001?recorded:-1;
+        internal bool TimedInThisTower=>HasSlot&&Equipped==BenchPart.Timed&&Has(BenchPart.Timed)&&HasJob(BenchPart.Timed);
+        internal bool UseTimed(Fall f,bool focused)=>focused&&running!=0&&TimedInThisTower&&ReferenceEquals(f,current)&&f.TimedFitted&&f.KeyTimed();
         internal bool PadInThisTower=>HasSlot&&Equipped==BenchPart.Pad&&Has(BenchPart.Pad)&&HasJob(BenchPart.Pad);
         internal bool UsePad(Fall f,int direction,bool focused)=>focused&&running!=0&&PadInThisTower&&
             ReferenceEquals(f,current)&&f.PadFitted&&f.ArmPad(direction);
@@ -301,6 +306,7 @@ namespace DropIt
         public long Begin(Fall f)
         {
             if(!Available||!ReferenceEquals(f,current)||running!=0)return 0;
+            if(f.TimedFitted&&!TimedInThisTower)return 0;
             if(f.PadFitted&&!PadInThisTower)return 0;
             if(f.RotorFitted&&(!RotorInThisTower||f.AnchorFitted!=AnchorInThisTower))return 0;
             if(f.ExcursionFitted&&(!ExcursionInThisTower||!ReferenceEquals(f.Excursion,excursionCourse)))return 0;
@@ -312,6 +318,7 @@ namespace DropIt
                 if(f.State!=Fall.Phase.Falling||f.Time!=0||f.Count!=0||layers==null||
                     !WriteLayers(layers.Initial)||!BindLayers(f))return 0;
             }
+            if(f.TimedFitted)return running=wallet.BeginWithTimed(f,f.LaunchRank,layers);
             if(f.PadFitted)return running=wallet.BeginWithPad(f,f.LaunchRank,layers);
             if(f.ExcursionFitted)return running=wallet.BeginWithExcursion(f,layers);
             if(f.RotorFitted)return running=wallet.BeginWithFittedRotor(f,f.LaunchRank,layers);
@@ -337,7 +344,7 @@ namespace DropIt
                 if(f.LaunchRank==0&&ReferenceEquals(f.Stack,observed))roofPassage=Math.Max(roofPassage,f.SurveyRank);
                 // Keep a charged retry bound to the same learned gate. A
                 // neutral real stop can teach a different gate on this seed.
-                if(f.LaunchRank==0&&!f.HasCampaignRaz&&f.RotorSpent==0&&f.PadSpent==0&&f.ExcursionGap==0&&f.Count>0&&ReferenceEquals(f.Stack,observed))
+                if(f.LaunchRank==0&&!f.HasCampaignRaz&&f.RotorSpent==0&&f.PadSpent==0&&f.TimedKeys==0&&f.ExcursionGap==0&&f.Count>0&&ReferenceEquals(f.Stack,observed))
                 {
                     var hit=f.Events[f.Count-1];
                     if(!hit.Open&&!hit.Bypassed&&!hit.IsFixture&&!hit.IsCoreTarget&&hit.Storey==f.StopFloor&&

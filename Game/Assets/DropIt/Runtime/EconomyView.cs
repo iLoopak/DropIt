@@ -207,6 +207,7 @@ namespace DropIt
             bool paid=flow.Available&&sim.State==Fall.Phase.Stopped&&last==EconomyFinish.Paid;
             if(paid)
                 receipt.Present(profile.Receipt,sim.Depth,profile.Warmup,!sim.HitPause,
+                    sim.TimedKeys>0?(sim.TimedStrike>=0?$"Pružina: vráceno {sim.TimedReturn:0.0} J.":"Pružina: bez druhého rázu."):
                     sim.PadSpent>0?$"Odrazy od výztuhy: {sim.PadSpent}/{Fall.PadLimit}.":known?(sim.NewStrata!=0?"Ulomeno. Teď ":"Další: ")+marker.Piece(pin).ToLowerInvariant()+".":sim.ExcursionGap>0?
                     $"Přelet: {sim.ExcursionGap} známých pater bez Cr.":sim.AnchorFitted&&sim.RotorSpent>0?
                     $"Výjezdy: {sim.RotorSpent} · návraty: {sim.AnchorReturns}.":profile.Insight&&profile.Receipt.Credited>0&&goal!=null?goal:survey!=null?CampaignOpening.ReceiptTip(sim,profile,flow.CanBuy):null);
@@ -271,6 +272,11 @@ namespace DropIt
                     b=side==0?"V ose · rozbij ho.":side>0?"Přesuň pračku doprava.":"Přesuň pračku doleva.";
                     colourB=side==0?Brass:Muted;
                 }
+            }
+            if(guidance&&tool==(int)BenchPart.Timed)
+            {
+                heading="Na čas";a="F u běžné desky: napnout.";
+                int hit=ordinaryBench.TimedStopAt(sim.X);b=hit>=0?$"Minule stop: {hit+1}. patro.":"F před výztuhou: vrátit tlak.";
             }
             if(guidance&&tool==(int)BenchPart.Pad)
             {
