@@ -57,6 +57,12 @@ internal static partial class StrataAudit
         Check(bank.BuyInsight()==EconomyPurchase.Bought&&bank.Order(BenchPart.Ram)==EconomyPurchase.Bought&&bank.Order(BenchPart.Timed)==EconomyPurchase.Bought&&bank.Fit(BenchPart.Timed)&&bank.Profile.Balance==0,"actual shop changed after samples");
         var real=TimedTake((game,bank,survey),0,74,2);var realRepeat=TimedTake((game,bank,survey),0,74,2);
         Check(real.Rank==84&&real.Credits==3&&realRepeat.Credits==0&&bank.Profile.Balance==3,"true 78->85 first +3/retry +0");
+        // The older pad showcase ran its opening certified lane before measuring.
+        // Isolate only its persisted geology bit(s), holding all other inputs fixed.
+        var oldTower=Tower(41);var established=EarnPad(oldTower);var used=PadTake(PadBranch(oldTower,established),0,-1);
+        var fresh=PadTake(PadBranch(oldTower,(established.w,established.p,new Pieces{Bits=0})),0,-1);
+        Check(established.beds.Bits!=0&&used.Rank==182&&fresh.Rank==171,"the propped/clean examples must differ only in saved layers");
+        File.WriteAllText(Path.Combine(dir,"reference-state.txt"),$"Věž 41, střed, jeden odraz vlevo. Stejná výbava a věž; čisté poškození 0: {fresh.Rank+1}. patro, předchozí doklad se stavem {established.beds.Bits}: {used.Rank+1}. patro.\n");
         File.WriteAllLines(Path.Combine(dir,"samples.csv"),rows);File.WriteAllLines(Path.Combine(dir,"frames.csv"),frame);
         Console.WriteLine($"PASS {trials} isolated workshop falls, {parity} no-input matches and {cost} live-account snapshots unchanged; readout at 120 Hz {cueNative:F3}s, full band {guideNative:F3}s (without discharge); regular K 42→0, 78→85, +3 then +0 Cr. No native input/display tested.");
     }

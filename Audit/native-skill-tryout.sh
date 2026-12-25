@@ -6,7 +6,7 @@ root=$(cd "$(dirname "$0")/.." && pwd)
 mode=${1:---build};case "$mode" in --prepare|--build|--launch);;*) echo 'Use --prepare (no build), --build (no launch), or --launch (build + launch).' >&2; exit 2;;esac
 if [[ "$mode" != --prepare && $(uname -s) != Darwin ]]; then echo 'The actual Player check needs macOS with Unity 6000.3.29f1.' >&2;exit 2;fi
 stage=$(mktemp -d "${TMPDIR:-/tmp}/dropit-skills.XXXXXXXX"); export DROPIT_TRYOUT_STAGE="$stage";sha=$(git -C "$root" rev-parse HEAD)
-git -C "$root" archive "$sha" Game | tar -xf - -C "$stage"
+git -C "$root" archive "$sha" Game ArtSource | tar -xf - -C "$stage"
 python3 - <<'PY'
 import os,re,pathlib
 root=pathlib.Path(os.environ['DROPIT_TRYOUT_STAGE']); tag='qa'+re.sub('[^a-z0-9]','',root.name.split('.')[-1].lower()); company='DropIt Skill QA'; product='DropItSkill-'+tag; ident='cz.dropit.skillcheck.'+tag

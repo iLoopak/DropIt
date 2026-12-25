@@ -10,7 +10,7 @@ namespace DropIt
     {
         bool tryoutHost,tryoutUnavailable;
         SkillTryout run;
-        RectTransform tryEntry,trySheet,tryBack,tryGo,trySpeed,tryLane,tryA,tryB,tryTrack,tryNeedle,tryChart,tryCase,tryLayers,tryCompare,tryNeutralBar,tryPlayedBar;
+        RectTransform tryEntry,tryPickPad,tryPickTimed,trySheet,tryBack,tryGo,trySpeed,tryLane,tryA,tryB,tryTrack,tryNeedle,tryChart,tryCase,tryLayers,tryCompare,tryNeutralBar,tryPlayedBar;
         Image tryBand,tryPaintA,tryPaintB;
         RectTransform[] tryBeds;Image[] tryBedPaint;
         Text tryHeader,tryStep,tryInstructions,tryBeat,tryStamp,tryDepth,tryGoText,trySpeedText,tryLaneText,tryAText,tryBText,tryBaseText,tryRunText,tryUnits;
@@ -20,16 +20,32 @@ namespace DropIt
         bool ShortcutTryout(EconomyFlow flow,WorkshopCommand c)=>TryoutGate(flow,c==WorkshopCommand.ShowTimed?BenchPart.Timed:c==WorkshopCommand.ShowPad?BenchPart.Pad:BenchPart.None);
         void UpdateTryoutEntry(EconomyFlow flow,string id,bool pinned)
         {
-            bool on=pinned&&TryoutGate(flow,CampaignBench.Part(id));
+            bool eligible=TryoutGate(flow,BenchPart.Pad),on=pinned&&TryoutGate(flow,CampaignBench.Part(id));
+            if(eligible&&!tryPickPad){
+                // The first earned receipt exposes two small signposts on the
+                // existing sheet, even before Průsvit. A click ONLY pins a card.
+                tryPickPad=TrySignpost(350,179,"6 · Zkus odraz");tryPickTimed=TrySignpost(544,200,"7 · Zkus Na čas");
+            }
+            TogglePractice(tryPickPad,eligible&&!on);TogglePractice(tryPickTimed,eligible&&!on);
             if(on&&!tryEntry){
                 tryEntry=Panel(treeFrame,365,108,379,43,"Zkusit díl bez koupě");ComicAt(tryEntry,WorkshopComicStock.Form.Ledger).Emphasis(true,false);
                 TextAt(tryEntry,7,0,348,37,19,"T · Vyzkoušet bez koupě",bold,WorkshopComicStock.Ink,TextAnchor.MiddleCenter);
             }
             TogglePractice(tryEntry,on);
         }
+        RectTransform TrySignpost(int x,int w,string label)
+        {
+            var t=Panel(treeFrame,x,108,w,43,label);ComicAt(t,WorkshopComicStock.Form.Ledger);
+            TextAt(t,4,0,w-17,37,17,label,bold,WorkshopComicStock.Ink,TextAnchor.MiddleCenter);return t;
+        }
         bool HitTry(RectTransform r,Vector2 p)=>r&&r.gameObject.activeInHierarchy&&Pixels(r).Contains(p);
         bool OpenTryoutIfChosen(EconomyFlow flow,WorkshopCommand c,Vector2 mouse,bool press)
         {
+            if(press&&c==WorkshopCommand.None&&(HitTry(tryPickPad,mouse)||HitTry(tryPickTimed,mouse))){
+                var target=HitTry(tryPickPad,mouse)?BenchPart.Pad:BenchPart.Timed;
+                if(Application.isFocused&&TryoutGate(flow,target)&&fullTree.Inspect(target==BenchPart.Pad?CampaignBench.PadId:CampaignBench.TimedId))Refresh(flow);
+                return true;
+            }
             if(!fullTree.Pinned||c!=WorkshopCommand.TryTool&&!(press&&HitTry(tryEntry,mouse)))return false;
             var p=CampaignBench.Part(fullTree.ItemId);if(!TryoutGate(flow,p))return false;
             if(!Application.isFocused)return true;

@@ -54,7 +54,7 @@ namespace DropIt
         internal bool Open(EconomyFlow f,WorkshopCommand c,Vector2 point,bool press)=>OpenTryoutIfChosen(f,c,point,press);
         internal bool Entry=>tryEntry&&tryEntry.gameObject.activeInHierarchy;internal bool IsShortcut(EconomyFlow f,WorkshopCommand c)=>ShortcutTryout(f,c);
         internal SkillTryout Trial=>run;internal string Card=>fullTree.ItemId;
-        internal Vector2 Button(string name){var r=name switch{"open"=>tryEntry,"back"=>tryBack,"start"=>tryGo,"a"=>tryA,"b"=>tryB,"speed"=>trySpeed,"lane"=>tryLane,_=>null};if(!r)throw new ArgumentOutOfRangeException();var p=Pixels(r);return new(p.xMin+.5f*p.width,p.yMin+.5f*p.height);}
+        internal Vector2 Button(string name){var r=name switch{"pickpad"=>tryPickPad,"picktimed"=>tryPickTimed,"open"=>tryEntry,"back"=>tryBack,"start"=>tryGo,"a"=>tryA,"b"=>tryB,"speed"=>trySpeed,"lane"=>tryLane,_=>null};if(!r)throw new ArgumentOutOfRangeException();var p=Pixels(r);return new(p.xMin+.5f*p.width,p.yMin+.5f*p.height);}
         internal object Dump(){var art=new List<object>();
             void Draw(RectTransform r,float left,float top){if(!r.gameObject.activeInHierarchy)return;float x=left+r.anchoredPosition.x,y=top-r.anchoredPosition.y,w=r.sizeDelta.x,h=r.sizeDelta.y;
                 foreach(var a in r.gameObject.Art){if(a is Image i)art.Add(new{kind="box",x,y,w,h,color=i.color.Hex()});

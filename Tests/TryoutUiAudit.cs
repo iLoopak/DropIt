@@ -18,6 +18,8 @@ internal static partial class StrataAudit
             var baseline=w.Value;var bit=beds.Bits;var n=game.Count;var clock=game.Time;
             ui.EnableTryout(false);ui.Pin(flow,BenchPart.Timed);Check(!ui.Entry&&!ui.Open(flow,WorkshopCommand.TryTool,zero,false),"legacy/developer leak");ui.EnableTryout(true);
             ui.Pin(flow,BenchPart.Scanner);Check(!ui.Entry&&!ui.Open(flow,WorkshopCommand.TryTool,zero,false),"wrong item");
+            Check(ui.Open(flow,WorkshopCommand.None,ui.Button("picktimed"),true)&&!ui.InTryout&&ui.Card==CampaignBench.TimedId&&ui.Entry&&b.Profile.Balance==42&&!b.HasSlot,"title signpost must ONLY inspect the card, not start or buy");
+            ui.Pin(flow,BenchPart.Scanner);Check(ui.Open(flow,WorkshopCommand.None,ui.Button("pickpad"),true)&&!ui.InTryout&&ui.Card==CampaignBench.PadId&&ui.Entry,"second signpost");
             void Drive(WorkshopCommand cmd=WorkshopCommand.None,string click=null,bool space=false,bool retry=false,bool F=false,bool speed=false,int arrow=0,bool focus=true,double dt=1d/60){
                 ui.DriveTryout(flow,click==null?zero:ui.Button(click),click!=null,cmd,space,retry,F,speed,arrow,dt,focus);}
             foreach(var pick in new[]{(BenchPart.Timed,false),(BenchPart.Pad,false),(BenchPart.Pad,true)}){
