@@ -395,7 +395,7 @@ namespace DropIt
         }
         void BindCampaignRaz()
         {
-            if(bench!=null){Sim.BindBenchStrike(bench.RazInThisTower?bench.Target:default);Sim.BindRotor(bench.RotorInThisTower,bench.AnchorInThisTower);Sim.BindExcursion(bench.ExcursionInThisTower?bench.OutsideCourse:null);bench.BindLayers(Sim);}
+            if(bench!=null){Sim.BindBenchStrike(bench.RazInThisTower?bench.Target:default);Sim.BindRotor(bench.RotorInThisTower,bench.AnchorInThisTower);Sim.BindExcursion(bench.ExcursionInThisTower?bench.OutsideCourse:null);Sim.BindPad(bench.PadInThisTower);bench.BindLayers(Sim);}
             else if(campaignRazPilot)Sim.BindCampaignRaz(Economy?.CanCampaignPractice==true);
         }
         void Start()
@@ -569,7 +569,7 @@ namespace DropIt
             }
             if(SampleServiceInput()){Step(frame);return;}
             // KeyDown only: an early held key cannot spend a later loan.
-            int impulse=Loan==null||!(Sim.ExcursionFitted||Sim.RotorFitted||SideImpulsePilot||ForkLessonPilot)?0:
+            int impulse=Loan==null||!(Sim.PadFitted||Sim.ExcursionFitted||Sim.RotorFitted||SideImpulsePilot||ForkLessonPilot)?0:
                 CampaignBench.RotorEdge(Input.GetKeyDown(KeyCode.LeftArrow),Input.GetKeyDown(KeyCode.RightArrow));
             if(Sim.State==Fall.Phase.Falling)
             {
@@ -622,6 +622,7 @@ namespace DropIt
             if(Input.GetKeyDown(KeyCode.Alpha2)||Input.GetKeyDown(KeyCode.Keypad2))return WorkshopCommand.ShowRam;
             if(Input.GetKeyDown(KeyCode.Alpha3)||Input.GetKeyDown(KeyCode.Keypad3))return WorkshopCommand.ShowRotor;
             if(Input.GetKeyDown(KeyCode.Alpha4)||Input.GetKeyDown(KeyCode.Keypad4))return WorkshopCommand.ShowAnchor;
+            if(Input.GetKeyDown(KeyCode.Alpha6)||Input.GetKeyDown(KeyCode.Keypad6))return WorkshopCommand.ShowPad;
             if(Input.GetKeyDown(KeyCode.Alpha5)||Input.GetKeyDown(KeyCode.Keypad5))return WorkshopCommand.ShowExcursion;
             return WorkshopCommand.None;
         }
@@ -658,13 +659,14 @@ namespace DropIt
                     if(Application.isFocused&&liveService!=null&&Economy?.ServiceOffer.CanBuy==true)Economy.BuyService();
                     Workshop.Refresh(Economy);
                 }
-                else if(bench!=null&&Application.isFocused&&(intent is WorkshopIntent.BuyScanner or WorkshopIntent.BuyRam or WorkshopIntent.FitScanner or WorkshopIntent.FitRam or WorkshopIntent.BuyRotor or WorkshopIntent.FitRotor or WorkshopIntent.BuyAnchor or WorkshopIntent.FitAnchor or WorkshopIntent.BuyExcursion or WorkshopIntent.FitExcursion))
+                else if(bench!=null&&Application.isFocused&&(intent is WorkshopIntent.BuyScanner or WorkshopIntent.BuyRam or WorkshopIntent.FitScanner or WorkshopIntent.FitRam or WorkshopIntent.BuyRotor or WorkshopIntent.FitRotor or WorkshopIntent.BuyAnchor or WorkshopIntent.FitAnchor or WorkshopIntent.BuyExcursion or WorkshopIntent.FitExcursion or WorkshopIntent.BuyPad or WorkshopIntent.FitPad))
                 {
                     var p=intent is WorkshopIntent.BuyScanner or WorkshopIntent.FitScanner?BenchPart.Scanner:
+                        intent is WorkshopIntent.BuyPad or WorkshopIntent.FitPad?BenchPart.Pad:
                         intent is WorkshopIntent.BuyExcursion or WorkshopIntent.FitExcursion?BenchPart.Excursion:
                         intent is WorkshopIntent.BuyAnchor or WorkshopIntent.FitAnchor?BenchPart.Anchor:
                         intent is WorkshopIntent.BuyRotor or WorkshopIntent.FitRotor?BenchPart.Rotor:BenchPart.Ram;
-                    if(intent is WorkshopIntent.BuyScanner or WorkshopIntent.BuyRam or WorkshopIntent.BuyRotor or WorkshopIntent.BuyAnchor or WorkshopIntent.BuyExcursion)bench.Order(p);
+                    if(intent is WorkshopIntent.BuyScanner or WorkshopIntent.BuyRam or WorkshopIntent.BuyRotor or WorkshopIntent.BuyAnchor or WorkshopIntent.BuyExcursion or WorkshopIntent.BuyPad)bench.Order(p);
                     else {bench.Fit(p);BindCampaignRaz();}
                     Workshop.Refresh(Economy);
                 }
@@ -685,7 +687,7 @@ namespace DropIt
                 int direction=spentLock?0:impulse!=0?impulse:(press&&!momentumClick?Loan?.Click(mouse)??0:0);
                 if(direction!=0)
                 {
-                    bool accepted=Sim.ExcursionFitted?bench?.UseExcursion(Sim,direction,Application.isFocused)==true:Sim.RotorFitted?bench?.UseRotor(Sim,direction,Application.isFocused)==true:Sim.TryPushSide(direction);
+                    bool accepted=Sim.PadFitted?bench?.UsePad(Sim,direction,Application.isFocused)==true:Sim.ExcursionFitted?bench?.UseExcursion(Sim,direction,Application.isFocused)==true:Sim.RotorFitted?bench?.UseRotor(Sim,direction,Application.isFocused)==true:Sim.TryPushSide(direction);
                     if(accepted&&(Sim.RotorFitted||Sim.ExcursionFitted)&&(!proof||PlayerProof.Capturing))sound.Rebound();
                     if(ForkLessonPilot)Loan.ObservePress(Sim,direction,accepted);
                     if(accepted)Loan?.Show(Sim);

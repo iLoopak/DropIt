@@ -142,7 +142,7 @@ namespace DropIt
         {
             if(campaign&&f.ExcursionFitted){ShowExcursion(f,rest);return;}
             ResetExcursionCard();
-            if(campaign){ShowRotor(f);return;}
+            if(campaign){if(f.PadFitted)ShowPad(f);else ShowRotor(f);return;}
             bool fork=f.Stack?.Fork.Enabled==true;
             picking=fork&&f.State!=Fall.Phase.Falling;
             bool result=picking&&f.State==Fall.Phase.Stopped;
@@ -256,6 +256,25 @@ namespace DropIt
             bool passive=c.Phase==ExcursionPilot.Stage.TurnoutReady;
             leftPaint.color=canLeft?Brass:Inactive;rightPaint.color=canRight?Brass:passive?LockDim:Inactive;
             leftKey.color=leftCue.color=canLeft?Ink:Muted;rightKey.color=rightCue.color=canRight?Ink:passive?Cream:Muted;
+        }
+        // Describes the actual return lane on this plate, never a forecast of earned depth.
+        void ShowPad(Fall f)
+        {
+            int rank=f.PadSight,armed=f.PadArmedSide;bool arc=f.InPadArc,choice=rank>=0&&armed==0;
+            bool show=f.State==Fall.Phase.Falling&&(choice||arc||armed!=0||f.PadNeed>0&&f.PadSpent<Fall.PadLimit);
+            ReceiptUi.Visible(card,show);picking=false;canLeft=choice&&f.CanPad(-1);canRight=choice&&f.CanPad(1);
+            if(!show)return;
+            ReceiptUi.Visible(left,choice);ReceiptUi.Visible(right,choice);
+            card.sizeDelta=new Vector2(Width,choice?131:76);
+            Set(title,arc?"ODRAZ OD DESKY":armed<0?"PATKA: VLEVO":armed>0?"PATKA: VPRAVO":choice?"CÍLENÝ ODRAZ":"PRUŽINA");
+            Set(stock,$"{Fall.PadLimit-f.PadSpent}×");
+            note.rectTransform.anchoredPosition=new Vector2(12,choice?-100:-39);
+            Set(note,arc?"Druhý dopad do téže desky.":armed!=0?"Patka zabere až při nárazu.":choice?"Bez šipky: přímý dopad.":ChargeCopy(f.PadNeed));
+            if(!choice)return;
+            string Cue(int d)=>f.PadPreview(d) switch {Fall.PadGround.Seam=>"Na spáru",Fall.PadGround.Support=>"Na podpěru",Fall.PadGround.Slab=>"Na výztuhu",_=>"Okraj"};
+            SetKey(leftKey,"← Vlevo");SetKey(rightKey,"Vpravo →");Set(leftCue,Cue(-1));Set(rightCue,Cue(1));
+            leftPaint.color=canLeft?Brass:Inactive;rightPaint.color=canRight?Brass:Inactive;
+            leftKey.color=leftCue.color=canLeft?Ink:Muted;rightKey.color=rightCue.color=canRight?Ink:Muted;
         }
         static string RotorCue(Fall.RotorSight item)=>item switch
         {Fall.RotorSight.Edge=>"Okraj",Fall.RotorSight.Furniture=>"K vybavení",Fall.RotorSight.Pin=>"K čepu",Fall.RotorSight.Latch=>"Západka: E",Fall.RotorSight.Seam=>"Ke spáře",Fall.RotorSight.Solid=>"Plná výztuha",_=>"Volná stopa"};

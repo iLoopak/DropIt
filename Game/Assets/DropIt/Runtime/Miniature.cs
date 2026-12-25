@@ -179,7 +179,7 @@ namespace DropIt
         public float SupportX(int index)=>BayAt(index).SupportX;
         public float SeamX => BayAt(1).VisibleSeamX;
         readonly LineRenderer rail, clamp;
-        LineRenderer recallMark,flightRibbon,flightCore;
+        LineRenderer padFoot,padTarget,recallMark,flightRibbon,flightCore;
         ExcursionView outside;
         readonly Material exteriorLitSource;
         ExcursionCueView exteriorCues;
@@ -429,6 +429,7 @@ namespace DropIt
             shaft?.Dispose();
             phasePop?.Dispose();strataView?.Dispose();monuments?.Dispose();
             if(recallMark)Object.Destroy(recallMark.gameObject);
+            if(padFoot)Object.Destroy(padFoot.gameObject);if(padTarget)Object.Destroy(padTarget.gameObject);
             if(flightRibbon)Object.Destroy(flightRibbon.gameObject);
             if(flightCore)Object.Destroy(flightCore.gameObject);
             exteriorCues?.Dispose();exteriorCues=null;
@@ -458,6 +459,7 @@ namespace DropIt
             float bounce=landed?.16f*Mathf.Abs(Mathf.Sin(age*23))*Mathf.Exp(-age*9):0;
             float tilt=aiming?0:Mathf.Sin((float)now*3.1f)*v*1.25f;
             tilt+=jolt*9*Mathf.Sin(age*30);
+            if(sim.InPadArc&&!landingReducedMotion){var p=sim.PadAt(sim.PadSpent-1);tilt-=p.Dir*12*Mathf.Sin(Mathf.PI*(float)((now-p.Time)/p.Duration));}
             if(sim.RotorFitted&&sim.RotorSpent>0&&!landingReducedMotion)
             {
                 // Brief bank away from the impulse, settled back to the
@@ -491,7 +493,7 @@ namespace DropIt
             Board?.Draw(now);
             MassView?.Draw(now);
             DrawRail(aiming,x);
-            DrawRecallMark(b);
+            DrawRecallMark(b);DrawSpringFoot(x,b);
             DrawFlightRibbon();
             float support=sim.Stack!=null?(float)sim.NextSurface:(sim.TouchesDesk&&b>=Fall.Desk)?(float)Fall.Desk:
                 b>=0?0:b>=-6?-6:-12;
@@ -501,6 +503,25 @@ namespace DropIt
         // The small open staple points at the exact pre-stroke X, including
         // clipped outside lanes. It is not a forecast or a collision object.
         // Reuse the launcher ink and line factory, not new authored assets.
+        void DrawSpringFoot(float x,float b)
+        {
+            bool fly=sim.InPadArc;int dir=sim.PadArmedSide;
+            if(isolatedPractice||!sim.PadFitted||sim.State!=Fall.Phase.Falling||(!fly&&dir==0))
+            {if(padFoot)padFoot.enabled=false;if(padTarget)padTarget.enabled=false;return;}
+            double tx,ty,extension=0;
+            if(fly){var h=sim.PadAt(sim.PadSpent-1);dir=h.Dir;tx=h.EndX;ty=h.Y;
+                extension=landingReducedMotion?0:System.Math.Sin(System.Math.PI*(sim.Time-h.Time)/h.Duration);}
+            else {int rank=sim.PadSight;if(rank<0)return;tx=sim.PadTarget(dir);ty=sim.Stack.SurfaceY(rank,tx);}
+            if(!padFoot){padFoot=PathRibbon.Create("Cílený odraz / sklopná patka",art.orange,.105f);padFoot.positionCount=7;}
+            if(!padTarget){padTarget=PathRibbon.Create("Cílený odraz / skutečná druhá stopa",art.cream,.083f);padTarget.positionCount=5;}
+            padFoot.enabled=padTarget.enabled=true;const float z=-1.24f;float d=dir,h0=b+.06f+(float)extension*.16f;
+            padFoot.SetPosition(0,new Vector3(x-.36f*d,b+.40f,z));padFoot.SetPosition(1,new Vector3(x-.16f*d,h0+.17f,z));
+            padFoot.SetPosition(2,new Vector3(x-.27f*d,h0+.12f,z));padFoot.SetPosition(3,new Vector3(x-.05f*d,h0+.09f,z));
+            padFoot.SetPosition(4,new Vector3(x-.18f*d,h0+.05f,z));padFoot.SetPosition(5,new Vector3(x,h0,z));padFoot.SetPosition(6,new Vector3(x+.27f*d,h0,z));
+            float xx=(float)tx,yy=(float)ty+.08f;
+            padTarget.SetPosition(0,new Vector3(xx-.29f,yy+.23f,z));padTarget.SetPosition(1,new Vector3(xx-.29f,yy,z));
+            padTarget.SetPosition(2,new Vector3(xx,yy+.05f,z));padTarget.SetPosition(3,new Vector3(xx+.29f,yy,z));padTarget.SetPosition(4,new Vector3(xx+.29f,yy+.23f,z));
+        }
         void DrawRecallMark(float bottom)
         {
             if(isolatedPractice||!sim.AnchorMarkVisible)

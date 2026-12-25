@@ -490,7 +490,7 @@ namespace DropIt
         {
             if(State==Phase.Stopped||Time!=0||Count!=0||OpenedCount!=0)return false;
             RotorFitted=fitted&&Stack?.Recipe==TowerRecipe.CampaignSlice&&Stack.Campaign?.DetachedCore==true&&
-                !DeveloperMass&&Board==BoardPlacement.Off&&!HasCampaignRaz&&PickupCount==0&&!sideLoan;
+                !DeveloperMass&&Board==BoardPlacement.Off&&!HasCampaignRaz&&PickupCount==0&&!sideLoan&&!PadFitted;
             AnchorFitted=RotorFitted&&withAnchor;
             return RotorFitted;
         }
@@ -563,6 +563,141 @@ namespace DropIt
             }
             return true;
         }
+
+        // Cílený odraz: bolt a two-position sprung shoe to the washer. A button
+        // selects the foot *before* contact; it never shifts the body in air.
+        // On a bare braced deck the shoe, not the case, takes the first hit.
+        // It returns part of the incoming kinetic energy as a ballistic arc.
+        // The case must then really strike and break the SAME intact deck.
+        internal const int PadLimit=2, PadReload=9;
+        internal const double PadPitch=1.20, PadEfficiency=.78, PadCeilingClearance=.14;
+        internal readonly struct PadHop
+        {
+            internal readonly int Rank,Dir,Opened;
+            internal readonly double Selected,Time,StartX,EndX,Y,Incoming,Up;
+            internal double Duration=>2*Up/G;
+            internal double Run=>(EndX-StartX)/Duration;
+            internal double Apex=>Y+Up*Up/(2*G);
+            internal PadHop(int rank,int dir,int opened,double selected,double time,double x,double end,double y,double incoming,double up)
+            {Rank=rank;Dir=dir;Opened=opened;Selected=selected;Time=time;StartX=x;EndX=end;Y=y;Incoming=incoming;Up=up;}
+            internal double XAt(double age)=>StartX+(EndX-StartX)*Math.Max(0,Math.Min(1,age/Duration));
+            internal double YAt(double age)=>Y+age*(Up-.5*G*age);
+        }
+        internal bool PadFitted {get;private set;}
+        internal int PadSpent {get;private set;}
+        internal int PadArmedSide {get;private set;}
+        internal bool InPadArc {get;private set;}
+        internal int PadNeed=>Math.Max(0,(PadSpent==0?2:PadReload)-(OpenedCount-padLastOpen));
+        int padLastOpen,padArmRank=-1;double padSelected;
+        PadHop[] padLog;
+        internal PadHop PadAt(int index)=>padLog[index];
+        internal double PadTarget(int direction)=>Math.Max(-AimLimit,Math.Min(AimLimit,X+direction*PadPitch));
+        bool PadDeck(int rank)
+        {
+            if(rank<2||rank>=Stack.Campaign.CoreCeiling||Stack.BayHeight(rank)<5.96)return false;
+            var m=Stack[rank];return m.Material==FloorMaterial.Braced&&m.WeakMask!=0&&m.Fixture==FloorFixture.None&&
+                (Strata==null||Strata.Slab(rank,Strata.Initial|NewStrata,m.Strong)==m.Strong);
+        }
+        // Never announce an unearned use at a faraway deck. One room of
+        // lead is enough to read the two ground marks even at terminal speed.
+        internal int PadSight
+        {
+            get
+            {
+                if(!PadFitted||State!=Phase.Falling||InPadArc||PadSpent>=PadLimit||PadNeed>0)return -1;
+                if(PadDeck(stackFloor))return stackFloor;
+                return PadDeck(stackFloor+1)?stackFloor+1:-1;
+            }
+        }
+        internal bool CanPad(int dir)
+        {
+            if((dir!=1&&dir!=-1)||PadArmedSide!=0||PadSight<0||InPadArc)return false;
+            return Math.Abs(PadTarget(dir)-X)>.09;
+        }
+        internal enum PadGround { Edge, Seam, Support, Slab }
+        internal PadGround PadPreview(int dir)
+        {
+            if(!CanPad(dir))return PadGround.Edge;
+            var m=Stack[PadSight];double end=PadTarget(dir);
+            return m.AtSeam(end)?PadGround.Seam:m.AtSupport(end)?PadGround.Support:PadGround.Slab;
+        }
+        internal bool BindPad(bool fit)
+        {
+            if(State==Phase.Stopped||Time!=0||Count!=0||OpenedCount!=0)return false;
+            PadFitted=fit&&Stack?.Recipe==TowerRecipe.CampaignSlice&&Stack.Campaign?.DetachedCore==true&&
+                !DeveloperMass&&Board==BoardPlacement.Off&&!HasCampaignRaz&&PickupCount==0&&!sideLoan&&!RotorFitted&&!ExcursionFitted;
+            return PadFitted;
+        }
+        internal bool ArmPad(int dir)
+        {
+            if(!CanPad(dir))return false;
+            padArmRank=PadSight;PadArmedSide=dir;padSelected=Time;return true;
+        }
+        bool CatchPad(int rank)
+        {
+            if(!PadFitted||PadArmedSide==0||padArmRank!=rank||!PadDeck(rank)||PadSpent>=PadLimit)return false;
+            double end=PadTarget(PadArmedSide),dx=Math.Abs(end-X),speed=Velocity;
+            // Allocate a strictly bounded fraction of the incoming E between
+            // vertical bounce and horizontal speed. For flight t=2*u/g,
+            // v_horizontal=dx*g/(2*u), hence the quadratic in u².
+            double e2=speed*speed*PadEfficiency,discriminant=e2*e2-G*G*dx*dx;
+            double headroom=Stack.BayHeight(rank)-2*BodyHalfHeight-PadCeilingClearance;
+            double up=discriminant>0&&headroom>0?Math.Min(Math.Sqrt((e2+Math.Sqrt(discriminant))*.5),Math.Sqrt(2*G*headroom)):0;
+            if(up<=0||up*up+Math.Pow(dx*G/(2*up),2)>e2+1e-8)
+            {PadArmedSide=0;padArmRank=-1;return false;} // no viable arc, no gain
+            padLog??=new PadHop[PadLimit];
+            padLog[PadSpent++]=new PadHop(rank,PadArmedSide,OpenedCount,padSelected,Time,X,end,Bottom,speed,up);
+            padLastOpen=OpenedCount;PadArmedSide=0;padArmRank=-1;InPadArc=true;Velocity=-up;
+            return true;
+        }
+        void AdvancePad(ref double t)
+        {
+            var a=padLog[PadSpent-1];double finish=a.Time+a.Duration;
+            double dt=Math.Min(t,Math.Max(0,finish-Time));Time+=dt;t-=dt;
+            double age=Math.Min(a.Duration,Time-a.Time);
+            X=a.XAt(age);Bottom=a.YAt(age);Velocity=G*age-a.Up;
+            if(Time>=finish-1e-12)
+            {
+                Time=finish;X=a.EndX;Bottom=a.Y;Velocity=a.Up;InPadArc=false;
+                stackFixture=false;sweptFixture=false; // eligible bay is provably empty
+            }
+            Position?.Invoke(Time,Bottom);
+        }
+        internal bool ProvesPad()
+        {
+            if(!PadFitted||State!=Phase.Stopped||InPadArc||PadSpent<0||PadSpent>PadLimit||
+               RotorFitted||ExcursionFitted||HasCampaignRaz||DeveloperMass||Stack?.Recipe!=TowerRecipe.CampaignSlice)return false;
+            if(PadSpent==0&&PadArmedSide==0)return X==AimX&&!sideMoved;
+            var r=new Fall{HitPause=false};
+            if(!r.SetStack(Stack)||LaunchRank!=0&&!r.SetGarageLaunch(LaunchRank))return false;r.Aim(AimX);
+            if(Strata!=null&&!r.BindStrata(Strata)||!r.BindPad(true)||!r.Release())return false;
+            // A correctly selected future spring can be pre-empted by a stop
+            // in the previous bay. Keep that real unspent input in the replay.
+            int k=0,pins=pulsed,n=PadSpent+(PadArmedSide!=0?1:0);
+            while(k<n||pins!=0)
+            {
+                double key=k<n?(k<PadSpent?padLog[k].Selected:padSelected):double.PositiveInfinity;
+                double pulse=double.PositiveInfinity;int pin=0;
+                for(int j=0;j<30&&pins!=0;j++)if((pins&(1<<j))!=0&&pulseTimes[j]<pulse){pulse=pulseTimes[j];pin=1<<j;}
+                double at=Math.Min(key,pulse);
+                if(!double.IsFinite(at)||at<r.Time||at>Time)return false;
+                if(at>r.Time)r.Tick(at-r.Time+Step*.00001);
+                if(r.Time!=at||r.State!=Phase.Falling)return false;
+                if(pulse<=key){if(r.PulseCandidate()!=pin||!r.PulseStrata())return false;pins&=~pin;}
+                else {if(!r.ArmPad(k<PadSpent?padLog[k].Dir:PadArmedSide))return false;k++;}
+            }
+            r.Tick(600);
+            if(r.State!=State||r.Count!=Count||r.PadSpent!=PadSpent||r.PadArmedSide!=PadArmedSide||r.X!=X||r.Bottom!=Bottom||
+                r.Time!=Time||r.StopFloor!=StopFloor||r.OpenedCount!=OpenedCount||r.NewStrata!=NewStrata)return false;
+            for(int j=0;j<PadSpent;j++){var a=padLog[j];var b=r.padLog[j];if(a.Rank!=b.Rank||a.Time!=b.Time||a.StartX!=b.StartX||
+                a.EndX!=b.EndX||a.Y!=b.Y||a.Up!=b.Up||a.Incoming!=b.Incoming||a.Opened!=b.Opened)return false;}
+            for(int j=0;j<Count;j++)
+            {var a=Events[j];var b=r.Events[j];if(a.Floor!=b.Floor||a.Storey!=b.Storey||a.Time!=b.Time||a.X!=b.X||a.Speed!=b.Speed||
+                a.NominalResistance!=b.NominalResistance||a.StrataBit!=b.StrataBit||a.Open!=b.Open||a.Boosted!=b.Boosted||
+                a.Bypassed!=b.Bypassed||a.IsCoreTarget!=b.IsCoreTarget)return false;}
+            return true;
+        }
+
         internal ExcursionCourse Excursion {get;private set;}
         internal ExcursionCourse.Flight OutsideFlight {get;private set;}
         internal bool ExcursionFitted=>Excursion!=null;
@@ -601,7 +736,7 @@ namespace DropIt
         internal bool BindExcursion(ExcursionCourse plan)
         {
             if(State==Phase.Stopped||Time!=0||Count!=0||OpenedCount!=0)return false;
-            Excursion=plan!=null&&ReferenceEquals(plan.Tower,Stack)&&LaunchRank==0&&!DeveloperMass&&!RotorFitted&&
+            Excursion=plan!=null&&ReferenceEquals(plan.Tower,Stack)&&LaunchRank==0&&!DeveloperMass&&!RotorFitted&&!PadFitted&&
                 !HasCampaignRaz&&PickupCount==0&&!sideLoan?plan:null;
             return Excursion!=null;
         }
@@ -857,6 +992,7 @@ namespace DropIt
             Excursion=null;OutsideFlight=null;ExcursionGap=0;offered=arrivalImpulse=false;
             excursionCarryCap=MomentumCarryLaunchSpeed=0;MomentumCarryContact=-1;MomentumCarryContacts=0;
             excursionReserveEnergy=MomentumReserveStored=MomentumReserveUsedEnergy=MomentumReserveBaseSpeed=0;MomentumReserveContact=-1;MomentumReserveContacts=0;
+            PadFitted=InPadArc=false;PadSpent=padLastOpen=PadArmedSide=0;padArmRank=-1;padSelected=0;
             RotorFitted=AnchorFitted=anchored=false;RotorSpent=rotorSince=commandCount=AnchorReturns=0;rotorFixture=false;anchorX=0;
             StopFloor=-1; next=TouchesDesk ? -1 : 0;
             sideMoved=sweptFixture=ForkStock=ForkPassed=false;
@@ -1022,6 +1158,7 @@ namespace DropIt
             while(t>1e-12&&State==Phase.Falling)
             {
                 if(InExcursion){AdvanceOutside(ref t);continue;}
+                if(InPadArc){AdvancePad(ref t);continue;}
                 int bay=stackFloor;
                 // Offer on the real aperture plane after the whole washer
                 // has cleared the previous deck. The brief wall-only hold
@@ -1055,6 +1192,7 @@ namespace DropIt
                             ChargePhase.Ready:ChargePhase.Missed;
                 }
                 if(!reached)continue;
+                if(!fixture&&PadArmedSide!=0&&CatchPad(bay))continue;
                 bool charge=!fixture&&bay<LowestAuthoredFloor&&Charge==ChargePhase.Armed;
                 if(charge)Charge=ChargePhase.Spent;
                 double resistance=fixture?module.FixtureResistance:module.Resistance(X);int structuralBit=0;

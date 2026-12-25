@@ -3,9 +3,9 @@ using System;
 namespace DropIt
 {
     internal enum WorkshopNode { Washer, Insight, Nudge, Transfer, Bounce }
-    internal enum WorkshopCommand { None, Toggle, Back, Next, Previous, Left, Right, Up, Down, Confirm, Secret, TryService, OpenServicePurchase, ShowScanner, ShowRam, ShowRotor, ShowAnchor, ShowExcursion }
+    internal enum WorkshopCommand { None, Toggle, Back, Next, Previous, Left, Right, Up, Down, Confirm, Secret, TryService, OpenServicePurchase, ShowScanner, ShowRam, ShowRotor, ShowAnchor, ShowExcursion, ShowPad }
     internal enum WorkshopStatus { Base, Planned, FirstDrop, NotEnough, Ready, Owned, Unavailable }
-    internal enum WorkshopIntent { None, Close, Buy, Practice, PracticeService, BuyService, BuyScanner, BuyRam, FitScanner, FitRam, BuyRotor, FitRotor, BuyAnchor, FitAnchor, BuyExcursion, FitExcursion }
+    internal enum WorkshopIntent { None, Close, Buy, Practice, PracticeService, BuyService, BuyScanner, BuyRam, FitScanner, FitRam, BuyRotor, FitRotor, BuyAnchor, FitAnchor, BuyExcursion, FitExcursion, BuyPad, FitPad }
 
     // Only the existing insight upgrade participates in the economy. Proposed
     // nodes are deliberately not prices, capabilities, or a saved tech tree.

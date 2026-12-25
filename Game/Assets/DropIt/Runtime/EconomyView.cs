@@ -207,7 +207,7 @@ namespace DropIt
             bool paid=flow.Available&&sim.State==Fall.Phase.Stopped&&last==EconomyFinish.Paid;
             if(paid)
                 receipt.Present(profile.Receipt,sim.Depth,profile.Warmup,!sim.HitPause,
-                    known?(sim.NewStrata!=0?"Ulomeno. Teď ":"Další: ")+marker.Piece(pin).ToLowerInvariant()+".":sim.ExcursionGap>0?
+                    sim.PadSpent>0?$"Odrazy od výztuhy: {sim.PadSpent}/{Fall.PadLimit}.":known?(sim.NewStrata!=0?"Ulomeno. Teď ":"Další: ")+marker.Piece(pin).ToLowerInvariant()+".":sim.ExcursionGap>0?
                     $"Přelet: {sim.ExcursionGap} známých pater bez Cr.":sim.AnchorFitted&&sim.RotorSpent>0?
                     $"Výjezdy: {sim.RotorSpent} · návraty: {sim.AnchorReturns}.":profile.Insight&&profile.Receipt.Credited>0&&goal!=null?goal:survey!=null?CampaignOpening.ReceiptTip(sim,profile,flow.CanBuy):null);
             else
@@ -271,6 +271,11 @@ namespace DropIt
                     b=side==0?"V ose · rozbij ho.":side>0?"Přesuň pračku doprava.":"Přesuň pračku doleva.";
                     colourB=side==0?Brass:Muted;
                 }
+            }
+            if(guidance&&tool==(int)BenchPart.Pad)
+            {
+                heading="Cílený odraz";a="Před deskou zvol ← nebo →.";
+                b="Bez volby padáš rovně. Až 2×.";
             }
             if(guidance&&tool==(int)BenchPart.Excursion)
             {
