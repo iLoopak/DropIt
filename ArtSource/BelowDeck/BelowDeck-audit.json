@@ -1,0 +1,551 @@
+[
+  {
+    "name": "UG_GarageShell",
+    "pivot": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "slots": [
+      "UGWall",
+      "UGLower",
+      "UGSteel",
+      "UGMineral",
+      "UGPutty",
+      "UGGraphite",
+      "UGGrout",
+      "UGDullYellow"
+    ],
+    "min": [
+      -6.002,
+      0.0,
+      -1.3515
+    ],
+    "max": [
+      6.002,
+      5.35,
+      2.85
+    ],
+    "tris": 4696,
+    "vertices": 2432
+  },
+  {
+    "name": "UG_ArchiveShell",
+    "pivot": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "slots": [
+      "UGPutty",
+      "UGArchive",
+      "UGOliveLight",
+      "UGMineral",
+      "UGGraphite",
+      "UGGrout",
+      "UGIvory",
+      "UGFiled"
+    ],
+    "min": [
+      -6.002,
+      0.0,
+      -1.3515
+    ],
+    "max": [
+      6.002,
+      5.35,
+      2.85
+    ],
+    "tris": 5236,
+    "vertices": 2712
+  },
+  {
+    "name": "UG_Column",
+    "pivot": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "slots": [
+      "UGGraphite",
+      "UGMineral",
+      "UGPutty",
+      "UGPetrol",
+      "UGYellow",
+      "UGDullYellow",
+      "UGShadow",
+      "UGIvory"
+    ],
+    "min": [
+      -0.335,
+      0.0,
+      -0.33
+    ],
+    "max": [
+      0.335,
+      5.339,
+      0.33
+    ],
+    "tris": 1188,
+    "vertices": 632
+  },
+  {
+    "name": "UG_Vent",
+    "pivot": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "slots": [
+      "UGGraphite",
+      "UGSteel",
+      "UGBlack",
+      "UGPutty"
+    ],
+    "min": [
+      -1.3,
+      -0.32,
+      -0.305661
+    ],
+    "max": [
+      1.3,
+      0.32,
+      0.19
+    ],
+    "tris": 2840,
+    "vertices": 1472
+  },
+  {
+    "name": "UG_Conduit",
+    "pivot": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "slots": [
+      "UGPetrol",
+      "UGSteel",
+      "UGRust",
+      "UGGraphite",
+      "UGPutty",
+      "UGIvory"
+    ],
+    "min": [
+      -2.87,
+      -0.115,
+      -0.149
+    ],
+    "max": [
+      2.82,
+      0.540621,
+      0.235
+    ],
+    "tris": 3712,
+    "vertices": 1906
+  },
+  {
+    "name": "UG_ServiceDoor",
+    "pivot": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "slots": [
+      "UGShadow",
+      "UGSteel",
+      "UGPetrol",
+      "UGGraphite",
+      "UGGlass",
+      "UGMineral",
+      "UGIvory"
+    ],
+    "min": [
+      -0.96,
+      0.0,
+      -0.442
+    ],
+    "max": [
+      0.96,
+      3.315,
+      0.17
+    ],
+    "tris": 2604,
+    "vertices": 1440
+  },
+  {
+    "name": "UG_ArchiveDoor",
+    "pivot": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "slots": [
+      "UGShadow",
+      "UGSteel",
+      "UGOliveLight",
+      "UGGraphite",
+      "UGGlass",
+      "UGMineral",
+      "UGIvory",
+      "UGArchiveMetal"
+    ],
+    "min": [
+      -0.96,
+      0.0,
+      -0.442
+    ],
+    "max": [
+      0.96,
+      3.315,
+      0.17
+    ],
+    "tris": 2664,
+    "vertices": 1448
+  },
+  {
+    "name": "UG_StripLight",
+    "pivot": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "slots": [
+      "UGGraphite",
+      "UGLight",
+      "UGIvory",
+      "UGSteel",
+      "UGPutty"
+    ],
+    "min": [
+      -1.0745,
+      -0.1355,
+      -0.2255
+    ],
+    "max": [
+      1.0745,
+      0.142,
+      0.226
+    ],
+    "tris": 772,
+    "vertices": 400
+  },
+  {
+    "name": "UG_Wayfinding",
+    "pivot": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "slots": [
+      "UGGraphite",
+      "UGIndigo",
+      "UGIvory",
+      "UGLight"
+    ],
+    "min": [
+      -1.0,
+      -0.3,
+      -0.061
+    ],
+    "max": [
+      1.0,
+      0.3,
+      0.077
+    ],
+    "tris": 348,
+    "vertices": 198
+  },
+  {
+    "name": "UG_ParkedCompact",
+    "pivot": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "slots": [
+      "UGTire",
+      "UGSteel",
+      "UGShadow",
+      "UGVehicle",
+      "UGVehicleTrim",
+      "UGGlass",
+      "UGGraphite",
+      "UGYellow",
+      "UGLens",
+      "UGRed",
+      "UGIvory"
+    ],
+    "min": [
+      -1.63,
+      0.0,
+      -0.649
+    ],
+    "max": [
+      1.5795,
+      1.170743,
+      0.649
+    ],
+    "tris": 6940,
+    "vertices": 3586
+  },
+  {
+    "name": "UG_GateArm",
+    "pivot": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "slots": [
+      "UGGraphite",
+      "UGPetrol",
+      "UGIvory",
+      "UGRed",
+      "UGSteel",
+      "UGYellow"
+    ],
+    "min": [
+      -1.13,
+      0.0,
+      -0.3165
+    ],
+    "max": [
+      1.3475,
+      1.205,
+      0.22
+    ],
+    "tris": 1392,
+    "vertices": 728
+  },
+  {
+    "name": "UG_CrateCage",
+    "pivot": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "slots": [
+      "UGGraphite",
+      "UGShadow",
+      "UGPetrol",
+      "UGSteel",
+      "UGCard",
+      "UGCardLight",
+      "UGPaper",
+      "UGFiled"
+    ],
+    "min": [
+      -0.845,
+      0.0,
+      -0.53
+    ],
+    "max": [
+      0.845,
+      1.15,
+      0.53
+    ],
+    "tris": 5388,
+    "vertices": 2792
+  },
+  {
+    "name": "UG_ParkingRail",
+    "pivot": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "slots": [
+      "UGDullYellow",
+      "UGYellow",
+      "UGGraphite",
+      "UGGrout"
+    ],
+    "min": [
+      -1.295,
+      0.0,
+      -0.08
+    ],
+    "max": [
+      1.295,
+      0.178,
+      0.4
+    ],
+    "tris": 1080,
+    "vertices": 560
+  },
+  {
+    "name": "UG_ArchiveBank",
+    "pivot": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "slots": [
+      "UGArchiveMetal",
+      "UGShadow",
+      "UGOlive",
+      "UGOliveLight",
+      "UGSteel",
+      "UGPaper",
+      "UGFiled",
+      "UGIvory",
+      "UGInk",
+      "UGCard",
+      "UGCardLight"
+    ],
+    "min": [
+      -1.68,
+      0.0,
+      -0.607875
+    ],
+    "max": [
+      1.68,
+      3.209,
+      0.494
+    ],
+    "tris": 14844,
+    "vertices": 7736
+  },
+  {
+    "name": "UG_ArchiveDesk",
+    "pivot": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "slots": [
+      "UGArchiveMetal",
+      "UGShadow",
+      "UGCard",
+      "UGPutty",
+      "UGOlive",
+      "UGSteel",
+      "UGPetrol",
+      "UGFiled",
+      "UGPaper",
+      "UGGraphite",
+      "UGLight"
+    ],
+    "min": [
+      -1.2565,
+      0.0,
+      -0.5695
+    ],
+    "max": [
+      1.2565,
+      2.012875,
+      0.5125
+    ],
+    "tris": 3556,
+    "vertices": 1836
+  },
+  {
+    "name": "UG_ArchiveTrolley",
+    "pivot": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "slots": [
+      "UGOlive",
+      "UGTire",
+      "UGSteel",
+      "UGGraphite",
+      "UGCardLight",
+      "UGCard",
+      "UGPaper",
+      "UGFiled"
+    ],
+    "min": [
+      -0.7,
+      0.000491,
+      -0.405
+    ],
+    "max": [
+      0.7,
+      1.146,
+      0.405
+    ],
+    "tris": 3512,
+    "vertices": 1804
+  },
+  {
+    "name": "UG_ArchiveBundles",
+    "pivot": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "slots": [
+      "UGCardLight",
+      "UGCard",
+      "UGPaper",
+      "UGFiled"
+    ],
+    "min": [
+      -0.776109,
+      0.0,
+      -0.444292
+    ],
+    "max": [
+      0.718894,
+      1.02009,
+      0.450152
+    ],
+    "tris": 1728,
+    "vertices": 896
+  },
+  {
+    "name": "UG_Rare404",
+    "pivot": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "slots": [
+      "UGEgg",
+      "UGArchiveMetal",
+      "UGPaper",
+      "UGInk",
+      "UGRust",
+      "UGSteel"
+    ],
+    "min": [
+      -0.7915,
+      0.0,
+      -0.377
+    ],
+    "max": [
+      0.7915,
+      0.788,
+      0.328
+    ],
+    "tris": 2928,
+    "vertices": 1842
+  },
+  {
+    "name": "UG_WeakSeam",
+    "pivot": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "slots": [
+      "UGCrack",
+      "UGDullYellow",
+      "UGPutty",
+      "UGYellow"
+    ],
+    "min": [
+      -0.3785,
+      -0.545,
+      -0.0465
+    ],
+    "max": [
+      0.3785,
+      -0.087,
+      0.014
+    ],
+    "tris": 676,
+    "vertices": 352
+  }
+]

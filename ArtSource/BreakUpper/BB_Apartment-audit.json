@@ -1,0 +1,134 @@
+[
+  {
+    "name": "BB_Apartment_Intact",
+    "pivot": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "slots": [
+      "HomeBirch",
+      "HomeOak",
+      "HomeWalnut",
+      "HomeSage",
+      "HomeMint",
+      "HomeLake",
+      "HomeCream"
+    ],
+    "min": [
+      -0.538827,
+      0.0,
+      -0.349
+    ],
+    "max": [
+      0.538672,
+      1.15,
+      0.382998
+    ],
+    "tris": 3604,
+    "vertices": 1894
+  },
+  {
+    "name": "BB_Apartment_Piece01",
+    "pivot": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "slots": [
+      "HomeBirch",
+      "HomeOak",
+      "HomeWalnut",
+      "HomeSage",
+      "HomeMint"
+    ],
+    "min": [
+      -0.511842,
+      0.0,
+      -0.291981
+    ],
+    "max": [
+      -0.004389,
+      0.937807,
+      0.347981
+    ],
+    "tris": 1170,
+    "vertices": 621
+  },
+  {
+    "name": "BB_Apartment_Piece02",
+    "pivot": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "slots": [
+      "HomeBirch",
+      "HomeOak",
+      "HomeWalnut",
+      "HomeSage",
+      "HomeMint"
+    ],
+    "min": [
+      0.004389,
+      0.0,
+      -0.291981
+    ],
+    "max": [
+      0.50849,
+      0.937876,
+      0.347981
+    ],
+    "tris": 1170,
+    "vertices": 621
+  },
+  {
+    "name": "BB_Apartment_Piece03",
+    "pivot": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "slots": [
+      "HomeBirch",
+      "HomeWalnut"
+    ],
+    "min": [
+      -0.538827,
+      0.903,
+      -0.326998
+    ],
+    "max": [
+      0.538672,
+      1.048989,
+      0.382998
+    ],
+    "tris": 508,
+    "vertices": 266
+  },
+  {
+    "name": "BB_Apartment_Piece04",
+    "pivot": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "slots": [
+      "HomeMint",
+      "HomeLake",
+      "HomeCream"
+    ],
+    "min": [
+      -0.411301,
+      0.76807,
+      -0.349
+    ],
+    "max": [
+      0.375301,
+      1.15,
+      0.31
+    ],
+    "tris": 756,
+    "vertices": 386
+  }
+]

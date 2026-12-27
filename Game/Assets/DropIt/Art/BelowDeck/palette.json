@@ -1,0 +1,202 @@
+{
+  "materials": [
+    {
+      "name": "UGMineral",
+      "hex": "#85847A",
+      "metallic": 0,
+      "smoothness": 0.17999999999999994
+    },
+    {
+      "name": "UGWall",
+      "hex": "#6D726D",
+      "metallic": 0,
+      "smoothness": 0.16000000000000003
+    },
+    {
+      "name": "UGLower",
+      "hex": "#58666A",
+      "metallic": 0,
+      "smoothness": 0.28
+    },
+    {
+      "name": "UGPutty",
+      "hex": "#A1977F",
+      "metallic": 0,
+      "smoothness": 0.28
+    },
+    {
+      "name": "UGShadow",
+      "hex": "#2C3437",
+      "metallic": 0,
+      "smoothness": 0.28
+    },
+    {
+      "name": "UGGraphite",
+      "hex": "#333D40",
+      "metallic": 0.08,
+      "smoothness": 0.28
+    },
+    {
+      "name": "UGSteel",
+      "hex": "#657C7E",
+      "metallic": 0.08,
+      "smoothness": 0.35
+    },
+    {
+      "name": "UGPetrol",
+      "hex": "#437B7E",
+      "metallic": 0.08,
+      "smoothness": 0.37
+    },
+    {
+      "name": "UGLight",
+      "hex": "#F0E7BC",
+      "metallic": 0,
+      "smoothness": 0.32000000000000006
+    },
+    {
+      "name": "UGIvory",
+      "hex": "#D7D0AD",
+      "metallic": 0,
+      "smoothness": 0.28
+    },
+    {
+      "name": "UGYellow",
+      "hex": "#D8AE56",
+      "metallic": 0,
+      "smoothness": 0.24
+    },
+    {
+      "name": "UGDullYellow",
+      "hex": "#9D8454",
+      "metallic": 0,
+      "smoothness": 0.28
+    },
+    {
+      "name": "UGRed",
+      "hex": "#A45D4C",
+      "metallic": 0,
+      "smoothness": 0.28
+    },
+    {
+      "name": "UGRust",
+      "hex": "#824C3C",
+      "metallic": 0,
+      "smoothness": 0.28
+    },
+    {
+      "name": "UGArchive",
+      "hex": "#727969",
+      "metallic": 0,
+      "smoothness": 0.28
+    },
+    {
+      "name": "UGOlive",
+      "hex": "#67766A",
+      "metallic": 0.08,
+      "smoothness": 0.32000000000000006
+    },
+    {
+      "name": "UGOliveLight",
+      "hex": "#879584",
+      "metallic": 0.08,
+      "smoothness": 0.28
+    },
+    {
+      "name": "UGCard",
+      "hex": "#AC825D",
+      "metallic": 0,
+      "smoothness": 0.14
+    },
+    {
+      "name": "UGCardLight",
+      "hex": "#C09A71",
+      "metallic": 0,
+      "smoothness": 0.28
+    },
+    {
+      "name": "UGPaper",
+      "hex": "#D5C9A6",
+      "metallic": 0,
+      "smoothness": 0.28
+    },
+    {
+      "name": "UGFiled",
+      "hex": "#A59A80",
+      "metallic": 0,
+      "smoothness": 0.28
+    },
+    {
+      "name": "UGInk",
+      "hex": "#43443C",
+      "metallic": 0,
+      "smoothness": 0.28
+    },
+    {
+      "name": "UGIndigo",
+      "hex": "#486471",
+      "metallic": 0,
+      "smoothness": 0.28
+    },
+    {
+      "name": "UGGlass",
+      "hex": "#354B51",
+      "metallic": 0,
+      "smoothness": 0.39
+    },
+    {
+      "name": "UGLens",
+      "hex": "#CDCDAC",
+      "metallic": 0,
+      "smoothness": 0.38
+    },
+    {
+      "name": "UGBlack",
+      "hex": "#262B2B",
+      "metallic": 0,
+      "smoothness": 0.17000000000000004
+    },
+    {
+      "name": "UGTire",
+      "hex": "#333735",
+      "metallic": 0,
+      "smoothness": 0.16000000000000003
+    },
+    {
+      "name": "UGVehicle",
+      "hex": "#AFB2A0",
+      "metallic": 0.08,
+      "smoothness": 0.49
+    },
+    {
+      "name": "UGVehicleTrim",
+      "hex": "#54665F",
+      "metallic": 0.08,
+      "smoothness": 0.28
+    },
+    {
+      "name": "UGEgg",
+      "hex": "#A1BAC1",
+      "metallic": 0,
+      "smoothness": 0.28
+    },
+    {
+      "name": "UGArchiveMetal",
+      "hex": "#515E57",
+      "metallic": 0.08,
+      "smoothness": 0.28
+    },
+    {
+      "name": "UGCrack",
+      "hex": "#4F4A40",
+      "metallic": 0,
+      "smoothness": 0.28
+    },
+    {
+      "name": "UGGrout",
+      "hex": "#626760",
+      "metallic": 0,
+      "smoothness": 0.28
+    }
+  ]
+}

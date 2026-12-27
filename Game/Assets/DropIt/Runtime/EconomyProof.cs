@@ -7,13 +7,16 @@ namespace DropIt
 {
     internal static partial class PlayerProof
     {
-        static Fall Trial(TowerStack tower,double x)
+        static Fall Trial(TowerStack tower,double x,EconomyFlow flow=null)
         {
             var fall=new Fall();
             fall.SetStack(tower,allowPickup:true);
             fall.Aim(x);
+            if(flow!=null)fall.Contact+=i=>flow.Contact(fall,i);
             fall.Release();
+            flow?.Begin(fall);
             fall.Tick(20);
+            if(flow!=null)Assert(flow.Finish(fall)==EconomyFinish.Paid,"actual save probe did not settle");
             return fall;
         }
         static void EconomySame(Fall fall,Fall.Impact[] expected,double depth,double t)
@@ -49,7 +52,7 @@ namespace DropIt
 
         // A separate portable profile exercises the same file code under
         // Unity Mono, but never reads/copies the participant's actual wallet.
-        static void VerifyEconomyDisk()
+        static void VerifyEconomyDisk(ulong assets)
         {
             string path=Path.Combine(directory,"file-proof-"+Guid.NewGuid().ToString("N"));
             var store=new EconomyFile(path);
@@ -66,7 +69,98 @@ namespace DropIt
             Assert(reloaded.Profile.Balance==0&&reloaded.Profile.Insight&&
                 reloaded.Finish(run,2,EconomySurface.Slab)==EconomyFinish.Duplicate,
                 "native file reloaded half a transaction");
-            Debug.Log("DROPIT ECONOMY storage=native-isolated-create-replace-reload profile=not-player");
+            var flatPath=Path.Combine(path,EconomyFile.Filename);
+            var flatData=File.ReadAllText(flatPath);
+            var trial=EconomyFile.OpenBandedTrial(path);
+            Assert(trial.Available&&trial.Profile.Balance==0&&!trial.Profile.Insight,
+                "v2 loaded an existing v1 purchase");
+            var tower=UpperTower.Compose(42,UpperProfile.Trial12,assets,true,true,true,true);
+            var first=Trial(tower,-2.75,trial);
+            var near=Trial(tower,-.40,trial);
+            var banded=EconomyFile.OpenBandedTrial(path);
+            var r=banded.Profile.Receipt;
+            Assert(first.StopFloor==11&&near.StopFloor==9&&banded.Available&&banded.Profile.Balance==127&&
+                r.Credited==49&&r.Fixtures==13&&r.Bonus==0&&File.ReadAllText(flatPath)==flatData,
+                "v2 could not reload an authentic odd receipt without editing v1");
+            var bPath=Path.Combine(path,EconomyFile.Trial12BandsFilename);
+            var validBand=File.ReadAllText(bPath);
+            var rejected=Path.Combine(path,"wrong-schema");
+            Directory.CreateDirectory(rejected);
+            File.WriteAllText(Path.Combine(rejected,EconomyFile.Filename),validBand);
+            File.WriteAllText(Path.Combine(rejected,EconomyFile.Trial12BandsFilename),flatData);
+            Assert(!new EconomyFile(rejected).TryLoad(out _)&&!EconomyFile.OpenBandedTrial(rejected).Available,
+                "one pricing schema accepted the other account");
+            Assert(!new EconomyFile(rejected).TryLoad(out _)&&File.ReadAllText(flatPath)==flatData&&
+                File.ReadAllText(bPath)==validBand,"schema failure altered a valid profile");
+            Debug.Log("DROPIT ECONOMY storage=native-isolated-create-replace-reload profiles=v1+v2 odd-fixtures=13 cross-schema=blocked profile=not-player");
+        }
+
+        // Repeatable credits only; the parent proof has already exercised all
+        // three one-time milestones. These are native DropGame InputStep and
+        // swept callbacks, not a pure ledger fed with assumed encounters.
+        static IEnumerator VerifyRepeatableBands(DropGame game)
+        {
+            var fall=game.Sim;
+            var flow=game.Economy;
+            bool bands=game.EconomyPlan==EconomyPricing.Trial12BandsV2;
+            string policy=bands?"bands":"flat";
+            Assert(flow.Profile.Warmup&&flow.Profile.Risk&&flow.Profile.Catch,"missing A/B warm account");
+            foreach(var route in new[]{(x:-.40,depth:60,slabs:bands?36:28,fixtures:bands?13:12),
+                (x:-2.75,depth:72,slabs:bands?54:36,fixtures:4)})
+            {
+                Assert(game.SeedForProof(42),"native A/B seed not installed");
+                game.Place(route.x);
+                game.InputStep(Vector2.zero,space:true);
+                RunStack(game,60);
+                var r=flow.Profile.Receipt;
+                Assert(game.Contacts==fall.Count&&fall.Depth==route.depth&&r.Bonus==0&&
+                    r.Slabs==route.slabs&&r.Fixtures==route.fixtures&&r.Credited==r.Slabs+r.Fixtures,
+                    "seed42 actual callbacks or repeatable payout drift at "+route.depth);
+                var events=Snapshot(fall);
+                var t=fall.Time;
+                yield return new WaitForSecondsRealtime(.26f);
+                game.Step(0);
+                EconomyFit(game.Wallet);
+                Assert(game.Wallet.ReceiptVisible&&game.Wallet.Headline==ReceiptTypography.Added(r.Credited),
+                    "receipt doesn't show actual rank-aware credits");
+                Capture(game,$"Bands-{policy}-{route.depth}m",Screen.width,Screen.height);
+                game.InputStep(Vector2.zero,retry:true);
+                RunStack(game,60);
+                EconomySame(fall,events,route.depth,t);
+                Assert(flow.Profile.Receipt.Bonus==0&&flow.Profile.Receipt.Credited==r.Credited,
+                    "same real payout can't be repeated fairly");
+                Debug.Log($"DROPIT BANDS plan={policy} seed=42 depth={route.depth} Cr={r.Credited} slabs={r.Slabs} fixtures={r.Fixtures} bonus={r.Bonus} trace={ImpactFingerprint(fall):x16} contacts={fall.Count}");
+            }
+            Assert(game.SeedForProof(1728862910u),"zero-repeat witness not installed");
+            game.Place(0);
+            game.InputStep(Vector2.zero,space:true);
+            RunStack(game,60);
+            int balance=flow.Profile.Balance;
+            var first=flow.Profile.Receipt;
+            game.InputStep(Vector2.zero,retry:true);
+            RunStack(game,60);
+            Assert(fall.Depth==18&&first.Credited==0&&flow.Profile.Receipt.Credited==0&&
+                flow.Profile.Balance==balance&&flow.Profile.Receipt.Attempt>first.Attempt,
+                "a warm-up-only repeat minted credits");
+            EconomyFit(game.Wallet);
+            Assert(game.Wallet.Headline==ReceiptTypography.Added(0),"zero receipt missing");
+            Debug.Log($"DROPIT BANDS plan={policy} seed=1728862910 depth=18 Cr=0 retry=0 trace={ImpactFingerprint(fall):x16}");
+        }
+        // Two separate players must match the bits of the same sweep.
+        static ulong ImpactFingerprint(Fall fall)
+        {
+            ulong h=14695981039346656037UL;
+            void Add(long n)=>h=unchecked((h^(ulong)n)*1099511628211UL);
+            void Real(double x)=>Add(BitConverter.DoubleToInt64Bits(x));
+            Add(fall.Count);Add(fall.StopFloor);Real(fall.Depth);Real(fall.Time);
+            for(int i=0;i<fall.Count;i++)
+            {
+                var e=fall.Events[i];
+                Add(e.Floor);Add(e.Storey);
+                Add((e.Open?1:0)|(e.Bypassed?2:0)|(e.Boosted?4:0));
+                Real(e.X);Real(e.Time);Real(e.Speed);Real(e.Resistance);
+            }
+            return h;
         }
 
         static IEnumerator VerifyEconomy(DropGame game)
@@ -91,7 +185,7 @@ namespace DropIt
                 flow.Profile.Revision==0&&!flow.Profile.Insight&&flow.Profile.Balance==0,
                 "Economy proof must start with a clean memory-only account");
             Assert(game.UsesUpper&&fall.Stack.FloorCount==12&&!game.DeveloperMass,"wrong economy tower");
-            VerifyEconomyDisk();
+            VerifyEconomyDisk(game.Availability);
 
             // Find an actual generator seed with an unpaid warm-up-only route.
             // No fake collision or change to the deck/fixture layout.
@@ -126,16 +220,27 @@ namespace DropIt
             Assert(workshop.Selected==WorkshopNode.Insight&&workshop.InspectorStatus.Contains("ZAMČENO")&&
                 !workshop.CanBuy,"first unlock not gated");
             game.InputStep(Vector2.zero,workshop:WorkshopCommand.Confirm);
+            Assert(workshop.BranchOpen&&workshop.SelectedPartId=="read.prusvit"&&!workshop.CanBuy,"first Enter did not open a locked service leaf");
+            game.InputStep(Vector2.zero,workshop:WorkshopCommand.Confirm);
             Assert(flow.Profile.Revision==0&&!flow.Profile.Insight&&flow.Profile.Balance==0,
                 "confirmation before receipt spent money");
+            game.InputStep(Vector2.zero,workshop:WorkshopCommand.Next);
+            Assert(workshop.SelectedPartId=="read.support"&&!workshop.CanBuy,
+                "planned optical preview offered a purchase");
+            WorkshopFit(workshop);
+            Capture(game,"Workshop01b-cteni-rentgen-plan",Screen.width,Screen.height);
+            game.InputStep(Vector2.zero,workshop:WorkshopCommand.Previous);
+            Assert(workshop.SelectedPartId=="read.prusvit","reverse Tab stranded leaf focus");
+            game.InputStep(Vector2.zero,workshop:WorkshopCommand.Back);
+            Assert(workshop.Visible&&!workshop.BranchOpen&&workshop.Selected==WorkshopNode.Insight,"Escape lost overview focus");
             game.InputStep(Vector2.zero,workshop:WorkshopCommand.Right);
             game.InputStep(Vector2.zero,workshop:WorkshopCommand.Right);
             Assert(workshop.Selected==WorkshopNode.Nudge,"keyboard did not enter Manévry");
             game.InputStep(Vector2.zero,workshop:WorkshopCommand.Next);
             Assert(workshop.Selected==WorkshopNode.Transfer,"Tab did not follow Manévry");
             game.InputStep(workshop.NodeCentre(WorkshopNode.Bounce),press:true);
-            Assert(workshop.Selected==WorkshopNode.Bounce&&!workshop.CanBuy&&
-                workshop.InspectorStatus=="V PLÁNU","planned Ráz not visibly inert");
+            Assert(workshop.BranchOpen&&workshop.Selected==WorkshopNode.Bounce&&workshop.SelectedPartId=="cross.pad"&&
+                !workshop.CanBuy&&workshop.InspectorStatus=="V PLÁNU","planned Ráz not visibly inert");
             WorkshopFit(workshop);
             Capture(game,"Workshop02-planovany-odraz",Screen.width,Screen.height);
             game.InputStep(Vector2.zero,workshop:WorkshopCommand.Confirm,space:true,retry:true);
@@ -145,6 +250,10 @@ namespace DropIt
             var hitPause=fall.HitPause;
             game.Step(20);
             Assert(fall.Count==0&&fall.Time==0&&!game.NewLayout(),"modal stepped or rerolled the aimed drop");
+            game.InputStep(Vector2.zero,workshop:WorkshopCommand.Back,press:true,dx:1,
+                space:true,retry:true,shake:true,freeze:true);
+            Assert(workshop.Visible&&!workshop.BranchOpen&&workshop.Selected==WorkshopNode.Bounce&&fall.Time==0,
+                "first Escape did not go to overview");
             game.InputStep(Vector2.zero,workshop:WorkshopCommand.Back,press:true,dx:1,
                 space:true,retry:true,shake:true,freeze:true);
             game.InputStep(Vector2.zero,up:true);
@@ -183,11 +292,21 @@ namespace DropIt
                 !flow.Profile.Insight&&fall.State==Fall.Phase.Stopped,"receipt opened directly into a purchase");
             Canvas.ForceUpdateCanvases();
             game.InputStep(workshop.NodeCentre(WorkshopNode.Nudge),press:true);
+            Assert(workshop.BranchOpen&&workshop.SelectedPartId=="steer.impulse","click didn't expand Manévry");
             game.InputStep(Vector2.zero,workshop:WorkshopCommand.Confirm);
             Assert(flow.Profile.Balance==8&&!flow.Profile.Insight,"planned action accepted Cr");
+            game.InputStep(workshop.BackCentre,press:true);
+            Assert(workshop.Visible&&!workshop.BranchOpen&&workshop.Selected==WorkshopNode.Nudge,
+                "mouse back didn't restore focused branch");
             game.InputStep(workshop.NodeCentre(WorkshopNode.Insight),press:true);
-            Assert(workshop.Selected==WorkshopNode.Insight&&workshop.CanBuy&&workshop.BalanceText=="8 Cr",
+            Assert(workshop.BranchOpen&&workshop.Selected==WorkshopNode.Insight&&workshop.CanBuy&&workshop.BalanceText=="8 Cr",
                 "actual upgrade missing or unavailable after first receipt");
+            game.InputStep(workshop.PartCentre(1),press:true,workshop:WorkshopCommand.Confirm);
+            Assert(workshop.SelectedPartId=="read.support"&&!workshop.CanBuy&&flow.Profile.Balance==8,
+                "click on another leaf during Enter triggered stale purchase");
+            game.InputStep(workshop.PartCentre(0),press:true);
+            Assert(workshop.SelectedPartId=="read.prusvit"&&workshop.CanBuy&&flow.Profile.Balance==8,
+                "selecting Průsvit directly spent Cr");
             WorkshopFit(workshop);
             Capture(game,"Workshop03-prusvit-ke-koupi",Screen.width,Screen.height);
             var buyAt=workshop.BuyCentre;
@@ -202,6 +321,10 @@ namespace DropIt
             WorkshopFit(workshop);
             Capture(game,"Workshop04-prusvit-odemcen",Screen.width,Screen.height);
             var backAt=workshop.BackCentre;
+            game.InputStep(backAt,press:true,retry:true);
+            Assert(workshop.Visible&&!workshop.BranchOpen&&workshop.Selected==WorkshopNode.Insight&&fall.State==Fall.Phase.Stopped,
+                "mouse back did not go one level to the owned branch");
+            game.InputStep(backAt,up:true);
             game.InputStep(backAt,press:true,retry:true);
             game.InputStep(backAt,up:true);
             Assert(!workshop.Visible&&fall.State==Fall.Phase.Stopped&&flow.Profile.Revision==revision&&
@@ -253,8 +376,9 @@ namespace DropIt
             game.InputStep(Vector2.zero,retry:true);
             RunStack(game,60);
             r=flow.Profile.Receipt;
+            bool bands=game.EconomyPlan==EconomyPricing.Trial12BandsV2;
             Assert(fall.StopFloor==fall.LowestAuthoredFloor&&!fall.Events[fall.Count-1].Open&&
-                r.Catch==6&&r.Risk==0&&r.Slabs==4*(fall.OpenedCount-2)&&
+                r.Catch==6&&r.Risk==0&&r.Slabs==(bands?54:4*(fall.OpenedCount-2))&&
                 r.Credited==r.Slabs+r.Fixtures+6,"catch paid like an opened slab");
             double catchTime=fall.Time,catchDepth=fall.Depth;
             var catched=Snapshot(fall);
@@ -268,9 +392,8 @@ namespace DropIt
             game.Step(0);
             EconomyFit(hud);
             Capture(game,"Eco05-zachyt-repeat",Screen.width,Screen.height);
-            // Wide offscreen proof is deliberately last, as that render
-            // changes the camera pixel projection relative to default input.
-            Capture(game,"Eco05-zachyt-repeat-wide",1440,900);
+            var compare=VerifyRepeatableBands(game);
+            while(compare.MoveNext())yield return compare.Current;
             saved=flow.Profile;
             game.NewLayout();
             Assert(flow.Profile.Revision==saved.Revision&&flow.Profile.Balance==saved.Balance,
@@ -280,7 +403,10 @@ namespace DropIt
             yield return null;
             WorkshopFit(workshop);
             Capture(game,"Workshop05-nakres-wide",1440,900);
-            Debug.Log($"DROPIT WORKSHOP PASS open=key+receipt purchase=8 owned=true planned=inert font=SpaceMono-czech {Screen.width}x{Screen.height} back=mouse+key frozen=true");
+            game.InputStep(Vector2.zero,workshop:WorkshopCommand.Confirm);
+            WorkshopFit(workshop);
+            Capture(game,"Workshop06-list-wide",1440,900);
+            Debug.Log($"DROPIT WORKSHOP PASS open=key+receipt enter=branch back=two-level purchase=8 owned=true planned=inert font=SpaceMono-czech {Screen.width}x{Screen.height} back=mouse+key frozen=true");
             Debug.Log($"DROPIT PROOF PASS mode=economy seed={tower.Seed} receipt=8/0/deeper/target/target-repeat bypass=excluded abort=0 purchase=8 parity=true store=memory {Screen.width}x{Screen.height}");
         }
     }

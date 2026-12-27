@@ -1,0 +1,111 @@
+{
+  "schema": 1,
+  "world": "Unity X/Y/Z metres; Y positive above physical slab; camera looks from −Z; 6m story slot",
+  "collisionContract": "Art only; sides occupy |X|>5.5, central rear geometry Z>=1.24; no external logos, triggers, floors, lights, animations or resources; do not treat central scenery as a surface or weak seam.",
+  "families": {
+    "ground": {
+      "shell": "DY_Ground",
+      "prop": "DY_Drain",
+      "salt": "0x116fe4d3",
+      "propsAt": [
+        [
+          3.41,
+          0,
+          1.814
+        ],
+        [
+          -4.23,
+          0,
+          1.824
+        ]
+      ]
+    },
+    "roots": {
+      "shell": "DY_Roots",
+      "prop": "DY_RootFan",
+      "salt": "0x9de001a7",
+      "propsAt": [
+        [
+          3.61,
+          0,
+          1.937
+        ],
+        [
+          -4.18,
+          0,
+          1.928
+        ]
+      ]
+    },
+    "cave": {
+      "shell": "DY_Cave",
+      "prop": "DY_CrystalClump",
+      "salt": "0x783c25b9",
+      "propsAt": [
+        [
+          1.91,
+          0,
+          1.967
+        ],
+        [
+          -1.88,
+          0,
+          1.919
+        ]
+      ]
+    },
+    "fossil": {
+      "shell": "DY_Fossil",
+      "prop": "DY_FossilRib",
+      "salt": "0x6910cef5",
+      "propsAt": [
+        [
+          4.25,
+          0,
+          1.899
+        ],
+        [
+          -1.3,
+          0,
+          1.854
+        ]
+      ]
+    },
+    "mantle": {
+      "shell": "DY_Mantle",
+      "prop": "DY_MantleVent",
+      "salt": "0x13ba9465",
+      "propsAt": [
+        [
+          0.21,
+          0,
+          1.912
+        ],
+        [
+          -1.96,
+          0,
+          1.954
+        ]
+      ]
+    },
+    "core": {
+      "shell": "DY_Core",
+      "prop": "DY_CoreCoil",
+      "salt": "0xd4410ba7",
+      "propsAt": [
+        [
+          2.83,
+          0,
+          1.887
+        ],
+        [
+          -2.87,
+          0,
+          1.861
+        ]
+      ]
+    }
+  },
+  "pick": "h = hash32(seed XOR familySalt XOR ((rank+1)*0xf13671b3)); variant h&1, X offset [-.072,0,.072][(h>>7)%3], no negative scale.",
+  "hash32": "(x^(x>>16))*0x7feb352d; (x^(x>>15))*0x846ca68b; x^x>>16 (uint32)"
+}

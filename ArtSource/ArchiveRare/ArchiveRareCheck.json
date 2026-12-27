@@ -1,0 +1,74 @@
+{
+  "artifactName": "ArchiveRare.fbx",
+  "sha256": "b647340ef4824fd564acab81bf299172ac45564ff496e226eb42a2366e9f4198",
+  "bytes": 91788,
+  "blender": "4.5.17 LTS",
+  "madeInBlender": true,
+  "geometricUnits": "metres, gameplay axes X/Y/Z",
+  "stock": {
+    "name": "UG_Rare404",
+    "pivot": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "min": [
+      -0.7915,
+      -0.0,
+      -0.377
+    ],
+    "max": [
+      0.7915,
+      0.788,
+      0.328
+    ],
+    "slots": [
+      "UGEgg",
+      "UGArchiveMetal",
+      "UGPaper",
+      "UGInk",
+      "UGRust",
+      "UGSteel"
+    ],
+    "tris": 2928,
+    "meshDigest": "d870c92843693cc06149ade203e75fda1fc5aa105732ed1cb18350376864f2a8"
+  },
+  "rare": {
+    "name": "UG_Rare404",
+    "pivot": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "min": [
+      -0.78,
+      -0.0,
+      -0.373
+    ],
+    "max": [
+      0.78,
+      0.786,
+      0.3265
+    ],
+    "slots": [
+      "UGArchiveMetal",
+      "UGEgg",
+      "UGOlive",
+      "UGSteel",
+      "UGPaper",
+      "UGInk",
+      "ARSockHeel",
+      "ARSockThread",
+      "ARSockRed"
+    ],
+    "tris": 3588,
+    "meshDigest": "36001fd3f911f3ee624807e7c10964a9199200d9aa6eb073800ebe751ba23605",
+    "frontVisibleClothCells": {
+      "ARSockHeel": 188,
+      "ARSockThread": 43,
+      "ARSockRed": 551
+    }
+  },
+  "identicalOnFreshReexport": true,
+  "unityNativeImportTested": false
+}

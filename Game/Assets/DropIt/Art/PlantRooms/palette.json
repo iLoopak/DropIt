@@ -1,0 +1,190 @@
+{
+  "materials": [
+    {
+      "name": "PTSeal",
+      "hex": "#48585C",
+      "smoothness": 0.27,
+      "metallic": 0.09
+    },
+    {
+      "name": "PTSmoke",
+      "hex": "#3A484F",
+      "smoothness": 0.29,
+      "metallic": 0.09
+    },
+    {
+      "name": "PTThread",
+      "hex": "#283339",
+      "smoothness": 0.23,
+      "metallic": 0
+    },
+    {
+      "name": "PTLead",
+      "hex": "#658089",
+      "smoothness": 0.38,
+      "metallic": 0.09
+    },
+    {
+      "name": "PTBlueGray",
+      "hex": "#708B92",
+      "smoothness": 0.34,
+      "metallic": 0.09
+    },
+    {
+      "name": "PTServerGum",
+      "hex": "#394D56",
+      "smoothness": 0.23,
+      "metallic": 0.09
+    },
+    {
+      "name": "PTSignal",
+      "hex": "#7CA6A7",
+      "smoothness": 0.33,
+      "metallic": 0
+    },
+    {
+      "name": "PTQuiet",
+      "hex": "#BBC7BA",
+      "smoothness": 0.21,
+      "metallic": 0
+    },
+    {
+      "name": "PTDullSignal",
+      "hex": "#536364",
+      "smoothness": 0.23,
+      "metallic": 0
+    },
+    {
+      "name": "PTFrame",
+      "hex": "#657578",
+      "smoothness": 0.23,
+      "metallic": 0.09
+    },
+    {
+      "name": "PTDoor",
+      "hex": "#5A716B",
+      "smoothness": 0.3,
+      "metallic": 0.09
+    },
+    {
+      "name": "PTPlant",
+      "hex": "#5A776F",
+      "smoothness": 0.35,
+      "metallic": 0.09
+    },
+    {
+      "name": "PTSteam",
+      "hex": "#C3AF8D",
+      "smoothness": 0.2,
+      "metallic": 0
+    },
+    {
+      "name": "PTWarm",
+      "hex": "#938879",
+      "smoothness": 0.23,
+      "metallic": 0
+    },
+    {
+      "name": "PTRock",
+      "hex": "#736C61",
+      "smoothness": 0.14,
+      "metallic": 0
+    },
+    {
+      "name": "PTCoal",
+      "hex": "#474844",
+      "smoothness": 0.13,
+      "metallic": 0
+    },
+    {
+      "name": "PTRear",
+      "hex": "#6D7671",
+      "smoothness": 0.23,
+      "metallic": 0
+    },
+    {
+      "name": "PTDrip",
+      "hex": "#67625B",
+      "smoothness": 0.23,
+      "metallic": 0
+    },
+    {
+      "name": "PTDeposit",
+      "hex": "#9B8C75",
+      "smoothness": 0.23,
+      "metallic": 0
+    },
+    {
+      "name": "PTTin",
+      "hex": "#85847A",
+      "smoothness": 0.23,
+      "metallic": 0.09
+    },
+    {
+      "name": "PTCopper",
+      "hex": "#AE7255",
+      "smoothness": 0.3,
+      "metallic": 0.09
+    },
+    {
+      "name": "PTOxide",
+      "hex": "#885849",
+      "smoothness": 0.2,
+      "metallic": 0
+    },
+    {
+      "name": "PTOldRed",
+      "hex": "#A46658",
+      "smoothness": 0.24,
+      "metallic": 0.09
+    },
+    {
+      "name": "PTTread",
+      "hex": "#303A38",
+      "smoothness": 0.15,
+      "metallic": 0
+    },
+    {
+      "name": "PTWood",
+      "hex": "#AA8C69",
+      "smoothness": 0.23,
+      "metallic": 0
+    },
+    {
+      "name": "PTTawny",
+      "hex": "#B9A17E",
+      "smoothness": 0.23,
+      "metallic": 0
+    },
+    {
+      "name": "PTPaper",
+      "hex": "#D8CEAE",
+      "smoothness": 0.13,
+      "metallic": 0
+    },
+    {
+      "name": "PTInk",
+      "hex": "#3A4B49",
+      "smoothness": 0.23,
+      "metallic": 0
+    },
+    {
+      "name": "PTScreen",
+      "hex": "#506C71",
+      "smoothness": 0.37,
+      "metallic": 0
+    },
+    {
+      "name": "PTDry",
+      "hex": "#998A79",
+      "smoothness": 0.15,
+      "metallic": 0
+    },
+    {
+      "name": "PTRubber",
+      "hex": "#343E41",
+      "smoothness": 0.23,
+      "metallic": 0
+    }
+  ]
+}

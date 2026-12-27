@@ -36,11 +36,76 @@ namespace DropIt
         bool TryCommit(EconomyProfile expected,EconomyProfile replacement);
     }
 
+    internal enum EconomyPricing { FlatV1, Trial12BandsV2, Mixed24FlatV3, Mixed24BandsV3 }
+
+    internal static class Trial12Bands
+    {
+        public const int FinalRank=11;
+        // Exact zero-based ranks in the verified 12-floor slice. 0–1
+        // are the existing one-time lesson, 11 an intact catch (not salvage).
+        public static int SlabAt(int rank)
+            =>rank<2||rank>=FinalRank?0:rank<=4?4:rank<=8?6:9;
+        public static int FixtureAt(int rank)
+            =>rank<2||rank>=FinalRank?0:rank<=8?2:3;
+        static readonly ulong SlabTotals=AllDistinctSums(SlabAt);
+        static readonly ulong FixtureTotals=AllDistinctSums(FixtureAt);
+        static ulong AllDistinctSums(Func<int,int> price)
+        {
+            ulong mask=1; // accepted sum 0
+            for(int i=2;i<FinalRank;i++)mask|=mask<<price(i);
+            return mask; // Largest total is 54, never a modulo-64 shift.
+        }
+        public static bool AllowsTotals(long slabs,long fixtures) =>
+            slabs>=0&&slabs<64&&fixtures>=0&&fixtures<64&&
+            ((SlabTotals>>((int)slabs))&1UL)!=0&&((FixtureTotals>>((int)fixtures))&1UL)!=0;
+    }
+
+    internal static class Mixed24Credits
+    {
+        public const int FinalRank=23; // zero-based, intact 144 m catch
+        public static bool IsPilot(EconomyPricing pricing)
+            =>pricing==EconomyPricing.Mixed24FlatV3||pricing==EconomyPricing.Mixed24BandsV3;
+        public static int SlabAt(int rank)
+            =>rank<2||rank>=FinalRank?0:rank<=8?4:rank<=15?6:9;
+        public static int FixtureAt(int rank)
+            =>rank<2||rank>=FinalRank?0:rank<=15?2:3;
+
+        static readonly bool[] SlabTotals=AllDistinctSums(SlabAt);
+        static readonly bool[] FixtureTotals=AllDistinctSums(FixtureAt);
+        static bool[] AllDistinctSums(Func<int,int> price)
+        {
+            // 133 Cr is legal, so a 64-bit bitset would wrap. Descending
+            // iteration adds a separately confirmed item at most once/rank.
+            int limit=0;
+            for(int rank=2;rank<FinalRank;rank++)limit+=price(rank);
+            var possible=new bool[limit+1];
+            possible[0]=true;
+            for(int rank=2;rank<FinalRank;rank++)
+            {
+                int points=price(rank);
+                for(int total=limit;total>=points;total--)
+                    if(possible[total-points])possible[total]=true;
+            }
+            return possible;
+        }
+        public static bool AllowsTotals(EconomyPricing pricing,long slabs,long fixtures)
+        {
+            if(slabs<0||fixtures<0)return false;
+            if(pricing==EconomyPricing.Mixed24BandsV3)
+                return slabs<SlabTotals.Length&&fixtures<FixtureTotals.Length
+                    &&SlabTotals[(int)slabs]&&FixtureTotals[(int)fixtures];
+            return pricing==EconomyPricing.Mixed24FlatV3&&
+                slabs<=(FinalRank-2)*RunEconomy.SlabReward&&slabs%RunEconomy.SlabReward==0&&
+                fixtures<=(FinalRank-2)*RunEconomy.FixtureReward&&fixtures%RunEconomy.FixtureReward==0;
+        }
+    }
+
     internal sealed class RunEconomy
     {
         public const int InsightCost=8, BalanceLimit=9_999_999, MaxRank=1023;
         public const int WarmupReward=8, RiskReward=6, CatchReward=6, SlabReward=4, FixtureReward=2;
         readonly IEconomyStore store;
+        readonly EconomyPricing pricing;
         readonly HashSet<int> slabs=new(),fixtures=new();
         long highWater, running;
         int terminalRank, riskRank, blockedRank;
@@ -49,8 +114,9 @@ namespace DropIt
         public bool Available {get; private set;}
         public bool CanBuy=>Available&&running==0&&Profile.Receipt.Attempt>0&&!Profile.Insight&&Profile.Balance>=InsightCost;
 
-        public RunEconomy(IEconomyStore store)
+        public RunEconomy(IEconomyStore store,EconomyPricing pricing=EconomyPricing.FlatV1)
         {
+            this.pricing=pricing;
             this.store=store??throw new ArgumentNullException(nameof(store));
             Available=store.TryLoad(out var profile);
             Profile=profile;
@@ -63,7 +129,9 @@ namespace DropIt
             // The pilot requires two warm-up floors, at least one actual gate
             // and one real protected landing surface at the end.
             if(!Available||terminal<3||terminal>MaxRank||firstBraced<2||
-                firstBraced>=terminal||highWater>=long.MaxValue-1)return 0;
+                firstBraced>=terminal||highWater>=long.MaxValue-1||
+                (pricing==EconomyPricing.Trial12BandsV2&&terminal!=Trial12Bands.FinalRank)||
+                (Mixed24Credits.IsPilot(pricing)&&terminal!=Mixed24Credits.FinalRank))return 0;
             terminalRank=terminal;
             riskRank=firstBraced;
             return running=++highWater;
@@ -99,6 +167,18 @@ namespace DropIt
             bool a=slabs.Contains(0),b=slabs.Contains(1);
             int slabTotal=(slabs.Count-(a?1:0)-(b?1:0))*SlabReward;
             int fixtureTotal=fixtures.Count*FixtureReward;
+            if(pricing==EconomyPricing.Trial12BandsV2)
+            {
+                slabTotal=fixtureTotal=0;
+                foreach(int rank in slabs)slabTotal+=Trial12Bands.SlabAt(rank);
+                foreach(int rank in fixtures)fixtureTotal+=Trial12Bands.FixtureAt(rank);
+            }
+            else if(pricing==EconomyPricing.Mixed24BandsV3)
+            {
+                slabTotal=fixtureTotal=0;
+                foreach(int rank in slabs)slabTotal+=Mixed24Credits.SlabAt(rank);
+                foreach(int rank in fixtures)fixtureTotal+=Mixed24Credits.FixtureAt(rank);
+            }
             int warmup=!old.Warmup&&a&&b?WarmupReward:0;
             int risk=!old.Risk&&slabs.Contains(riskRank)?RiskReward:0;
             int target=!old.Catch&&actualStopRank==terminalRank&&surface==EconomySurface.Catch?CatchReward:0;

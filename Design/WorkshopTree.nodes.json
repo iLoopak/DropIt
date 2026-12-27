@@ -1,0 +1,689 @@
+{
+  "schema": "dropit.workshop.ui-projection.v1",
+  "designSourceSha256": "8504eb8b24c0d3fdb1d3d0bb9a803a9c7802b35c20900f0ff588b02a9039d6fa",
+  "branches": [
+    {
+      "id": "read",
+      "label": "Čtení trasy",
+      "description": "Číst okolí při míření; žádný zásah do fyziky.",
+      "entry": "read.prusvit",
+      "subbranches": [
+        {
+          "id": "plates",
+          "label": "Nosné desky",
+          "nodes": [
+            "read.support",
+            "read.overlap",
+            "read.probe"
+          ]
+        },
+        {
+          "id": "rooms",
+          "label": "Co je v místnosti",
+          "nodes": [
+            "read.fixture",
+            "read.target",
+            "read.combo"
+          ]
+        },
+        {
+          "id": "depth",
+          "label": "Čtení podloží",
+          "nodes": [
+            "read.geo",
+            "read.echo",
+            "read.heat"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "steer",
+      "label": "Manévry",
+      "description": "Jednou opravit směr, který jsi zvolil; ne průběžně řídit.",
+      "entry": "steer.impulse",
+      "subbranches": [
+        {
+          "id": "trim",
+          "label": "Přesné korekce",
+          "nodes": [
+            "steer.spin",
+            "steer.anchor",
+            "steer.pivot"
+          ]
+        },
+        {
+          "id": "flow",
+          "label": "Včasná reakce",
+          "nodes": [
+            "steer.brake",
+            "steer.queue",
+            "steer.counter"
+          ]
+        },
+        {
+          "id": "deep",
+          "label": "Podzemní vedení",
+          "nodes": [
+            "steer.peel",
+            "steer.guide",
+            "steer.level"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "strike",
+      "label": "Průraz",
+      "description": "Stálá hmotnost pro celý pád, nebo jednotlivé načasované zásahy.",
+      "entry": "strike.coupler",
+      "subbranches": [
+        {
+          "id": "slab",
+          "label": "Načasování výztuhy",
+          "nodes": [
+            "strike.timed",
+            "strike.timed_window",
+            "strike.timed_repeat"
+          ]
+        },
+        {
+          "id": "mass",
+          "label": "Stálá hmotnost",
+          "nodes": [
+            "strike.mass_sock",
+            "strike.mass_frame",
+            "strike.mass_ballast"
+          ]
+        },
+        {
+          "id": "earth",
+          "label": "Tlak a žár",
+          "nodes": [
+            "strike.chisel",
+            "strike.crack",
+            "strike.shell"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "launch",
+      "label": "Rozjezd",
+      "description": "Volit výchozí podmínky, ne zvyšovat maximální rychlost.",
+      "entry": "launch.kick",
+      "subbranches": [
+        {
+          "id": "arc",
+          "label": "Kolejnice a oblouky",
+          "nodes": [
+            "launch.lip",
+            "launch.arc",
+            "launch.recess"
+          ]
+        },
+        {
+          "id": "timing",
+          "label": "Výpust a načasování",
+          "nodes": [
+            "launch.orient",
+            "launch.delay",
+            "launch.weight"
+          ]
+        },
+        {
+          "id": "below",
+          "label": "Výhozy pod zemí",
+          "nodes": [
+            "launch.service",
+            "launch.screw",
+            "launch.funnel"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cross",
+      "label": "Průskok",
+      "description": "Použít skutečný odraz, propojku nebo okno do další části.",
+      "entry": "cross.pad",
+      "subbranches": [
+        {
+          "id": "pad",
+          "label": "Odrazy",
+          "nodes": [
+            "cross.short",
+            "cross.apex",
+            "cross.bank"
+          ]
+        },
+        {
+          "id": "roof",
+          "label": "Mezi budovami",
+          "nodes": [
+            "cross.facade",
+            "cross.soft",
+            "cross.window"
+          ]
+        },
+        {
+          "id": "under",
+          "label": "Průrvy a lávky",
+          "nodes": [
+            "cross.pit",
+            "cross.rail",
+            "cross.heat"
+          ]
+        }
+      ]
+    }
+  ],
+  "nodes": [
+    {
+      "id": "read.prusvit",
+      "title": "Průsvit",
+      "zone": "bench",
+      "preview": "Při míření ukáže spáry prvních dvou výztuh. Směr ani sílu nemění.",
+      "allOf": [],
+      "anyOf": []
+    },
+    {
+      "id": "read.support",
+      "title": "Rentgen výztuh",
+      "zone": "upper",
+      "preview": "Obrys nosníků nejbližší výztuhy dřív, než k ní pračka doletí.",
+      "allOf": [
+        "read.prusvit"
+      ],
+      "anyOf": []
+    },
+    {
+      "id": "read.overlap",
+      "title": "Překryv spár",
+      "zone": "upper",
+      "preview": "Společný slabý pás dvou výztuh, pokud se jejich spáry opravdu překrývají.",
+      "allOf": [
+        "read.support"
+      ],
+      "anyOf": []
+    },
+    {
+      "id": "read.probe",
+      "title": "Sondáž",
+      "zone": "block",
+      "preview": "Hrubý odhad odolnosti jednoho vybraného řezu mimo běžný dosah Průsvitu.",
+      "allOf": [
+        "read.overlap"
+      ],
+      "anyOf": []
+    },
+    {
+      "id": "read.fixture",
+      "title": "Stíny nábytku",
+      "zone": "upper",
+      "preview": "Ve zvolené svislici předem naznačí, o jaké vybavení může dráha zavadit.",
+      "allOf": [
+        "read.prusvit"
+      ],
+      "anyOf": []
+    },
+    {
+      "id": "read.target",
+      "title": "Slabé uchycení",
+      "zone": "ground",
+      "preview": "Odliší rozbitný díl velké překážky od jejího pevného rámu.",
+      "allOf": [
+        "read.fixture"
+      ],
+      "anyOf": []
+    },
+    {
+      "id": "read.combo",
+      "title": "Dvojí řez",
+      "zone": "basement",
+      "preview": "Ukáže souvislost mezi vybavením místnosti a nosníkem pod ním.",
+      "allOf": [
+        "read.target",
+        "read.overlap"
+      ],
+      "anyOf": []
+    },
+    {
+      "id": "read.geo",
+      "title": "Geofon",
+      "zone": "mantle",
+      "preview": "Ve viditelné vrstvě odliší měkkou hmotu, tvrdý pás a skutečnou puklinu.",
+      "allOf": [
+        "read.prusvit"
+      ],
+      "anyOf": []
+    },
+    {
+      "id": "read.echo",
+      "title": "Ozvěna dutin",
+      "zone": "mantle",
+      "preview": "Naznačí směr skutečně otevřeného konce nejbližší dutiny.",
+      "allOf": [
+        "read.geo"
+      ],
+      "anyOf": []
+    },
+    {
+      "id": "read.heat",
+      "title": "Světlo žáru",
+      "zone": "core",
+      "preview": "Varuje před žhavým proudem v dosahu, neukazuje řešení celé trasy.",
+      "allOf": [
+        "read.echo"
+      ],
+      "anyOf": []
+    },
+    {
+      "id": "steer.impulse",
+      "title": "Boční impuls",
+      "zone": "bench",
+      "preview": "Jedna krátká korekce do strany. Načasuj ji ke skutečné spáře, neřídíš zbytek pádu.",
+      "allOf": [],
+      "anyOf": []
+    },
+    {
+      "id": "steer.spin",
+      "title": "Nevyvážené ždímání",
+      "zone": "upper",
+      "preview": "Nevyvážený buben krátce rozhoupá dráhu. Strana je čitelná, výsledek si úplně nevybereš.",
+      "allOf": [
+        "steer.impulse"
+      ],
+      "anyOf": []
+    },
+    {
+      "id": "steer.anchor",
+      "title": "Pevný bod",
+      "zone": "block",
+      "preview": "Jedna krátká korekce k viditelnému lokálnímu vodítku.",
+      "allOf": [
+        "steer.impulse"
+      ],
+      "anyOf": []
+    },
+    {
+      "id": "steer.pivot",
+      "title": "Na bok",
+      "zone": "ground",
+      "preview": "Natočí pračku, aby se vešla do skutečného úzkého otvoru.",
+      "allOf": [
+        "steer.anchor"
+      ],
+      "anyOf": []
+    },
+    {
+      "id": "steer.brake",
+      "title": "Přibrzdit",
+      "zone": "ground",
+      "preview": "Krátce zpomalí sestup při míjení pohyblivého dílu, ubere ale sílu dopadu.",
+      "allOf": [
+        "steer.impulse"
+      ],
+      "anyOf": []
+    },
+    {
+      "id": "steer.queue",
+      "title": "Na znamení",
+      "zone": "ground",
+      "preview": "Předem připraví jednu korekci u vybrané viditelné příčky.",
+      "allOf": [
+        "steer.brake"
+      ],
+      "anyOf": []
+    },
+    {
+      "id": "steer.counter",
+      "title": "Proti skluzu",
+      "zone": "basement",
+      "preview": "Zkrotí boční skluz po šikmém zásahu, nevytváří nový skok.",
+      "allOf": [
+        "steer.queue"
+      ],
+      "anyOf": []
+    },
+    {
+      "id": "steer.peel",
+      "title": "Vysmeknout",
+      "zone": "basement",
+      "preview": "Z lepivého okraje do sousední dráhy, než se pračka opravdu zastaví.",
+      "allOf": [
+        "steer.impulse"
+      ],
+      "anyOf": []
+    },
+    {
+      "id": "steer.guide",
+      "title": "Přehodit výhybku",
+      "zone": "basement",
+      "preview": "Přehodí skutečnou výhybku na krátké servisní kolejnici.",
+      "allOf": [
+        "steer.peel"
+      ],
+      "anyOf": []
+    },
+    {
+      "id": "steer.level",
+      "title": "Vyrovnat náklon",
+      "zone": "mantle",
+      "preview": "Jednou srovná náklon před plochým profilem šikmého žlabu.",
+      "allOf": [
+        "steer.guide"
+      ],
+      "anyOf": []
+    },
+    {
+      "id": "strike.coupler",
+      "title": "Rázová spojka",
+      "zone": "upper",
+      "preview": "Zvažovaná alternativa k nalezenému Rázu. Jeden ruční zásah proti další vhodné desce.",
+      "allOf": [],
+      "anyOf": []
+    },
+    {
+      "id": "strike.timed",
+      "title": "Na čas",
+      "zone": "upper",
+      "preview": "Jeden stisk těsně před výztuhou. Pomůže jen na hranici skutečného průrazu.",
+      "allOf": [
+        "strike.coupler"
+      ],
+      "anyOf": []
+    },
+    {
+      "id": "strike.timed_window",
+      "title": "Velká ryska",
+      "zone": "upper",
+      "preview": "Širší okno pro stejný stisk Na čas. Účinek na desku se neposílí.",
+      "allOf": [
+        "strike.timed"
+      ],
+      "anyOf": []
+    },
+    {
+      "id": "strike.timed_repeat",
+      "title": "Druhý pokus",
+      "zone": "block",
+      "preview": "Další pokus Na čas po dalších skutečných průrazech. Nenahradí první zásah.",
+      "allOf": [
+        "strike.timed"
+      ],
+      "anyOf": []
+    },
+    {
+      "id": "strike.mass_sock",
+      "title": "Ponožkový náklad",
+      "zone": "bench",
+      "preview": "Naloží pračku na celý pád. Ponožky zůstávají v bubnu, náboj se nesbírá.",
+      "allOf": [],
+      "anyOf": []
+    },
+    {
+      "id": "strike.mass_frame",
+      "title": "Litinový rám",
+      "zone": "upper",
+      "preview": "Těžší rám a horní zátěž místo ponožek. Sadu vybíráš před pádem.",
+      "allOf": [
+        "strike.mass_sock"
+      ],
+      "anyOf": []
+    },
+    {
+      "id": "strike.mass_ballast",
+      "title": "Těžký korpus",
+      "zone": "ground",
+      "preview": "Nejtěžší sada s bočními bloky. Lehká pračka pořád zůstane volbou.",
+      "allOf": [
+        "strike.mass_frame"
+      ],
+      "anyOf": []
+    },
+    {
+      "id": "strike.chisel",
+      "title": "Dláto",
+      "zone": "mantle",
+      "preview": "Vysekne jednu křehkou vložku; okolní masiv zůstává pevný.",
+      "allOf": [
+        "strike.coupler"
+      ],
+      "anyOf": []
+    },
+    {
+      "id": "strike.crack",
+      "title": "Podél pukliny",
+      "zone": "mantle",
+      "preview": "Zatíží existující puklinu a otevře jeden boční kanál.",
+      "allOf": [
+        "strike.chisel"
+      ],
+      "anyOf": [
+        "read.geo",
+        "steer.level"
+      ]
+    },
+    {
+      "id": "strike.shell",
+      "title": "Tepelná spojka",
+      "zone": "core",
+      "preview": "Vymění Ráz za ochranu při krátkém průchodu velkým žárem.",
+      "allOf": [
+        "strike.crack"
+      ],
+      "anyOf": []
+    },
+    {
+      "id": "launch.kick",
+      "title": "Výhoz",
+      "zone": "block",
+      "preview": "Namísto prostého puštění odstartuje z nakloněné kolejnice.",
+      "allOf": [],
+      "anyOf": []
+    },
+    {
+      "id": "launch.lip",
+      "title": "Z převisu",
+      "zone": "block",
+      "preview": "Opře šikmý start o převis a dosáhne na krajní průlez.",
+      "allOf": [
+        "launch.kick"
+      ],
+      "anyOf": []
+    },
+    {
+      "id": "launch.arc",
+      "title": "Vnějším obloukem",
+      "zone": "block",
+      "preview": "Vnější závěs dovolí vyšší oblouk za cenu pomalejšího začátku.",
+      "allOf": [
+        "launch.lip"
+      ],
+      "anyOf": [
+        "cross.short",
+        "steer.anchor"
+      ]
+    },
+    {
+      "id": "launch.recess",
+      "title": "Dolní výpust",
+      "zone": "ground",
+      "preview": "Nižší výpust mine překážku, ale před prvním nárazem nabere méně energie.",
+      "allOf": [
+        "launch.arc"
+      ],
+      "anyOf": []
+    },
+    {
+      "id": "launch.orient",
+      "title": "Nastavit úhel",
+      "zone": "block",
+      "preview": "Vybere výchozí náklon mezi dvěma skutečnými plochami držáku.",
+      "allOf": [
+        "launch.kick"
+      ],
+      "anyOf": []
+    },
+    {
+      "id": "launch.delay",
+      "title": "Chvíli podržet",
+      "zone": "ground",
+      "preview": "Pustí pračku ve zvoleném okně pohyblivé překážky. Nezastaví okolní svět.",
+      "allOf": [
+        "launch.orient"
+      ],
+      "anyOf": []
+    },
+    {
+      "id": "launch.weight",
+      "title": "Přehodit závaží",
+      "zone": "basement",
+      "preview": "Při kontaktu přehodí výhybku na předem vybranou napojenou výpust.",
+      "allOf": [
+        "launch.delay"
+      ],
+      "anyOf": []
+    },
+    {
+      "id": "launch.service",
+      "title": "Servisní výhoz",
+      "zone": "basement",
+      "preview": "Po příletu k servisnímu uzlu lze použít jeho skutečnou boční výpust.",
+      "allOf": [
+        "launch.kick"
+      ],
+      "anyOf": []
+    },
+    {
+      "id": "launch.screw",
+      "title": "Po obvodu",
+      "zone": "basement",
+      "preview": "Zachová první oblouk v prokazatelně otevřeném kruhovém tunelu.",
+      "allOf": [
+        "launch.service"
+      ],
+      "anyOf": []
+    },
+    {
+      "id": "launch.funnel",
+      "title": "Nálevka",
+      "zone": "mantle",
+      "preview": "Vymění část svislého pohybu za boční cestu fyzickou nálevkou.",
+      "allOf": [
+        "launch.screw"
+      ],
+      "anyOf": []
+    },
+    {
+      "id": "cross.pad",
+      "title": "Cílený odraz",
+      "zone": "upper",
+      "preview": "Na skutečné plošině vybere jeden z povolených odrazů.",
+      "allOf": [],
+      "anyOf": []
+    },
+    {
+      "id": "cross.short",
+      "title": "Pod stropem",
+      "zone": "upper",
+      "preview": "Nižší odraz pro blízkou římsu, ne pro dlouhý skok.",
+      "allOf": [
+        "cross.pad"
+      ],
+      "anyOf": []
+    },
+    {
+      "id": "cross.apex",
+      "title": "Ryska v letu",
+      "zone": "block",
+      "preview": "Krátce zpomalí odraz, aby šlo potvrdit jeden dosažitelný výlet.",
+      "allOf": [
+        "cross.short"
+      ],
+      "anyOf": []
+    },
+    {
+      "id": "cross.bank",
+      "title": "Od stěny",
+      "zone": "block",
+      "preview": "Povolí boční odraz od skutečné pružné stěny, jen v dosahu jejího úhlu.",
+      "allOf": [
+        "cross.apex"
+      ],
+      "anyOf": []
+    },
+    {
+      "id": "cross.facade",
+      "title": "Přes fasádu",
+      "zone": "block",
+      "preview": "Z existující hrany přeskočí do volného otvoru sousední věže.",
+      "allOf": [
+        "cross.pad"
+      ],
+      "anyOf": []
+    },
+    {
+      "id": "cross.soft",
+      "title": "Lehčí křídlo",
+      "zone": "block",
+      "preview": "Existující propojkou přejde do jiného, křehčího křídla.",
+      "allOf": [
+        "cross.facade"
+      ],
+      "anyOf": [
+        "read.support",
+        "strike.coupler"
+      ]
+    },
+    {
+      "id": "cross.window",
+      "title": "Světlíkem",
+      "zone": "ground",
+      "preview": "Vletí do jiné osy existujícím světlíkem, bez teleportování.",
+      "allOf": [
+        "cross.soft"
+      ],
+      "anyOf": []
+    },
+    {
+      "id": "cross.pit",
+      "title": "Přes průrvu",
+      "zone": "basement",
+      "preview": "Jedním skokem přemostí fyzickou průrvu k protilehlé římse.",
+      "allOf": [
+        "cross.pad"
+      ],
+      "anyOf": []
+    },
+    {
+      "id": "cross.rail",
+      "title": "Přes lávku",
+      "zone": "basement",
+      "preview": "Ze značené hrany na pohybující se lávku, pokud je na dosah.",
+      "allOf": [
+        "cross.pit"
+      ],
+      "anyOf": []
+    },
+    {
+      "id": "cross.heat",
+      "title": "Mezi žáry",
+      "zone": "core",
+      "preview": "Přemostí žhavý žlab na existující ostrůvek, bez zkratky přes zbytek cesty.",
+      "allOf": [
+        "cross.rail"
+      ],
+      "anyOf": [
+        "read.heat",
+        "strike.shell"
+      ]
+    }
+  ],
+  "designDelta": {
+    "id": "dropit.workshop.mass-branch.v1",
+    "parentProjectionSha256": "2ef04d88d6e4720b7ed861c336d2ccb06e41d0739710f6bd3f56f27668d1bbbe",
+    "manifest": "Design/WorkshopMass.scenario.json"
+  }
+}

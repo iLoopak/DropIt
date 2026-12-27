@@ -1,0 +1,12 @@
+# Kampaň z čistého spuštění: kontrola v Playeru
+
+**Použij oddělený testovací účet operačního systému nebo již připravenou pracovní kopii s vlastní identitou aplikace. Nemaž ani nepřejmenovávej běžné savy.** Pro nejúplnější balík z pracovní kopie přelož na Macu `bash Game/build-mac.command BuildCampaignDecor` a otevři `Game/Build/DropIt.app` bez přepínačů. Výchozí build rovněž připravuje nutné modely kampaně; výše uvedený cíl přidá i volitelnou výzdobu. V Editoru, v diagnostickém buildu se scénářovými argumenty a v již běžícím pádu není přepínač měřítkem tohoto testu.
+
+1. Začni v obyčejné věži. Klikni na **Kampaň**, potom pusť tlačítko myši. Musíš být v nové věži a mířit, ne už padat. Totéž vyzkoušej klávesou **K**. Pro první dvě desky není třeba nic kupovat.
+2. Na čerstvém účtu, bez losování věže a bez pohybu, spusť pračku mezerníkem. Čítač má reagovat na **skutečně proražené** stropy (0/2 → 1/2 → 2/2). Po druhém následuje krátký příslib prémie 8 Cr; až potom se vrátí hloubka. Při pádu není odměna vyplacená. Ukončením aplikace před dopadem si nelze nechat prémii.
+3. Na výchozí věži ukázal simulátor první zásah do **VÝZTUHY**, po přibližně 66 s, v pořadí 78 od startu. Celá první účtenka je **+42 Cr**, z toho **8 Cr** je úvodní prémie. **R** opakuje tutéž stopu: stejné místo zastavení, **+0**, žádná další výzva ke sběru prémie.
+4. Mezerníkem se vrať k míření. **P** otevře Dílnu. Prohlídka Průsvitu ani zrušení detailu nezaplatí nic. Až druhé potvrzení odečte právě **8 Cr**. Před dalším pádem zkus **A/D** a sleduj obě skutečné spáry; v měřeném příkladu při X přibližně **+0,90** míříš do obou. Nová stopa dosáhla pořadí **170** a získala **+40 Cr**. Je to kontrolní příklad, ne údaj předpovídaný hráči.
+5. V klidu přepni **M** do Štafety, **M** zpět do krátké věže a **K** do kampaně. Běžný účet má svůj zůstatek a známý díl; Štafeta nic z něj nedědí. Ukonči a znovu spusť aplikaci bez přepínačů: výchozí má být opět krátká věž. Po **K** je předešlý postup stále dostupný.
+6. Zopakuj přepínání při 640 × 480 a ve zvoleném širokém okně: obě tlačítka se mají vejít mezi původní spodní ovládací prvky; kliknutí na šev mezi nimi nesmí koupit díl ani změnit uložený účet. Během pádu a při otevřené Dílně K/M nesmějí změnit režim.
+
+Automatický protějšek: `dotnet run --project Tests/CampaignOpeningAudit.csproj -c Release`. Používá skutečný model pádu, kampanový účet a vstupy dílenského grafu. Neověřuje pixely, fyzické stisky ani chování nativního okna.

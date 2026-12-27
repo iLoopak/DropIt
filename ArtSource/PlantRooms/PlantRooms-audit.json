@@ -1,0 +1,470 @@
+[
+  {
+    "name": "PT_ServerShell",
+    "pivot": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "slots": [
+      "PTRear",
+      "PTSmoke",
+      "PTBlueGray",
+      "PTTin",
+      "PTDry",
+      "PTDrip",
+      "PTLead",
+      "PTSeal"
+    ],
+    "min": [
+      -6.0015,
+      0.0,
+      -1.35
+    ],
+    "max": [
+      6.0015,
+      5.35,
+      2.85
+    ],
+    "tris": 5168,
+    "vertices": 2756
+  },
+  {
+    "name": "PT_PlantShell",
+    "pivot": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "slots": [
+      "PTWarm",
+      "PTTin",
+      "PTSteam",
+      "PTRock",
+      "PTDry",
+      "PTDrip",
+      "PTDeposit"
+    ],
+    "min": [
+      -6.0015,
+      0.0,
+      -1.35
+    ],
+    "max": [
+      6.0015,
+      5.35,
+      2.85
+    ],
+    "tris": 4772,
+    "vertices": 2584
+  },
+  {
+    "name": "PT_ServerCabinet",
+    "pivot": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "slots": [
+      "PTThread",
+      "PTRubber",
+      "PTSmoke",
+      "PTLead",
+      "PTSeal",
+      "PTBlueGray",
+      "PTQuiet",
+      "PTServerGum",
+      "PTDullSignal",
+      "PTSignal"
+    ],
+    "min": [
+      -0.59,
+      0.0,
+      -0.701
+    ],
+    "max": [
+      0.59,
+      3.2205,
+      0.49
+    ],
+    "tris": 2832,
+    "vertices": 1624
+  },
+  {
+    "name": "PT_PatchCabinet",
+    "pivot": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "slots": [
+      "PTThread",
+      "PTRubber",
+      "PTSmoke",
+      "PTLead",
+      "PTSeal",
+      "PTBlueGray",
+      "PTQuiet",
+      "PTServerGum",
+      "PTSignal",
+      "PTCopper"
+    ],
+    "min": [
+      -0.735,
+      0.0,
+      -0.780887
+    ],
+    "max": [
+      0.735,
+      3.1305,
+      0.49
+    ],
+    "tris": 4400,
+    "vertices": 2460
+  },
+  {
+    "name": "PT_Cooler",
+    "pivot": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "slots": [
+      "PTThread",
+      "PTRubber",
+      "PTBlueGray",
+      "PTSeal",
+      "PTLead",
+      "PTQuiet"
+    ],
+    "min": [
+      -0.8205,
+      0.0,
+      -0.792
+    ],
+    "max": [
+      0.8205,
+      2.4325,
+      0.5015
+    ],
+    "tris": 6548,
+    "vertices": 3360
+  },
+  {
+    "name": "PT_OperationsDesk",
+    "pivot": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "slots": [
+      "PTSeal",
+      "PTThread",
+      "PTLead",
+      "PTWood",
+      "PTTawny",
+      "PTBlueGray",
+      "PTDoor",
+      "PTScreen",
+      "PTSignal",
+      "PTRubber",
+      "PTPaper",
+      "PTDry"
+    ],
+    "min": [
+      -1.268,
+      0.0,
+      -0.5065
+    ],
+    "max": [
+      1.268,
+      2.126,
+      0.507
+    ],
+    "tris": 4376,
+    "vertices": 2264
+  },
+  {
+    "name": "PT_CableTray",
+    "pivot": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "slots": [
+      "PTLead",
+      "PTSeal",
+      "PTFrame",
+      "PTQuiet",
+      "PTThread",
+      "PTServerGum",
+      "PTCopper",
+      "PTOldRed"
+    ],
+    "min": [
+      -2.870589,
+      -0.1845,
+      -0.19011
+    ],
+    "max": [
+      2.835,
+      0.1375,
+      0.365
+    ],
+    "tris": 4276,
+    "vertices": 2214
+  },
+  {
+    "name": "PT_PumpSkid",
+    "pivot": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "slots": [
+      "PTRock",
+      "PTLead",
+      "PTCoal",
+      "PTPlant",
+      "PTDoor",
+      "PTTin",
+      "PTSeal",
+      "PTPaper",
+      "PTInk",
+      "PTOldRed",
+      "PTQuiet",
+      "PTOxide",
+      "PTTawny"
+    ],
+    "min": [
+      -1.38,
+      0.0,
+      -0.50756
+    ],
+    "max": [
+      1.428,
+      1.586889,
+      0.495
+    ],
+    "tris": 7272,
+    "vertices": 3754
+  },
+  {
+    "name": "PT_ValveRail",
+    "pivot": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "slots": [
+      "PTTin",
+      "PTCopper",
+      "PTLead",
+      "PTSeal",
+      "PTOldRed",
+      "PTPlant",
+      "PTOxide",
+      "PTQuiet"
+    ],
+    "min": [
+      -1.888565,
+      -0.495,
+      -0.3605
+    ],
+    "max": [
+      1.852318,
+      0.495,
+      0.2855
+    ],
+    "tris": 5166,
+    "vertices": 2647
+  },
+  {
+    "name": "PT_HeatTank",
+    "pivot": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "slots": [
+      "PTRock",
+      "PTTin",
+      "PTSteam",
+      "PTLead",
+      "PTCopper",
+      "PTPlant",
+      "PTSeal",
+      "PTPaper",
+      "PTInk",
+      "PTOldRed",
+      "PTDry",
+      "PTOxide",
+      "PTTawny"
+    ],
+    "min": [
+      -0.7945,
+      0.0,
+      -0.5295
+    ],
+    "max": [
+      0.7945,
+      2.588,
+      0.51
+    ],
+    "tris": 5232,
+    "vertices": 2690
+  },
+  {
+    "name": "PT_ToolLocker",
+    "pivot": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "slots": [
+      "PTCoal",
+      "PTTin",
+      "PTDoor",
+      "PTPlant",
+      "PTPaper",
+      "PTInk",
+      "PTOxide",
+      "PTDry"
+    ],
+    "min": [
+      -0.652,
+      0.0,
+      -0.6355
+    ],
+    "max": [
+      0.652,
+      2.631,
+      0.503
+    ],
+    "tris": 3968,
+    "vertices": 2102
+  },
+  {
+    "name": "PT_ToolBench",
+    "pivot": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "slots": [
+      "PTSeal",
+      "PTTread",
+      "PTTin",
+      "PTWood",
+      "PTTawny",
+      "PTOldRed",
+      "PTOxide",
+      "PTLead",
+      "PTQuiet",
+      "PTSteam",
+      "PTPlant",
+      "PTDoor",
+      "PTDry"
+    ],
+    "min": [
+      -1.137992,
+      0.0,
+      -0.634982
+    ],
+    "max": [
+      1.109,
+      1.7005,
+      0.507588
+    ],
+    "tris": 3900,
+    "vertices": 2036
+  },
+  {
+    "name": "PT_ServiceCart",
+    "pivot": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "slots": [
+      "PTTread",
+      "PTTin",
+      "PTLead",
+      "PTPlant",
+      "PTDoor",
+      "PTSeal",
+      "PTSteam",
+      "PTPaper"
+    ],
+    "min": [
+      -0.5976,
+      0.0,
+      -0.3825
+    ],
+    "max": [
+      0.5976,
+      1.246228,
+      0.3825
+    ],
+    "tris": 4416,
+    "vertices": 2266
+  },
+  {
+    "name": "PT_ServicePanel",
+    "pivot": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "slots": [
+      "PTSeal",
+      "PTLead",
+      "PTThread",
+      "PTPaper",
+      "PTInk",
+      "PTOldRed",
+      "PTTin",
+      "PTCopper",
+      "PTDoor"
+    ],
+    "min": [
+      -0.36,
+      -0.5205,
+      -0.4275
+    ],
+    "max": [
+      0.36,
+      0.5205,
+      0.148
+    ],
+    "tris": 3032,
+    "vertices": 1564
+  },
+  {
+    "name": "PT_ServiceDuct",
+    "pivot": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "slots": [
+      "PTTin",
+      "PTLead",
+      "PTSeal",
+      "PTFrame",
+      "PTQuiet"
+    ],
+    "min": [
+      -1.6775,
+      -0.532,
+      -0.271
+    ],
+    "max": [
+      1.128,
+      0.43,
+      0.3405
+    ],
+    "tris": 2112,
+    "vertices": 1094
+  }
+]

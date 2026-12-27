@@ -1,0 +1,58 @@
+{
+  "materials": [
+    {
+      "name": "GSBPetrol",
+      "hex": "#46848B",
+      "smoothness": 0.29,
+      "metallic": 0.04
+    },
+    {
+      "name": "GSBPetrolShade",
+      "hex": "#355E65",
+      "smoothness": 0.25,
+      "metallic": 0.04
+    },
+    {
+      "name": "GSBGraphite",
+      "hex": "#34444B",
+      "smoothness": 0.22,
+      "metallic": 0.04
+    },
+    {
+      "name": "GSBOil",
+      "hex": "#292F35",
+      "smoothness": 0.14,
+      "metallic": 0.02
+    },
+    {
+      "name": "GSBInk",
+      "hex": "#1E2A2F",
+      "smoothness": 0.26,
+      "metallic": 0.04
+    },
+    {
+      "name": "GSBSteel",
+      "hex": "#A5B6B7",
+      "smoothness": 0.38,
+      "metallic": 0.29
+    },
+    {
+      "name": "GSBOchre",
+      "hex": "#CB9D54",
+      "smoothness": 0.31,
+      "metallic": 0.07
+    },
+    {
+      "name": "GSBAsh",
+      "hex": "#D7BE8F",
+      "smoothness": 0.32,
+      "metallic": 0.08
+    },
+    {
+      "name": "GSBFracture",
+      "hex": "#63767A",
+      "smoothness": 0.28,
+      "metallic": 0.19
+    }
+  ]
+}

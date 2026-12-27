@@ -1,0 +1,282 @@
+{
+  "asset": "PlantRooms.fbx",
+  "bytes": 1652668,
+  "sha256": "11505be60e6e2dcb81727cac895186ac84919e044e74810fbe7ae8f0067e3590",
+  "sourceSha256": "f7a65878b1ec30429db41bbe3b6e498df5914bd5cbd8f013a3e2671a66f15126",
+  "blender": "4.5.17 LTS",
+  "triangles": 67470,
+  "freshReexportIdenticalMeshes": true,
+  "gameplayEnabled": false,
+  "nativeUnityImportTested": false,
+  "meshes": {
+    "PT_CableTray": {
+      "geometry": "bc56ad21e493da81738372d72a8114aa867d50efbe72cdb0b113dbf377767740",
+      "components": 38,
+      "tris": 4276,
+      "paints": [
+        "PTLead",
+        "PTSeal",
+        "PTFrame",
+        "PTQuiet",
+        "PTThread",
+        "PTServerGum",
+        "PTCopper",
+        "PTOldRed"
+      ]
+    },
+    "PT_Cooler": {
+      "geometry": "c4aa0f84ac4679862d379d543429429d7688817deab968d19254a8d9c9bfb467",
+      "components": 43,
+      "tris": 6548,
+      "paints": [
+        "PTThread",
+        "PTRubber",
+        "PTBlueGray",
+        "PTSeal",
+        "PTLead",
+        "PTQuiet"
+      ]
+    },
+    "PT_HeatTank": {
+      "geometry": "5f51d4f06d1c19b40563f08e76b3e2bf78195024aac794883c5f36abb257c8bc",
+      "components": 37,
+      "tris": 5232,
+      "paints": [
+        "PTRock",
+        "PTTin",
+        "PTSteam",
+        "PTLead",
+        "PTCopper",
+        "PTPlant",
+        "PTSeal",
+        "PTPaper",
+        "PTInk",
+        "PTOldRed",
+        "PTDry",
+        "PTOxide",
+        "PTTawny"
+      ]
+    },
+    "PT_OperationsDesk": {
+      "geometry": "176bd854b4b6fb65a29f6d7baa240efc31e170ad4bcf3e460b5da40156d8586e",
+      "components": 38,
+      "tris": 4376,
+      "paints": [
+        "PTSeal",
+        "PTThread",
+        "PTLead",
+        "PTWood",
+        "PTTawny",
+        "PTBlueGray",
+        "PTDoor",
+        "PTScreen",
+        "PTSignal",
+        "PTRubber",
+        "PTPaper",
+        "PTDry"
+      ]
+    },
+    "PT_PatchCabinet": {
+      "geometry": "50d233657d3c69f531259c68064a49d130f82773274abba2d5b26c4faf74b823",
+      "components": 130,
+      "tris": 4400,
+      "paints": [
+        "PTThread",
+        "PTRubber",
+        "PTSmoke",
+        "PTLead",
+        "PTSeal",
+        "PTBlueGray",
+        "PTQuiet",
+        "PTServerGum",
+        "PTSignal",
+        "PTCopper"
+      ]
+    },
+    "PT_PlantShell": {
+      "geometry": "6749ff76991a3845516b354947df9a3b1322dce479f74493759fa395898ed175",
+      "components": 99,
+      "tris": 4772,
+      "paints": [
+        "PTWarm",
+        "PTTin",
+        "PTSteam",
+        "PTRock",
+        "PTDry",
+        "PTDrip",
+        "PTDeposit"
+      ]
+    },
+    "PT_PumpSkid": {
+      "geometry": "0cc5d41275553a8ca22a10287f5ac6a0170c74f81cb1d1a97b717f926493590a",
+      "components": 59,
+      "tris": 7272,
+      "paints": [
+        "PTRock",
+        "PTLead",
+        "PTCoal",
+        "PTPlant",
+        "PTDoor",
+        "PTTin",
+        "PTSeal",
+        "PTPaper",
+        "PTInk",
+        "PTOldRed",
+        "PTQuiet",
+        "PTOxide",
+        "PTTawny"
+      ]
+    },
+    "PT_ServerCabinet": {
+      "geometry": "81a20baf60c09cd0faad1b84ba90b6c9a1883d5cd09f5ae54408c6d07077a6e9",
+      "components": 104,
+      "tris": 2832,
+      "paints": [
+        "PTThread",
+        "PTRubber",
+        "PTSmoke",
+        "PTLead",
+        "PTSeal",
+        "PTBlueGray",
+        "PTQuiet",
+        "PTServerGum",
+        "PTDullSignal",
+        "PTSignal"
+      ]
+    },
+    "PT_ServerShell": {
+      "geometry": "6cba2af6f3258720da90a1e91c768b282d21813378e08fc865d52e92818c566f",
+      "components": 86,
+      "tris": 5168,
+      "paints": [
+        "PTRear",
+        "PTSmoke",
+        "PTBlueGray",
+        "PTTin",
+        "PTDry",
+        "PTDrip",
+        "PTLead",
+        "PTSeal"
+      ]
+    },
+    "PT_ServiceCart": {
+      "geometry": "1d571e64ad68082e77ffc83376e0421e2bf8f2acda6d3d76968ba0a0653e4fc6",
+      "components": 29,
+      "tris": 4416,
+      "paints": [
+        "PTTread",
+        "PTTin",
+        "PTLead",
+        "PTPlant",
+        "PTDoor",
+        "PTSeal",
+        "PTSteam",
+        "PTPaper"
+      ]
+    },
+    "PT_ServiceDuct": {
+      "geometry": "71af6579ad09a3dcb896e19ec581833139b52fae24d6888e3aec0f10e65439aa",
+      "components": 19,
+      "tris": 2112,
+      "paints": [
+        "PTTin",
+        "PTLead",
+        "PTSeal",
+        "PTFrame",
+        "PTQuiet"
+      ]
+    },
+    "PT_ServicePanel": {
+      "geometry": "58d2a3c1b5b7033fd5c9cd897e8768c8a4019f1bdd138608fef4cc688c00011d",
+      "components": 24,
+      "tris": 3032,
+      "paints": [
+        "PTSeal",
+        "PTLead",
+        "PTThread",
+        "PTPaper",
+        "PTInk",
+        "PTOldRed",
+        "PTTin",
+        "PTCopper",
+        "PTDoor"
+      ]
+    },
+    "PT_ToolBench": {
+      "geometry": "ff3f0cf8fa3a8a709d54591bf317a3a7b880fadc073e3e3152dac07988ff28ac",
+      "components": 43,
+      "tris": 3900,
+      "paints": [
+        "PTSeal",
+        "PTTread",
+        "PTTin",
+        "PTWood",
+        "PTTawny",
+        "PTOldRed",
+        "PTOxide",
+        "PTLead",
+        "PTQuiet",
+        "PTSteam",
+        "PTPlant",
+        "PTDoor",
+        "PTDry"
+      ]
+    },
+    "PT_ToolLocker": {
+      "geometry": "b0b1daca86bfd95d56e18fc75c4bbf979fdc184d32712a711ddd26bfd948b320",
+      "components": 59,
+      "tris": 3968,
+      "paints": [
+        "PTCoal",
+        "PTTin",
+        "PTDoor",
+        "PTPlant",
+        "PTPaper",
+        "PTInk",
+        "PTOxide",
+        "PTDry"
+      ]
+    },
+    "PT_ValveRail": {
+      "geometry": "3097092e5b130c5b469bee6a40e6b30fa2ce6b8cb1f07de69ab3a95b89ec7352",
+      "components": 32,
+      "tris": 5166,
+      "paints": [
+        "PTTin",
+        "PTCopper",
+        "PTLead",
+        "PTSeal",
+        "PTOldRed",
+        "PTPlant",
+        "PTOxide",
+        "PTQuiet"
+      ]
+    }
+  },
+  "sharedFBXsha256": "2e73da15028655e56bda6830a5bd1ab6b135fcf70db53dde9a45588f170754e1",
+  "sharedNames": [
+    "UG_ServiceDoor",
+    "UG_StripLight",
+    "UG_Vent"
+  ],
+  "surfaceChecks": {
+    "rear-server-vs-rack": 0.14286,
+    "warm-mineral-vs-oxidation": 0.12497,
+    "warm-mineral-vs-server-coal": 0.19093,
+    "cool-status-vs-server-face": 0.25218,
+    "minRoughness": 0.62,
+    "maxRoughness": 0.87
+  },
+  "placement": {
+    "sampleSeeds": 512,
+    "layoutPlans": 12288,
+    "proofPoses": 96768,
+    "disjointPairs": 250368,
+    "testedReservedVolumes": 12288,
+    "minimumDecorationDepthMetres": 1.228,
+    "distinctTemplateAndMirror": 16,
+    "distinct24RoomSequences": 512,
+    "minLayoutTriangles": 26408,
+    "maxLayoutTriangles": 33156
+  }
+}

@@ -1,0 +1,147 @@
+{
+  "asset": "BelowDeck.fbx",
+  "bytes": 1591004,
+  "sha256": "2e73da15028655e56bda6830a5bd1ab6b135fcf70db53dde9a45588f170754e1",
+  "sourceSha256": "f63b567c5ca1817fd1a02b8c4cea0258350feb152bc0599a7c85e0b242fde7c7",
+  "blender": "4.5.17 LTS",
+  "triangles": 66104,
+  "freshReexportIdenticalMeshes": true,
+  "gameplayEnabled": false,
+  "nativeUnityImportTested": false,
+  "meshes": {
+    "UG_ArchiveBank": {
+      "geometry": "784a54c308e9cb79be349618d59547f014306c0d85d1904c59360f78eed20f9a",
+      "components": 157,
+      "tris": 14844,
+      "materialCount": 11
+    },
+    "UG_ArchiveBundles": {
+      "geometry": "de057684d5b36f035f857dd25131744650648f6f29edd745617230f0031ecd15",
+      "components": 16,
+      "tris": 1728,
+      "materialCount": 4
+    },
+    "UG_ArchiveDesk": {
+      "geometry": "4801f9311db95176bd42c50480882612bc53e0c74f6a12c1439572f6d89f970b",
+      "components": 29,
+      "tris": 3556,
+      "materialCount": 11
+    },
+    "UG_ArchiveDoor": {
+      "geometry": "ac76e201bbfb42f8531f372ff752d6b72da0ae4172d563743259acebd0b15984",
+      "components": 58,
+      "tris": 2664,
+      "materialCount": 8
+    },
+    "UG_ArchiveShell": {
+      "geometry": "cd8f099478aad9b8ea0e017cc56fad4bb1a33177196ddb6e4a5696041317eb3f",
+      "components": 47,
+      "tris": 5236,
+      "materialCount": 8
+    },
+    "UG_ArchiveTrolley": {
+      "geometry": "158ffb4b7960669c7581daba259eb023842c57dd0edd0a874296aa9c529c60dd",
+      "components": 24,
+      "tris": 3512,
+      "materialCount": 8
+    },
+    "UG_Column": {
+      "geometry": "f44a1604ded146eb9321d73e05f59a413e7d809d9951d71eb2af9f75a5b52c30",
+      "components": 19,
+      "tris": 1188,
+      "materialCount": 8
+    },
+    "UG_Conduit": {
+      "geometry": "1184a0474c73f21f5399836ac052f472cea94ac59e46a30b397428406f269581",
+      "components": 25,
+      "tris": 3712,
+      "materialCount": 6
+    },
+    "UG_CrateCage": {
+      "geometry": "a1c47b0489d5e990f64baa450842bcfa9867f299b4916de519c3c07f8916e7ea",
+      "components": 49,
+      "tris": 5388,
+      "materialCount": 8
+    },
+    "UG_GarageShell": {
+      "geometry": "566d576eab0dbc693cd3b78ae5ab60d0c1fad2ac0076477e4a194d0b7d28582b",
+      "components": 42,
+      "tris": 4696,
+      "materialCount": 8
+    },
+    "UG_GateArm": {
+      "geometry": "335b03146c607e998f0d13c3c98f45440c5de8bb8da9f3d372774fa1243e8553",
+      "components": 16,
+      "tris": 1392,
+      "materialCount": 6
+    },
+    "UG_ParkedCompact": {
+      "geometry": "11c6c4ee32cf1c8b1b5fb278cb7b4ab840653010577d6eefc81b8450122d3e70",
+      "components": 58,
+      "tris": 6940,
+      "materialCount": 11
+    },
+    "UG_ParkingRail": {
+      "geometry": "daf5dd896bc97503fa19c2c28d32bd44be6ee1f18ef27c624c88b31a50906807",
+      "components": 10,
+      "tris": 1080,
+      "materialCount": 4
+    },
+    "UG_Rare404": {
+      "geometry": "25a046b2aab0da2b0d08786c2ff4753568d1bdf0ebb2db9eccd4105c58114798",
+      "components": 189,
+      "tris": 2928,
+      "materialCount": 6
+    },
+    "UG_ServiceDoor": {
+      "geometry": "442f3b51c5791f42dc2e4fdbed299cbdbb686eae00c8073760bf9389cf3fc1a0",
+      "components": 69,
+      "tris": 2604,
+      "materialCount": 7
+    },
+    "UG_StripLight": {
+      "geometry": "ef59f50fc6c02e785068c5a6a3d57bdfd738adfe3d63e432df7554a4595cef45",
+      "components": 7,
+      "tris": 772,
+      "materialCount": 5
+    },
+    "UG_Vent": {
+      "geometry": "f6f9f06d39d7246cd4ddf008aa3dd80c8976ae7ff7baff2815c5aded0d4e341d",
+      "components": 26,
+      "tris": 2840,
+      "materialCount": 4
+    },
+    "UG_Wayfinding": {
+      "geometry": "e276bc84d234e3f09cd7572f0df6b366da23fc4500ebbf01832924ec63d8e169",
+      "components": 12,
+      "tris": 348,
+      "materialCount": 4
+    },
+    "UG_WeakSeam": {
+      "geometry": "1b5816b7e4a0f1334b941c470eb5767554d41094d163d5829c40a925e9f45d60",
+      "components": 7,
+      "tris": 676,
+      "materialCount": 4
+    }
+  },
+  "placement": {
+    "seeds": 768,
+    "layouts": 15360,
+    "pairs": 322183,
+    "observableStylesAndMirrors": 16,
+    "fixtureCandidatePlans": 4644,
+    "safeTrueCuePlans": 5376,
+    "rareSingleCrates": 52,
+    "possibleCasesSeen": 88,
+    "peakModulesIncludingShellCueAndFutureFixture": {
+      "garage/overflow": 10,
+      "garage/arrival": 10,
+      "garage/service_run": 9,
+      "garage/maintenance": 10,
+      "archive/dispatch": 10,
+      "archive/intake": 10,
+      "archive/conservation": 9,
+      "archive/compactus": 8
+    }
+  }
+}

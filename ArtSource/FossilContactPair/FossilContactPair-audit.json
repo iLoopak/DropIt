@@ -1,0 +1,188 @@
+[
+  {
+    "name": "FSP_Egg_Intact",
+    "pivot": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "slots": [
+      "FSPSlate",
+      "FSPBasalt",
+      "FSPMatrix",
+      "FSPFault",
+      "FSPInk",
+      "FSPLamina",
+      "FSPOchre",
+      "FSPChalk",
+      "FSPIvory",
+      "FSPPearl",
+      "FSPHoney",
+      "FSPCopper"
+    ],
+    "min": [
+      -0.558058,
+      0.003,
+      -0.293896
+    ],
+    "max": [
+      0.60858,
+      1.188,
+      0.293896
+    ],
+    "tris": 3352,
+    "vertices": 1736
+  },
+  {
+    "name": "FSP_Egg_Nest",
+    "pivot": [
+      0.0,
+      0.29,
+      0.0
+    ],
+    "slots": [
+      "FSPSlate",
+      "FSPBasalt",
+      "FSPMatrix",
+      "FSPFault",
+      "FSPInk",
+      "FSPLamina",
+      "FSPOchre",
+      "FSPChalk",
+      "FSPIvory",
+      "FSPPearl",
+      "FSPHoney",
+      "FSPCopper"
+    ],
+    "min": [
+      -0.558058,
+      0.003,
+      -0.293896
+    ],
+    "max": [
+      0.60858,
+      0.782548,
+      0.293896
+    ],
+    "tris": 2684,
+    "vertices": 1400
+  },
+  {
+    "name": "FSP_Egg_Cap",
+    "pivot": [
+      0.0,
+      0.94,
+      0.0
+    ],
+    "slots": [
+      "FSPCopper",
+      "FSPOchre",
+      "FSPFault",
+      "FSPPearl",
+      "FSPIvory",
+      "FSPChalk"
+    ],
+    "min": [
+      -0.357588,
+      0.620516,
+      -0.254372
+    ],
+    "max": [
+      0.39123,
+      1.188,
+      0.254372
+    ],
+    "tris": 668,
+    "vertices": 336
+  },
+  {
+    "name": "FSP_Ammonite_Intact",
+    "pivot": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "slots": [
+      "FSPBasalt",
+      "FSPSlate",
+      "FSPMatrix",
+      "FSPFault",
+      "FSPInk",
+      "FSPHoney",
+      "FSPLamina",
+      "FSPIvory"
+    ],
+    "min": [
+      -0.601,
+      0.0035,
+      -0.234328
+    ],
+    "max": [
+      0.605,
+      1.163,
+      0.243
+    ],
+    "tris": 7740,
+    "vertices": 4026
+  },
+  {
+    "name": "FSP_Ammonite_Left",
+    "pivot": [
+      -0.269,
+      0.51,
+      0.0
+    ],
+    "slots": [
+      "FSPBasalt",
+      "FSPSlate",
+      "FSPMatrix",
+      "FSPFault",
+      "FSPInk",
+      "FSPHoney",
+      "FSPLamina",
+      "FSPIvory"
+    ],
+    "min": [
+      -0.601,
+      0.0035,
+      -0.234328
+    ],
+    "max": [
+      0.204,
+      1.163,
+      0.243
+    ],
+    "tris": 3242,
+    "vertices": 1689
+  },
+  {
+    "name": "FSP_Ammonite_Right",
+    "pivot": [
+      0.269,
+      0.55,
+      0.0
+    ],
+    "slots": [
+      "FSPBasalt",
+      "FSPSlate",
+      "FSPMatrix",
+      "FSPFault",
+      "FSPInk",
+      "FSPHoney",
+      "FSPIvory",
+      "FSPLamina"
+    ],
+    "min": [
+      -0.139,
+      0.0035,
+      -0.232237
+    ],
+    "max": [
+      0.605,
+      1.121,
+      0.243
+    ],
+    "tris": 4498,
+    "vertices": 2337
+  }
+]

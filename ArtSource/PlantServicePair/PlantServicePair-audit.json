@@ -1,0 +1,171 @@
+[
+  {
+    "name": "PSC_Filter_Intact",
+    "min": [
+      -0.45,
+      2.3165,
+      -0.453413
+    ],
+    "max": [
+      0.45,
+      3.35,
+      1.195
+    ],
+    "pivot": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "slots": [
+      "PSCBrass",
+      "PSCEnamel",
+      "PSCInk",
+      "PSCRust",
+      "PSCAlloy",
+      "PSCPetrol",
+      "PSCBone"
+    ],
+    "vertices": 1632,
+    "tris": 3120
+  },
+  {
+    "name": "PSC_Filter_Shard_Head",
+    "min": [
+      -0.45,
+      2.892,
+      -0.453413
+    ],
+    "max": [
+      0.45,
+      3.35,
+      1.195
+    ],
+    "pivot": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "slots": [
+      "PSCBrass",
+      "PSCEnamel",
+      "PSCInk",
+      "PSCRust",
+      "PSCAlloy",
+      "PSCPetrol",
+      "PSCBone"
+    ],
+    "vertices": 928,
+    "tris": 1780
+  },
+  {
+    "name": "PSC_Filter_Shard_Cup",
+    "min": [
+      -0.392,
+      2.3165,
+      -0.392
+    ],
+    "max": [
+      0.392,
+      2.892,
+      0.392
+    ],
+    "pivot": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "slots": [
+      "PSCInk",
+      "PSCPetrol",
+      "PSCBrass",
+      "PSCEnamel",
+      "PSCAlloy",
+      "PSCRust"
+    ],
+    "vertices": 704,
+    "tris": 1340
+  },
+  {
+    "name": "PSC_Boom_Left",
+    "min": [
+      -5.24,
+      0.0,
+      0.325
+    ],
+    "max": [
+      -2.05,
+      3.25,
+      1.216
+    ],
+    "pivot": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "slots": [
+      "PSCInk",
+      "PSCPetrol",
+      "PSCAlloy",
+      "PSCBrass",
+      "PSCRust"
+    ],
+    "vertices": 372,
+    "tris": 692
+  },
+  {
+    "name": "PSC_Boom_Right",
+    "min": [
+      2.05,
+      0.0,
+      0.325
+    ],
+    "max": [
+      5.24,
+      3.25,
+      1.216
+    ],
+    "pivot": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "slots": [
+      "PSCInk",
+      "PSCPetrol",
+      "PSCAlloy",
+      "PSCBrass",
+      "PSCRust"
+    ],
+    "vertices": 372,
+    "tris": 692
+  },
+  {
+    "name": "PSC_Case_Shard_Upper",
+    "min": [
+      -0.544,
+      0.492,
+      -0.3785
+    ],
+    "max": [
+      0.544,
+      1.15,
+      0.3655
+    ],
+    "pivot": [
+      0.0,
+      0.82,
+      0.0
+    ],
+    "slots": [
+      "GSBPetrolShade",
+      "GSBGraphite",
+      "GSBPetrol",
+      "GSBSteel",
+      "GSBOil",
+      "GSBOchre",
+      "GSBAsh"
+    ],
+    "vertices": 992,
+    "tris": 1868
+  }
+]

@@ -21,7 +21,7 @@ namespace DropIt
         public bool MarkerVisible=>!disabled && line.alpha>.01f;
         public bool ToastVisible=>!disabled && message.alpha>.01f;
 
-        public DepthMark(Camera lens,bool proof,bool disabled)
+        public DepthMark(Camera lens,bool proof,bool disabled,TowerSkyBackdrop skyline=null)
         {
             this.lens=lens;
             this.proof=proof;
@@ -44,12 +44,14 @@ namespace DropIt
             scale.matchWidthOrHeight=.4f;
             var marks=Rect(root,"Personal best");
             line=marks.gameObject.AddComponent<CanvasGroup>();
-            left=Tick(marks,true);
-            right=Tick(marks,false);
+            left=Tick(marks,true,skyline);
+            right=Tick(marks,false,skyline);
             label=Caption(marks,18);
             toast=Caption(root,20);
             toast.text="Tohle bude nový rekord!";
             toast.fontStyle=FontStyle.BoldAndItalic;
+            skyline?.Protect(label);
+            skyline?.Protect(toast);
             message=toast.gameObject.AddComponent<CanvasGroup>();
             Cancel();
         }
@@ -66,13 +68,14 @@ namespace DropIt
             r.sizeDelta=Vector2.zero;
             return r;
         }
-        static RectTransform Tick(RectTransform parent,bool fromLeft)
+        static RectTransform Tick(RectTransform parent,bool fromLeft,TowerSkyBackdrop skyline)
         {
             var r=Rect(parent,"Tick");
             r.pivot=new Vector2(fromLeft?1:0,.5f);
             var stripe=r.gameObject.AddComponent<Image>();
             stripe.color=Paper;
             stripe.raycastTarget=false;
+            skyline?.Protect(stripe,thin:true);
             return r;
         }
         static Text Caption(RectTransform parent,int size)

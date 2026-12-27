@@ -11,17 +11,23 @@ namespace DropIt
         readonly Fall sim;
         readonly Transform root, weight;
         readonly LineRenderer left,right;
-        public bool AvailableVisible=>root.gameObject.activeSelf;
+        readonly Material ownedGold,ownedDark;
+        readonly bool still;
+        readonly Transform deepRoot, deepWeight;
+        readonly LineRenderer deepLeft,deepRight;
+        public bool AvailableVisible=>MarkerVisible(0)||MarkerVisible(1);
         public Vector3 Position=>root.position;
+        internal bool MarkerVisible(int i)=>i==0?root.gameObject.activeSelf:deepRoot&&deepRoot.gameObject.activeSelf;
+        internal Vector3 MarkerPosition(int i)=>i==0?root.position:deepRoot.position;
 
-        public MassChargeView(Fall sim,DropGame art)
+        public MassChargeView(Fall sim,DropGame art,bool reducedMotion=false)
         {
-            this.sim=sim;
+            this.sim=sim;still=reducedMotion;
             root=new GameObject("Counterweight pickup").transform;
             weight=new GameObject("Enamel and brass").transform;
             weight.SetParent(root,false);
-            var gold=Paint(art.cream,"Counterweight enamel",new Color32(255,195,102,255));
-            var dark=Paint(art.cream,"Counterweight lip",new Color32(115,65,41,255));
+            var gold=ownedGold=Paint(art.cream,"Counterweight enamel",new Color32(255,195,102,255));
+            var dark=ownedDark=Paint(art.cream,"Counterweight lip",new Color32(115,65,41,255));
             var cream=art.cream;
             Prism(weight,"Weight casing",new[]{
                 new Vector2(-.28f,-.21f),new Vector2(.28f,-.21f),new Vector2(.33f,-.15f),
@@ -43,25 +49,48 @@ namespace DropIt
             right=PathRibbon.Create("Counterweight right alignment mark",gold,.036f);
             left.transform.SetParent(root,false);right.transform.SetParent(root,false);
             left.positionCount=right.positionCount=4;
+            if(sim.ExtendedSupport&&sim.Stack?.IsRazShortPractice!=true)
+            {
+                deepRoot=Object.Instantiate(root.gameObject).transform;
+                deepRoot.name="Optional deep counterweight pickup";
+                deepWeight=deepRoot.GetChild(0);
+                deepLeft=deepRoot.GetChild(1).GetComponent<LineRenderer>();
+                deepRight=deepRoot.GetChild(2).GetComponent<LineRenderer>();
+            }
+        }
+
+        internal void DisposePractice()
+        {
+            if(sim.Stack?.IsRazShortPractice!=true||!root)return;
+            foreach(var mesh in root.GetComponentsInChildren<MeshFilter>(true))
+                if(mesh.sharedMesh)Object.Destroy(mesh.sharedMesh);
+            if(ownedGold)Object.Destroy(ownedGold);
+            if(ownedDark)Object.Destroy(ownedDark);
         }
 
         public void Draw(double now)
         {
-            var p=sim.Pickup;
-            bool show=p.Enabled&&sim.Charge==Fall.ChargePhase.Ahead&&sim.State!=Fall.Phase.Stopped;
-            root.gameObject.SetActive(show);
-            if(!show)return;
-            root.position=new Vector3((float)p.X,(float)MassPickup.ViewY,-.45f);
-            weight.localRotation=Quaternion.Euler(0,8*Mathf.Sin((float)now*3.1f),-5);
-            // The token is wider than its center-alignment range. These short
-            // chevrons explicitly show the two exact horizontal thresholds.
-            float a=(float)MassPickup.Radius;
-            Guide(left,-a,-1);Guide(right,a,1);
+            DrawSlot(0,root,weight,left,right,now);
+            if(deepRoot)DrawSlot(1,deepRoot,deepWeight,deepLeft,deepRight,now);
         }
 
-        void Guide(LineRenderer line,float x,int sign)
+        void DrawSlot(int index,Transform holder,Transform enamel,LineRenderer minus,LineRenderer plus,double now)
         {
-            var centre=root.position+new Vector3(x,-.35f,-.24f);
+            bool show=sim.PickupVisible(index);
+            holder.gameObject.SetActive(show);
+            if(!show)return;
+            var p=sim.PickupAt(index);
+            holder.position=new Vector3((float)p.X,(float)p.WorldY,-.45f);
+            enamel.localRotation=Quaternion.Euler(0,still?0:8*Mathf.Sin((float)now*3.1f),-5);
+            // The token is wider than its center-alignment range. These short
+            // chevrons explicitly show the two exact horizontal thresholds.
+            float a=(float)p.HalfWidth;
+            Guide(minus,holder.position,-a,-1);Guide(plus,holder.position,a,1);
+        }
+
+        static void Guide(LineRenderer line,Vector3 position,float x,int sign)
+        {
+            var centre=position+new Vector3(x,-.35f,-.24f);
             line.SetPosition(0,centre+new Vector3(.10f*sign,-.11f,0));
             line.SetPosition(1,centre+new Vector3(0,-.11f,0));
             line.SetPosition(2,centre);

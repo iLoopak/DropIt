@@ -1,0 +1,274 @@
+[
+  {
+    "name": "DV_OfficeIsland",
+    "pivot": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "slots": [
+      "DVGrain",
+      "DVWood",
+      "DVFelt",
+      "DVInk",
+      "DVSteel",
+      "DVPetrol",
+      "DVSage",
+      "DVGlass",
+      "DVSeam",
+      "DVOat",
+      "DVAmber",
+      "DVPaper"
+    ],
+    "min": [
+      -1.43,
+      0.0,
+      -0.576
+    ],
+    "max": [
+      1.47,
+      1.9,
+      0.536
+    ],
+    "tris": 6578,
+    "vertices": 3377
+  },
+  {
+    "name": "DV_HotelNiche",
+    "pivot": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "slots": [
+      "DVInk",
+      "DVGrain",
+      "DVBed",
+      "DVSage",
+      "DVPetrol",
+      "DVDuvet",
+      "DVOat",
+      "DVCloth",
+      "DVSteel",
+      "DVWood",
+      "DVFelt",
+      "DVAmber"
+    ],
+    "min": [
+      -1.283,
+      0.0,
+      -0.593177
+    ],
+    "max": [
+      1.591587,
+      2.049,
+      0.466233
+    ],
+    "tris": 7076,
+    "vertices": 3594
+  },
+  {
+    "name": "DV_HomeChaise",
+    "pivot": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "slots": [
+      "DVInk",
+      "DVGrain",
+      "DVRust",
+      "DVPeach",
+      "DVTawny",
+      "DVSage",
+      "DVCloth",
+      "DVWood",
+      "DVOat"
+    ],
+    "min": [
+      -1.445569,
+      0.0,
+      -0.65754
+    ],
+    "max": [
+      1.634,
+      1.688882,
+      0.506678
+    ],
+    "tris": 6040,
+    "vertices": 3060
+  },
+  {
+    "name": "DV_RootUndercut",
+    "pivot": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "slots": [
+      "DVUmber",
+      "DVEarth",
+      "DVSoil",
+      "DVBark",
+      "DVBarkLight",
+      "DVMoss"
+    ],
+    "min": [
+      -1.44752,
+      0.0,
+      -0.378761
+    ],
+    "max": [
+      1.445589,
+      2.416637,
+      0.443249
+    ],
+    "tris": 1722,
+    "vertices": 901
+  },
+  {
+    "name": "DV_FossilSkull",
+    "pivot": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "slots": [
+      "DVBone",
+      "DVBoneDark",
+      "DVBoneTip",
+      "DVUmber",
+      "DVEarth",
+      "DVSoil",
+      "DVClay"
+    ],
+    "min": [
+      -1.29335,
+      0.0,
+      -0.454477
+    ],
+    "max": [
+      1.545803,
+      2.11984,
+      0.55642
+    ],
+    "tris": 4580,
+    "vertices": 2372
+  },
+  {
+    "name": "DV_GeodeFins",
+    "pivot": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "slots": [
+      "DVObsidian",
+      "DVCave",
+      "DVCaveRim",
+      "DVMineral",
+      "DVAgateDull",
+      "DVAgate",
+      "DVIce"
+    ],
+    "min": [
+      -1.488831,
+      0.0,
+      -0.407473
+    ],
+    "max": [
+      1.458763,
+      1.787377,
+      0.563878
+    ],
+    "tris": 972,
+    "vertices": 518
+  },
+  {
+    "name": "DV_BasaltFan",
+    "pivot": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "slots": [
+      "DVObsidian",
+      "DVBasalt",
+      "DVMineral",
+      "DVSpeckle",
+      "DVViolet",
+      "DVCoal",
+      "DVAsh"
+    ],
+    "min": [
+      -1.559316,
+      0.0,
+      -0.376838
+    ],
+    "max": [
+      1.425587,
+      2.604427,
+      0.467761
+    ],
+    "tris": 556,
+    "vertices": 300
+  },
+  {
+    "name": "DV_PumiceCliff",
+    "pivot": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "slots": [
+      "DVBasalt",
+      "DVViolet",
+      "DVAsh",
+      "DVCinder",
+      "DVCoal",
+      "DVMineral",
+      "DVSpeckle"
+    ],
+    "min": [
+      -1.339276,
+      0.0,
+      -0.529597
+    ],
+    "max": [
+      1.392928,
+      2.178066,
+      0.490027
+    ],
+    "tris": 1350,
+    "vertices": 709
+  },
+  {
+    "name": "DV_LavaSlot",
+    "pivot": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "slots": [
+      "DVCoal",
+      "DVBasalt",
+      "DVCinder",
+      "DVAsh",
+      "DVObsidian",
+      "DVHotEdge",
+      "DVSulfur"
+    ],
+    "min": [
+      -1.651406,
+      0.0,
+      -0.456365
+    ],
+    "max": [
+      1.631349,
+      1.167897,
+      0.483499
+    ],
+    "tris": 1216,
+    "vertices": 648
+  }
+]

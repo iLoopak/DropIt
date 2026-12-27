@@ -1,0 +1,208 @@
+{
+  "blender": "4.5.17 LTS",
+  "nativeUnity": false,
+  "solverPresent": false,
+  "stableFreshReexport": true,
+  "exportSha256": "5f465e5525fc384b7f95288b9c58ff18def1ede7a1e6162d46eb799a6547003e",
+  "sourceSha256": "989d8ed7cec46be8604bad8e541b1d6aa7e0c30bfc6aafdd094bf13b535bb060",
+  "paletteSha256": "fb901601f87a393faf98b261e86bbf8e3a0da98972a131e505838dfd700836b9",
+  "geometry": {
+    "GSB_CaseStack_Intact": {
+      "name": "GSB_CaseStack_Intact",
+      "min": [
+        -0.544,
+        0.0,
+        -0.38
+      ],
+      "max": [
+        0.544,
+        1.15,
+        0.3655
+      ],
+      "pivot": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "slots": [
+        "GSBPetrolShade",
+        "GSBSteel",
+        "GSBPetrol",
+        "GSBOil",
+        "GSBInk",
+        "GSBAsh",
+        "GSBGraphite",
+        "GSBOchre"
+      ],
+      "vertices": 1384,
+      "tris": 2588,
+      "closedComponents": 45,
+      "sumOfComponentVolumesM3": 0.8683018025119033,
+      "semanticDigest": "605a1e89ef472323c652f02bc9be6067384ae2f873031ca2503501c498880278"
+    },
+    "GSB_CaseStack_Shard_Lid": {
+      "name": "GSB_CaseStack_Shard_Lid",
+      "min": [
+        -0.544,
+        0.9975,
+        -0.376
+      ],
+      "max": [
+        0.544,
+        1.15,
+        0.3655
+      ],
+      "pivot": [
+        0.0,
+        1.083,
+        0.0
+      ],
+      "slots": [
+        "GSBPetrolShade",
+        "GSBSteel",
+        "GSBAsh",
+        "GSBOchre"
+      ],
+      "vertices": 416,
+      "tris": 784,
+      "closedComponents": 12,
+      "sumOfComponentVolumesM3": 0.18304302665329678,
+      "semanticDigest": "4d80302731cc9a263f4b73b487b36721f1c6bcec8c1dd52c0e7ec47b4c4e9233"
+    },
+    "GSB_CaseStack_Shard_Lower": {
+      "name": "GSB_CaseStack_Shard_Lower",
+      "min": [
+        -0.526,
+        0.0,
+        -0.38
+      ],
+      "max": [
+        0.526,
+        0.491,
+        0.354
+      ],
+      "pivot": [
+        0.0,
+        0.24,
+        0.0
+      ],
+      "slots": [
+        "GSBPetrolShade",
+        "GSBSteel",
+        "GSBPetrol",
+        "GSBOil",
+        "GSBInk",
+        "GSBAsh"
+      ],
+      "vertices": 392,
+      "tris": 720,
+      "closedComponents": 16,
+      "sumOfComponentVolumesM3": 0.3112878705327623,
+      "semanticDigest": "10ff8416a38f3db7068bc6a57674a3b08ae2deb6d291d218df91c8fe153bff77"
+    },
+    "GSB_CaseStack_Shard_UpperL": {
+      "name": "GSB_CaseStack_Shard_UpperL",
+      "min": [
+        -0.529,
+        0.492,
+        -0.3785
+      ],
+      "max": [
+        0.091911,
+        1.014,
+        0.331
+      ],
+      "pivot": [
+        -0.272,
+        0.758,
+        0.0
+      ],
+      "slots": [
+        "GSBPetrolShade",
+        "GSBGraphite",
+        "GSBFracture",
+        "GSBPetrol",
+        "GSBSteel",
+        "GSBOil"
+      ],
+      "vertices": 296,
+      "tris": 556,
+      "closedComponents": 9,
+      "sumOfComponentVolumesM3": 0.18740999895240448,
+      "semanticDigest": "c9bcc96336a267938659bcefaad8d0dcc6b676f16df89dd11b21ba76f945d900"
+    },
+    "GSB_CaseStack_Shard_UpperR": {
+      "name": "GSB_CaseStack_Shard_UpperR",
+      "min": [
+        -0.091143,
+        0.492,
+        -0.3785
+      ],
+      "max": [
+        0.529,
+        1.014,
+        0.331
+      ],
+      "pivot": [
+        0.272,
+        0.758,
+        0.0
+      ],
+      "slots": [
+        "GSBPetrolShade",
+        "GSBGraphite",
+        "GSBFracture",
+        "GSBPetrol",
+        "GSBSteel",
+        "GSBOil",
+        "GSBOchre"
+      ],
+      "vertices": 296,
+      "tris": 556,
+      "closedComponents": 9,
+      "sumOfComponentVolumesM3": 0.18656082549801312,
+      "semanticDigest": "9529364a27bcd1824d327e582a9283e4c0fdf097e6a6c054e839df9efb676ce6"
+    }
+  },
+  "reconstruction": {
+    "matchingJointVertices": 8,
+    "jointAreaM2": 0.35244238208225,
+    "sumOfComponentVolumesDeltaM3": 8.087542657797542e-08,
+    "nearestSurfaceQueries": 36344,
+    "maxExteriorSampleDeltaM": 7.270315836649388e-05
+  },
+  "laneEnvelope": {
+    "uprightWasherArtHalfWidthM": 1.0,
+    "conservativeRotatingWasherSphereRadiusM": 1.7329457579508944,
+    "actualFlatLidSupportSamples": 247,
+    "mounts": [
+      {
+        "side": "left",
+        "mount": [
+          -1.8,
+          0,
+          0.03
+        ],
+        "intendedNearLaneX": -2.4,
+        "nearLaneUprightXOverlapM": 0.9440000000000004,
+        "centeredUprightBypassGapM": 0.256,
+        "farSideAnyVisualRotationGapM": 1.9230542420491052,
+        "minDistanceFromExistingRearAABBsM": 1.5525000000000002
+      },
+      {
+        "side": "right",
+        "mount": [
+          1.8,
+          0,
+          0.03
+        ],
+        "intendedNearLaneX": 2.4,
+        "nearLaneUprightXOverlapM": 0.9440000000000004,
+        "centeredUprightBypassGapM": 0.256,
+        "farSideAnyVisualRotationGapM": 1.9230542420491052,
+        "minDistanceFromExistingRearAABBsM": 1.5525000000000002
+      }
+    ],
+    "solverCheck": false
+  }
+}

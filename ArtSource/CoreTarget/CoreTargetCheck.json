@@ -1,0 +1,39 @@
+{
+  "pivot": [
+    0,
+    0,
+    0
+  ],
+  "boundsMin": [
+    -4.578448,
+    -1.65,
+    -1.844153
+  ],
+  "boundsMax": [
+    4.590835,
+    1.65,
+    1.841719
+  ],
+  "meshHash": "8bf67aba509367b7b8c569b1e2330199a382865ef6911b0b1fab87c9dd1e1afd",
+  "tris": 14890,
+  "vertices": 7457,
+  "rays": 3025,
+  "centrelineRays": 121,
+  "maxCrownErrorM": 0.019612,
+  "maxCentrelineErrorM": 0.0058,
+  "materialTriangles": {
+    "CTCoal": 516,
+    "CTCrust": 1982,
+    "CTEmber": 2833,
+    "CTGold": 1750,
+    "CTHeart": 468,
+    "CTLava": 2337,
+    "CTNight": 1407,
+    "CTOxide": 866,
+    "CTSeam": 2731
+  },
+  "fbxSha": "9a6bff7cf4a70bbbae57618fc593e1dfe2d1312aae74b4ef733de952863972d3",
+  "fbxBytes": 391052,
+  "freshExportIdenticalGeometry": true,
+  "testedNativeUnity": false
+}

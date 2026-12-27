@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <LangVersion>9.0</LangVersion>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <DropItRuntime Condition="'$(DropItRuntime)'==''">../Game/Assets/DropIt/Runtime/</DropItRuntime>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="StoryVoicePolicyAudit.cs;$(DropItRuntime)StoryVoicePolicy.cs"/>
+    <Compile Include="$(DropItRuntime)Fall.cs;$(DropItRuntime)TowerLayout.cs;$(DropItRuntime)TowerStack.cs;$(DropItRuntime)UpperTower.cs;$(DropItRuntime)ApartmentSockets.cs;$(DropItRuntime)MassPickup.cs;$(DropItRuntime)CampaignPlan.cs;$(DropItRuntime)CampaignFull.cs;$(DropItRuntime)RunEconomy.cs;$(DropItRuntime)EconomyFlow.cs;$(DropItRuntime)EconomyFile.cs;$(DropItRuntime)CampaignWallet.cs;$(DropItRuntime)CampaignWalletFile.cs;$(DropItRuntime)CampaignCore51Store.cs;$(DropItRuntime)CampaignCore51Pilot.cs;$(DropItRuntime)CampaignCore51Public.cs;$(DropItRuntime)CampaignEndingTiming.cs"/>
+  </ItemGroup>
+</Project>

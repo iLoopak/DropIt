@@ -1,0 +1,353 @@
+{
+  "scene": "Exact stock Fall seed 41, storey 307; existing Plaster, no fixture or DV. Only BVH sampled; not native implementation.",
+  "sampleHz": 240,
+  "actualWasherYaw": 17,
+  "staticFootSamplesAndNoOverlap": {
+    "(-0.45, 4.05)": [
+      18,
+      9
+    ],
+    "(-0.45, 4.1)": [
+      18,
+      9
+    ],
+    "(-0.45, 4.15)": [
+      18,
+      9
+    ],
+    "(-0.67, 4.15)": [
+      18,
+      9
+    ]
+  },
+  "exactStockRouteTests": {
+    "0.98": {
+      "FallReached": true,
+      "FallStop": 346,
+      "stockRows": 26,
+      "actualIndices": {
+        "(-0.45, 4.05)": {
+          "DS_HollowStone_Intact": {
+            "firstSeconds": 249.029167,
+            "firstWasherBottom": 1.40945,
+            "subframes": 53
+          }
+        },
+        "(-0.45, 4.1)": {
+          "DS_HollowStone_Intact": {
+            "firstSeconds": 249.029167,
+            "firstWasherBottom": 1.40945,
+            "subframes": 53
+          }
+        },
+        "(-0.45, 4.15)": {
+          "DS_HollowStone_Intact": {
+            "firstSeconds": 249.029167,
+            "firstWasherBottom": 1.40945,
+            "subframes": 53
+          }
+        },
+        "(-0.67, 4.15)": {
+          "DS_HollowStone_Intact": {
+            "firstSeconds": 249.0375,
+            "firstWasherBottom": 1.342783,
+            "subframes": 51
+          }
+        }
+      }
+    },
+    "1.2": {
+      "FallReached": true,
+      "FallStop": 346,
+      "stockRows": 26,
+      "actualIndices": {
+        "(-0.45, 4.05)": {
+          "DS_HollowStone_Intact": {
+            "firstSeconds": 249.029167,
+            "firstWasherBottom": 1.30896,
+            "subframes": 49
+          }
+        },
+        "(-0.45, 4.1)": {
+          "DS_HollowStone_Intact": {
+            "firstSeconds": 249.029167,
+            "firstWasherBottom": 1.30896,
+            "subframes": 49
+          }
+        },
+        "(-0.45, 4.15)": {
+          "DS_HollowStone_Intact": {
+            "firstSeconds": 249.029167,
+            "firstWasherBottom": 1.30896,
+            "subframes": 49
+          }
+        },
+        "(-0.67, 4.15)": {
+          "DS_HollowStone_Intact": {
+            "firstSeconds": 249.045833,
+            "firstWasherBottom": 1.175627,
+            "subframes": 45
+          }
+        }
+      }
+    },
+    "1.42": {
+      "FallReached": true,
+      "FallStop": 346,
+      "stockRows": 26,
+      "actualIndices": {
+        "(-0.45, 4.05)": {
+          "DS_HollowStone_Intact": {
+            "firstSeconds": 249.045833,
+            "firstWasherBottom": 1.175627,
+            "subframes": 45
+          }
+        },
+        "(-0.45, 4.1)": {
+          "DS_HollowStone_Intact": {
+            "firstSeconds": 249.045833,
+            "firstWasherBottom": 1.175627,
+            "subframes": 45
+          }
+        },
+        "(-0.45, 4.15)": {
+          "DS_HollowStone_Intact": {
+            "firstSeconds": 249.045833,
+            "firstWasherBottom": 1.175627,
+            "subframes": 45
+          }
+        },
+        "(-0.67, 4.15)": {}
+      }
+    },
+    "2.18": {
+      "FallReached": true,
+      "FallStop": 382,
+      "stockRows": 27,
+      "actualIndices": {
+        "(-0.45, 4.05)": {},
+        "(-0.45, 4.1)": {},
+        "(-0.45, 4.15)": {},
+        "(-0.67, 4.15)": {}
+      }
+    },
+    "2.2": {
+      "FallReached": true,
+      "FallStop": 382,
+      "stockRows": 27,
+      "actualIndices": {
+        "(-0.45, 4.05)": {},
+        "(-0.45, 4.1)": {},
+        "(-0.45, 4.15)": {},
+        "(-0.67, 4.15)": {}
+      }
+    },
+    "2.22": {
+      "FallReached": true,
+      "FallStop": 382,
+      "stockRows": 27,
+      "actualIndices": {
+        "(-0.45, 4.05)": {},
+        "(-0.45, 4.1)": {},
+        "(-0.45, 4.15)": {},
+        "(-0.67, 4.15)": {}
+      }
+    },
+    "2.24": {
+      "FallReached": true,
+      "FallStop": 382,
+      "stockRows": 27,
+      "actualIndices": {
+        "(-0.45, 4.05)": {},
+        "(-0.45, 4.1)": {},
+        "(-0.45, 4.15)": {},
+        "(-0.67, 4.15)": {}
+      }
+    },
+    "2.26": {
+      "FallReached": true,
+      "FallStop": 382,
+      "stockRows": 27,
+      "actualIndices": {
+        "(-0.45, 4.05)": {},
+        "(-0.45, 4.1)": {},
+        "(-0.45, 4.15)": {},
+        "(-0.67, 4.15)": {}
+      }
+    },
+    "2.28": {
+      "FallReached": true,
+      "FallStop": 382,
+      "stockRows": 27,
+      "actualIndices": {
+        "(-0.45, 4.05)": {
+          "DS_FossilJaw_Intact": {
+            "firstSeconds": 249.1375,
+            "firstWasherBottom": -0.126298,
+            "subframes": 1
+          }
+        },
+        "(-0.45, 4.1)": {},
+        "(-0.45, 4.15)": {},
+        "(-0.67, 4.15)": {}
+      }
+    },
+    "2.32": {
+      "FallReached": true,
+      "FallStop": 382,
+      "stockRows": 27,
+      "actualIndices": {
+        "(-0.45, 4.05)": {
+          "DS_FossilJaw_Intact": {
+            "firstSeconds": 249.122917,
+            "firstWasherBottom": -0.03305,
+            "subframes": 9
+          }
+        },
+        "(-0.45, 4.1)": {},
+        "(-0.45, 4.15)": {},
+        "(-0.67, 4.15)": {}
+      }
+    },
+    "2.4": {
+      "FallReached": true,
+      "FallStop": 382,
+      "stockRows": 27,
+      "actualIndices": {
+        "(-0.45, 4.05)": {
+          "DS_FossilJaw_Intact": {
+            "firstSeconds": 249.066667,
+            "firstWasherBottom": 0.407758,
+            "subframes": 24
+          }
+        },
+        "(-0.45, 4.1)": {
+          "DS_FossilJaw_Intact": {
+            "firstSeconds": 249.1125,
+            "firstWasherBottom": 0.041091,
+            "subframes": 13
+          }
+        },
+        "(-0.45, 4.15)": {
+          "DS_FossilJaw_Intact": {
+            "firstSeconds": 249.129167,
+            "firstWasherBottom": -0.073201,
+            "subframes": 3
+          }
+        },
+        "(-0.67, 4.15)": {
+          "DS_FossilJaw_Intact": {
+            "firstSeconds": 249.129167,
+            "firstWasherBottom": -0.073201,
+            "subframes": 3
+          }
+        }
+      }
+    },
+    "2.58": {
+      "FallReached": true,
+      "FallStop": 382,
+      "stockRows": 27,
+      "actualIndices": {
+        "(-0.45, 4.05)": {
+          "DS_FossilJaw_Intact": {
+            "firstSeconds": 249.0125,
+            "firstWasherBottom": 0.841091,
+            "subframes": 37
+          }
+        },
+        "(-0.45, 4.1)": {
+          "DS_FossilJaw_Intact": {
+            "firstSeconds": 249.020833,
+            "firstWasherBottom": 0.774425,
+            "subframes": 35
+          }
+        },
+        "(-0.45, 4.15)": {
+          "DS_FossilJaw_Intact": {
+            "firstSeconds": 249.033333,
+            "firstWasherBottom": 0.674425,
+            "subframes": 32
+          }
+        },
+        "(-0.67, 4.15)": {
+          "DS_FossilJaw_Intact": {
+            "firstSeconds": 249.033333,
+            "firstWasherBottom": 0.674425,
+            "subframes": 32
+          }
+        }
+      }
+    },
+    "2.6": {
+      "FallReached": true,
+      "FallStop": 382,
+      "stockRows": 27,
+      "actualIndices": {
+        "(-0.45, 4.05)": {
+          "DS_FossilJaw_Intact": {
+            "firstSeconds": 249.008333,
+            "firstWasherBottom": 0.874425,
+            "subframes": 38
+          }
+        },
+        "(-0.45, 4.1)": {
+          "DS_FossilJaw_Intact": {
+            "firstSeconds": 249.016667,
+            "firstWasherBottom": 0.807758,
+            "subframes": 36
+          }
+        },
+        "(-0.45, 4.15)": {
+          "DS_FossilJaw_Intact": {
+            "firstSeconds": 249.029167,
+            "firstWasherBottom": 0.707758,
+            "subframes": 33
+          }
+        },
+        "(-0.67, 4.15)": {
+          "DS_FossilJaw_Intact": {
+            "firstSeconds": 249.029167,
+            "firstWasherBottom": 0.707758,
+            "subframes": 33
+          }
+        }
+      }
+    },
+    "2.62": {
+      "FallReached": true,
+      "FallStop": 382,
+      "stockRows": 27,
+      "actualIndices": {
+        "(-0.45, 4.05)": {
+          "DS_FossilJaw_Intact": {
+            "firstSeconds": 249.0,
+            "firstWasherBottom": 0.941091,
+            "subframes": 40
+          }
+        },
+        "(-0.45, 4.1)": {
+          "DS_FossilJaw_Intact": {
+            "firstSeconds": 249.0125,
+            "firstWasherBottom": 0.841091,
+            "subframes": 37
+          }
+        },
+        "(-0.45, 4.15)": {
+          "DS_FossilJaw_Intact": {
+            "firstSeconds": 249.025,
+            "firstWasherBottom": 0.741091,
+            "subframes": 34
+          }
+        },
+        "(-0.67, 4.15)": {
+          "DS_FossilJaw_Intact": {
+            "firstSeconds": 249.025,
+            "firstWasherBottom": 0.741091,
+            "subframes": 34
+          }
+        }
+      }
+    }
+  }
+}

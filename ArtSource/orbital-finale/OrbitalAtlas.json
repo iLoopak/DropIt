@@ -1,0 +1,140 @@
+{
+  "dimensions": [
+    1536,
+    1024
+  ],
+  "rgbaBytes": 6291456,
+  "pngBytes": 1448445,
+  "tiles": {
+    "whole": {
+      "x": 0,
+      "y": 0,
+      "size": 576,
+      "shape": [
+        37,
+        37,
+        538,
+        538
+      ],
+      "pixels": 198400,
+      "maximumAlpha": 255
+    },
+    "f0": {
+      "x": 599,
+      "y": 0,
+      "size": 300,
+      "shape": [
+        65,
+        67,
+        234,
+        237
+      ],
+      "pixels": 22566,
+      "maximumAlpha": 255
+    },
+    "f1": {
+      "x": 909,
+      "y": 0,
+      "size": 300,
+      "shape": [
+        57,
+        61,
+        243,
+        250
+      ],
+      "pixels": 26628,
+      "maximumAlpha": 255
+    },
+    "f2": {
+      "x": 1219,
+      "y": 0,
+      "size": 300,
+      "shape": [
+        46,
+        54,
+        255,
+        266
+      ],
+      "pixels": 31307,
+      "maximumAlpha": 255
+    },
+    "f3": {
+      "x": 599,
+      "y": 311,
+      "size": 300,
+      "shape": [
+        35,
+        46,
+        269,
+        282
+      ],
+      "pixels": 35180,
+      "maximumAlpha": 255
+    },
+    "f4": {
+      "x": 909,
+      "y": 311,
+      "size": 300,
+      "shape": [
+        24,
+        39,
+        283,
+        297
+      ],
+      "pixels": 37799,
+      "maximumAlpha": 255
+    },
+    "f5": {
+      "x": 1219,
+      "y": 311,
+      "size": 300,
+      "shape": [
+        12,
+        31,
+        299,
+        299
+      ],
+      "pixels": 38749,
+      "maximumAlpha": 255
+    },
+    "flame": {
+      "x": 0,
+      "y": 593,
+      "size": 330,
+      "shape": [
+        12,
+        14,
+        317,
+        314
+      ],
+      "pixels": 66512,
+      "maximumAlpha": 255
+    },
+    "plume": {
+      "x": 345,
+      "y": 628,
+      "size": 320,
+      "shape": [
+        10,
+        51,
+        307,
+        303
+      ],
+      "pixels": 44075,
+      "maximumAlpha": 255
+    },
+    "coal": {
+      "x": 684,
+      "y": 628,
+      "size": 320,
+      "shape": [
+        48,
+        25,
+        283,
+        303
+      ],
+      "pixels": 37577,
+      "maximumAlpha": 255
+    }
+  }
+}

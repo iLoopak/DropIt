@@ -1,0 +1,33 @@
+[
+  {
+    "name": "UG_Rare404",
+    "pivot": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "slots": [
+      "UGArchiveMetal",
+      "UGEgg",
+      "UGOlive",
+      "UGSteel",
+      "UGPaper",
+      "UGInk",
+      "ARSockHeel",
+      "ARSockThread",
+      "ARSockRed"
+    ],
+    "min": [
+      -0.78,
+      0.0,
+      -0.373
+    ],
+    "max": [
+      0.78,
+      0.786,
+      0.3265
+    ],
+    "tris": 3588,
+    "vertices": 2040
+  }
+]

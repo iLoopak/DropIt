@@ -1,0 +1,33 @@
+[
+  {
+    "name": "Media_Console",
+    "min": [
+      -1.771919,
+      0.0,
+      -0.5225
+    ],
+    "max": [
+      1.771919,
+      2.9365,
+      0.586653
+    ],
+    "pivot": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "slots": [
+      "AvRoomInk",
+      "AvRoomWalnut",
+      "AvRoomAsh",
+      "AvRoomDusk",
+      "AvRoomHoney",
+      "AvRoomTeal",
+      "AvRoomSteel",
+      "AvRoomMint",
+      "AvRoomOcean"
+    ],
+    "vertices": 4880,
+    "tris": 9444
+  }
+]

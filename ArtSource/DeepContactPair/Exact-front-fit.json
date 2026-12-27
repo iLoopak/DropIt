@@ -1,0 +1,351 @@
+{
+  "sourceBaseline": "1a6ab470364bed3ac8b94ce94148fc3670089a1a",
+  "immutableArt": "4f06b20aa708ce2837fa3717349d9baea76cce28",
+  "asset": "DeepContactPair.fbx",
+  "actualFbxBytes": 123004,
+  "materialCount": 7,
+  "fbxSha256": "ccb4fbe95d72000a41caec4c9ea5148cdaae39932595e91bd3ee4720a2bdcd1c",
+  "nativeUnity": false,
+  "realFallWitness": 73104581,
+  "Storey": 300,
+  "rank": 299,
+  "physicalFixture": "None",
+  "existingRearUnaffected": true,
+  "ceremonialCoreExcluded": true,
+  "exactSubsetComparedWithOriginal": true,
+  "totalTriangles": 2920,
+  "slots": {
+    "DS_HollowStone_Intact": {
+      "mount": [
+        -2.4,
+        0,
+        0
+      ],
+      "rotationYaw": 0,
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "hitBoundsLocal": [
+        [
+          -0.770946,
+          -0.0,
+          -0.196947
+        ],
+        [
+          0.885323,
+          1.652509,
+          0.287943
+        ]
+      ],
+      "broadphaseCentreLocal": [
+        0.057188,
+        0.826255,
+        0.045498
+      ],
+      "broadphaseHalfExtents": [
+        0.828134,
+        0.826255,
+        0.242445
+      ],
+      "triangles": 1004,
+      "materialKeys": [
+        "DSInk",
+        "DSMauveRock",
+        "DSOchre",
+        "DSFossil",
+        "DSShale",
+        "DSEggshell",
+        "DSPith"
+      ],
+      "states": [
+        {
+          "name": "DS_HollowStone_Shard_Foot",
+          "role": "retain",
+          "triangles": 136,
+          "pivot": [
+            -0.012046,
+            0.206105,
+            0.029084
+          ],
+          "bounds": [
+            [
+              -0.595085,
+              -0.0,
+              -0.175369
+            ],
+            [
+              0.570994,
+              0.41221,
+              0.233537
+            ]
+          ],
+          "materialKeys": [
+            "DSInk",
+            "DSMauveRock",
+            "DSOchre",
+            "DSFossil"
+          ]
+        },
+        {
+          "name": "DS_HollowStone_Shard_BottomArc",
+          "role": "settle",
+          "triangles": 236,
+          "pivot": [
+            -0.099497,
+            0.585595,
+            0.045044
+          ],
+          "bounds": [
+            [
+              -0.646576,
+              0.254667,
+              -0.196926
+            ],
+            [
+              0.447583,
+              0.916523,
+              0.287013
+            ]
+          ],
+          "materialKeys": [
+            "DSShale",
+            "DSInk",
+            "DSMauveRock",
+            "DSOchre",
+            "DSFossil",
+            "DSEggshell",
+            "DSPith"
+          ]
+        },
+        {
+          "name": "DS_HollowStone_Shard_EastArc",
+          "role": "roll",
+          "triangles": 276,
+          "pivot": [
+            0.595516,
+            1.109285,
+            0.045508
+          ],
+          "bounds": [
+            [
+              0.305708,
+              0.673067,
+              -0.196927
+            ],
+            [
+              0.885323,
+              1.545503,
+              0.287943
+            ]
+          ],
+          "materialKeys": [
+            "DSShale",
+            "DSInk",
+            "DSMauveRock",
+            "DSOchre",
+            "DSFossil",
+            "DSEggshell",
+            "DSPith"
+          ]
+        },
+        {
+          "name": "DS_HollowStone_Shard_CrownArc",
+          "role": "roll",
+          "triangles": 356,
+          "pivot": [
+            -0.144036,
+            1.224167,
+            0.04545
+          ],
+          "bounds": [
+            [
+              -0.770946,
+              0.795825,
+              -0.196947
+            ],
+            [
+              0.482874,
+              1.652509,
+              0.287847
+            ]
+          ],
+          "materialKeys": [
+            "DSShale",
+            "DSInk",
+            "DSMauveRock",
+            "DSOchre",
+            "DSFossil",
+            "DSEggshell",
+            "DSPith"
+          ]
+        }
+      ]
+    },
+    "DS_FossilJaw_Intact": {
+      "mount": [
+        2.4,
+        0,
+        0
+      ],
+      "rotationYaw": 0,
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "hitBoundsLocal": [
+        [
+          -0.710713,
+          -0.0,
+          -0.201227
+        ],
+        [
+          0.754,
+          1.067,
+          0.213368
+        ]
+      ],
+      "broadphaseCentreLocal": [
+        0.021643,
+        0.5335,
+        0.006071
+      ],
+      "broadphaseHalfExtents": [
+        0.732357,
+        0.5335,
+        0.207297
+      ],
+      "triangles": 456,
+      "materialKeys": [
+        "DSInk",
+        "DSMauveRock",
+        "DSFossil",
+        "DSEggshell",
+        "DSOchre",
+        "DSPith"
+      ],
+      "states": [
+        {
+          "name": "DS_FossilJaw_Shard_Matrix",
+          "role": "retain",
+          "triangles": 68,
+          "pivot": [
+            -0.124873,
+            0.174308,
+            0.00607
+          ],
+          "bounds": [
+            [
+              -0.710713,
+              -0.0,
+              -0.201227
+            ],
+            [
+              0.460967,
+              0.348617,
+              0.213368
+            ]
+          ],
+          "materialKeys": [
+            "DSInk",
+            "DSMauveRock",
+            "DSFossil"
+          ]
+        },
+        {
+          "name": "DS_FossilJaw_Shard_UpperJaw",
+          "role": "lever",
+          "triangles": 224,
+          "pivot": [
+            0.032,
+            0.6935,
+            -0.002749
+          ],
+          "bounds": [
+            [
+              -0.69,
+              0.32,
+              -0.146998
+            ],
+            [
+              0.754,
+              1.067,
+              0.1415
+            ]
+          ],
+          "materialKeys": [
+            "DSEggshell",
+            "DSFossil",
+            "DSMauveRock",
+            "DSOchre",
+            "DSPith"
+          ]
+        },
+        {
+          "name": "DS_FossilJaw_Shard_LowerJaw",
+          "role": "roll",
+          "triangles": 164,
+          "pivot": [
+            0.0265,
+            0.386,
+            -0.021629
+          ],
+          "bounds": [
+            [
+              -0.663,
+              0.219,
+              -0.144258
+            ],
+            [
+              0.716,
+              0.553,
+              0.101
+            ]
+          ],
+          "materialKeys": [
+            "DSFossil",
+            "DSOchre",
+            "DSEggshell",
+            "DSPith"
+          ]
+        }
+      ]
+    }
+  },
+  "visualContactWitness": {
+    "-2.4": {
+      "first": {
+        "name": "DS_HollowStone_Intact",
+        "seconds": 242.829167,
+        "bottomAboveSlab": 1.651978,
+        "sampledContactPairs": 6
+      },
+      "intersectingSubframes": 56,
+      "oppositeClears": true,
+      "rawTraceFrames": 26
+    },
+    "2.4": {
+      "first": {
+        "name": "DS_FossilJaw_Intact",
+        "seconds": 243.370833,
+        "bottomAboveSlab": 1.021803,
+        "sampledContactPairs": 8
+      },
+      "intersectingSubframes": 38,
+      "oppositeClears": true,
+      "rawTraceFrames": 26
+    }
+  },
+  "cameraAndRouteScope": "Actual stock Fall trace; checked with real washer-body triangles and 4 substeps between 60Hz frames. Not Unity or native live trigger.",
+  "sampledSubframes": 200,
+  "guardCentralYaw": 17,
+  "guardCentralMaxTilt": 12,
+  "guardCentralMaxBodyX": 1.353027,
+  "centralCorridorClearanceMetres": [
+    0.16165,
+    0.33626
+  ],
+  "slotPhysicsOrCrAuthored": false
+}

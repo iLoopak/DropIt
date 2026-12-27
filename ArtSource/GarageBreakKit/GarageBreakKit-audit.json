@@ -1,0 +1,143 @@
+[
+  {
+    "name": "GSB_CaseStack_Intact",
+    "min": [
+      -0.544,
+      0.0,
+      -0.38
+    ],
+    "max": [
+      0.544,
+      1.15,
+      0.3655
+    ],
+    "pivot": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "slots": [
+      "GSBPetrolShade",
+      "GSBSteel",
+      "GSBPetrol",
+      "GSBOil",
+      "GSBInk",
+      "GSBAsh",
+      "GSBGraphite",
+      "GSBOchre"
+    ],
+    "vertices": 1384,
+    "tris": 2588
+  },
+  {
+    "name": "GSB_CaseStack_Shard_Lower",
+    "min": [
+      -0.526,
+      0.0,
+      -0.38
+    ],
+    "max": [
+      0.526,
+      0.491,
+      0.354
+    ],
+    "pivot": [
+      0.0,
+      0.24,
+      0.0
+    ],
+    "slots": [
+      "GSBPetrolShade",
+      "GSBSteel",
+      "GSBPetrol",
+      "GSBOil",
+      "GSBInk",
+      "GSBAsh"
+    ],
+    "vertices": 392,
+    "tris": 720
+  },
+  {
+    "name": "GSB_CaseStack_Shard_UpperL",
+    "min": [
+      -0.529,
+      0.492,
+      -0.3785
+    ],
+    "max": [
+      0.091911,
+      1.014,
+      0.331
+    ],
+    "pivot": [
+      -0.272,
+      0.758,
+      0.0
+    ],
+    "slots": [
+      "GSBPetrolShade",
+      "GSBGraphite",
+      "GSBFracture",
+      "GSBPetrol",
+      "GSBSteel",
+      "GSBOil"
+    ],
+    "vertices": 296,
+    "tris": 556
+  },
+  {
+    "name": "GSB_CaseStack_Shard_UpperR",
+    "min": [
+      -0.091143,
+      0.492,
+      -0.3785
+    ],
+    "max": [
+      0.529,
+      1.014,
+      0.331
+    ],
+    "pivot": [
+      0.272,
+      0.758,
+      0.0
+    ],
+    "slots": [
+      "GSBPetrolShade",
+      "GSBGraphite",
+      "GSBFracture",
+      "GSBPetrol",
+      "GSBSteel",
+      "GSBOil",
+      "GSBOchre"
+    ],
+    "vertices": 296,
+    "tris": 556
+  },
+  {
+    "name": "GSB_CaseStack_Shard_Lid",
+    "min": [
+      -0.544,
+      0.9975,
+      -0.376
+    ],
+    "max": [
+      0.544,
+      1.15,
+      0.3655
+    ],
+    "pivot": [
+      0.0,
+      1.083,
+      0.0
+    ],
+    "slots": [
+      "GSBPetrolShade",
+      "GSBSteel",
+      "GSBAsh",
+      "GSBOchre"
+    ],
+    "vertices": 416,
+    "tris": 784
+  }
+]

@@ -1,0 +1,83 @@
+{
+  "camera": "4/-9 stock cutaway recreation, 7.44m orthographic vertical half-height, 34m offset",
+  "frameStepPixels": 2,
+  "visibilityOutOfGame": true,
+  "matteGlassOpaque": true,
+  "regards": "first ray hit of actual projected model triangles, compared against identical stock context minus room props",
+  "viewports": {
+    "640x480": {
+      "IFRLava": {
+        "visibleSamples": 11,
+        "unoccludedSamples": 11
+      },
+      "IFRSign": {
+        "visibleSamples": 8,
+        "unoccludedSamples": 8
+      },
+      "IFR_AshGate": {
+        "visibleSamples": 670,
+        "unoccludedSamples": 754
+      },
+      "IFR_ReturnBank": {
+        "visibleSamples": 242,
+        "unoccludedSamples": 242
+      },
+      "IFR_Window666": {
+        "visibleSamples": 223,
+        "unoccludedSamples": 223
+      }
+    },
+    "1280x720": {
+      "IFRLava": {
+        "visibleSamples": 21,
+        "unoccludedSamples": 21
+      },
+      "IFRSign": {
+        "visibleSamples": 12,
+        "unoccludedSamples": 12
+      },
+      "IFRSpark": {
+        "visibleSamples": 12,
+        "unoccludedSamples": 12
+      },
+      "IFR_AshGate": {
+        "visibleSamples": 1500,
+        "unoccludedSamples": 1691
+      },
+      "IFR_ReturnBank": {
+        "visibleSamples": 558,
+        "unoccludedSamples": 558
+      },
+      "IFR_Window666": {
+        "visibleSamples": 508,
+        "unoccludedSamples": 508
+      }
+    },
+    "1600x900": {
+      "IFRLava": {
+        "visibleSamples": 27,
+        "unoccludedSamples": 27
+      },
+      "IFRSign": {
+        "visibleSamples": 22,
+        "unoccludedSamples": 22
+      },
+      "IFRSpark": {
+        "visibleSamples": 18,
+        "unoccludedSamples": 18
+      },
+      "IFR_AshGate": {
+        "visibleSamples": 2362,
+        "unoccludedSamples": 2653
+      },
+      "IFR_ReturnBank": {
+        "visibleSamples": 875,
+        "unoccludedSamples": 875
+      },
+      "IFR_Window666": {
+        "visibleSamples": 790,
+        "unoccludedSamples": 790
+      }
+    }
+  }
+}

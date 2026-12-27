@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "phase": "Archive",
+  "mountY": 0.0,
+  "mountZ": 0.03,
+  "aimMargin": 0.145,
+  "aimLanes": [0, -1, 1],
+  "stockBay": 7,
+  "templates": ["dispatch", "intake"],
+  "props": [
+    {
+      "file": "GarageBreakKit/GarageBreakKit.fbx",
+      "sha256": "5f465e5525fc384b7f95288b9c58ff18def1ede7a1e6162d46eb799a6547003e",
+      "matPrefix": "GSB",
+      "prefix": "GSB_CaseStack",
+      "offset": -2.15,
+      "pieces": ["Lower", "UpperL", "UpperR", "Lid"]
+    },
+    {
+      "file": "ArchiveReturnRack/ArchiveReturnRack.fbx",
+      "sha256": "b4bab4e96c01a811d0f8bd139e10887c6b7fd27ead0194d071e9dd04bb34bd8a",
+      "matPrefix": "UG",
+      "prefix": "ARF_ReturnRack",
+      "offset": 1.95,
+      "pieces": ["Stand", "Hopper", "Sign"]
+    }
+  ]
+}

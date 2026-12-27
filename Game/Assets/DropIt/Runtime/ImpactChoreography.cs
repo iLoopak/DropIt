@@ -22,7 +22,7 @@ namespace DropIt
             { Slide=slide; Lift=lift; LeafRoll=leaf; LegRoll=leg; }
         }
         internal static Pose ContainShard(float minX,float maxX,float minYFromTile,float maxZ,
-            float maxYFromTile=float.NegativeInfinity, float gapX=0)
+            float maxYFromTile=float.NegativeInfinity, float gapX=0,float maxDrop=MaxFall)
         {
             // Above the underside, the old tile's edges act as a purely visual guide.
             // Let the piece fan out once it has room; don't draw through the intact lips.
@@ -30,7 +30,7 @@ namespace DropIt
             float right=Math.Min(SideWall,(gapX+1.2f)*(1-fallRoom)+SideWall*fallRoom);
             float left=Math.Max(-SideWall,(gapX-1.2f)*(1-fallRoom)-SideWall*fallRoom);
             float sides=Math.Min(0,right-maxX)+Math.Max(0,left-minX);
-            return new Pose(sides,Math.Max(0,-MaxFall-minYFromTile),Math.Min(0,RearWall-maxZ),0,0,0);
+            return new Pose(sides,Math.Max(0,-maxDrop-minYFromTile),Math.Min(0,RearWall-maxZ),0,0,0);
         }
         internal static Pattern Make(uint attempt, Fall.Impact hit)
         {

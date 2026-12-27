@@ -1,0 +1,624 @@
+{
+  "schema": 1,
+  "world": "Unity X/Y/Z metres; Y positive above slab; camera looks from −Z; six metre storeys",
+  "use": "STUDY ONLY, no scene binding or current gameplay, no collision. The blank mechanic reserve is not a pickup.",
+  "sharedSource": {
+    "art": "Game/Assets/DropIt/Art/BelowDeck/BelowDeck.fbx",
+    "assets": [
+      "UG_ServiceDoor",
+      "UG_StripLight",
+      "UG_Vent"
+    ],
+    "policy": "Bind these from existing original art, do not export cloned or forked assets"
+  },
+  "selector": {
+    "sort": "hash32(seed XOR phaseSalt XOR ordinal char sum) with ordinal name tie-break; family storey modulo 4",
+    "key": "sum((zero-based index + 89) * ASCII(character)); wrap uint32",
+    "hash32": "(x^(x>>16))*0x7feb352d; (x^(x>>15))*0x846ca68b; x^x>>16 (uint32)",
+    "mirror": "hash32(seed XOR phaseSalt XOR (ordinal+1)*0xf13671b3) & 1; mirror X positions only"
+  },
+  "families": {
+    "server": {
+      "salt": "0xf171b43b",
+      "shell": "PT_ServerShell",
+      "layouts": {
+        "aisle": {
+          "placed": [
+            {
+              "id": "rackL",
+              "asset": "PT_ServerCabinet",
+              "xyz": [
+                -3.89,
+                0,
+                2.025
+              ],
+              "role": "grounded"
+            },
+            {
+              "id": "rackM",
+              "asset": "PT_ServerCabinet",
+              "xyz": [
+                -2.53,
+                0,
+                2.025
+              ],
+              "role": "grounded"
+            },
+            {
+              "id": "rackR",
+              "asset": "PT_ServerCabinet",
+              "xyz": [
+                -1.11,
+                0,
+                2.025
+              ],
+              "role": "grounded"
+            },
+            {
+              "id": "door",
+              "asset": "UG_ServiceDoor",
+              "xyz": [
+                0.97,
+                0,
+                2.43
+              ],
+              "role": "access"
+            },
+            {
+              "id": "cooling",
+              "asset": "PT_Cooler",
+              "xyz": [
+                3.65,
+                0,
+                2.02
+              ],
+              "role": "grounded"
+            },
+            {
+              "id": "tray",
+              "asset": "PT_CableTray",
+              "xyz": [
+                -2.43,
+                4.27,
+                2.245
+              ],
+              "role": "overhead"
+            },
+            {
+              "id": "lum1",
+              "asset": "UG_StripLight",
+              "xyz": [
+                3.39,
+                4.56,
+                2.28
+              ],
+              "role": "light"
+            },
+            {
+              "id": "vent",
+              "asset": "UG_Vent",
+              "xyz": [
+                3.54,
+                3.38,
+                2.35
+              ],
+              "role": "wall"
+            }
+          ],
+          "reservedEmptyX": -1.44
+        },
+        "crossconnect": {
+          "placed": [
+            {
+              "id": "patch",
+              "asset": "PT_PatchCabinet",
+              "xyz": [
+                -3.87,
+                0,
+                2.024
+              ],
+              "role": "grounded"
+            },
+            {
+              "id": "rack",
+              "asset": "PT_ServerCabinet",
+              "xyz": [
+                -2.09,
+                0,
+                2.027
+              ],
+              "role": "grounded"
+            },
+            {
+              "id": "console",
+              "asset": "PT_OperationsDesk",
+              "xyz": [
+                1.45,
+                0,
+                2.02
+              ],
+              "role": "grounded"
+            },
+            {
+              "id": "monitor",
+              "asset": "PT_ServicePanel",
+              "xyz": [
+                4.31,
+                2.19,
+                2.28
+              ],
+              "role": "wall"
+            },
+            {
+              "id": "tray",
+              "asset": "PT_CableTray",
+              "xyz": [
+                -2.48,
+                4.28,
+                2.245
+              ],
+              "role": "overhead"
+            },
+            {
+              "id": "lum",
+              "asset": "UG_StripLight",
+              "xyz": [
+                2.66,
+                4.59,
+                2.28
+              ],
+              "role": "light"
+            },
+            {
+              "id": "duct",
+              "asset": "PT_ServiceDuct",
+              "xyz": [
+                3.61,
+                3.29,
+                2.245
+              ],
+              "role": "wall"
+            }
+          ],
+          "reservedEmptyX": 1.32
+        },
+        "coolpower": {
+          "placed": [
+            {
+              "id": "coolL",
+              "asset": "PT_Cooler",
+              "xyz": [
+                -3.78,
+                0,
+                2.02
+              ],
+              "role": "grounded"
+            },
+            {
+              "id": "coolR",
+              "asset": "PT_Cooler",
+              "xyz": [
+                -1.87,
+                0,
+                2.02
+              ],
+              "role": "grounded"
+            },
+            {
+              "id": "rack",
+              "asset": "PT_PatchCabinet",
+              "xyz": [
+                1.82,
+                0,
+                2.026
+              ],
+              "role": "grounded"
+            },
+            {
+              "id": "door",
+              "asset": "UG_ServiceDoor",
+              "xyz": [
+                4.21,
+                0,
+                2.43
+              ],
+              "role": "access"
+            },
+            {
+              "id": "vent",
+              "asset": "UG_Vent",
+              "xyz": [
+                -2.77,
+                3.21,
+                2.35
+              ],
+              "role": "wall"
+            },
+            {
+              "id": "tray",
+              "asset": "PT_CableTray",
+              "xyz": [
+                0.02,
+                4.49,
+                2.22
+              ],
+              "role": "overhead"
+            },
+            {
+              "id": "lum",
+              "asset": "UG_StripLight",
+              "xyz": [
+                -3.64,
+                5.035,
+                2.27
+              ],
+              "role": "light"
+            }
+          ],
+          "reservedEmptyX": -1.57
+        },
+        "console": {
+          "placed": [
+            {
+              "id": "desk",
+              "asset": "PT_OperationsDesk",
+              "xyz": [
+                -2.67,
+                0,
+                2.02
+              ],
+              "role": "grounded"
+            },
+            {
+              "id": "patch",
+              "asset": "PT_PatchCabinet",
+              "xyz": [
+                0.21,
+                0,
+                2.022
+              ],
+              "role": "grounded"
+            },
+            {
+              "id": "cooling",
+              "asset": "PT_Cooler",
+              "xyz": [
+                3.53,
+                0,
+                2.02
+              ],
+              "role": "grounded"
+            },
+            {
+              "id": "panel",
+              "asset": "PT_ServicePanel",
+              "xyz": [
+                -4.83,
+                2.37,
+                2.3
+              ],
+              "role": "wall"
+            },
+            {
+              "id": "duct",
+              "asset": "PT_ServiceDuct",
+              "xyz": [
+                2.49,
+                3.95,
+                2.245
+              ],
+              "role": "wall"
+            },
+            {
+              "id": "lum",
+              "asset": "UG_StripLight",
+              "xyz": [
+                -3.46,
+                4.51,
+                2.29
+              ],
+              "role": "light"
+            }
+          ],
+          "reservedEmptyX": 1.4
+        }
+      }
+    },
+    "maintenance": {
+      "salt": "0x71aa273d",
+      "shell": "PT_PlantShell",
+      "layouts": {
+        "pressure": {
+          "placed": [
+            {
+              "id": "pump",
+              "asset": "PT_PumpSkid",
+              "xyz": [
+                -3.31,
+                0,
+                2.015
+              ],
+              "role": "grounded"
+            },
+            {
+              "id": "tank",
+              "asset": "PT_HeatTank",
+              "xyz": [
+                2.57,
+                0,
+                2.03
+              ],
+              "role": "grounded"
+            },
+            {
+              "id": "cart",
+              "asset": "PT_ServiceCart",
+              "xyz": [
+                4.66,
+                0,
+                2.06
+              ],
+              "role": "grounded"
+            },
+            {
+              "id": "door",
+              "asset": "UG_ServiceDoor",
+              "xyz": [
+                0.22,
+                0,
+                2.43
+              ],
+              "role": "access"
+            },
+            {
+              "id": "plumbing",
+              "asset": "PT_ValveRail",
+              "xyz": [
+                -2.76,
+                3.42,
+                2.305
+              ],
+              "role": "wall"
+            },
+            {
+              "id": "lum",
+              "asset": "UG_StripLight",
+              "xyz": [
+                2.97,
+                4.58,
+                2.28
+              ],
+              "role": "light"
+            }
+          ],
+          "reservedEmptyX": -1.31
+        },
+        "workshop": {
+          "placed": [
+            {
+              "id": "bench",
+              "asset": "PT_ToolBench",
+              "xyz": [
+                -3.62,
+                0,
+                2.007
+              ],
+              "role": "grounded"
+            },
+            {
+              "id": "locker",
+              "asset": "PT_ToolLocker",
+              "xyz": [
+                -1.69,
+                0,
+                2.047
+              ],
+              "role": "grounded"
+            },
+            {
+              "id": "cart",
+              "asset": "PT_ServiceCart",
+              "xyz": [
+                1.21,
+                0,
+                2.06
+              ],
+              "role": "grounded"
+            },
+            {
+              "id": "panel",
+              "asset": "PT_ServicePanel",
+              "xyz": [
+                -3.45,
+                2.36,
+                2.28
+              ],
+              "role": "wall"
+            },
+            {
+              "id": "door",
+              "asset": "UG_ServiceDoor",
+              "xyz": [
+                3.83,
+                0,
+                2.43
+              ],
+              "role": "access"
+            },
+            {
+              "id": "plumbing",
+              "asset": "PT_ValveRail",
+              "xyz": [
+                1.54,
+                4.09,
+                2.305
+              ],
+              "role": "wall"
+            },
+            {
+              "id": "lum",
+              "asset": "UG_StripLight",
+              "xyz": [
+                -3.56,
+                4.69,
+                2.28
+              ],
+              "role": "light"
+            }
+          ],
+          "reservedEmptyX": 1.62
+        },
+        "thermal": {
+          "placed": [
+            {
+              "id": "tank",
+              "asset": "PT_HeatTank",
+              "xyz": [
+                -3.49,
+                0,
+                2.03
+              ],
+              "role": "grounded"
+            },
+            {
+              "id": "pump",
+              "asset": "PT_PumpSkid",
+              "xyz": [
+                1.01,
+                0,
+                2.014
+              ],
+              "role": "grounded"
+            },
+            {
+              "id": "locker",
+              "asset": "PT_ToolLocker",
+              "xyz": [
+                4.35,
+                0,
+                2.047
+              ],
+              "role": "grounded"
+            },
+            {
+              "id": "plumbing",
+              "asset": "PT_ValveRail",
+              "xyz": [
+                -2.68,
+                3.5,
+                2.305
+              ],
+              "role": "wall"
+            },
+            {
+              "id": "duct",
+              "asset": "PT_ServiceDuct",
+              "xyz": [
+                2.94,
+                4.03,
+                2.245
+              ],
+              "role": "wall"
+            },
+            {
+              "id": "lumA",
+              "asset": "UG_StripLight",
+              "xyz": [
+                -3.38,
+                4.67,
+                2.28
+              ],
+              "role": "light"
+            },
+            {
+              "id": "lumB",
+              "asset": "UG_StripLight",
+              "xyz": [
+                3.52,
+                4.8,
+                2.28
+              ],
+              "role": "light"
+            }
+          ],
+          "reservedEmptyX": -1.68
+        },
+        "repair": {
+          "placed": [
+            {
+              "id": "desk",
+              "asset": "PT_ToolBench",
+              "xyz": [
+                3.73,
+                0,
+                2.009
+              ],
+              "role": "grounded"
+            },
+            {
+              "id": "cart",
+              "asset": "PT_ServiceCart",
+              "xyz": [
+                -1.24,
+                0,
+                2.045
+              ],
+              "role": "grounded"
+            },
+            {
+              "id": "tank",
+              "asset": "PT_HeatTank",
+              "xyz": [
+                0.84,
+                0,
+                2.022
+              ],
+              "role": "grounded"
+            },
+            {
+              "id": "door",
+              "asset": "UG_ServiceDoor",
+              "xyz": [
+                -3.62,
+                0,
+                2.43
+              ],
+              "role": "access"
+            },
+            {
+              "id": "panel",
+              "asset": "PT_ServicePanel",
+              "xyz": [
+                3.37,
+                2.58,
+                2.28
+              ],
+              "role": "wall"
+            },
+            {
+              "id": "duct",
+              "asset": "PT_ServiceDuct",
+              "xyz": [
+                -2.92,
+                3.93,
+                2.245
+              ],
+              "role": "wall"
+            },
+            {
+              "id": "lum",
+              "asset": "UG_StripLight",
+              "xyz": [
+                3.58,
+                4.64,
+                2.28
+              ],
+              "role": "light"
+            }
+          ],
+          "reservedEmptyX": 1.53
+        }
+      }
+    }
+  }
+}

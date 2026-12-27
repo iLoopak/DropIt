@@ -1,0 +1,21 @@
+# DropIt · všech 50 dílů na jednom komiksovém výkresu
+
+Nový vzhled **Dílny kampaně**, veřejný výchozí stav `b986e37` a přesný oddělený datový commit `1618403`. Všech padesát skutečných uzlů zůstává najednou v obraze. Dlouhé názvy se nelepí na každý díl; jsou ve spodním listu navázaném na kurzor nebo klávesnicové zaměření. Klik a Enter ho připnou, ale neodstřihnou mapu. Při prvním Esc se detail odpne, stejný výběr a mapa zůstanou; další Esc nebo P vrátí hru beze změny pádu. Tajný díl č. 51 do této mapy nepatří. Zobrazuje se zvlášť podle stávajících pravidel kampaně.
+
+- Pět skutečných koridorů (10 dílů každý). Slot 84×84 návrhových jednotek je ve 640×480 nejméně 44,8×44,8 px; zásahové obdélníky se nepřekrývají. Bangers (již importované SIL OFL) jen krátké titulky; Space Mono a standardní dobře čitelný font pro češtinu/popisy. Malý technický obrázek pračky je značka ve výkresu, ne překryv detailu. Každý koridor má vstupní motiv a vlastní tři piktogramy skutečných podsestav; například blesk, deska a závaží v Průrazu nejsou třikrát stejná schopnost.
+- Spojnice vedou po skutečných `All` / `Any` údajích. Povinné jsou souvislé, alternativy čárkované, vazby mezi různými větvemi se ukážou jen pro účastníky aktuálního zaměření. Směr šipek vybírá nejbližší slot v odpovídajícím směru, Tab/Shift+Tab projdou všech padesát, kurzor nemění zaměření bez kliknutí. Změna klávesnicemi odpojí předchozí hover i staré připnutí; přechod na nákupní díl tak není potvrzení.
+- **P / malý svitek DÍLNA** otevře původní modál. Původní krátký střih umí `Esc`/`P` přeskočit; `-reducedMotion` ho vynechá. Svitek je jen nový vzhled původního tlačítka. Nemění se žádný stav účtu, doba nebo účinek pauzy ani animace herního pádu.
+- Průchod zůstává bez účtu a bez nákupu. Zůstatek jen ze skutečného `EconomyFlow`, bez účtu žádné umělé `0 Cr`. V opravdovém wallet pilotu CTA nadále použije výhradně původní `WorkshopTreeContext.For` pro dostupný, skutečný `read.prusvit`. Klik na uzel ho pouze připne; kamery, ekonomika ani průběh pádu se v tomto patchi nemění.
+
+## Značky na výkresu
+
+- Trojúhelník označuje bezplatnou zkoušku, plus dostupnou koupi, fajfka namontovaný díl. Zámek u Průsvitu vysvětlí první nutný pád nebo chybějící Cr. **Návrh** ukazuje zamýšlený efekt a skutečné návaznosti z katalogu, nikoli nabídku. O povolení akce rozhoduje až aktuální kontext při potvrzení.
+- První Enter připne právě zobrazený díl, i když na něj hráč předtím najel myší. Šipky a Tab bez připnutí pokračují z posledního klávesnicového výběru. Druhý Enter nebo klik na tlačítko potvrdí jen nabízenou akci.
+- Volitelný schválený portrét může po sestavení stromu nahradit malou pračku v pečeti přes `SetWorkshopSeal(sprite)`; `null` vrátí pračku. Bez volání se nic nepřidává ani nenačítá.
+
+## Zdroj a kontrola
+
+- `WorkshopSkillPanel.cs`: reálný výkres a detail, `WorkshopComicStock.cs`: originální linky/piktogramy, `WorkshopDagFocus.cs` / `WorkshopDagInk.cs`: jedna čistá projekce skutečného katalogu, směrové ovládání a vizuální trasy. `WorkshopSkillEntry.cs` mění jen tvar původního tlačítka. Standardní stará Dílna v režimech bez plného katalogu zůstává stejná.
+- Pure audit `dotnet run --project Tests/WorkshopDagMapAudit.csproj -c Release` ověřuje přesné ID 50, všechny skutečné hrany, nejbližší klávesnicový směr, úplnou průchodnost klávesou Tab, nemožnost náhodného nákupu a geometrii bez překryvu. Starý `WorkshopSkillTreeAudit` a dosavadní `WorkshopPilot`, `WorkshopBranches`, `WorkshopEntry` zůstávají nezávislé. Statická kompilace C# používá ověřené Unity reference; není to herní render.
+- Cesta pro nativní QA na čistém Macu: odpovídající signed build spustit přímo jako `DropIt -batchmode -screen-width 640 -screen-height 480 -campaignProof -dropProofOut "$out" -logFile "$out/proof.log"`; opakovat s `-reducedMotion`. `CampaignPlayerProof` ve skutečném modálu zkouší všech 50 živých cílů, průchod a rozměry textů, pointer i nejbližší klávesnicový cíl. Snímky `Workshop00-overview`, `Workshop01-pinned-first`, `Workshop02-pinned-mass` jsou odpovídající kontrolní body v režimu 640×480; `-wide` navíc zachytí skutečné 1440×900. Command je fixture, ne lidský test.
+- Dva koncepční snímky čtou přesnou projekci z `1618403`. Nejsou záznamem Unity, do vydaného buildu se samy nedostanou.

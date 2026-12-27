@@ -1,0 +1,100 @@
+{
+  "base": "20d1005bbec9b354d07fd39375361225e799e588",
+  "parts": {
+    "IFR_AshGate": {
+      "tris": 4618,
+      "components": 91,
+      "slots": [
+        "IFRBasalt",
+        "IFRForge",
+        "IFRHeat",
+        "IFRInk",
+        "IFRIron",
+        "IFRLava",
+        "IFRPaper",
+        "IFRRim",
+        "IFRScale",
+        "IFRSoot",
+        "IFRSpark",
+        "IFRStone"
+      ],
+      "vertices": 2481,
+      "geometry": "54de4ab91beef3cbcd789251a83cf10174f54fb3968719f1d5a227c5787f35b8"
+    },
+    "IFR_ReturnBank": {
+      "tris": 5188,
+      "components": 59,
+      "slots": [
+        "IFRChar",
+        "IFRForge",
+        "IFRInk",
+        "IFRIron",
+        "IFRPaper",
+        "IFRRim",
+        "IFRScale",
+        "IFRSoot"
+      ],
+      "vertices": 2712,
+      "geometry": "b814e3c77c1cd59d59f9a52b609a55e0bd202d83aafbd42c0cb518ddded0ab94"
+    },
+    "IFR_Window666": {
+      "tris": 2544,
+      "components": 53,
+      "slots": [
+        "IFRChar",
+        "IFRForge",
+        "IFRInk",
+        "IFRIron",
+        "IFRMint",
+        "IFRPaper",
+        "IFRRim",
+        "IFRScale",
+        "IFRSign",
+        "IFRSoot"
+      ],
+      "vertices": 1378,
+      "geometry": "1c0fce043e2d12e1e1d9eeb5b230029f36cbb0135fe0013411acd219708db788"
+    }
+  },
+  "placedAabbs": {
+    "IFR_AshGate": [
+      2.367000102996826,
+      0.5945000052452087,
+      1.2689998149871826,
+      5.182155132293701,
+      2.306999921798706,
+      1.8820000886917114
+    ],
+    "IFR_ReturnBank": [
+      2.6710000038146973,
+      0.8849999904632568,
+      1.2714223861694336,
+      3.5490000247955322,
+      2.0869998931884766,
+      1.818000078201294
+    ],
+    "IFR_Window666": [
+      3.617000102996826,
+      0.7870000004768372,
+      1.2584999799728394,
+      5.199965000152588,
+      1.909000039100647,
+      1.7200000286102295
+    ]
+  },
+  "bytes": 358988,
+  "sha256": "695e637c2e09cb022e58edf86d1502159fc4896ec92729198a7d4ebe997c81a3",
+  "sourceBlendSha256": "2b8c9d990ae90b0b241b12c5b41b8b0bdb5fd7e2a6ba396fa19bfc9bd5be0835",
+  "deepSha256": "1e30b37e0220b584af87c332fb18ba8fc432d24759c716647fdd6d71266fd170",
+  "stockClerkSha256": "6019927de34926f2250bce45b72db1b70adad95965b830f6671c286cc0b4b15d",
+  "unchangedStockTrianglesChecked": 5004,
+  "legacyClerkOverlaps": 0,
+  "integrated": false,
+  "rebuiltMeshEquivalent": true,
+  "unityTested": false,
+  "decorativeTriangles": 12350,
+  "contrastInSourceSwatches": {
+    "number/background": 12.09,
+    "lava/grating": 5.1
+  }
+}

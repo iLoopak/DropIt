@@ -1,0 +1,184 @@
+[
+  {
+    "name": "HSP_RobeRack_Shard_Frame",
+    "min": [
+      -0.5,
+      0.0,
+      -0.33
+    ],
+    "max": [
+      0.5,
+      2.56,
+      0.325
+    ],
+    "pivot": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "slots": [
+      "HotelGlint",
+      "HotelWood",
+      "HotelGarnet",
+      "HotelGold",
+      "HotelDark"
+    ],
+    "vertices": 864,
+    "tris": 1600
+  },
+  {
+    "name": "HSP_RobeRack_Shard_Robe",
+    "min": [
+      -0.398,
+      0.506,
+      -0.224
+    ],
+    "max": [
+      0.398,
+      2.488,
+      0.169642
+    ],
+    "pivot": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "slots": [
+      "HotelGarnet",
+      "HotelGlint",
+      "HotelWood",
+      "HotelBedWhite",
+      "HotelRose",
+      "HotelLinen",
+      "HotelCream",
+      "HotelGold",
+      "HotelRust"
+    ],
+    "vertices": 1104,
+    "tris": 2112
+  },
+  {
+    "name": "HSP_RobeRack_Intact",
+    "min": [
+      -0.5,
+      0.0,
+      -0.33
+    ],
+    "max": [
+      0.5,
+      2.56,
+      0.325
+    ],
+    "pivot": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "slots": [
+      "HotelGlint",
+      "HotelWood",
+      "HotelGarnet",
+      "HotelGold",
+      "HotelDark",
+      "HotelBedWhite",
+      "HotelRose",
+      "HotelLinen",
+      "HotelCream",
+      "HotelRust"
+    ],
+    "vertices": 1968,
+    "tris": 3712
+  },
+  {
+    "name": "HSP_Caddy_Shard_Tub",
+    "min": [
+      -0.5,
+      0.0,
+      -0.3215
+    ],
+    "max": [
+      0.5,
+      0.86,
+      0.32
+    ],
+    "pivot": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "slots": [
+      "HotelCarry",
+      "HotelGlint",
+      "HotelWood",
+      "HotelGold",
+      "HotelDark",
+      "HotelCream"
+    ],
+    "vertices": 468,
+    "tris": 892
+  },
+  {
+    "name": "HSP_Caddy_Shard_Linen",
+    "min": [
+      -0.3715,
+      0.088,
+      -0.218
+    ],
+    "max": [
+      0.335,
+      0.7695,
+      0.211
+    ],
+    "pivot": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "slots": [
+      "HotelRose",
+      "HotelGarnet",
+      "HotelBedWhite",
+      "HotelLinen",
+      "HotelCream",
+      "HotelGlint",
+      "HotelRust",
+      "HotelGold",
+      "HotelDark"
+    ],
+    "vertices": 720,
+    "tris": 1380
+  },
+  {
+    "name": "HSP_Caddy_Intact",
+    "min": [
+      -0.5,
+      0.0,
+      -0.3215
+    ],
+    "max": [
+      0.5,
+      0.86,
+      0.32
+    ],
+    "pivot": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "slots": [
+      "HotelCarry",
+      "HotelGlint",
+      "HotelWood",
+      "HotelGold",
+      "HotelDark",
+      "HotelCream",
+      "HotelRose",
+      "HotelGarnet",
+      "HotelBedWhite",
+      "HotelLinen",
+      "HotelRust"
+    ],
+    "vertices": 1188,
+    "tris": 2272
+  }
+]

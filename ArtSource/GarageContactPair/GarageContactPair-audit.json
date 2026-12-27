@@ -1,0 +1,171 @@
+[
+  {
+    "name": "GCP_Jack_Intact",
+    "pivot": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "slots": [
+      "GCPEnamel",
+      "GCPBurnt",
+      "GCPRubber",
+      "GCPSteel",
+      "GCPBrass",
+      "GCPLabel",
+      "GCPCarbon"
+    ],
+    "min": [
+      -0.48,
+      0.002,
+      -0.412
+    ],
+    "max": [
+      0.503,
+      1.217,
+      0.412
+    ],
+    "tris": 3324,
+    "vertices": 1768
+  },
+  {
+    "name": "GCP_Jack_Deck",
+    "pivot": [
+      0.0,
+      0.225,
+      0.0
+    ],
+    "slots": [
+      "GCPEnamel",
+      "GCPBurnt",
+      "GCPRubber",
+      "GCPSteel",
+      "GCPBrass",
+      "GCPLabel",
+      "GCPCarbon"
+    ],
+    "min": [
+      -0.48,
+      0.002,
+      -0.412
+    ],
+    "max": [
+      0.503,
+      0.735,
+      0.412
+    ],
+    "tris": 2824,
+    "vertices": 1504
+  },
+  {
+    "name": "GCP_Jack_Lever",
+    "pivot": [
+      0.045,
+      0.65,
+      0.0
+    ],
+    "slots": [
+      "GCPSteel",
+      "GCPEnamel",
+      "GCPRubber",
+      "GCPBrass"
+    ],
+    "min": [
+      0.055,
+      0.265,
+      -0.161
+    ],
+    "max": [
+      0.358,
+      1.217,
+      0.161
+    ],
+    "tris": 500,
+    "vertices": 264
+  },
+  {
+    "name": "GCP_Wheel_Intact",
+    "pivot": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "slots": [
+      "GCPTeal",
+      "GCPRubber",
+      "GCPSteel",
+      "GCPBrass",
+      "GCPLabel",
+      "GCPTread",
+      "GCPCarbon",
+      "GCPBurnt"
+    ],
+    "min": [
+      -0.535928,
+      0.002,
+      -0.365
+    ],
+    "max": [
+      0.535928,
+      1.262766,
+      0.365
+    ],
+    "tris": 5508,
+    "vertices": 2984
+  },
+  {
+    "name": "GCP_Wheel_Bed",
+    "pivot": [
+      0.0,
+      0.227,
+      0.0
+    ],
+    "slots": [
+      "GCPTeal",
+      "GCPRubber",
+      "GCPSteel",
+      "GCPBrass",
+      "GCPLabel"
+    ],
+    "min": [
+      -0.535928,
+      0.002,
+      -0.365
+    ],
+    "max": [
+      0.535928,
+      0.434876,
+      0.365
+    ],
+    "tris": 1532,
+    "vertices": 824
+  },
+  {
+    "name": "GCP_Wheel_Tyre",
+    "pivot": [
+      0.0,
+      0.733,
+      0.0
+    ],
+    "slots": [
+      "GCPRubber",
+      "GCPTread",
+      "GCPCarbon",
+      "GCPSteel",
+      "GCPBurnt",
+      "GCPLabel"
+    ],
+    "min": [
+      -0.530401,
+      0.203234,
+      -0.193
+    ],
+    "max": [
+      0.530401,
+      1.262766,
+      0.193
+    ],
+    "tris": 3976,
+    "vertices": 2160
+  }
+]

@@ -1,0 +1,250 @@
+{
+  "materials": [
+    {
+      "name": "DYChalk",
+      "hex": "#B7AB95",
+      "smoothness": 0.2,
+      "metallic": 0
+    },
+    {
+      "name": "DYMortar",
+      "hex": "#8C8378",
+      "smoothness": 0.2,
+      "metallic": 0
+    },
+    {
+      "name": "DYKerb",
+      "hex": "#676C68",
+      "smoothness": 0.28,
+      "metallic": 0.08
+    },
+    {
+      "name": "DYRubber",
+      "hex": "#38474A",
+      "smoothness": 0.2,
+      "metallic": 0.08
+    },
+    {
+      "name": "DYRust",
+      "hex": "#8D5340",
+      "smoothness": 0.2,
+      "metallic": 0.08
+    },
+    {
+      "name": "DYBrick",
+      "hex": "#9C6250",
+      "smoothness": 0.2,
+      "metallic": 0
+    },
+    {
+      "name": "DYGlass",
+      "hex": "#526C73",
+      "smoothness": 0.35,
+      "metallic": 0.08
+    },
+    {
+      "name": "DYIvory",
+      "hex": "#DCD4B2",
+      "smoothness": 0.2,
+      "metallic": 0
+    },
+    {
+      "name": "DYGrass",
+      "hex": "#73785B",
+      "smoothness": 0.2,
+      "metallic": 0
+    },
+    {
+      "name": "DYLoam",
+      "hex": "#796353",
+      "smoothness": 0.2,
+      "metallic": 0
+    },
+    {
+      "name": "DYDamp",
+      "hex": "#56443C",
+      "smoothness": 0.2,
+      "metallic": 0
+    },
+    {
+      "name": "DYSilt",
+      "hex": "#92785E",
+      "smoothness": 0.2,
+      "metallic": 0
+    },
+    {
+      "name": "DYPebble",
+      "hex": "#AC8E6B",
+      "smoothness": 0.2,
+      "metallic": 0
+    },
+    {
+      "name": "DYBark",
+      "hex": "#6A4D3D",
+      "smoothness": 0.2,
+      "metallic": 0
+    },
+    {
+      "name": "DYRootCut",
+      "hex": "#AB7855",
+      "smoothness": 0.2,
+      "metallic": 0
+    },
+    {
+      "name": "DYDarkRoot",
+      "hex": "#4F3A33",
+      "smoothness": 0.2,
+      "metallic": 0
+    },
+    {
+      "name": "DYCaveFog",
+      "hex": "#435961",
+      "smoothness": 0.2,
+      "metallic": 0
+    },
+    {
+      "name": "DYCaveShale",
+      "hex": "#687783",
+      "smoothness": 0.2,
+      "metallic": 0
+    },
+    {
+      "name": "DYCaveRim",
+      "hex": "#7C8582",
+      "smoothness": 0.2,
+      "metallic": 0
+    },
+    {
+      "name": "DYCaveVein",
+      "hex": "#526E74",
+      "smoothness": 0.2,
+      "metallic": 0
+    },
+    {
+      "name": "DYCarbon",
+      "hex": "#343D48",
+      "smoothness": 0.2,
+      "metallic": 0
+    },
+    {
+      "name": "DYGeode",
+      "hex": "#6C9CA2",
+      "smoothness": 0.38,
+      "metallic": 0
+    },
+    {
+      "name": "DYGeodeFace",
+      "hex": "#86ABB0",
+      "smoothness": 0.34,
+      "metallic": 0
+    },
+    {
+      "name": "DYGeodeShade",
+      "hex": "#567787",
+      "smoothness": 0.36,
+      "metallic": 0
+    },
+    {
+      "name": "DYFossilMatrix",
+      "hex": "#8C7A66",
+      "smoothness": 0.2,
+      "metallic": 0
+    },
+    {
+      "name": "DYFossilShadow",
+      "hex": "#64584F",
+      "smoothness": 0.2,
+      "metallic": 0
+    },
+    {
+      "name": "DYFossilClay",
+      "hex": "#A79373",
+      "smoothness": 0.2,
+      "metallic": 0
+    },
+    {
+      "name": "DYBone",
+      "hex": "#D3B68C",
+      "smoothness": 0.2,
+      "metallic": 0
+    },
+    {
+      "name": "DYBoneRidge",
+      "hex": "#E3C99E",
+      "smoothness": 0.23,
+      "metallic": 0
+    },
+    {
+      "name": "DYBoneShade",
+      "hex": "#A68C6C",
+      "smoothness": 0.2,
+      "metallic": 0
+    },
+    {
+      "name": "DYSlate",
+      "hex": "#535366",
+      "smoothness": 0.2,
+      "metallic": 0
+    },
+    {
+      "name": "DYBasalt",
+      "hex": "#50434D",
+      "smoothness": 0.2,
+      "metallic": 0
+    },
+    {
+      "name": "DYMantleDark",
+      "hex": "#392F3D",
+      "smoothness": 0.2,
+      "metallic": 0
+    },
+    {
+      "name": "DYPumice",
+      "hex": "#796062",
+      "smoothness": 0.2,
+      "metallic": 0
+    },
+    {
+      "name": "DYCored",
+      "hex": "#6D4A55",
+      "smoothness": 0.2,
+      "metallic": 0
+    },
+    {
+      "name": "DYGlowVein",
+      "hex": "#C47455",
+      "smoothness": 0.2,
+      "metallic": 0
+    },
+    {
+      "name": "DYCoilCase",
+      "hex": "#5C4B50",
+      "smoothness": 0.2,
+      "metallic": 0.08
+    },
+    {
+      "name": "DYRimHot",
+      "hex": "#F0944D",
+      "smoothness": 0.2,
+      "metallic": 0
+    },
+    {
+      "name": "DYCoreHot",
+      "hex": "#FFC578",
+      "smoothness": 0.31,
+      "metallic": 0
+    },
+    {
+      "name": "DYCoreDeep",
+      "hex": "#BC6049",
+      "smoothness": 0.2,
+      "metallic": 0
+    },
+    {
+      "name": "DYCoreHalo",
+      "hex": "#F5AD61",
+      "smoothness": 0.39,
+      "metallic": 0
+    }
+  ]
+}

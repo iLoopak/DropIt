@@ -1,0 +1,38 @@
+{
+  "schema": 1,
+  "axis": "Unity X/Y/Z metres, front at -Z",
+  "model": "CT_Core",
+  "source": "Game/Assets/DropIt/Art/CoreTarget/CoreTarget.fbx",
+  "pivot": [
+    0,
+    0,
+    0
+  ],
+  "nominalRadius": [
+    4.6,
+    1.65,
+    1.85
+  ],
+  "proposedVisualCentre": [
+    0,
+    0.38,
+    0
+  ],
+  "terminalOnly": true,
+  "routeTop": "centreY+1.65*sqrt(1-(X/4.60)^2) at Z=0",
+  "collision": "Game solver only, no collider or texture-based contact in this FBX",
+  "materialHints": {
+    "CTSeam": {
+      "blenderPreviewEmission": 0.11
+    },
+    "CTEmber": {
+      "blenderPreviewEmission": 0.26
+    },
+    "CTGold": {
+      "blenderPreviewEmission": 0.38
+    },
+    "CTHeart": {
+      "blenderPreviewEmission": 0.54
+    }
+  }
+}

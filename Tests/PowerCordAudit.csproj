@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <Runtime>../Game/Assets/DropIt/Runtime/</Runtime>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="PowerCordAudit.cs"/>
+    <Compile Include="$(Runtime)PowerCordShape.cs;$(Runtime)Fall.cs;$(Runtime)TowerLayout.cs;$(Runtime)TowerStack.cs;$(Runtime)CampaignFull.cs;$(Runtime)MassPickup.cs;$(Runtime)ImpactChoreography.cs;$(Runtime)UpperTower.cs;$(Runtime)ApartmentSockets.cs;$(Runtime)WasherSpinTiming.cs"/>
+  </ItemGroup>
+</Project>

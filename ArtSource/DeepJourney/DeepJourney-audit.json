@@ -1,0 +1,337 @@
+[
+  {
+    "name": "DY_Ground",
+    "pivot": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "slots": [
+      "DYMortar",
+      "DYKerb",
+      "DYRust",
+      "DYChalk",
+      "DYBrick",
+      "DYRubber",
+      "DYGlass",
+      "DYIvory"
+    ],
+    "min": [
+      -6.0,
+      0.0,
+      -1.341
+    ],
+    "max": [
+      6.0,
+      5.35,
+      2.85
+    ],
+    "tris": 14088,
+    "vertices": 7296
+  },
+  {
+    "name": "DY_Roots",
+    "pivot": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "slots": [
+      "DYLoam",
+      "DYDamp",
+      "DYSilt",
+      "DYGrass",
+      "DYRootCut",
+      "DYDarkRoot",
+      "DYBark",
+      "DYPebble"
+    ],
+    "min": [
+      -6.0,
+      0.0,
+      -1.341
+    ],
+    "max": [
+      6.0,
+      5.35,
+      2.85
+    ],
+    "tris": 2960,
+    "vertices": 1558
+  },
+  {
+    "name": "DY_Cave",
+    "pivot": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "slots": [
+      "DYCarbon",
+      "DYCaveFog",
+      "DYCaveRim",
+      "DYCaveVein",
+      "DYCaveShale",
+      "DYGeodeShade",
+      "DYGeode",
+      "DYGeodeFace"
+    ],
+    "min": [
+      -6.0,
+      0.0,
+      -1.341
+    ],
+    "max": [
+      6.0,
+      5.35,
+      2.85
+    ],
+    "tris": 4016,
+    "vertices": 2124
+  },
+  {
+    "name": "DY_Fossil",
+    "pivot": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "slots": [
+      "DYFossilShadow",
+      "DYFossilMatrix",
+      "DYFossilClay",
+      "DYBone",
+      "DYBoneRidge",
+      "DYBoneShade"
+    ],
+    "min": [
+      -6.0,
+      0.0,
+      -1.341
+    ],
+    "max": [
+      6.0,
+      5.35,
+      2.85
+    ],
+    "tris": 4696,
+    "vertices": 2472
+  },
+  {
+    "name": "DY_Mantle",
+    "pivot": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "slots": [
+      "DYBasalt",
+      "DYMantleDark",
+      "DYSlate",
+      "DYCored",
+      "DYGlowVein",
+      "DYPumice"
+    ],
+    "min": [
+      -6.0,
+      0.0,
+      -1.341
+    ],
+    "max": [
+      6.0,
+      5.35,
+      2.85
+    ],
+    "tris": 3474,
+    "vertices": 1823
+  },
+  {
+    "name": "DY_Core",
+    "pivot": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "slots": [
+      "DYCored",
+      "DYMantleDark",
+      "DYSlate",
+      "DYBasalt",
+      "DYGlowVein",
+      "DYCoilCase",
+      "DYCoreDeep",
+      "DYRimHot",
+      "DYCoreHalo",
+      "DYCoreHot",
+      "DYIvory"
+    ],
+    "min": [
+      -6.0,
+      0.0,
+      -1.341
+    ],
+    "max": [
+      6.0,
+      5.35,
+      2.85
+    ],
+    "tris": 8174,
+    "vertices": 4185
+  },
+  {
+    "name": "DY_Drain",
+    "pivot": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "slots": [
+      "DYKerb",
+      "DYRubber",
+      "DYMortar"
+    ],
+    "min": [
+      -0.66,
+      0.0025,
+      -0.31
+    ],
+    "max": [
+      0.66,
+      0.1895,
+      0.31
+    ],
+    "tris": 1404,
+    "vertices": 728
+  },
+  {
+    "name": "DY_RootFan",
+    "pivot": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "slots": [
+      "DYBark",
+      "DYRootCut",
+      "DYDamp",
+      "DYLoam",
+      "DYSilt"
+    ],
+    "min": [
+      -0.568082,
+      0.0,
+      -0.186373
+    ],
+    "max": [
+      0.698133,
+      0.918974,
+      0.197366
+    ],
+    "tris": 368,
+    "vertices": 196
+  },
+  {
+    "name": "DY_CrystalClump",
+    "pivot": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "slots": [
+      "DYGeodeShade",
+      "DYGeode",
+      "DYGeodeFace",
+      "DYCarbon",
+      "DYCaveShale",
+      "DYCaveRim"
+    ],
+    "min": [
+      -0.613724,
+      0.087154,
+      -0.2324
+    ],
+    "max": [
+      0.71309,
+      1.130624,
+      0.238814
+    ],
+    "tris": 520,
+    "vertices": 280
+  },
+  {
+    "name": "DY_FossilRib",
+    "pivot": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "slots": [
+      "DYBone",
+      "DYFossilShadow",
+      "DYFossilMatrix",
+      "DYFossilClay"
+    ],
+    "min": [
+      -0.658167,
+      0.0,
+      -0.10258
+    ],
+    "max": [
+      0.660791,
+      0.831087,
+      0.343789
+    ],
+    "tris": 308,
+    "vertices": 164
+  },
+  {
+    "name": "DY_MantleVent",
+    "pivot": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "slots": [
+      "DYBasalt",
+      "DYGlowVein",
+      "DYPumice"
+    ],
+    "min": [
+      -0.569203,
+      0.0,
+      -0.204735
+    ],
+    "max": [
+      0.69,
+      0.9185,
+      0.204735
+    ],
+    "tris": 416,
+    "vertices": 224
+  },
+  {
+    "name": "DY_CoreCoil",
+    "pivot": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "slots": [
+      "DYCoilCase",
+      "DYRimHot",
+      "DYBasalt"
+    ],
+    "min": [
+      -0.593,
+      0.0015,
+      -0.18
+    ],
+    "max": [
+      0.637,
+      0.783163,
+      0.24
+    ],
+    "tris": 576,
+    "vertices": 302
+  }
+]

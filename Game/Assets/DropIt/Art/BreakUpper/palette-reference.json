@@ -1,0 +1,106 @@
+{
+  "materials": [
+    {
+      "name": "BistroLagoon",
+      "hex": "#246163",
+      "smoothness": 0.31,
+      "metallic": 0.04
+    },
+    {
+      "name": "BistroBlue",
+      "hex": "#628995",
+      "smoothness": 0.22,
+      "metallic": 0.0
+    },
+    {
+      "name": "BistroBerry",
+      "hex": "#913946",
+      "smoothness": 0.3,
+      "metallic": 0.0
+    },
+    {
+      "name": "BistroJam",
+      "hex": "#C45859",
+      "smoothness": 0.28,
+      "metallic": 0.01
+    },
+    {
+      "name": "BistroWood",
+      "hex": "#734338",
+      "smoothness": 0.23,
+      "metallic": 0.0
+    },
+    {
+      "name": "BistroOak",
+      "hex": "#BB7F56",
+      "smoothness": 0.25,
+      "metallic": 0.0
+    },
+    {
+      "name": "BistroBrass",
+      "hex": "#D6A557",
+      "smoothness": 0.42,
+      "metallic": 0.37
+    },
+    {
+      "name": "BistroOat",
+      "hex": "#ECD1A5",
+      "smoothness": 0.25,
+      "metallic": 0.0
+    },
+    {
+      "name": "BistroMilk",
+      "hex": "#FFF0CC",
+      "smoothness": 0.34,
+      "metallic": 0.0
+    },
+    {
+      "name": "BistroTin",
+      "hex": "#A5BDC0",
+      "smoothness": 0.52,
+      "metallic": 0.38
+    },
+    {
+      "name": "HomeCream",
+      "hex": "#F2DEB9",
+      "smoothness": 0.19,
+      "metallic": 0
+    },
+    {
+      "name": "HomeOak",
+      "hex": "#B87548",
+      "smoothness": 0.3,
+      "metallic": 0
+    },
+    {
+      "name": "HomeWalnut",
+      "hex": "#634039",
+      "smoothness": 0.3,
+      "metallic": 0
+    },
+    {
+      "name": "HomeBirch",
+      "hex": "#DEAE72",
+      "smoothness": 0.3,
+      "metallic": 0
+    },
+    {
+      "name": "HomeMint",
+      "hex": "#B0CEC0",
+      "smoothness": 0.19,
+      "metallic": 0
+    },
+    {
+      "name": "HomeLake",
+      "hex": "#488D8D",
+      "smoothness": 0.19,
+      "metallic": 0
+    },
+    {
+      "name": "HomeSage",
+      "hex": "#689578",
+      "smoothness": 0.19,
+      "metallic": 0
+    }
+  ]
+}

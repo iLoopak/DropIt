@@ -1,0 +1,46 @@
+{
+  "materials": [
+    {
+      "name": "DSInk",
+      "hex": "#282938",
+      "smoothness": 0.2,
+      "metallic": 0.0
+    },
+    {
+      "name": "DSShale",
+      "hex": "#4A5762",
+      "smoothness": 0.19,
+      "metallic": 0.0
+    },
+    {
+      "name": "DSMauveRock",
+      "hex": "#71626D",
+      "smoothness": 0.19,
+      "metallic": 0.0
+    },
+    {
+      "name": "DSPith",
+      "hex": "#DDB88F",
+      "smoothness": 0.22,
+      "metallic": 0.0
+    },
+    {
+      "name": "DSEggshell",
+      "hex": "#E4D2A6",
+      "smoothness": 0.23,
+      "metallic": 0.0
+    },
+    {
+      "name": "DSFossil",
+      "hex": "#AF866C",
+      "smoothness": 0.21,
+      "metallic": 0.0
+    },
+    {
+      "name": "DSOchre",
+      "hex": "#B69471",
+      "smoothness": 0.21,
+      "metallic": 0.0
+    }
+  ]
+}

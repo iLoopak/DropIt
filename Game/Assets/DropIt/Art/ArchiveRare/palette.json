@@ -1,0 +1,22 @@
+{
+  "materials": [
+    {
+      "name": "ARSockHeel",
+      "hex": "#9F3048",
+      "smoothness": 0.22,
+      "metallic": 0
+    },
+    {
+      "name": "ARSockThread",
+      "hex": "#F0CDB5",
+      "smoothness": 0.19,
+      "metallic": 0
+    },
+    {
+      "name": "ARSockRed",
+      "hex": "#CA3846",
+      "smoothness": 0.22,
+      "metallic": 0
+    }
+  ]
+}

@@ -1,0 +1,76 @@
+{
+  "materials": [
+    {
+      "name": "CVPFloor",
+      "hex": "#4F484D",
+      "metallic": 0.06,
+      "smoothness": 0.23
+    },
+    {
+      "name": "CVPPith",
+      "hex": "#90703D",
+      "metallic": 0.1,
+      "smoothness": 0.35
+    },
+    {
+      "name": "CVPCalcite",
+      "hex": "#F8C57C",
+      "metallic": 0.21,
+      "smoothness": 0.57
+    },
+    {
+      "name": "CVPQuartz",
+      "hex": "#FDE7AD",
+      "metallic": 0.18,
+      "smoothness": 0.54
+    },
+    {
+      "name": "CVPIron",
+      "hex": "#573F45",
+      "metallic": 0.13,
+      "smoothness": 0.3
+    },
+    {
+      "name": "CVPOxide",
+      "hex": "#C15645",
+      "metallic": 0.22,
+      "smoothness": 0.39
+    },
+    {
+      "name": "CVPBrass",
+      "hex": "#CDA15E",
+      "metallic": 0.55,
+      "smoothness": 0.47
+    },
+    {
+      "name": "CVPPaint",
+      "hex": "#D67D4C",
+      "metallic": 0.24,
+      "smoothness": 0.44
+    },
+    {
+      "name": "CVPInset",
+      "hex": "#273743",
+      "metallic": 0.09,
+      "smoothness": 0.34
+    },
+    {
+      "name": "CVPLens",
+      "hex": "#78C4B8",
+      "metallic": 0.34,
+      "smoothness": 0.73
+    },
+    {
+      "name": "CVPAlidade",
+      "hex": "#595565",
+      "metallic": 0.29,
+      "smoothness": 0.4
+    },
+    {
+      "name": "CVPPrint",
+      "hex": "#EDE5C4",
+      "metallic": 0.01,
+      "smoothness": 0.22
+    }
+  ]
+}

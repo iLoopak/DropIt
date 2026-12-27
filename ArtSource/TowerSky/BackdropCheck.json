@@ -1,0 +1,30 @@
+{
+  "format": "4.5.17 LTS",
+  "shapes": {
+    "far": 148,
+    "near": 409
+  },
+  "layers": {
+    "DaySky": {
+      "bytes": 157877,
+      "sha256": "97e8787e7fa60eaa0c9b391c1f4911b468180b986a2c436b45857a611bb2a918",
+      "skyCoverageRequired": true,
+      "hasTransparentSky": false
+    },
+    "FarHighrise": {
+      "bytes": 103648,
+      "sha256": "0ccf521430c3e3f826d401baec531aa2bdd5d45e3d2d0427212db5647fe46c36",
+      "skyCoverageRequired": false,
+      "hasTransparentSky": true
+    },
+    "NearHighrise": {
+      "bytes": 126450,
+      "sha256": "7363fb96c322889ee248736a6771d93bf2d6218f5889022d6139bc78b81720ad",
+      "skyCoverageRequired": false,
+      "hasTransparentSky": true
+    }
+  },
+  "phaseProbesPerLayer": 3276,
+  "bytesRGBA8Uncompressed": 8257536,
+  "nativeUnity": false
+}

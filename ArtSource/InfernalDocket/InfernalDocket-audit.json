@@ -1,0 +1,98 @@
+[
+  {
+    "name": "IFR_AshGate",
+    "pivot": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "slots": [
+      "IFRStone",
+      "IFRInk",
+      "IFRSoot",
+      "IFRBasalt",
+      "IFRHeat",
+      "IFRIron",
+      "IFRScale",
+      "IFRPaper",
+      "IFRForge",
+      "IFRLava",
+      "IFRSpark",
+      "IFRRim"
+    ],
+    "min": [
+      -1.62,
+      0.0205,
+      -0.311
+    ],
+    "max": [
+      1.195155,
+      1.733,
+      0.302
+    ],
+    "tris": 4618,
+    "vertices": 2481
+  },
+  {
+    "name": "IFR_ReturnBank",
+    "pivot": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "slots": [
+      "IFRScale",
+      "IFRInk",
+      "IFRIron",
+      "IFRSoot",
+      "IFRChar",
+      "IFRPaper",
+      "IFRRim",
+      "IFRForge"
+    ],
+    "min": [
+      -0.442,
+      0.0,
+      -0.351578
+    ],
+    "max": [
+      0.436,
+      1.202,
+      0.195
+    ],
+    "tris": 5188,
+    "vertices": 2712
+  },
+  {
+    "name": "IFR_Window666",
+    "pivot": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "slots": [
+      "IFRScale",
+      "IFRSoot",
+      "IFRRim",
+      "IFRIron",
+      "IFRInk",
+      "IFRForge",
+      "IFRChar",
+      "IFRPaper",
+      "IFRMint",
+      "IFRSign"
+    ],
+    "min": [
+      -1.071,
+      -0.283,
+      -0.2765
+    ],
+    "max": [
+      0.511965,
+      0.839,
+      0.185
+    ],
+    "tris": 2544,
+    "vertices": 1378
+  }
+]

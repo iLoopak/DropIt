@@ -1,0 +1,46 @@
+{
+  "materials": [
+    {
+      "name": "PSCEnamel",
+      "hex": "#E46A3B",
+      "smoothness": 0.36,
+      "metallic": 0.12
+    },
+    {
+      "name": "PSCRust",
+      "hex": "#963C30",
+      "smoothness": 0.29,
+      "metallic": 0.15
+    },
+    {
+      "name": "PSCBrass",
+      "hex": "#F5B34A",
+      "smoothness": 0.42,
+      "metallic": 0.2
+    },
+    {
+      "name": "PSCBone",
+      "hex": "#FFE9B7",
+      "smoothness": 0.33,
+      "metallic": 0.05
+    },
+    {
+      "name": "PSCInk",
+      "hex": "#202C38",
+      "smoothness": 0.24,
+      "metallic": 0.1
+    },
+    {
+      "name": "PSCAlloy",
+      "hex": "#9FB3BD",
+      "smoothness": 0.45,
+      "metallic": 0.35
+    },
+    {
+      "name": "PSCPetrol",
+      "hex": "#2D5961",
+      "smoothness": 0.25,
+      "metallic": 0.12
+    }
+  ]
+}

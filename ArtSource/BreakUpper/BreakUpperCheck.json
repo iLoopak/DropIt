@@ -1,0 +1,386 @@
+{
+  "base": "254390a",
+  "models": {
+    "BB_Bistro": {
+      "sha256": "1be99e6131fc2fa2152dada2c4a766dfe7b3aee3f81d66f647844241b63290d4",
+      "bytes": 231228,
+      "identityAssemblyExact": true,
+      "sourceReexportMatches": true,
+      "meshes": {
+        "BB_Bistro_Intact": {
+          "bounds": [
+            [
+              -0.54,
+              -0.0,
+              -0.339
+            ],
+            [
+              0.54,
+              1.15,
+              0.399
+            ]
+          ],
+          "pivot": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "triangles": 4240,
+          "paints": [
+            "BistroWood",
+            "BistroLagoon",
+            "BistroBrass",
+            "BistroOak",
+            "BistroBerry",
+            "BistroJam",
+            "BistroTin",
+            "BistroMilk",
+            "BistroBlue",
+            "BistroOat"
+          ],
+          "closedShells": 42,
+          "triangleColorsDigest": "6a75ac9ce3078747ffc49567ee0c832c717ea9dedaf5f10c0a1894dd6a66c1f7"
+        },
+        "BB_Bistro_Piece01": {
+          "bounds": [
+            [
+              -0.54,
+              -0.0,
+              -0.339
+            ],
+            [
+              0.54,
+              0.60202,
+              0.399
+            ]
+          ],
+          "pivot": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "triangles": 1372,
+          "paints": [
+            "BistroWood",
+            "BistroLagoon",
+            "BistroBrass",
+            "BistroOak",
+            "BistroBerry"
+          ],
+          "closedShells": 21,
+          "triangleColorsDigest": "9e7c14a7ec056080d7a595c87f6414dff46b3dcb67824c41fd60882c3f64d7e4"
+        },
+        "BB_Bistro_Piece02": {
+          "bounds": [
+            [
+              -0.476,
+              0.6025,
+              -0.2715
+            ],
+            [
+              0.476,
+              0.808,
+              0.299
+            ]
+          ],
+          "pivot": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "triangles": 624,
+          "paints": [
+            "BistroBerry",
+            "BistroJam",
+            "BistroTin"
+          ],
+          "closedShells": 12,
+          "triangleColorsDigest": "b2f433469740cfe0575ded2b2a0070f511307197730ff0a1d9e5cd51d9f9e671"
+        },
+        "BB_Bistro_Piece03": {
+          "bounds": [
+            [
+              -0.417,
+              0.664,
+              -0.168
+            ],
+            [
+              0.081,
+              1.15,
+              0.197
+            ]
+          ],
+          "pivot": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "triangles": 1236,
+          "paints": [
+            "BistroLagoon",
+            "BistroMilk",
+            "BistroBlue",
+            "BistroOat"
+          ],
+          "closedShells": 3,
+          "triangleColorsDigest": "7ceda127d78852d2b245cbba37331684ef2c403be5775c30120bc6e5c9a58c18"
+        },
+        "BB_Bistro_Piece04": {
+          "bounds": [
+            [
+              0.102,
+              0.664,
+              -0.24689
+            ],
+            [
+              0.44747,
+              0.869,
+              0.25989
+            ]
+          ],
+          "pivot": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "triangles": 1008,
+          "paints": [
+            "BistroLagoon",
+            "BistroBrass",
+            "BistroMilk",
+            "BistroOat"
+          ],
+          "closedShells": 6,
+          "triangleColorsDigest": "bea38906eb19fd7a558a5a95f4bcf3ecf499798cc611847b879fe6d9e23f6a22"
+        }
+      },
+      "localVisualBiasTop1_09": [
+        [
+          -0.317105,
+          1.09,
+          -0.142529
+        ],
+        [
+          -0.006895,
+          1.15,
+          0.197
+        ]
+      ],
+      "contactPlane": 1.15,
+      "coordinates": "game XYZ"
+    },
+    "BB_Apartment": {
+      "sha256": "5b6ac486a6e35968eb408bce4fd2329b2faecc2c6584940c396d2a38d691fa41",
+      "bytes": 215388,
+      "identityAssemblyExact": true,
+      "sourceReexportMatches": true,
+      "meshes": {
+        "BB_Apartment_Intact": {
+          "bounds": [
+            [
+              -0.53883,
+              -0.0,
+              -0.349
+            ],
+            [
+              0.53867,
+              1.15,
+              0.383
+            ]
+          ],
+          "pivot": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "triangles": 3604,
+          "paints": [
+            "HomeBirch",
+            "HomeOak",
+            "HomeWalnut",
+            "HomeSage",
+            "HomeMint",
+            "HomeLake",
+            "HomeCream"
+          ],
+          "closedShells": 46,
+          "triangleColorsDigest": "2782c1ec4dbe3928106c88ba8684ff87dc9798832e81199536321ed8c1d77efb"
+        },
+        "BB_Apartment_Piece01": {
+          "bounds": [
+            [
+              -0.51184,
+              -0.0,
+              -0.29198
+            ],
+            [
+              -0.00439,
+              0.93781,
+              0.34798
+            ]
+          ],
+          "pivot": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "triangles": 1170,
+          "paints": [
+            "HomeBirch",
+            "HomeOak",
+            "HomeWalnut",
+            "HomeSage",
+            "HomeMint"
+          ],
+          "closedShells": 18,
+          "triangleColorsDigest": "64f7db5e1f1ed6cd65341130736358a8665c75691fa2db87894beea2712c4da0"
+        },
+        "BB_Apartment_Piece02": {
+          "bounds": [
+            [
+              0.00439,
+              -0.0,
+              -0.29198
+            ],
+            [
+              0.50849,
+              0.93788,
+              0.34798
+            ]
+          ],
+          "pivot": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "triangles": 1170,
+          "paints": [
+            "HomeBirch",
+            "HomeOak",
+            "HomeWalnut",
+            "HomeSage",
+            "HomeMint"
+          ],
+          "closedShells": 18,
+          "triangleColorsDigest": "abade42c2cdac6c5835010293de98a3f5ae6bef006d0a97c5163e57a4f9268d0"
+        },
+        "BB_Apartment_Piece03": {
+          "bounds": [
+            [
+              -0.53883,
+              0.903,
+              -0.327
+            ],
+            [
+              0.53867,
+              1.04899,
+              0.383
+            ]
+          ],
+          "pivot": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "triangles": 508,
+          "paints": [
+            "HomeBirch",
+            "HomeWalnut"
+          ],
+          "closedShells": 6,
+          "triangleColorsDigest": "497d04f124a72c803d33edc1371b27393eb2ddb8b63ed590feab6334fc04a19e"
+        },
+        "BB_Apartment_Piece04": {
+          "bounds": [
+            [
+              -0.4113,
+              0.76807,
+              -0.349
+            ],
+            [
+              0.3753,
+              1.15,
+              0.31
+            ]
+          ],
+          "pivot": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "triangles": 756,
+          "paints": [
+            "HomeMint",
+            "HomeLake",
+            "HomeCream"
+          ],
+          "closedShells": 4,
+          "triangleColorsDigest": "d6f015c0438935cab9be49560f95494ff7cd2e77261e928b6f6b362acc2ef55b"
+        }
+      },
+      "localVisualBiasTop1_09": [
+        [
+          -0.322,
+          1.09,
+          -0.297798
+        ],
+        [
+          0.37393,
+          1.15,
+          0.31
+        ]
+      ],
+      "contactPlane": 1.15,
+      "coordinates": "game XYZ"
+    }
+  },
+  "stockSurfacesChecked": 45,
+  "staticRoomClearances": true,
+  "existingBistroFixture": {
+    "names": [
+      "Fixture_Top",
+      "Fixture_Base"
+    ],
+    "height": 1.15,
+    "authoredTriangles": 3868,
+    "stockContactHalfwidth": 1.95,
+    "nominalGeometryHalfwidth": 1,
+    "disjointTheoreticalCenters": {
+      "-1.2": [
+        2.4,
+        2.7,
+        3.64
+      ],
+      "0": [
+        -3.64,
+        3.64
+      ],
+      "1.2": [
+        -3.64,
+        -2.7,
+        -2.4
+      ]
+    },
+    "restChecksOnly": true
+  },
+  "washerRestBounds": [
+    -1.0,
+    -1.05,
+    -0.949,
+    1.0,
+    1.05,
+    0.79
+  ],
+  "testedX": [
+    -3.64,
+    -2.7,
+    -2.4,
+    -1.8,
+    0,
+    1.8,
+    2.4,
+    2.7,
+    3.64
+  ],
+  "note": "Semantic material geometry, broad rest boxes and analytic contact envelope only. No Unity, solver or rewards proof."
+}

@@ -1,0 +1,109 @@
+{
+  "materials": [
+    {
+      "name": "IFRSoot",
+      "hex": "#241525",
+      "smoothness": 0.28,
+      "metallic": 0.07,
+      "emissionMultiplier": 0
+    },
+    {
+      "name": "IFRInk",
+      "hex": "#301A2A",
+      "smoothness": 0.28,
+      "metallic": 0.1,
+      "emissionMultiplier": 0
+    },
+    {
+      "name": "IFRStone",
+      "hex": "#492839",
+      "smoothness": 0.15,
+      "metallic": 0.02,
+      "emissionMultiplier": 0
+    },
+    {
+      "name": "IFRBasalt",
+      "hex": "#653341",
+      "smoothness": 0.17,
+      "metallic": 0.02,
+      "emissionMultiplier": 0
+    },
+    {
+      "name": "IFRScale",
+      "hex": "#843D43",
+      "smoothness": 0.34,
+      "metallic": 0.2,
+      "emissionMultiplier": 0
+    },
+    {
+      "name": "IFRIron",
+      "hex": "#4A3543",
+      "smoothness": 0.37,
+      "metallic": 0.23,
+      "emissionMultiplier": 0
+    },
+    {
+      "name": "IFRRim",
+      "hex": "#78515A",
+      "smoothness": 0.34,
+      "metallic": 0.2,
+      "emissionMultiplier": 0
+    },
+    {
+      "name": "IFRForge",
+      "hex": "#AA5450",
+      "smoothness": 0.32,
+      "metallic": 0.18,
+      "emissionMultiplier": 0
+    },
+    {
+      "name": "IFRHeat",
+      "hex": "#C75131",
+      "smoothness": 0.24,
+      "metallic": 0.04,
+      "emissionMultiplier": 0.16
+    },
+    {
+      "name": "IFRLava",
+      "hex": "#FF952E",
+      "smoothness": 0.28,
+      "metallic": 0.01,
+      "emissionMultiplier": 0.58
+    },
+    {
+      "name": "IFRSpark",
+      "hex": "#FFD07A",
+      "smoothness": 0.28,
+      "metallic": 0.01,
+      "emissionMultiplier": 0.82
+    },
+    {
+      "name": "IFRPaper",
+      "hex": "#F3D28C",
+      "smoothness": 0.21,
+      "metallic": 0.01,
+      "emissionMultiplier": 0
+    },
+    {
+      "name": "IFRChar",
+      "hex": "#B37D60",
+      "smoothness": 0.16,
+      "metallic": 0.01,
+      "emissionMultiplier": 0
+    },
+    {
+      "name": "IFRSign",
+      "hex": "#FFD32F",
+      "smoothness": 0.38,
+      "metallic": 0.05,
+      "emissionMultiplier": 0.22
+    },
+    {
+      "name": "IFRMint",
+      "hex": "#7EB796",
+      "smoothness": 0.39,
+      "metallic": 0.05,
+      "emissionMultiplier": 0
+    }
+  ]
+}

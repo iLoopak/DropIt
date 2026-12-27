@@ -1,0 +1,196 @@
+{
+  "meshes": 9,
+  "groups": 3,
+  "stageSamples": 13824,
+  "minPropZ": 1.438323,
+  "maxPropZ": 2.728308,
+  "distinctValidTransforms": {
+    "office": 18,
+    "hotel": 18,
+    "home": 18,
+    "soil": 18,
+    "find": 18,
+    "geode": 18,
+    "basalt": 18,
+    "pumice": 18,
+    "rift": 18
+  },
+  "triangles": 30090,
+  "largestPartTris": 7076,
+  "sha256": "5f77bca897cc2ec9c791a4032bf459079287d4f48aa60bba52462a7df2f4c999",
+  "bytes": 861372,
+  "distinctSilhouettePairs31Grid": {
+    "furnished": [
+      0.44641,
+      0.44641,
+      0.19875
+    ],
+    "geology": [
+      0.4641,
+      0.37045,
+      0.60874
+    ],
+    "mantle": [
+      0.35692,
+      0.48699,
+      0.41103
+    ]
+  },
+  "geometryEquivalent": true,
+  "testedUnity": false,
+  "physicalContacts": false,
+  "originalExportNames": {
+    "DV_BasaltFan": {
+      "tris": 556,
+      "geometry": "063257cc3fd739576a608e282ca55fa4c72c4933d2219b56d1aab0ee167afcde",
+      "components": 11,
+      "paints": [
+        "DVObsidian",
+        "DVBasalt",
+        "DVMineral",
+        "DVSpeckle",
+        "DVViolet",
+        "DVCoal",
+        "DVAsh"
+      ],
+      "extra": {}
+    },
+    "DV_FossilSkull": {
+      "tris": 4580,
+      "geometry": "9e15cde68da5214eab1bb2bc0b3cb02eb84170a001d7189e91fbc5647e5ff0b6",
+      "components": 41,
+      "paints": [
+        "DVBone",
+        "DVBoneDark",
+        "DVBoneTip",
+        "DVUmber",
+        "DVEarth",
+        "DVSoil",
+        "DVClay"
+      ],
+      "extra": {
+        "depthMetres": 1.010897,
+        "airBetweenJawsProbes": 203,
+        "closedMeshVolumeCubicMetres": 1.641209
+      }
+    },
+    "DV_GeodeFins": {
+      "tris": 972,
+      "geometry": "140a843cf1e04d96a27452fa0cf3e0e8841756f6f3c7696861a7f47bf49dee2e",
+      "components": 16,
+      "paints": [
+        "DVObsidian",
+        "DVCave",
+        "DVCaveRim",
+        "DVMineral",
+        "DVAgateDull",
+        "DVAgate",
+        "DVIce"
+      ],
+      "extra": {}
+    },
+    "DV_HomeChaise": {
+      "tris": 6040,
+      "geometry": "65205b5bdde42b97269240bda32a658a58af20f70813ac1b60894761df14510c",
+      "components": 20,
+      "paints": [
+        "DVInk",
+        "DVGrain",
+        "DVRust",
+        "DVPeach",
+        "DVTawny",
+        "DVSage",
+        "DVCloth",
+        "DVWood",
+        "DVOat"
+      ],
+      "extra": {}
+    },
+    "DV_HotelNiche": {
+      "tris": 7076,
+      "geometry": "a3fbd22c271bf4c4450f4e79a24ee4bb163c939cb343bc4709dc6752a08ec791",
+      "components": 28,
+      "paints": [
+        "DVInk",
+        "DVGrain",
+        "DVBed",
+        "DVSage",
+        "DVPetrol",
+        "DVDuvet",
+        "DVOat",
+        "DVCloth",
+        "DVSteel",
+        "DVWood",
+        "DVFelt",
+        "DVAmber"
+      ],
+      "extra": {}
+    },
+    "DV_LavaSlot": {
+      "tris": 1216,
+      "geometry": "81047b381a4f9a74b659db2d7a3ad15122d494cab5f5e3d5187bdf9966c90ab4",
+      "components": 20,
+      "paints": [
+        "DVCoal",
+        "DVBasalt",
+        "DVCinder",
+        "DVAsh",
+        "DVObsidian",
+        "DVHotEdge",
+        "DVSulfur"
+      ],
+      "extra": {
+        "emptyWidthMetres": 1.038285
+      }
+    },
+    "DV_OfficeIsland": {
+      "tris": 6578,
+      "geometry": "acaef1644468e7ab54fa2ff819440ef564e13b209deb542148a629656792efc5",
+      "components": 44,
+      "paints": [
+        "DVGrain",
+        "DVWood",
+        "DVFelt",
+        "DVInk",
+        "DVSteel",
+        "DVPetrol",
+        "DVSage",
+        "DVGlass",
+        "DVSeam",
+        "DVOat",
+        "DVAmber",
+        "DVPaper"
+      ],
+      "extra": {}
+    },
+    "DV_PumiceCliff": {
+      "tris": 1350,
+      "geometry": "77e9d718fa92b8614f07d46e135e8c3bcc5504189e4d94b03f25d60c42b16bdf",
+      "components": 17,
+      "paints": [
+        "DVBasalt",
+        "DVViolet",
+        "DVAsh",
+        "DVCinder",
+        "DVCoal",
+        "DVMineral",
+        "DVSpeckle"
+      ],
+      "extra": {}
+    },
+    "DV_RootUndercut": {
+      "tris": 1722,
+      "geometry": "46b3b13eded8620f3c801ad24d01a63ae170062655be8090c2dc86f4ead1e551",
+      "components": 20,
+      "paints": [
+        "DVUmber",
+        "DVEarth",
+        "DVSoil",
+        "DVBark",
+        "DVBarkLight",
+        "DVMoss"
+      ],
+      "extra": {}
+    }
+  }
+}

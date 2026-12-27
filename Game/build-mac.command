@@ -10,11 +10,11 @@ busy=$(ps -axo comm | grep -E '/(Unity|DropIt)$' || :)
 mkdir -p Logs
 target=${1:-Build}
 case "$target" in
-  Build|Prepare|Warm|Reimport) ;;
-  *) echo "Use Build, Prepare, Warm or Reimport"; exit 1;;
+  Build|BuildCampaignDecor|Prepare|Warm|Reimport) ;;
+  *) echo "Use Build, BuildCampaignDecor, Prepare, Warm or Reimport"; exit 1;;
 esac
 "$unity" -batchmode -nographics -quit -projectPath "$PWD" -executeMethod "DropItBuild.$target" -logFile "$PWD/Logs/mac-$target.log"
-if [[ "$target" = "Build" || "$target" = "Reimport" ]]; then
+if [[ "$target" = "Build" || "$target" = "BuildCampaignDecor" || "$target" = "Reimport" ]]; then
   grep -F 'DROPIT BUILD PASS' "Logs/mac-$target.log"
   codesign --force --sign - Build/DropIt.app
   codesign --verify --deep --strict Build/DropIt.app

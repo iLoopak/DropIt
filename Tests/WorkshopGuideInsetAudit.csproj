@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><TargetFramework>net8.0</TargetFramework><OutputType>Exe</OutputType><EnableDefaultCompileItems>false</EnableDefaultCompileItems><TreatWarningsAsErrors>true</TreatWarningsAsErrors><Runtime>../Game/Assets/DropIt/Runtime/</Runtime></PropertyGroup>
+  <ItemGroup>
+    <Compile Include="WorkshopGuideInsetAudit.cs;$(Runtime)WorkshopGuideInset.cs" />
+    <Compile Include="$(Runtime)WorkshopModel.cs;$(Runtime)RunEconomy.cs;$(Runtime)WorkshopSkillCatalog.cs;$(Runtime)WorkshopSkillData.cs;$(Runtime)WorkshopSkillNavigator.cs" />
+    <Compile Include="../Game/Assets/DropIt/Runtime/WorkshopDagFocus.cs" />
+  </ItemGroup>
+</Project>

@@ -43,7 +43,13 @@ namespace DropIt
             Directory.CreateDirectory(directory);
             for(int i=0;i<5;i++)yield return null;
             Debug.Log($"DROPIT PLAYER {Application.unityVersion} GPU={SystemInfo.graphicsDeviceName} {Screen.width}x{Screen.height}");
-            var work=game.EconomyProof?VerifyEconomy(game):game.BoardFixture?VerifyLegacy(game):
+            var work=game.CampaignProof?VerifyCampaign(game):game.ForkLessonProof?VerifyForkLesson(game):
+                game.LandingViewProof?VerifyLandingView(game):
+                game.FastStartProof?VerifyFastStart(game):
+                game.SideImpulseProof?VerifySideImpulse(game):
+                game.SpinVisualProof?VerifySpinVisual(game):
+                game.MixedEconomyProof?VerifyMixedEconomy(game):game.EconomyProof?VerifyEconomy(game):
+                game.BoardFixture?VerifyLegacy(game):
                 game.ShortFixture?(game.DeveloperMass?VerifyDeveloper(game):VerifyLayouts(game)):
                 game.MixedProof?VerifyMixed(game):
                 game.UsesUpper?(game.CompactProof?VerifyCompact(game):VerifyUpper(game)):
@@ -821,7 +827,7 @@ namespace DropIt
                 "terminal used or broke from the charge");
             Debug.Log($"DROPIT PROOF PASS mode=mass-charge paired={paired} misses={missRuns} keyboard={keyboard} click={click} surfaceControls={controls} terminal=protected");
         }
-        static void Capture(DropGame game,string name,int w=1440,int h=900)
+        static void Capture(DropGame game,string name,int w=1440,int h=900,Action setup=null)
         {
             var camera=game.lens;
             var prior=camera.targetTexture;
@@ -831,6 +837,7 @@ namespace DropIt
             try
             {
                 camera.targetTexture=rt;
+                setup?.Invoke();
                 Canvas.ForceUpdateCanvases();
                 game.Record.Show(game.Sim,0);
                 Canvas.ForceUpdateCanvases();

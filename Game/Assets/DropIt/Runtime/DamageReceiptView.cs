@@ -65,19 +65,21 @@ namespace DropIt
         }
     }
 
-    internal sealed class DamageReceiptView
+    internal sealed partial class DamageReceiptView
     {
         const float Inset=20, RowY=116, RowStep=26;
         const int Capacity=6;  // 2 fixed lines, up to 3 awards, and an exact cap adjustment.
         static readonly Color32 Paper=new(255,239,206,255),Ink=new(28,31,42,255),
             LowInk=new(85,62,37,255),Rust=new(126,46,22,255),Rule=new(154,125,85,255);
         readonly float top;
+        readonly bool campaign;
         readonly CanvasGroup appear;
         readonly RectTransform shadow,perforation,footer,stamp,bars;
         readonly Text id,depth,total,note;
         readonly Entry[] entries=new Entry[Capacity];
         readonly Text[] fixedLabels;
         long attempt=-1;
+        string printedTip;
         double revealUntil;
         int line;
 
@@ -94,8 +96,9 @@ namespace DropIt
         public bool Visible=>Rect.gameObject.activeSelf;
         public string Total=>total.text;
 
-        public DamageReceiptView(RectTransform canvas,float x,float y,float width,Font regular,Font bold)
+        public DamageReceiptView(RectTransform canvas,float x,float y,float width,Font regular,Font bold,bool campaign=false)
         {
+            this.campaign=campaign;
             top=y;
             shadow=ReceiptUi.Box(canvas,ReceiptUi.TopRight,x+3,y-4,width,277,"Stín papíru");
             Stock(shadow,new Color32(11,15,54,130));
@@ -131,6 +134,7 @@ namespace DropIt
             Edge(stamp,0,0,2,28);Edge(stamp,134,0,2,28);
             var stampText=ReceiptUi.Text(stamp,7,0,122,28,bold,18,"ZAÚČTOVÁNO",Rust,TextAnchor.MiddleCenter);
             fixedLabels=new[] {issuer,heading,id,depth,credited,total,note,stampText};
+            PrepareDebrief(canvas);
             Hide();
         }
 
@@ -168,11 +172,11 @@ namespace DropIt
             ReceiptUi.Visible(e.Holder,true);
             line++;
         }
-        public void Present(in EconomyReceipt r,double metres,bool introAlreadyPaid,bool still)
+        public void Present(in EconomyReceipt r,double metres,bool introAlreadyPaid,bool still,string guidance=null)
         {
-            if(!Visible || attempt!=r.Attempt)
+            if(!Visible || attempt!=r.Attempt || guidance!=printedTip)
             {
-                attempt=r.Attempt;
+                attempt=r.Attempt;printedTip=guidance;
                 ReceiptUi.Visible(shadow,true);
                 ReceiptUi.Visible(Rect,true);
                 var caseId=r.Attempt.ToString("D6",CultureInfo.InvariantCulture);
@@ -181,20 +185,20 @@ namespace DropIt
                 ReceiptUi.Set(id,"#"+caseId);
                 ReceiptUi.Set(depth,ReceiptTypography.Depth(metres));
                 line=0;
-                Row("Desky",r.Slabs);
+                Row(campaign?"Nové desky":"Desky",r.Slabs);
                 Row("Vybavení",r.Fixtures);
                 if(r.Warmup>0)Row("Úvodní prémie",r.Warmup);
                 if(r.Risk>0)Row("První výztuha",r.Risk);
-                if(r.Catch>0)Row("První záchyt",r.Catch);
+                if(r.Catch>0)Row(campaign?"První přízemí":"První záchyt",r.Catch);
                 if(r.Credited<r.Total)Row("Limit účtu",r.Total-r.Credited,true);
                 for(int i=line;i<entries.Length;i++)ReceiptUi.Visible(entries[i].Holder,false);
                 float y=RowY+line*RowStep+6;
                 perforation.anchoredPosition=new Vector2(Inset,-y);
                 footer.anchoredPosition=new Vector2(Inset,-y-9);
                 ReceiptUi.Set(total,ReceiptTypography.Added(r.Credited));
-                bool noteVisible=r.Total==0;
-                ReceiptUi.Set(note,noteVisible
-                    ?introAlreadyPaid?"Úvodní odměna jen jednou.":"Bez bodovaných škod.":"");
+                bool noteVisible=r.Total==0||guidance!=null;
+                ReceiptUi.Set(note,guidance??(noteVisible
+                    ?campaign?"Bez nové placené škody.":introAlreadyPaid?"Úvodní odměna jen jednou.":"Bez bodovaných škod.":""));
                 ReceiptUi.Visible(note.rectTransform,noteVisible);
                 // Pull the stamp and its opposing print bars up when there's no exception line.
                 float shorten=noteVisible?0:24;
@@ -206,6 +210,7 @@ namespace DropIt
                 // The whole content, including the total, is legible on frame one.
                 // This feeds the paper down a few units, not a blocking reveal or count-up.
                 revealUntil=Time.unscaledTimeAsDouble+(still?0:.18);
+                StageDebrief(r,introAlreadyPaid);
             }
             Tick(still);
         }
@@ -213,11 +218,12 @@ namespace DropIt
         {
             if(!Visible)return;
             float t=still?0:Mathf.Clamp01((float)((revealUntil-Time.unscaledTimeAsDouble)/.18));
-            float slide=7*t*t;
-            var destination=new Vector2(Rect.anchoredPosition.x,top+slide);
+            float stockTop=top+7*t*t;
+            float receiptTop=stockTop-TickDebrief(stockTop);
+            var destination=new Vector2(Rect.anchoredPosition.x,receiptTop);
             if(Rect.anchoredPosition!=destination)Rect.anchoredPosition=destination;
-            if(shadow.anchoredPosition.y!=top+slide-4)
-                shadow.anchoredPosition=new Vector2(shadow.anchoredPosition.x,top+slide-4);
+            if(shadow.anchoredPosition.y!=receiptTop-4)
+                shadow.anchoredPosition=new Vector2(shadow.anchoredPosition.x,receiptTop-4);
             float a=1-.12f*t*t;
             if(appear.alpha!=a)appear.alpha=a;
         }
@@ -225,6 +231,7 @@ namespace DropIt
         {
             ReceiptUi.Visible(Rect,false);
             ReceiptUi.Visible(shadow,false);
+            ClearDebrief();
         }
 
         public bool Fits(Func<Text,bool> check)

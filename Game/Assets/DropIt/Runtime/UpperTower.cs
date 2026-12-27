@@ -299,43 +299,55 @@ namespace DropIt
             trail=preserveTravelingDebris?StreamTrail:Trail;
             lead=preserveTravelingDebris?StreamLead:Lead;
         }
-        public static (int first,int last) StreamRange(int cursor,int count)=>
-            (Math.Max(0,cursor-StreamTrail),Math.Min(count-1,cursor+StreamLead));
+        // A pair of close beds can expose the next room at the bottom of the lens.
+        // Keep four old anchors for two-storey debris. Only the folded course
+        // prewarms an eighth anchor and only binds it near a close pair.
+        public static int StreamSlots(TowerStack plan)=>Slots+(plan?.HasUnevenBeds==true?1:0);
+        int capacity=Slots,extra;
+        static int ExtraLead(int cursor,TowerStack plan)=>plan?.HasUnevenBeds==true&&
+            cursor+StreamLead<plan.FloorCount&&plan.BedY(cursor)-plan.BedY(cursor+StreamLead)<10.5?1:0;
+        public static (int first,int last) StreamRange(int cursor,int count,TowerStack plan=null)
+        {
+            return (Math.Max(0,cursor-StreamTrail),Math.Min(count-1,cursor+StreamLead+ExtraLead(cursor,plan)));
+        }
         public readonly struct Binding
         {
             internal readonly UpperWindow Owner;
             internal readonly ulong Attempt;
             public readonly int Storey, Slot;
-            public double SlabY=>Fall.SlabY(Storey);
+            public readonly double SlabY;
             public int DepthMm=>(int)Math.Round(Fall.DepthAt(SlabY)*1000);
             internal Binding(UpperWindow owner,ulong attempt,int storey)
-            { Owner=owner;Attempt=attempt;Storey=storey;Slot=storey%Slots; }
+            { Owner=owner;Attempt=attempt;Storey=storey;Slot=storey%owner.capacity;SlabY=owner.Plan.BedY(storey); }
         }
 
         public TowerStack Plan {get; private set;}
         public int Cursor {get; private set;}
         public int First=>Math.Max(0,Cursor-trail);
-        public int Last=>Plan==null?-1:Math.Min(Plan.LowestAuthoredFloor,Cursor+lead);
+        public int Last=>Plan==null?-1:Math.Min(Plan.LowestAuthoredFloor,Cursor+lead+extra);
         public int Active=>Last-First+1;
         ulong attempt;
         public void Begin(TowerStack stack)
         {
             Plan=stack??throw new ArgumentNullException(nameof(stack));
-            Cursor=0;
+            Cursor=0;capacity=lead==StreamLead?StreamSlots(Plan):Slots;
+            extra=capacity>Slots?ExtraLead(0,Plan):0;
             checked { attempt++; }
         }
         public void Sync(Fall simulation)
         {
-            if(simulation==null||Plan==null||!ReferenceEquals(Plan,simulation.Stack)||simulation.OpenedCount<Cursor)
+            if(simulation==null||Plan==null||!ReferenceEquals(Plan,simulation.Stack)||simulation.SurveyRank<Cursor)
                 throw new InvalidOperationException("Begin a new window for every reset, retry or new layout.");
-            Cursor=simulation.OpenedCount;
+            if(Cursor==simulation.SurveyRank)return;
+            Cursor=simulation.SurveyRank;
+            extra=capacity>Slots?ExtraLead(Cursor,Plan):0;
         }
-        public int SlotFor(int storey)=>storey>=First&&storey<=Last?storey%Slots:-1;
+        public int SlotFor(int storey)=>storey>=First&&storey<=Last?storey%capacity:-1;
         public bool TryRead(int slot,out Binding row)
         {
             row=default;
-            if(slot<0||slot>=Slots)return false;
-            int storey=First+((slot-First%Slots+Slots)%Slots);
+            if(slot<0||slot>=capacity)return false;
+            int storey=First+((slot-First%capacity+capacity)%capacity);
             if(storey>Last)return false;
             row=new Binding(this,attempt,storey);
             return true;

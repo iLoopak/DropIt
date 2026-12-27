@@ -41,12 +41,15 @@ namespace DropIt
             double[] openTime=Array.Empty<double>();
             float[] gap=Array.Empty<float>();
             bool[] open=Array.Empty<bool>();
+            TowerStack course;
+            public float BedY(int rank)=>(float)(course?.BedY(rank)??Fall.SlabY(rank));
             public int Count { get; private set; }
             public bool Clean { get; private set; }=true;
             public int Parity { get; private set; }
             public void Start(uint attempt)=>Parity=(int)(attempt&1);
-            public void Reset(int count)
+            public void Reset(int count,TowerStack stack=null)
             {
+                course=stack;
                 Count=Math.Max(0,count);
                 if(open.Length<Count)
                 {
@@ -94,14 +97,14 @@ namespace DropIt
             float t=(float)Math.Max(0,now-startTime);
             int next=source+1,last=Math.Min(next+(plan.Thread?1:0),world.Count-1);
             float channel=Clamp(hole+plan.Nudge*plan.Hand,-Side+ThreadRadius,Side-ThreadRadius);
-            float Decision(int n)=>Arrival(plan,start.Y,FloorY(n)+1.55f);
+            float Decision(int n)=>Arrival(plan,start.Y,world.BedY(n)+1.55f);
             double At(int n)=>startTime+Decision(n);
             // Passing requires actual aperture at a stable earlier decision plane.
             // This prevents a frame hitch or earlier/later visible opening from teleporting a chunk sideways.
             if(plan.Thread&&next<last&&t>=Decision(next)&&
                 world.HasGap(next,At(next),out float through)&&Math.Abs(channel-through)+ThreadRadius<=HalfHole-.03f)
                 next++;
-            float at=Decision(next), floor=FloorY(next)+Clearance;
+            float at=Decision(next), floor=world.BedY(next)+Clearance;
             float contact=Arrival(plan,start.Y,floor);
             float gap=world.HasGap(next,At(next),out var actual)?actual:hole;
             // Stack mode has no steering. Reserving the same lane also works if this

@@ -1,0 +1,26 @@
+{
+  "640x480": {
+    "IFRLava": 10,
+    "IFRSign": 9,
+    "IFR_AshGate": 753,
+    "IFR_ReturnBank": 240,
+    "IFR_Window666": 226,
+    "IF_Vestibule": 787
+  },
+  "1280x720": {
+    "IFRLava": 19,
+    "IFRSign": 21,
+    "IFR_AshGate": 1672,
+    "IFR_ReturnBank": 557,
+    "IFR_Window666": 518,
+    "IF_Vestibule": 1467
+  },
+  "1600x900": {
+    "IFRLava": 33,
+    "IFRSign": 24,
+    "IFR_AshGate": 2575,
+    "IFR_ReturnBank": 899,
+    "IFR_Window666": 795,
+    "IF_Vestibule": 2044
+  }
+}
