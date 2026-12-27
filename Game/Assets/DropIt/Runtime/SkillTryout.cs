@@ -37,6 +37,21 @@ namespace DropIt
         internal int StockStop{get;private set;}
         internal double StartTime{get;private set;}
         internal double ChosenLead{get;private set;}=-1;
+        internal PressureDial LastStroke{get;private set;}
+        internal bool StrokeAtHalfSpeed{get;private set;}
+        internal bool ShowStroke=>State==Stage.Result&&Timed&&Body.TimedStrike>=0&&LastStroke.Visible;
+        internal int StrokeMs=>(int)Math.Round(1000*ChosenLead,MidpointRounding.AwayFromZero);
+        internal string StrokeHint()
+        {
+            if(!ShowStroke)return "";
+            if(!LastStroke.Useful)return LastStroke.Read==Fall.SpringRead.AlreadyOpen?"Tahle deska projde i bez tlaku. Příště tlak podrž.":"Na tuhle výztuhu tlak nestačí. Příště zvol jinou desku.";
+            if(LastStroke.Full)return "Ryska je uvnitř pásma: plný účinek. Zkus stejné načasování zopakovat.";
+            // ChosenLead is physical flight time. The coaching offset is wall time
+            // at the speed at the key edge, even if V changes after the result.
+            double centre=(PressureDial.FullFar+PressureDial.FullNear)*.5;
+            int ms=(int)Math.Round(Math.Abs(ChosenLead-centre)*(StrokeAtHalfSpeed?2:1)*100,MidpointRounding.AwayFromZero)*10;
+            return $"Na střed pásma zkus F asi o {ms} ms {(ChosenLead>centre?"později":"dřív")} při tempu {(StrokeAtHalfSpeed?"½×":"1×")}.";
+        }
         internal double X=>LeftLane?-Fall.PadPitch:0;
         internal bool Timed=>Part==BenchPart.Timed;
         internal bool MissedBank=>Timed&&Body.TimedKeys==0&&Body.OpenedCount>Pump;
@@ -68,7 +83,7 @@ namespace DropIt
             // before a bank, rebound or outcome. No teleport or injected key.
             for(int i=0;i<20000&&Body.State==Fall.Phase.Falling&&!AtEntry;i++)Body.Tick(Fall.Step);
             if(!AtEntry)return false;
-            lastInspected=Body.Count;State=Stage.Ready;StartTime=Body.Time;ChosenLead=-1;return true;
+            lastInspected=Body.Count;State=Stage.Ready;StartTime=Body.Time;ChosenLead=-1;LastStroke=default;StrokeAtHalfSpeed=false;return true;
         }
         internal bool Start(){if(State!=Stage.Ready)return false;State=Stage.Running;return true;}
         internal bool Reset()=>Prepare(true);
@@ -82,7 +97,10 @@ namespace DropIt
             // F on any truly available deck works, good or bad; the exercise
             // never substitutes its suggested floor/time for the player's press.
             double lead=Body.TimedKeys==1?Body.TimedLead:-1;
-            if(!Body.KeyTimed())return false;if(lead>=0)ChosenLead=lead;return true;
+            var dial=lead>=0?PressureDial.For(Body):default;
+            if(!Body.KeyTimed())return false;
+            if(lead>=0){ChosenLead=lead;LastStroke=dial;StrokeAtHalfSpeed=Slow;}
+            return true;
         }
         int lastInspected;
         internal void Tick(double wall,bool focus)

@@ -24,7 +24,7 @@ internal static partial class StrataAudit
             foreach(bool lane in part==BenchPart.Pad?new[]{false,true}:new[]{false}){
                 if(lane)Check(s.ToggleLane(),"switch real starting X");
                 foreach(var mode in part==BenchPart.Pad?new[]{"no","left","right"}:new[]{"no","bank","early","full","late"}){
-                    Check(s.Reset()&&s.State==SkillTryout.Stage.Ready&&s.AtEntry,"reset before input");var f=s.Body;
+                    Check(s.Reset()&&s.State==SkillTryout.Stage.Ready&&s.AtEntry&&!s.ShowStroke&&s.ChosenLead==-1&&s.StrokeHint()=="","reset before input must clear the previous mark");var f=s.Body;
                     Check(!s.Press(part==BenchPart.Timed?0:-1,true)&&f.PadSpent==0&&f.TimedKeys==0,"opening the exercise spent its key");
                     Check(s.Start()&&!s.Start(),"explicit start");double wall=0,visible=0,full=0;bool pressed=false,readyShot=false;
                     double t=f.Time;s.Tick(.231,false);s.Tick(double.NaN,true);Check(f.Time==t&&!s.Press(0,false)&&!s.ToggleLane(),"blur/UI gating");
@@ -44,6 +44,13 @@ internal static partial class StrataAudit
                     }
                     if(trace)frame.Add(FormattableString.Invariant($"{slug},{wall:F6},{f.Time:F7},{s.Target+1},{f.X:F6},{f.Bottom:F6},{f.Stack.SurfaceY(s.Target,f.X):F6},-1,None,0,0,{f.TimedKeys},False,{s.StockStop+1},{f.StopFloor+1},{s.State}"));
                     Check(!s.Press(0,true)&&(s.Timed?f.ProvesTimed():f.ProvesPad()),"full resolution/replay");
+                    bool hit=s.Timed&&(mode=="early"||mode=="full"||mode=="late");
+                    Check(s.ShowStroke==hit,"stale/missing result stroke");
+                    if(hit){var hint=s.StrokeHint();Check(s.LastStroke.Visible&&s.LastStroke.Useful&&s.LastStroke.Lead==s.ChosenLead&&s.StrokeAtHalfSpeed==(speed==2),"wrong frozen state");
+                        Check(hint.Contains(mode=="early"?"později":mode=="late"?"dřív":"plný účinek"),"wrong coaching direction");
+                        if(mode!="full"){int ms=(int)Math.Round(Math.Abs(s.ChosenLead-.30)*(speed==2?2:1)*100,MidpointRounding.AwayFromZero)*10;Check(hint.Contains($"{ms} ms"),"physical time mislabeled as wall time");}
+                        s.ToggleSpeed();Check(hint==s.StrokeHint(),"changing tempo retroactively changed advice");s.ToggleSpeed();
+                    }else Check(s.StrokeHint()==""&&!s.LastStroke.Visible,"fabricated a result for a withheld input");
                     if(mode=="no"){Check(s.StockStop==f.StopFloor,"passive mismatch");parity++;}
                     if(s.Timed&&mode=="full")Check(readyShot&&pressed&&f.TimedReturn>16.5&&f.StopFloor==84&&s.StockStop==77,"75/78->85 outcome");
                     if(part==BenchPart.Pad&&mode=="left")Check(f.PadSpent==1&&(lane?s.StockStop==171&&f.StopFloor==2:s.StockStop==77&&f.StopFloor==171),$"two left conditions: lane={lane} stock={s.StockStop} stop={f.StopFloor} spent={f.PadSpent} have={f.NewStrata}");

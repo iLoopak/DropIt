@@ -14,6 +14,7 @@ namespace DropIt
         Image tryBand,tryPaintA,tryPaintB;
         RectTransform[] tryBeds;Image[] tryBedPaint;
         Text tryHeader,tryStep,tryInstructions,tryBeat,tryStamp,tryDepth,tryGoText,trySpeedText,tryLaneText,tryAText,tryBText,tryBaseText,tryRunText,tryUnits;
+        Text tryTimingCaption;
         internal bool InTryout=>run!=null;
         internal void EnableTryout(bool normalK)=>tryoutHost=normalK;
         bool TryoutGate(EconomyFlow flow,BenchPart part)=>!tryoutUnavailable&&SkillTryout.Offered(tryoutHost,ordinaryBench?.Available==true,flow?.CanCampaignPractice==true,part);
@@ -106,6 +107,7 @@ namespace DropIt
             tryTrack=Panel(trySheet,575,423,570,15,"Čas do skutečného nárazu");Ink(tryTrack,new Color32(76,84,119,255));
             float w=tryTrack.sizeDelta.x,lo=w*(float)PressureDial.Position(PressureDial.FullFar),hi=w*(float)PressureDial.Position(PressureDial.FullNear);
             tryBand=Ink(Panel(tryTrack,lo,0,hi-lo,15,"Plné sepnutí"),Mint);tryNeedle=Panel(tryTrack,0,-6,5,27,"Současný okamžik");Ink(tryNeedle,Cream);
+            tryTimingCaption=TextAt(trySheet,575,452,575,79,20,"",mono,Note,TextAnchor.MiddleLeft,true);
             tryA=TryButton(trySheet,575,468,279,66,"Akce",Orange,out tryPaintA,out tryAText);
             tryB=TryButton(trySheet,870,468,277,66,"Volba",Orange,out tryPaintB,out tryBText);
             tryStamp=TextAt(trySheet,575,551,575,65,21,"",body,Note,TextAnchor.UpperLeft,true);
@@ -125,7 +127,12 @@ namespace DropIt
             TryText(tryGoText,ready?"Mezerník · Spustit":done?"R · Zopakovat":"R · Od začátku");
             TryText(trySpeedText,s.Slow?"V · Tempo: ½×":"V · Tempo: 1×");
             TogglePractice(tryLane,!s.Timed&&(ready||done));TryText(tryLaneText,s.LeftLane?"Tab · Stopa: vlevo":"Tab · Stopa: střed");
-            TogglePractice(tryCompare,done);TogglePractice(tryTrack,!done&&dial.Visible);
+            TogglePractice(tryCompare,done);
+            var gauge=s.ShowStroke?s.LastStroke:dial;
+            bool showGauge=done?s.ShowStroke:dial.Visible;
+            TogglePractice(tryTrack,showGauge);TogglePractice(tryTimingCaption.rectTransform,s.ShowStroke);
+            if(showGauge){tryBand.color=gauge.Useful?Mint:muted;tryNeedle.anchoredPosition=new Vector2(Mathf.Clamp(570*(float)gauge.Cursor-2.5f,0,565),6);}
+            if(s.ShowStroke)TryText(tryTimingCaption,$"Tvůj stisk: {s.StrokeMs} ms před nárazem\nPlný účinek: {PressureDial.FullNear*1000:0}–{PressureDial.FullFar*1000:0} ms času pádu");
             bool canA=!done&&(s.Timed?f.TimedSight>=0:f.CanPad(-1)),canB=!done&&!s.Timed&&f.CanPad(1);
             bool choice=f.PadArmedSide==0&&!f.InPadArc&&f.PadSpent==0;
             TogglePractice(tryA,!done&&(s.Timed||choice));TogglePractice(tryB,!done&&!s.Timed&&choice);
@@ -137,16 +144,15 @@ namespace DropIt
                 tryNeutralBar.sizeDelta=new Vector2(439*a/span,18);tryPlayedBar.sizeDelta=new Vector2(439*b/span,18);
                 TryText(tryBaseText,"Bez stisku: "+a+". patro");TryText(tryRunText,"Tvůj pokus: "+b+". patro");
                 TryText(tryStep,s.ResultTitle());
-                TryText(tryInstructions,s.Timed?(f.TimedStrike>=0?$"Výboj v {f.Events[f.TimedStrike].Storey+1}. patře vrátil {ReadNumber(f.TimedReturn)} J. Příště srovnej výsledek bez stisku.":"Bez druhého stisku se do výztuhy žádná energie nevrátí."):
+                TryText(tryInstructions,s.Timed?(f.TimedStrike>=0?$"Výboj v {f.Events[f.TimedStrike].Storey+1}. patře vrátil {ReadNumber(f.TimedReturn)} J. Ryska ukazuje tvůj druhý stisk.":"Bez druhého stisku se do výztuhy žádná energie nevrátí."):
                     f.PadSpent>0?$"Druhý dopad: X = {ReadNumber(f.PadAt(0).EndX)} m. Stejnou šipku zkus také z druhé startovní stopy.":"Bez šipky se patka nevyklopí. Příště si vyber, kam má druhý dopad mířit.");
                 TryText(tryBeat,b>a?$"O {b-a} pater hlouběji":b<a?$"O {a-b} pater výš":"Stejná hloubka");
-                TryText(tryStamp,"Můžeš zkoušet znovu. Do kampaně se nic nepřipsalo.");return;
+                TryText(tryStamp,s.ShowStroke?s.StrokeHint():s.Timed&&f.TimedPump>=0?"Bez výboje není žádná ryska stisku. Příště zkus F, až se objeví TEĎ.":"Můžeš zkoušet znovu. Do kampaně se nic nepřipsalo.");return;
             }
             TryText(tryStep,ready?"Připraveno":s.Timed?(s.MissedBank?"75. patro je za tebou":f.TimedKeys==0?"1 / 2 · Ulož tlak":f.TimedPending==SkillTryout.Pump?"Čeká na průraz":f.TimedKeys==1?"2 / 2 · Vyber okamžik":"Stisk přijat"):f.InPadArc?"Druhý dopad":f.PadArmedSide!=0?"Patka připravená":"Vyber druhou stopu");
             TryText(tryInstructions,s.Timed?(s.MissedBank?"Pružina se na první desce nenatáhla. Můžeš ještě zkusit jinou měkkou desku, nebo pokus zopakovat klávesou R.":f.TimedPump<0?"Na 75. patře stiskni F. Část rychlosti se uloží do pružiny až při průrazu.":f.TimedKeys==1?"Na výztuze v 78. patře sleduj rysku zleva. Stiskni F v označeném pásmu, nebo nech pračku projet.":"Síla se vrací při nárazu, ne při stisku."):
                 "Šipkou sklop patku. Pračka skočí až při kontaktu a potom znovu narazí do stejné desky. Bez šipky padá rovně.");
             TryText(tryBeat,dial.Visible?dial.Advice+"   /   "+(dial.Useful?dial.Beat:"Bez výboje"):s.Timed?(f.TimedStored>0?"Tlak uložen":s.MissedBank?"Pružina je prázdná":"Nejdřív měkká deska"):f.InPadArc?"Pračka je v oblouku":"Spára ≠ podpěra");
-            if(dial.Visible){tryBand.color=dial.Useful?Mint:muted;tryNeedle.anchoredPosition=new Vector2(Mathf.Clamp(570*(float)dial.Cursor-2.5f,0,565),6);}
             TryText(tryStamp,ready?"Začneš těsně před cílem. Zpomalit můžeš jen tady ve zkoušce.":s.Timed?$"V pružině: {ReadNumber(f.TimedStored)} J. Časování řídí tvůj stisk.":"Při skoku můžeš získat i ztratit hloubku.");
             int rank=s.Target;float surface=(float)f.Stack.SurfaceY(rank,f.X),bottom=(float)f.Bottom,top=Mathf.Max(surface+7f,bottom+1.5f);
             float Height(float y)=>65+(top-y)*35;

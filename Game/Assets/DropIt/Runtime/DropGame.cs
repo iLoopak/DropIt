@@ -474,10 +474,23 @@ namespace DropIt
         internal void Launch(bool repeat,bool quick=false)
         {
             if(relay!=null&&(!relay.Ledger.Available||relayWriteError)||bench?.FormationsRequired==true&&(!bench.Available||bench.Layers==null))return;
-            if(PresentationBlocks||ServicePending||Workshop?.Visible==true||(quick&&(Quick?.Ready(Sim)??survey?.Ready(Sim)??0)==0)||
-                !(repeat?Sim.Retry():Sim.Release()))return;
+            if(PresentationBlocks||ServicePending||Workshop?.Visible==true||(quick&&(Quick?.Ready(Sim)??survey?.Ready(Sim)??0)==0))return;
+            if(bench!=null)
+            {
+                // Retry() aims and immediately releases. Aim clears the previous
+                // loadout; Na čas is intentionally allowed to bind ONLY while aiming.
+                // Rebind the purchased slot in between, not after the fall has begun.
+                if(Sim.State!=(repeat?Fall.Phase.Stopped:Fall.Phase.Aiming))return;
+                if(repeat)Sim.Aim(Sim.AimX);
+                BindCampaignRaz();
+                if(!Sim.Release())return;
+            }
+            else
+            {
+                if(!(repeat?Sim.Retry():Sim.Release()))return;
+                BindCampaignRaz();
+            }
             if(spinVisualPilot&&!repeat)Scene.SpinRelease();
-            BindCampaignRaz();
             ResetView(preserveSpin:spinVisualPilot&&!repeat);
             Quick?.Begin(Sim,quick);survey?.Begin(Sim,quick);
             Economy?.Begin(Sim);
