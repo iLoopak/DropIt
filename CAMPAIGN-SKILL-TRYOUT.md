@@ -36,7 +36,9 @@ python3 Tools/render-skill-tryout.py /tmp/dropit-stolice/view /tmp/dropit-stolic
 - Předchozí fyzické a ekonomické kontroly: 16 sousedních sad, 11 520 dvojic Na čas, 64 dvojic plných kampaní; 640 opakování +0. Porovnání základny 12 a této revize: totožný binární otisk **732 734** skutečných nárazů a dokladů při 3 746 pádech. Výbava, běžný čas, riziko a postup nejsou za odměnu ze stolice přeladěny.
 - Vizuální důkaz bere popisky, rysku, polohy, barvy a skutečnou trojúhelníkovou grafiku pračky přímo z testovaného view. Písmo je rasterizované zvlášť. **Nejde o záznam nativního Unity Playeru.**
 
-## Krátký nativní check na Macu (ještě neodehráno)
+## Ruční check na Macu
+
+Automatizovaný průchod scénou skutečného macOS Playeru, odznova po koupi a opakování, je od vlny 14 [ověřený včetně snímků, rozlišení a omezení](CAMPAIGN-NATIVE-WORKSHOP.md). Následující recept navíc ověří pocit při fyzickém ovládání.
 
 Použij pouze mimo běžící Unity/DropIt. **Nespouštěj stávající produkční `.app` proti vlastnímu rozehranému save.** Z ověřeného checkoutu spusť:
 

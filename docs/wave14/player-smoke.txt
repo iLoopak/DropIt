@@ -1,0 +1,15 @@
+DROPIT NATIVE BENCH boot unity=6000.3.29f1 platform=OSXPlayer graphics=Metal osFocus=True
+DROPIT NATIVE BENCH ordinary K floor=78 cash=42
+DROPIT NATIVE BENCH clock speed=0.5x tell_to_full_ms=1209 full_wall_ms=483 visible_frames=29 max_frame_gap_ms=18 no_synthetic_delta_or_strike
+DROPIT NATIVE BENCH clock speed=1x tell_to_full_ms=600 full_wall_ms=250 visible_frames=15 max_frame_gap_ms=17 no_synthetic_delta_or_strike
+DROPIT NATIVE BENCH abort returns to pinned card / unchanged parent
+DROPIT NATIVE BENCH early speed=1x lane=center stock=78 played=78 lead=1.019 resultTrack=True title=Předčasný stisk hint=Na střed pásma zkus F asi o 720 ms později při tempu 1×.
+DROPIT NATIVE BENCH hold speed=0.5x lane=center stock=78 played=78 lead=-1.000 resultTrack=False title=Tlak zůstal v pružině hint=Bez výboje není žádná ryska stisku. Příště zkus F, až se objeví TEĎ.
+DROPIT NATIVE BENCH full speed=0.5x lane=center stock=78 played=85 lead=0.419 resultTrack=True title=Stisk v přesném okně hint=Ryska je uvnitř pásma: plný účinek. Zkus stejné načasování zopakovat.
+DROPIT NATIVE BENCH full speed=1x lane=center stock=78 played=85 lead=0.419 resultTrack=True title=Stisk v přesném okně hint=Ryska je uvnitř pásma: plný účinek. Zkus stejné načasování zopakovat.
+DROPIT NATIVE BENCH late speed=1x lane=center stock=78 played=85 lead=0.119 resultTrack=True title=Pozdní stisk hint=Na střed pásma zkus F asi o 180 ms dřív při tempu 1×.
+DROPIT NATIVE BENCH pad speed=0.5x lane=center stock=78 played=172 lead=-1.000 resultTrack=False title=Odraz vlevo hint=Můžeš zkoušet znovu. Do kampaně se nic nepřipsalo.
+DROPIT NATIVE BENCH pad speed=1x lane=left stock=172 played=3 lead=-1.000 resultTrack=False title=Odraz vlevo hint=Můžeš zkoušet znovu. Do kampaně se nic nepřipsalo.
+DROPIT NATIVE BENCH skilled live floor=85 fitted=True keys=2 paid=3 cash=3
+DROPIT NATIVE BENCH ordinary purchases 42→0; two live F inputs 78→85; paid +3, repeat +0; final cash 3
+DROPIT NATIVE BENCH PASS

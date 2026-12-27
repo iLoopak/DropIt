@@ -2,6 +2,8 @@
 
 Pusť pračku do 24patrové nadzemní věže. Podle seedu se střídají celé kancelářské, hotelové, obytné, restaurační a provozní bloky. Dvě první desky pustí každý pád; níž stejnou svislici postupně zavírají pevnější desky. V jednom rozložení najdeš pět různých hloubek, včetně spojité cesty až na pevný záchyt.
 
+**Kampaň / Dílna 14:** po pokusu si prohlédneš přesný okamžik stisku F a příště víš, zda F stisknout dřív, nebo později. Zakoupený díl teď funguje i při R na stejné stopě. [Ukázka z opravdového macOS Playeru, postup a měření](CAMPAIGN-NATIVE-WORKSHOP.md).
+
 **Kampaň / Zkušební stolice 13:** po první účtence otevři **P → 7 (Na čas)** nebo **P → 6 (Cílený odraz)** a pak **T**. Díl si můžeš osahat bez koupě, napřed v polovičním tempu. Plně funkční stolice nevyplácí Cr. [Ovládání, příklad a nativní kontrola](CAMPAIGN-SKILL-TRYOUT.md).
 
 **Kampaň / Výhoz 10:** na západním akvaduktu můžeš v krátkém okně znovu stisknout **←** a přeskočit na druhou stopu střechy. Bez stisku zůstáváš v původním žlabu a můžeš použít **E**. [Ovládání, příklady a testy](Tests/ExcursionTurnout10.md).
